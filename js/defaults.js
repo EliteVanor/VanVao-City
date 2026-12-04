@@ -7,23 +7,36 @@
 //   emoji        big emoji on the card (used when there is no image)
 //   title        top text
 //   message      bottom text
-//   style        'meme' (classic image macro) | 'boomer' (Chúc Ngày Mới card) | 'deepfried'
+//   style        'day' (crayon drawing on paper) | 'night' (scribbly night drawing)
 //   imageKey / soundKey are set by the in-game editor when you upload a picture or sound.
 
 export const DEFAULT_REWARDS = [
-  { id: 'warmup', score: 100, repeatEvery: 0, emoji: '🔥', title: 'Warm-up done', message: 'They felt that one', style: 'meme' },
-  { id: 'boba', score: 300, repeatEvery: 0, emoji: '🧋', title: 'Loser buys boba', message: 'No take-backs. Size L. Full topping.', style: 'meme' },
-  { id: 'pho', score: 600, repeatEvery: 0, emoji: '🍜', title: 'Phở is on them', message: 'Extra bò viên, obviously', style: 'deepfried' },
-  { id: 'morning', score: 1000, repeatEvery: 0, emoji: '🌹', title: 'Chúc Ngày Mới', message: 'An lành • Ngập tràn niềm vui • Hạnh phúc', style: 'boomer' },
-  { id: 'sep', score: 1500, repeatEvery: 0, emoji: '👑', title: 'Certified Menace', message: "They must call you 'Sếp' for a whole day", style: 'meme' },
-  { id: 'every1k', score: 2000, repeatEvery: 1000, emoji: '🏆', title: 'Another one', message: 'Every 1000 pts: one more favor owed', style: 'deepfried' },
+  { id: 'warmup', score: 100, repeatEvery: 0, emoji: '🔥', title: 'Khởi động xong', message: 'Nó bắt đầu thấy đau rồi đó', style: 'day' },
+  { id: 'boba', score: 300, repeatEvery: 0, emoji: '🧋', title: 'Nó bao trà sữa', message: 'Size L, full topping, cấm cãi', style: 'day' },
+  { id: 'pho', score: 600, repeatEvery: 0, emoji: '🍜', title: 'Nó bao phở', message: 'Thêm bò viên, khỏi hỏi', style: 'night' },
+  { id: 'kem', score: 1000, repeatEvery: 0, emoji: '🍦', title: 'Kem cho cả nhóm', message: 'Nó trả tiền, mình chỉ việc ăn', style: 'day' },
+  { id: 'sep', score: 1500, repeatEvery: 0, emoji: '👑', title: 'Trùm cuối', message: 'Nó phải gọi bạn là Sếp cả ngày', style: 'night' },
+  { id: 'every1k', score: 2000, repeatEvery: 1000, emoji: '🏆', title: 'Thêm một lần nữa', message: 'Cứ mỗi 1000 điểm, nó nợ bạn thêm một lần', style: 'day' },
 ];
 
 export const DEFAULT_SETTINGS = {
-  maxHp: 100,
+  maxHp: 360, // health per life (each "văn ngu")
   sound: true,
-  voice: true,
-  victimName: 'My Friend',
-  skin: 'boss',
-  background: 'sunset',
+  skin: 'hocsinh',
+  background: 'day',
 };
+
+/**
+ * Merge saved settings onto the defaults. Drops options that no longer exist
+ * (v1 had a voice toggle, a victim name, and skins and arenas that were removed).
+ */
+export function cleanSettings(saved, { skins, backgrounds }) {
+  const s = { ...DEFAULT_SETTINGS };
+  if (saved && typeof saved === 'object') {
+    if (Number(saved.maxHp) >= 10) s.maxHp = Math.min(5000, Math.round(Number(saved.maxHp)));
+    if (typeof saved.sound === 'boolean') s.sound = saved.sound;
+    if (skins.includes(saved.skin)) s.skin = saved.skin;
+    if (backgrounds.includes(saved.background)) s.background = saved.background;
+  }
+  return s;
+}

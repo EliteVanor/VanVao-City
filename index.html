@@ -1,120 +1,104 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>PUNCH FACE</title>
-  <meta name="description" content="Upload your friend's face. Punch your friend's face. Respectfully.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥊</text></svg>">
+  <title>Đấm Mặt</title>
+  <meta name="description" content="Trò chơi đấm mặt bạn thân, vẽ bằng bút sáp.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖍️</text></svg>">
+  <link rel="preload" href="assets/friend.jpg" as="image">
   <link rel="stylesheet" href="css/style.css">
   <script src="vendor/matter.min.js"></script>
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <!-- 1. Setup -->
-  <section id="screen-setup" class="screen active" aria-labelledby="title">
-    <div class="setup-card">
-      <h1 id="title" class="meme-title"><span>PUNCH</span><span>FACE</span></h1>
-      <p class="tagline">upload ur friend. punch ur friend. <em>(respectfully)</em></p>
-      <label class="big-btn primary" for="file-input">📸 Upload a face</label>
-      <input id="file-input" type="file" accept="image/*" hidden>
-      <button id="demo-btn" class="big-btn" type="button">🥔 Use Demo Dude</button>
-      <p class="fine-print">Photos never leave your device. No servers, no uploads, no cap.</p>
-    </div>
+  <!-- 1. Entrance: crayon field, dancing animals, one button -->
+  <section id="screen-entrance" class="screen active" aria-label="Màn hình chào">
+    <canvas id="entrance-canvas" aria-label="Năm con vật đang nhảy trên đồng cỏ"></canvas>
+    <button id="enter-btn" class="enter-btn" type="button" aria-label="Vào chơi">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <path class="play" d="M36 24 Q34 50 37 77 Q58 64 78 51 Q57 36 36 24 Z"/>
+        <path class="play-2" d="M38 27 Q36 50 38 74 Q57 62 75 51 Q56 38 38 27 Z"/>
+      </svg>
+    </button>
   </section>
 
-  <!-- 2. Crop -->
-  <section id="screen-crop" class="screen" aria-labelledby="crop-title">
-    <header class="bar">
-      <button class="icon-btn" data-go="setup" type="button" aria-label="Back">⬅️</button>
-      <h2 id="crop-title">Find the face</h2>
-      <span></span>
-    </header>
-    <p id="crop-status" class="status" role="status">🔍 Looking for faces…</p>
-    <canvas id="crop-canvas" aria-label="Photo. Drag the yellow circle onto the face."></canvas>
-    <div class="crop-controls">
-      <label class="zoom">🔎 Size <input id="crop-zoom" type="range" min="0.05" max="1" step="0.01" value="0.4"></label>
-      <label class="name">Victim name <input id="victim-name" type="text" maxlength="24" placeholder="My Friend"></label>
-      <button id="crop-done" class="big-btn primary" type="button">Use this face ✅</button>
-    </div>
-  </section>
-
-  <!-- 3. Body + arena -->
-  <section id="screen-body" class="screen" aria-labelledby="body-title">
-    <header class="bar">
-      <button class="icon-btn" data-go="setup" type="button" aria-label="Back">⬅️</button>
-      <h2 id="body-title">Pick a funny body</h2>
-      <span></span>
-    </header>
-    <div id="skin-grid" class="skin-grid" role="radiogroup" aria-label="Body"></div>
-    <h3 class="sub">Arena</h3>
-    <div id="bg-grid" class="chip-row" role="radiogroup" aria-label="Arena"></div>
-    <button id="fight-btn" class="big-btn primary fight" type="button">FIGHT! 🥊</button>
-  </section>
-
-  <!-- 4. Game -->
-  <section id="screen-game" class="screen" aria-label="Arena">
+  <!-- 2. Game -->
+  <section id="screen-game" class="screen" aria-label="Sàn đấu">
     <canvas id="arena"></canvas>
     <div class="hud">
       <div class="hp-box">
-        <div class="hp-top"><span id="hud-name">My Friend</span><span id="hud-hp">100/100</span></div>
-        <div class="hp-bar" role="progressbar" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div id="hp-fill"></div><div id="hp-ghost"></div></div>
+        <div class="hp-top"><span id="hud-life">văn ngu 1</span><span id="hud-hp">360/360</span></div>
+        <div class="hp-bar" role="progressbar" aria-label="Máu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div id="hp-fill"></div><div id="hp-ghost"></div></div>
       </div>
-      <div class="score-box"><div class="score-label">SCORE</div><div id="hud-score">0</div><div id="hud-next" class="next"></div></div>
+      <div class="score-box" aria-label="Điểm"><div id="hud-score">0</div><div id="hud-next" class="next"></div></div>
     </div>
     <div id="hud-combo" class="combo" aria-live="polite"></div>
     <div class="corner">
-      <button id="btn-trophies" class="icon-btn" type="button" aria-label="Trophies">🏆<span id="trophy-count" class="badge">0</span></button>
-      <button id="btn-settings" class="icon-btn" type="button" aria-label="Rewards and settings">⚙️</button>
-      <button id="btn-sound" class="icon-btn" type="button" aria-label="Sound on">🔊</button>
-      <button id="btn-change" class="icon-btn" type="button" aria-label="Change face or body">🔄</button>
+      <button id="btn-trophies" class="icon-btn" type="button" aria-label="Cúp">🏆<span id="trophy-count" class="badge">0</span></button>
+      <button id="btn-settings" class="icon-btn" type="button" aria-label="Phần thưởng và cài đặt">⚙️</button>
+      <button id="btn-sound" class="icon-btn" type="button" aria-label="Bật âm thanh">🔊</button>
+      <button id="btn-wardrobe" class="icon-btn" type="button" aria-label="Đổi đồ và sân">👕</button>
+      <button id="btn-home" class="icon-btn" type="button" aria-label="Về màn hình chào">🏠</button>
     </div>
-    <nav id="toolbar" class="toolbar" aria-label="Weapons"></nav>
+    <nav id="toolbar" class="toolbar" aria-label="Vũ khí"></nav>
   </section>
 
   <!-- Reward popup -->
   <div id="reward-layer" class="reward-layer" hidden>
     <div id="reward-card" class="reward-card" role="dialog" aria-modal="true" aria-labelledby="reward-title">
-      <div class="reward-unlock" id="reward-unlock">🏆 UNLOCKED</div>
+      <div class="reward-unlock" id="reward-unlock"></div>
       <div class="reward-media" id="reward-media"></div>
       <h2 id="reward-title" class="reward-title"></h2>
       <p id="reward-message" class="reward-message"></p>
-      <button id="reward-ok" class="big-btn primary" type="button">LET'S GOOO</button>
+      <button id="reward-ok" class="big-btn primary" type="button">QUÁ ĐÃ</button>
     </div>
   </div>
+
+  <!-- Wardrobe: body + arena -->
+  <dialog id="wardrobe" class="sheet" aria-labelledby="wardrobe-title">
+    <header class="bar">
+      <h2 id="wardrobe-title">👕 Đổi đồ</h2>
+      <button class="icon-btn" data-close type="button" aria-label="Đóng">✖️</button>
+    </header>
+    <div class="sheet-body">
+      <div id="skin-grid" class="skin-grid" role="radiogroup" aria-label="Bộ đồ"></div>
+      <h3 class="sub">Sân đấu</h3>
+      <div id="bg-grid" class="chip-row" role="radiogroup" aria-label="Sân đấu"></div>
+    </div>
+  </dialog>
 
   <!-- Settings / reward editor -->
   <dialog id="settings" class="sheet" aria-labelledby="settings-title">
     <header class="bar">
-      <h2 id="settings-title">⚙️ Rewards &amp; settings</h2>
-      <button class="icon-btn" data-close type="button" aria-label="Close">✖️</button>
+      <h2 id="settings-title">⚙️ Phần thưởng và cài đặt</h2>
+      <button class="icon-btn" data-close type="button" aria-label="Đóng">✖️</button>
     </header>
     <div class="sheet-body">
       <section>
-        <h3 class="sub">Rewards</h3>
-        <p class="hint">A reward pops up every time the score passes its points. "Repeat every" makes it fire again every N points after that. Restart the score to earn them all again.</p>
+        <h3 class="sub">Phần thưởng</h3>
+        <p class="hint">Mỗi khi điểm vượt qua mốc, phần thưởng sẽ hiện ra. "Lặp lại mỗi" cho nó hiện lại sau mỗi N điểm. Chơi lại từ 0 điểm để nhận lại tất cả.</p>
         <div id="reward-list" class="reward-list"></div>
         <div class="row">
-          <button id="add-reward" class="btn" type="button">➕ Add reward</button>
-          <button id="reset-rewards" class="btn ghost" type="button">↩️ Reset to defaults</button>
+          <button id="add-reward" class="btn" type="button">➕ Thêm phần thưởng</button>
+          <button id="reset-rewards" class="btn ghost" type="button">↩️ Về mặc định</button>
         </div>
         <div class="row">
-          <button id="export-rewards" class="btn ghost" type="button">📤 Export</button>
-          <label class="btn ghost" for="import-rewards">📥 Import</label>
+          <button id="export-rewards" class="btn ghost" type="button">📤 Xuất file</button>
+          <label class="btn ghost" for="import-rewards">📥 Nhập file</label>
           <input id="import-rewards" type="file" accept="application/json,.json" hidden>
         </div>
       </section>
       <section>
-        <h3 class="sub">Game</h3>
-        <label class="field">Max HP <input id="set-maxhp" type="number" min="10" max="5000" step="10"></label>
-        <label class="field check"><input id="set-voice" type="checkbox"> Silly voice lines (text-to-speech)</label>
-        <button id="reset-score" class="btn danger" type="button">🔁 Restart score</button>
+        <h3 class="sub">Trò chơi</h3>
+        <label class="field">Máu mỗi văn ngu <input id="set-maxhp" type="number" min="10" max="5000" step="10"></label>
+        <button id="reset-score" class="btn danger" type="button">🔁 Chơi lại từ 0 điểm</button>
       </section>
       <section>
-        <h3 class="sub">Your meme sounds</h3>
-        <p class="hint">Upload your own sound clips. One plays at random on some hits.</p>
+        <h3 class="sub">Âm thanh của bạn</h3>
+        <p class="hint">Tải lên âm thanh của riêng bạn. Thỉnh thoảng một cái sẽ phát ngẫu nhiên khi đánh trúng.</p>
         <div id="hit-sounds" class="sound-list"></div>
-        <label class="btn" for="hit-sound-input">🎵 Add sound</label>
+        <label class="btn" for="hit-sound-input">🎵 Thêm âm thanh</label>
         <input id="hit-sound-input" type="file" accept="audio/*" multiple hidden>
       </section>
     </div>
@@ -122,8 +106,8 @@
 
   <dialog id="trophies" class="sheet small" aria-labelledby="trophies-title">
     <header class="bar">
-      <h2 id="trophies-title">🏆 Trophy shelf</h2>
-      <button class="icon-btn" data-close type="button" aria-label="Close">✖️</button>
+      <h2 id="trophies-title">🏆 Kệ cúp</h2>
+      <button class="icon-btn" data-close type="button" aria-label="Đóng">✖️</button>
     </header>
     <div class="sheet-body"><ul id="trophy-list" class="trophy-list"></ul></div>
   </dialog>

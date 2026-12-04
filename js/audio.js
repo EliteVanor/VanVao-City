@@ -5,12 +5,10 @@ let ctx = null;
 let master = null;
 let noiseBuf = null;
 let enabled = true;
-let voiceEnabled = true;
 const customHitBuffers = [];
 const bufferCache = new Map();
 
-export function setSoundEnabled(on) { enabled = on; if (!on) window.speechSynthesis?.cancel(); }
-export function setVoiceEnabled(on) { voiceEnabled = on; if (!on) window.speechSynthesis?.cancel(); }
+export function setSoundEnabled(on) { enabled = on; }
 export function isSoundEnabled() { return enabled; }
 
 function ac() {
@@ -105,9 +103,15 @@ const SFX = {
     tone({ f0: 110, f1: 30, dur: 0.32, vol: 1 });
     hiss({ dur: 0.14, vol: 0.6, freq: 700, freq1: 200, q: 1.5 });
   },
-  slap() {
-    hiss({ dur: 0.07, vol: 1, type: 'highpass', freq: 1800 });
-    hiss({ dur: 0.12, vol: 0.5, freq: 3200, q: 3, t: 0.005 });
+  // the lamp: a thick "whomp" plus an electric buzz as the light flickers
+  lamp() {
+    tone({ f0: 140, f1: 60, dur: 0.2, vol: 0.8 });
+    tone({ type: 'sawtooth', f0: 120, f1: 118, dur: 0.35, vol: 0.12, t: 0.03, vibrato: 30, vibratoRate: 50 });
+    hiss({ dur: 0.25, vol: 0.25, freq: 4000, q: 4, t: 0.03 });
+  },
+  quack() {
+    tone({ type: 'sawtooth', f0: 520, f1: 380, dur: 0.16, vol: 0.25 });
+    tone({ type: 'sawtooth', f0: 500, f1: 360, dur: 0.18, vol: 0.22, t: 0.2 });
   },
   bonk() {
     tone({ type: 'triangle', f0: 620, f1: 260, dur: 0.14, vol: 0.8 });
@@ -128,14 +132,6 @@ const SFX = {
       tone({ f0: 1320, dur: 1.1, vol: 0.35, t });
       tone({ f0: 1980, dur: 0.8, vol: 0.18, t });
       tone({ f0: 3300, dur: 0.4, vol: 0.08, t });
-    });
-  },
-  // wah wah wah waaaah
-  sadTrombone() {
-    const notes = [293.66, 277.18, 261.63, 246.94];
-    notes.forEach((f, i) => {
-      const last = i === notes.length - 1;
-      tone({ type: 'sawtooth', f0: f, f1: last ? f * 0.97 : f * 0.98, dur: last ? 1.3 : 0.42, vol: 0.18, t: 0.8 + i * 0.48, attack: 0.05, vibrato: last ? 6 : 0, vibratoRate: 5 });
     });
   },
   slideWhistleUp() { tone({ f0: 380, f1: 1900, dur: 1.6, vol: 0.3, attack: 0.08, vibrato: 25, vibratoRate: 7 }); },
@@ -176,32 +172,6 @@ const SFX = {
 export function play(name) {
   if (!enabled || !ac() || !SFX[name]) return;
   try { SFX[name](); } catch (err) { console.warn(err); }
-}
-
-// ---- Voice lines (browser text-to-speech; silent if unsupported) ----
-const LINES = {
-  hit: ['oof', 'ouch', 'bruh', 'not the face!', 'why?', 'ow ow ow', 'my mom paid for this face', 'hey!', 'rude', 'okay that one hurt'],
-  crit: ['emotional damage!', 'critical hit!', 'oh no', 'that was illegal'],
-  ko: ['bye bye', 'I see the light', 'tell my mom I love her', 'gg'],
-  respawn: ["I'm back baby!", 'round two!', 'miss me?', 'heaven kicked me out'],
-  throw: ['wheee!', 'aaaaah!', 'yeet!'],
-};
-
-let lastSpoke = 0;
-export function say(kind, { chance = 1, force = false } = {}) {
-  const synth = window.speechSynthesis;
-  if (!enabled || !voiceEnabled || !synth || !LINES[kind]) return;
-  const now = performance.now();
-  if (!force && (synth.speaking || now - lastSpoke < 900 || Math.random() > chance)) return;
-  if (force) synth.cancel();
-  lastSpoke = now;
-  const list = LINES[kind];
-  const u = new SpeechSynthesisUtterance(list[Math.floor(Math.random() * list.length)]);
-  u.lang = 'en-US';
-  u.pitch = 1.3 + Math.random() * 0.7;
-  u.rate = 1.15 + Math.random() * 0.3;
-  u.volume = 0.9;
-  synth.speak(u);
 }
 
 // ---- Uploaded sounds ----

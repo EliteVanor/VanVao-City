@@ -2,17 +2,17 @@
 // No DOM, no physics, so it can be unit tested with `node --test`.
 
 export const TOOLS = {
-  punch: { id: 'punch', name: 'Punch', emoji: '🥊', damage: 8, force: 0.09, key: '1' },
-  kick: { id: 'kick', name: 'Kick', emoji: '🦶', damage: 12, force: 0.15, key: '2' },
-  slap: { id: 'slap', name: 'Dép Slap', emoji: '🩴', damage: 6, force: 0.06, key: '3' },
-  bonk: { id: 'bonk', name: 'Bonk', emoji: '🔨', damage: 10, force: 0.07, key: '4' },
-  grab: { id: 'grab', name: 'Grab & Yeet', emoji: '✋', damage: 0, force: 0, key: '5' },
+  punch: { id: 'punch', name: 'Đấm', damage: 8, force: 0.09, key: '1' },
+  kick: { id: 'kick', name: 'Đá', damage: 12, force: 0.15, key: '2' },
+  lamp: { id: 'lamp', name: 'Đèn cột', damage: 11, force: 0.11, key: '3' },
+  bonk: { id: 'bonk', name: 'Búa', damage: 10, force: 0.07, key: '4' },
+  grab: { id: 'grab', name: 'Túm và ném', damage: 0, force: 0, key: '5' },
 };
 
 export const PART_MULTIPLIER = { head: 1.5, torso: 1, arm: 0.7, leg: 0.8 };
 
 export const RULES = {
-  maxHp: 100,
+  maxHp: 360,
   comboWindowMs: 800,
   comboStep: 0.1, // +10% points per combo hit
   comboMaxBonus: 1.0, // caps at x2.0
@@ -105,7 +105,7 @@ export function crossedMilestones(prev, next, rewards) {
   return out.sort((a, b) => a.at - b.at);
 }
 
-export const REWARD_STYLES = ['meme', 'boomer', 'deepfried'];
+export const REWARD_STYLES = ['day', 'night'];
 
 /** Clean user-edited rewards so bad input never breaks the game. */
 export function normalizeRewards(list) {
@@ -116,10 +116,10 @@ export function normalizeRewards(list) {
       id: String(r?.id ?? `r${i}`),
       score: Math.max(1, Math.floor(Number(r?.score) || 0)),
       repeatEvery: Math.max(0, Math.floor(Number(r?.repeatEvery) || 0)),
-      title: String(r?.title ?? '').slice(0, 80) || 'Reward!',
+      title: String(r?.title ?? '').slice(0, 80) || 'Phần thưởng!',
       emoji: String(r?.emoji ?? '').slice(0, 16),
       message: String(r?.message ?? '').slice(0, 240),
-      style: REWARD_STYLES.includes(r?.style) ? r.style : 'meme',
+      style: REWARD_STYLES.includes(r?.style) ? r.style : 'day',
       imageKey: r?.imageKey ? String(r.imageKey) : null,
       soundKey: r?.soundKey ? String(r.soundKey) : null,
     }))

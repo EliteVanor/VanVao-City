@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createState, applyHit, respawn, impactDamage, crossedMilestones,
-  comboMultiplier, normalizeRewards, RULES,
+  comboMultiplier, normalizeRewards, RULES, TOOLS,
 } from '../js/game-logic.js';
+import { cleanSettings, DEFAULT_SETTINGS, DEFAULT_REWARDS } from '../js/defaults.js';
 
 const noCrit = () => 0.99;
 const alwaysCrit = () => 0;
@@ -11,7 +12,7 @@ const alwaysCrit = () => 0;
 test('a hit lowers HP and raises score', () => {
   const { state, result } = applyHit(createState(), { base: 10, now: 0, rand: noCrit });
   assert.equal(result.damage, 10);
-  assert.equal(state.hp, 90);
+  assert.equal(state.hp, RULES.maxHp - 10);
   assert.equal(state.score, 10);
   assert.equal(result.ko, false);
 });
@@ -94,7 +95,7 @@ test('restarting the score lets milestones fire again', () => {
 
 test('normalizeRewards cleans junk input', () => {
   const out = normalizeRewards([
-    { id: 'ok', score: '200', title: 'Boba', style: 'boomer' },
+    { id: 'ok', score: '200', title: 'Boba', style: 'night' },
     { id: 'bad', score: 0 },
     { id: 'neg', score: -5 },
     { score: 50.7, repeatEvery: -3, style: 'nope' },
@@ -103,8 +104,61 @@ test('normalizeRewards cleans junk input', () => {
   assert.equal(out.length, 2);
   assert.equal(out[0].score, 50);
   assert.equal(out[0].repeatEvery, 0);
-  assert.equal(out[0].style, 'meme');
-  assert.equal(out[0].title, 'Reward!');
-  assert.equal(out[1].style, 'boomer');
+  assert.equal(out[0].style, 'day');
+  assert.equal(out[0].title, 'Phần thưởng!');
+  assert.equal(out[1].style, 'night');
   assert.deepEqual(normalizeRewards('nope'), []);
+});
+
+test('old reward styles from v1 saves fall back to the crayon day card', () => {
+  const out = normalizeRewards(['meme', 'boomer', 'deepfried'].map((style, i) => ({ id: String(i), score: 10 + i, title: 'x', style })));
+  assert.deepEqual(out.map((r) => r.style), ['day', 'day', 'day']);
+});
+
+test('default rewards are valid and use only the crayon styles', () => {
+  const out = normalizeRewards(DEFAULT_REWARDS);
+  assert.equal(out.length, DEFAULT_REWARDS.length);
+  for (const r of DEFAULT_REWARDS) assert.ok(['day', 'night'].includes(r.style), r.id);
+});
+
+test('tools: the flip-flop is gone, the lamp is in, keys are 1-5 and unique', () => {
+  assert.equal(TOOLS.slap, undefined);
+  assert.ok(TOOLS.lamp.damage > 0);
+  const keys = Object.values(TOOLS).map((t) => t.key);
+  assert.deepEqual([...keys].sort(), ['1', '2', '3', '4', '5']);
+});
+
+test('cleanSettings drops removed skins, arenas and the voice option', () => {
+  const old = { skin: 'boss', background: 'sunset', voice: true, victimName: 'My Friend', maxHp: 250, sound: false };
+  const s = cleanSettings(old, { skins: ['hocsinh', 'dino'], backgrounds: ['day', 'night'] });
+  assert.equal(s.skin, DEFAULT_SETTINGS.skin);
+  assert.equal(s.background, DEFAULT_SETTINGS.background);
+  assert.equal(s.maxHp, 250);
+  assert.equal(s.sound, false);
+  assert.equal('voice' in s, false);
+  assert.equal('victimName' in s, false);
+  const kept = cleanSettings({ skin: 'dino', background: 'night' }, { skins: ['hocsinh', 'dino'], backgrounds: ['day', 'night'] });
+  assert.equal(kept.skin, 'dino');
+  assert.equal(kept.background, 'night');
+  assert.equal(cleanSettings(null, { skins: ['hocsinh'], backgrounds: ['day'] }).skin, 'hocsinh');
+});
+
+test('bruises: hits close together stack and darken, far hits make new ones, list is capped', async () => {
+  const { addBruise, bruiseColor } = await import('../js/bruises.js');
+  let list = addBruise([], { x: 0, y: 0, power: 0.8, now: 0 });
+  assert.equal(list.length, 1);
+  const first = list[0].level;
+  list = addBruise(list, { x: 0.05, y: 0.02, power: 0.8, now: 100 });
+  assert.equal(list.length, 1, 'a nearby hit stacks onto the same bruise');
+  assert.ok(list[0].level > first, 'stacked hits make it worse');
+  list = addBruise(list, { x: 0.35, y: -0.3, power: 1, now: 200 });
+  assert.equal(list.length, 2, 'a far hit makes a new bruise');
+  for (let i = 0; i < 30; i++) list = addBruise(list, { x: (i % 6) * 0.2 - 0.5, y: Math.floor(i / 6) * 0.2 - 0.5, power: 1, now: i });
+  assert.ok(list.length <= 10, 'bruise count is capped');
+  for (let i = 0; i < 20; i++) list = addBruise(list, { x: 0, y: 0, power: 1, now: 0 });
+  assert.ok(list.every((b) => b.level <= 1), 'level never goes past 1');
+  // fresh is red, old is purple-blue
+  const [r0, , b0] = bruiseColor(0);
+  const [r1, , b1] = bruiseColor(5000);
+  assert.ok(r0 > b0 && b1 > r1, 'bruises go from red to blue-purple');
 });
