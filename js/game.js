@@ -4,14 +4,17 @@ import { TOOLS, createState, applyHit, impactDamage, respawn as respawnState, cr
 import { layout, drawPart, drawHeadBack, drawHeadFront, drawTorsoBack, drawWings } from './bodies.js';
 import { paintBackground } from './backgrounds.js';
 import { FACE_W, FACE_H } from './face.js';
+import { crayon, blob, wobRect, starPath, setBoil, handText, wob, INK } from './crayon.js';
+import { addBruise, bruiseColor, renderBruisedFace } from './bruises.js';
 import * as audio from './audio.js';
 
 const { Engine, Bodies, Body, Composite, Constraint, Events, Query } = window.Matter;
 
 const STEP = 1000 / 60;
-const POW_WORDS = { punch: ['POW!', 'WHAM!', 'BAM!', 'OOF!'], kick: ['KAPOW!', 'BOOT!', 'YEET!'], slap: ['SLAP!', 'THWACK!', 'DÉP!'], bonk: ['BONK!', 'BONK!', 'HORNY JAIL!'] };
-const CRIT_CAPTIONS = ['EMOTIONAL DAMAGE', 'CRITICAL HIT', "IT'S OVER 9000", 'FATALITY (FRIENDLY)', 'SHEESH'];
-const SPLAT_WORDS = ['SPLAT!', 'WALL SLAM!', "FLOOR'D", 'THUD!'];
+const POW_WORDS = { punch: ['BỐP!', 'BỤP!', 'HỰ!', 'ÁI!'], kick: ['BỊCH!', 'BAY!', 'HỰ!'], lamp: ['XẸT!', 'CHÓI!', 'BỤP!'], bonk: ['CỐC!', 'CỐP!', 'CỐC CỐC!'] };
+const CRIT_CAPTIONS = ['CHÍ MẠNG!', 'SÁT THƯƠNG TINH THẦN', 'TOANG RỒI', 'ĐAU CHƯA?', 'ỐI DỒI ÔI'];
+const SPLAT_WORDS = ['RẦM!', 'DÍNH TƯỜNG!', 'ĐO ĐẤT!', 'BỊCH!'];
+const BRUISE_POWER = { punch: 0.8, kick: 1, lamp: 0.9, bonk: 0.7 };
 const ORDER = ['ulL', 'llL', 'ulR', 'llR', 'torso', 'uaL', 'laL', 'uaR', 'laR', 'head'];
 const POSE = [
   { part: 'torso', local: (s) => ({ x: 0, y: -s.h / 2 }), k: 0.012 },
@@ -68,7 +71,7 @@ export function drawCharacter(g, parts, o) {
     const p = by[name];
     if (!p) continue;
     if (name === 'head') { place(p, () => drawHead(g, p.spec, o)); continue; }
-    place(p, () => drawPart(g, p.spec, o.skin, o.tone, u));
+    place(p, () => drawPart(g, p.spec, o.skin, o.tone, u, o.partBruises?.[name]));
   }
 }
 
@@ -79,37 +82,37 @@ function drawHead(g, spec, o) {
   const sq = o.squish || { sx: 1, sy: 1 };
   g.save();
   g.scale(sq.sx, sq.sy);
+  const skin = new Path2D();
+  skin.ellipse(0, 0, fw / 2 - 1, fh / 2 - 1, 0, 0, Math.PI * 2);
+  g.fillStyle = o.tone || '#f2c29b';
+  g.fill(skin);
   g.drawImage(o.face, -fw / 2, -fh / 2, fw, fh);
   if (o.hitFlash > 0) {
     g.fillStyle = `rgba(255,40,40,${o.hitFlash * 0.35})`;
     g.beginPath(); g.ellipse(0, 0, fw / 2, fh / 2, 0, 0, Math.PI * 2); g.fill();
   }
-  g.lineWidth = Math.max(2, u * 0.09);
-  g.strokeStyle = '#111';
-  g.beginPath(); g.ellipse(0, 0, fw / 2, fh / 2, 0, 0, Math.PI * 2); g.stroke();
+  crayon(g, blob(0, 0, fw / 2, fh / 2, 21, 0.025, 18), null, { lw: Math.max(2.2, u * 0.085), id: 21 });
   for (const b of o.bandaids || []) drawBandaid(g, b.x * fw, b.y * fh, u * 0.75, b.rot);
   for (const b of o.bumps || []) {
-    g.fillStyle = '#ff8a80';
-    g.beginPath(); g.arc(b.x * fw, -fh * 0.47, u * 0.32 * b.s, Math.PI, 0); g.fill();
-    g.lineWidth = Math.max(2, u * 0.06); g.stroke();
+    const bump = new Path2D();
+    bump.arc(b.x * fw, -fh * 0.47, u * 0.32 * b.s, Math.PI, 0);
+    bump.closePath();
+    crayon(g, bump, '#e58aa0', { lw: Math.max(2, u * 0.06), id: 25 });
   }
   drawHeadFront(g, o.skin, fw, fh, u);
   g.restore();
   if (o.halo > 0) {
     g.globalAlpha = o.halo;
-    g.lineWidth = u * 0.14;
-    g.strokeStyle = '#ffd54f';
-    g.shadowColor = '#fff59d'; g.shadowBlur = 16;
-    g.beginPath(); g.ellipse(0, -fh * 0.62, fw * 0.32, fw * 0.09, 0, 0, Math.PI * 2); g.stroke();
-    g.shadowBlur = 0; g.globalAlpha = 1;
+    const halo = new Path2D();
+    halo.ellipse(0, -fh * 0.62, fw * 0.32, fw * 0.09, 0, 0, Math.PI * 2);
+    crayon(g, halo, null, { lw: u * 0.14, ink: '#f5c400', id: 27 });
+    g.globalAlpha = 1;
   }
   if (o.dizzy) {
     const t = performance.now() / 300;
-    g.font = `${u * 0.5}px serif`;
-    g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let i = 0; i < 3; i++) {
       const a = t + (i * Math.PI * 2) / 3;
-      g.fillText('⭐', Math.cos(a) * fw * 0.55, -fh * 0.5 + Math.sin(a) * fh * 0.1);
+      crayon(g, starPath(Math.cos(a) * fw * 0.55, -fh * 0.5 + Math.sin(a) * fh * 0.1, u * 0.22, 30 + i), '#ffd84a', { lw: 2, id: 30 + i });
     }
   }
 }
@@ -117,78 +120,101 @@ function drawHead(g, spec, o) {
 function drawBandaid(g, x, y, s, rot) {
   g.save();
   g.translate(x, y); g.rotate(rot);
-  g.fillStyle = '#f5c99b';
-  g.strokeStyle = '#8d6e63';
-  g.lineWidth = Math.max(1.5, s * 0.06);
-  g.beginPath(); g.roundRect ? g.roundRect(-s / 2, -s / 6, s, s / 3, s / 6) : g.rect(-s / 2, -s / 6, s, s / 3);
-  g.fill(); g.stroke();
-  g.fillStyle = '#e0a979';
-  g.fillRect(-s / 7, -s / 7, (s * 2) / 7, (s * 2) / 7);
+  crayon(g, wobRect(s, s / 3, s / 6, 40), '#f5c99b', { lw: Math.max(1.5, s * 0.06), ink: '#8d6e63', id: 40 });
+  crayon(g, wobRect((s * 2) / 7, (s * 2) / 7, 2, 41), '#e0a979', { lw: 0, id: 41 });
   g.restore();
 }
 
-// ---- Tools drawn in local space, pointing along +x ----
+// ---- Tools drawn in local space, pointing along +x, crayon style ----
 function drawGlove(g, s) {
-  g.lineWidth = Math.max(2, s * 0.07); g.strokeStyle = '#111'; g.lineJoin = 'round';
-  g.fillStyle = '#fff'; g.fillRect(-s * 0.95, -s * 0.28, s * 0.35, s * 0.56); g.strokeRect(-s * 0.95, -s * 0.28, s * 0.35, s * 0.56);
-  g.fillStyle = '#e53935';
-  g.beginPath(); g.roundRect ? g.roundRect(-s * 0.6, -s * 0.42, s * 1.05, s * 0.84, s * 0.38) : g.rect(-s * 0.6, -s * 0.42, s * 1.05, s * 0.84); g.fill(); g.stroke();
-  g.beginPath(); g.ellipse(-s * 0.05, -s * 0.42, s * 0.3, s * 0.16, -0.2, 0, Math.PI * 2); g.fill(); g.stroke();
-  g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.ellipse(s * 0.1, -s * 0.12, s * 0.18, s * 0.08, -0.3, 0, Math.PI * 2); g.fill();
+  const lw = Math.max(2, s * 0.07);
+  const cuff = new Path2D(); cuff.rect(-s * 0.95, -s * 0.28, s * 0.35, s * 0.56);
+  crayon(g, cuff, '#ffffff', { lw, id: 51 });
+  const fist = new Path2D(); fist.roundRect ? fist.roundRect(-s * 0.6, -s * 0.42, s * 1.05, s * 0.84, s * 0.38) : fist.rect(-s * 0.6, -s * 0.42, s * 1.05, s * 0.84);
+  crayon(g, fist, '#e53935', { lw, id: 52 });
+  crayon(g, blob(-s * 0.05, -s * 0.42, s * 0.3, s * 0.16, 53), '#e53935', { lw, id: 53 });
 }
 
 function drawShoe(g, s) {
-  g.lineWidth = Math.max(2, s * 0.07); g.strokeStyle = '#111';
-  g.fillStyle = '#1565c0'; g.fillRect(-s * 1.6, -s * 0.25, s * 1.3, s * 0.5); g.strokeRect(-s * 1.6, -s * 0.25, s * 1.3, s * 0.5);
-  g.fillStyle = '#fff'; g.beginPath(); g.ellipse(0, s * 0.12, s * 0.62, s * 0.3, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-  g.fillStyle = '#ff1744'; g.beginPath(); g.ellipse(-s * 0.05, -s * 0.05, s * 0.55, s * 0.33, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  const lw = Math.max(2, s * 0.07);
+  const leg = new Path2D(); leg.rect(-s * 1.6, -s * 0.25, s * 1.3, s * 0.5);
+  crayon(g, leg, '#2c3e8f', { lw, id: 55 });
+  crayon(g, blob(0, s * 0.12, s * 0.62, s * 0.3, 56), '#ffffff', { lw, id: 56 });
+  crayon(g, blob(-s * 0.05, -s * 0.05, s * 0.55, s * 0.33, 57), '#ff3d3d', { lw, id: 57 });
 }
 
-function drawFlipFlop(g, s) {
-  g.lineWidth = Math.max(2, s * 0.07); g.strokeStyle = '#111';
-  g.fillStyle = '#1e88e5';
-  g.beginPath(); g.ellipse(0, 0, s * 0.8, s * 0.36, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-  g.fillStyle = 'rgba(255,255,255,0.35)';
-  for (let i = -3; i <= 3; i++) for (let j = -1; j <= 1; j++) { g.beginPath(); g.arc(i * s * 0.18, j * s * 0.14, s * 0.04, 0, Math.PI * 2); g.fill(); }
-  g.strokeStyle = '#fff'; g.lineWidth = s * 0.1;
-  g.beginPath(); g.moveTo(s * 0.4, 0); g.lineTo(-s * 0.15, -s * 0.28); g.moveTo(s * 0.4, 0); g.lineTo(-s * 0.15, s * 0.28); g.stroke();
+/** The tube lamp ("đèn cột"): a long black stick light with a warm glowing strip and a strap. */
+export function drawLamp(g, s, glow = 1) {
+  const lw = Math.max(2, s * 0.06);
+  const L = s * 2.6, R = s * 0.26;
+  // strap loop at the handle end
+  const strap = new Path2D();
+  strap.ellipse(-L * 0.62, 0, s * 0.22, s * 0.12, 0, 0, Math.PI * 2);
+  crayon(g, strap, null, { lw: lw * 1.2, ink: INK, id: 60 });
+  // warm glow around the light strip
+  g.save();
+  g.globalAlpha = 0.45 * glow;
+  const halo = g.createRadialGradient(0, R * 0.6, 0, 0, R * 0.6, L * 0.6);
+  halo.addColorStop(0, 'rgba(255,214,140,0.9)');
+  halo.addColorStop(1, 'rgba(255,200,120,0)');
+  g.fillStyle = halo;
+  g.fillRect(-L * 0.6, -L * 0.6, L * 1.2, L * 1.2);
+  g.restore();
+  // black tube
+  const tube = new Path2D();
+  tube.roundRect ? tube.roundRect(-L / 2, -R, L, R * 2, R) : tube.rect(-L / 2, -R, L, R * 2);
+  crayon(g, tube, '#2b2b2e', { lw, id: 61 });
+  // glowing strip along one side
+  const strip = new Path2D();
+  strip.roundRect ? strip.roundRect(-L * 0.42, R * 0.15, L * 0.84, R * 0.7, R * 0.35) : strip.rect(-L * 0.42, R * 0.15, L * 0.84, R * 0.7);
+  crayon(g, strip, '#ffe2a8', { lw: lw * 0.5, ink: '#f0a64a', id: 62 });
+  // two buttons on the handle
+  for (const k of [-0.32, -0.22]) crayon(g, blob(L * k, -R * 0.35, R * 0.18, R * 0.18, 63, 0.1, 8), '#555', { lw: lw * 0.4, id: 63 });
 }
 
 function drawHammer(g, s) {
-  g.lineWidth = Math.max(2, s * 0.07); g.strokeStyle = '#111';
-  g.fillStyle = '#ffca28'; g.fillRect(-s * 1.7, -s * 0.1, s * 1.5, s * 0.2); g.strokeRect(-s * 1.7, -s * 0.1, s * 1.5, s * 0.2);
-  g.fillStyle = '#e53935';
-  g.beginPath(); g.roundRect ? g.roundRect(-s * 0.3, -s * 0.6, s * 0.6, s * 1.2, s * 0.15) : g.rect(-s * 0.3, -s * 0.6, s * 0.6, s * 1.2); g.fill(); g.stroke();
-  g.fillStyle = '#ffca28';
-  g.fillRect(-s * 0.3, -s * 0.6, s * 0.6, s * 0.18); g.fillRect(-s * 0.3, s * 0.42, s * 0.6, s * 0.18);
+  const lw = Math.max(2, s * 0.07);
+  const handle = new Path2D(); handle.rect(-s * 1.7, -s * 0.1, s * 1.5, s * 0.2);
+  crayon(g, handle, '#c58a4a', { lw, id: 65 });
+  crayon(g, wobRect(s * 0.6, s * 1.2, s * 0.15, 66), '#e53935', { lw, id: 66 });
 }
 
 function drawHand(g, s) {
-  g.font = `${s * 1.4}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('✋', 0, 0);
-}
-
-function drawBurst(g, r, fill) {
-  g.beginPath();
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    const rr = i % 2 ? r * 0.62 : r;
-    g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+  const lw = Math.max(2, s * 0.08);
+  const tone = '#f2c29b';
+  for (let i = 0; i < 4; i++) {
+    g.save(); g.translate(-s * 0.3 + i * s * 0.2, -s * 0.35); g.rotate((i - 1.5) * 0.12);
+    crayon(g, wobRect(s * 0.17, s * 0.55, s * 0.08, 70 + i), tone, { lw, id: 70 + i });
+    g.restore();
   }
-  g.closePath();
-  g.fillStyle = fill; g.fill();
-  g.lineWidth = Math.max(2, r * 0.06); g.strokeStyle = '#111'; g.stroke();
+  g.save(); g.translate(s * 0.42, s * 0.05); g.rotate(0.9);
+  crayon(g, wobRect(s * 0.17, s * 0.45, s * 0.08, 75), tone, { lw, id: 75 });
+  g.restore();
+  crayon(g, blob(0, s * 0.15, s * 0.42, s * 0.38, 76), tone, { lw, id: 76 });
 }
 
-function memeText(g, text, size, fill = '#fff') {
-  g.font = `${size}px Anton, Impact, "Arial Black", sans-serif`;
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineJoin = 'round';
-  g.lineWidth = Math.max(3, size * 0.14);
-  g.strokeStyle = '#000';
-  g.strokeText(text, 0, 0);
-  g.fillStyle = fill;
-  g.fillText(text, 0, 0);
+/** Draw a tool icon (used by the toolbar buttons too). */
+export function drawToolIcon(g, id, s) {
+  if (id === 'punch') drawGlove(g, s);
+  else if (id === 'kick') { g.scale(0.7, 0.7); g.translate(s * 0.5, 0); drawShoe(g, s); }
+  else if (id === 'lamp') { g.rotate(-Math.PI / 4); g.scale(0.55, 0.55); drawLamp(g, s, 0.6); }
+  else if (id === 'bonk') { g.rotate(-Math.PI / 4); g.scale(0.7, 0.7); g.translate(s * 0.6, 0); drawHammer(g, s); }
+  else drawHand(g, s);
+}
+
+function drawBurst(g, r, fill, id) {
+  const p = new Path2D();
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    const rr = (i % 2 ? r * 0.6 : r) * (0.9 + wob(id + i) * 0.2);
+    if (i) p.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else p.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+  }
+  p.closePath();
+  crayon(g, p, fill, { lw: Math.max(2, r * 0.05), id });
+}
+
+function memeText(g, text, size, fill = INK) {
+  handText(g, text, size, fill);
 }
 
 export class Game {
@@ -206,6 +232,8 @@ export class Game {
     this.punchSide = 1;
     this.lastImpactAt = 0;
     this.rewards = [];
+    this.bruises = [];
+    this.partBruises = {};
     Events.on(this.engine, 'collisionStart', (ev) => this.onCollision(ev));
     this.bindInput();
     this.ro = new ResizeObserver(() => this.resize());
@@ -214,6 +242,7 @@ export class Game {
 
   // ---------- setup ----------
   setup({ face, tone, skin, background, maxHp, rewards }) {
+    this.baseFace = face;
     this.face = face;
     this.greyFace = tinted(face, 'grey');
     this.ghostFace = tinted(face, 'ghost');
@@ -232,6 +261,46 @@ export class Game {
   }
 
   setRewards(rewards) { this.rewards = rewards; }
+
+  /** Change body or arena mid-game without touching HP, score or lives. */
+  setLook({ skin, background }) {
+    if (skin) this.skin = skin;
+    if (background) this.background = background;
+    const keep = { bruises: this.bruises, partBruises: this.partBruises, bandaids: this.bandaids, bumps: this.bumps, damageTaken: this.damageTaken };
+    this.resize(true);
+    if (this.mode === 'alive') Object.assign(this, keep);
+  }
+
+  // ---------- bruises and swelling ----------
+  bruise(part, p, power, now) {
+    const spec = part.plugin.spec;
+    const c = Math.cos(-part.angle), sn = Math.sin(-part.angle);
+    const dx = p.x - part.position.x, dy = p.y - part.position.y;
+    const lx = dx * c - dy * sn, ly = dx * sn + dy * c;
+    if (spec.kind === 'head') {
+      const fw = 2.35 * this.u, fh = fw * (FACE_H / FACE_W);
+      const x = clamp(lx / fw, -0.38, 0.38), y = clamp(ly / fh, -0.4, 0.4);
+      this.bruises = addBruise(this.bruises, { x, y, power, now });
+      this.refreshFace(now);
+    } else {
+      const list = this.partBruises[spec.name] || [];
+      const x = clamp(lx / spec.w, -0.4, 0.4), y = clamp(ly / spec.h, -0.4, 0.4);
+      this.partBruises[spec.name] = addBruise(list, { x, y, power, now }).slice(-3);
+    }
+  }
+
+  refreshFace(now) {
+    this.face = renderBruisedFace(this.baseFace, this.bruises, now);
+    this.faceRenderedAt = now;
+  }
+
+  partBruiseView(now) {
+    const out = {};
+    for (const [name, list] of Object.entries(this.partBruises)) {
+      out[name] = list.map((b) => ({ ...b, color: bruiseColor(now - b.born).join(',') }));
+    }
+    return out;
+  }
   setTool(id) { if (TOOLS[id]) this.tool = id; }
 
   resetScore() {
@@ -342,6 +411,9 @@ export class Game {
     this.bandaids = [];
     this.bumps = [];
     this.damageTaken = 0;
+    this.bruises = [];
+    this.partBruises = {};
+    if (this.baseFace) this.face = this.baseFace;
   }
 
   // ---------- loop ----------
@@ -403,6 +475,7 @@ export class Game {
       sq.sy = clamp(sq.sy + sq.vy * k, 0.4, 1.8);
       this.hitFlash = Math.max(0, this.hitFlash - dt * 3);
     }
+    if (this.bruises.length && this.mode === 'alive' && now - (this.faceRenderedAt || 0) > 400 && this.bruises.some((b) => now - b.born < 2700)) this.refreshFace(now);
     if (this.grab) this.grab.c.pointA = { ...this.pointer };
     this.shake = Math.max(0, this.shake - dt * 40);
     if (this.slowmoUntil && now > this.slowmoUntil) { this.engine.timing.timeScale = 1; this.slowmoUntil = 0; }
@@ -432,9 +505,8 @@ export class Game {
     this.engine.timing.timeScale = 0.35;
     this.slowmoUntil = now + 700;
     this.shake = 22;
-    audio.play('ding');
-    audio.play('sadTrombone');
-    audio.say('ko', { force: true });
+    audio.play('thud');
+    this.greyFace = tinted(this.face, 'grey');
     this.addText('K.O.', this.W / 2, this.H * 0.32, { size: Math.min(this.W * 0.3, 160), max: 1.8, color: '#ffeb3b', pop: true });
     this.emitState();
     this.hooks.onEvent?.('ko');
@@ -452,7 +524,7 @@ export class Game {
       const h = this.parts.head.position;
       this.soul = { x: h.x, y: h.y, x0: h.x, t: 0 };
       audio.play('slideWhistleUp');
-      this.addText('bye bye 👋', h.x, h.y - this.u * 2, { size: this.u * 0.7, max: 1.6, vy: -40 });
+      this.addText('bai bai', h.x, h.y - this.u * 2, { size: this.u * 0.7, max: 1.6, vy: -40 });
     }
     if (this.soul) {
       this.soul.t += dt;
@@ -463,7 +535,7 @@ export class Game {
     if (this.mode === 'soul' && t > 3.7) {
       this.mode = 'heaven';
       const tp = this.parts.torso.position;
-      for (let i = 0; i < 10; i++) this.addParticle('💨', tp.x + rand(-this.u, this.u), tp.y + rand(-this.u * 2, this.u), { size: this.u * rand(0.8, 1.4), vx: rand(-80, 80), vy: rand(-80, 20), max: 0.9 });
+      for (let i = 0; i < 10; i++) this.addParticle('puff', tp.x + rand(-this.u, this.u), tp.y + rand(-this.u * 2, this.u), { size: this.u * rand(0.8, 1.4), vx: rand(-80, 80), vy: rand(-80, 20), max: 0.9 });
       audio.play('poof');
       this.buildRagdoll(this.W / 2, this.H * 1.1);
       this.wings = 1;
@@ -488,8 +560,7 @@ export class Game {
     this.lift = 0;
     this.state = respawnState(this.state);
     audio.play('boing');
-    audio.say('respawn', { force: true });
-    this.addText(`ROUND ${this.state.kos + 1}`, this.W / 2, this.H * 0.3, { size: Math.min(this.W * 0.16, 90), max: 1.4, pop: true });
+    this.addText(`văn ngu ${this.state.kos + 1}`, this.W / 2, this.H * 0.3, { size: Math.min(this.W * 0.14, 84), max: 1.6, pop: true });
     this.emitState();
     this.hooks.onEvent?.('respawn');
   }
@@ -535,7 +606,7 @@ export class Game {
     let from;
     switch (toolId) {
       case 'kick': from = { x: p.x + rand(-40, 40), y: this.H + s * 2 }; break;
-      case 'slap': this.punchSide *= -1; from = { x: p.x + this.punchSide * this.W * 0.45, y: p.y - s }; break;
+      case 'lamp': this.punchSide *= -1; from = { x: p.x + this.punchSide * this.W * 0.4, y: p.y - this.H * 0.35 }; break;
       case 'bonk': from = { x: p.x + s, y: p.y - this.H * 0.45 }; break;
       default: this.punchSide *= -1; from = { x: this.W / 2 + this.punchSide * this.W * 0.55, y: this.H + s };
     }
@@ -545,7 +616,7 @@ export class Game {
       tool: toolId, from, to: p, t: 0, dur: 0.09, back: 0.16, size: s,
       onImpact: () => {
         if (!target || !this.parts || !Object.values(this.parts).includes(target)) {
-          this.addText('MISS', p.x, p.y, { size: this.u * 0.5, max: 0.6, vy: -50, color: '#ccc' });
+          this.addText('TRƯỢT', p.x, p.y, { size: this.u * 0.5, max: 0.6, vy: -50, color: '#888' });
           return;
         }
         const dir = { x: p.x - from.x, y: p.y - from.y };
@@ -575,11 +646,13 @@ export class Game {
     else { sq.sx -= 0.45 * amount; sq.sy += 0.3 * amount; }
     this.hitFlash = 1;
     audio.play(tool.id);
+    if (tool.id === 'lamp') this.fx.push({ type: 'glow', x: p.x, y: p.y, life: 0, max: 0.45, size: this.u * 4 });
 
     if (this.mode !== 'alive') {
       this.addPow(p, pick(POW_WORDS[tool.id] || POW_WORDS.punch), 0.7);
       return;
     }
+    this.bruise(part, p, BRUISE_POWER[tool.id] ?? 0.6, now);
     this.scoreHit({ base: tool.damage, part: spec.cat, p, tool, now });
     if (tool.id === 'bonk' && spec.kind === 'head' && this.bumps.length < 2) this.bumps.push({ x: rand(-0.2, 0.2), s: rand(0.8, 1.2) });
   }
@@ -590,24 +663,20 @@ export class Game {
     this.state = state;
     if (!result.damage) return;
     this.damageTaken += result.damage;
-    while (this.bandaids.length < 6 && this.damageTaken >= (this.bandaids.length + 1) * 18) {
-      this.bandaids.push({ x: rand(-0.3, 0.3), y: rand(-0.3, 0.3), rot: rand(-1, 1) });
-    }
     this.addPow(p, word || pick(POW_WORDS[tool?.id] || POW_WORDS.punch), result.crit ? 1.4 : 1);
-    this.addText(`-${result.damage}`, p.x + rand(-20, 20), p.y - this.u, { size: this.u * (result.crit ? 0.8 : 0.55), max: 0.9, vy: -90, color: result.crit ? '#ff1744' : '#fff' });
+    this.addText(`-${result.damage}`, p.x + rand(-20, 20), p.y - this.u, { size: this.u * (result.crit ? 0.8 : 0.55), max: 0.9, vy: -90, color: result.crit ? '#e5322d' : INK });
     for (let i = 0; i < (result.crit ? 8 : 3); i++) {
-      this.addParticle(pick(['⭐', '✨', '💫', '💦']), p.x, p.y, { size: this.u * rand(0.3, 0.6), vx: rand(-260, 260), vy: rand(-320, -80), g: 700, max: 0.9, vr: rand(-6, 6) });
+      this.addParticle(pick(['star', 'star', 'drop']), p.x, p.y, { size: this.u * rand(0.3, 0.6), vx: rand(-260, 260), vy: rand(-320, -80), g: 700, max: 0.9, vr: rand(-6, 6) });
     }
     this.shake = Math.max(this.shake, result.crit ? 18 : 6);
     if (result.crit) {
       audio.play('boom');
-      audio.say('crit', { force: true });
-      this.addText(pick(CRIT_CAPTIONS), this.W / 2, this.H * 0.18, { size: Math.min(this.W * 0.09, 56), max: 1.4, pop: true, color: '#fff' });
+      this.addText(pick(CRIT_CAPTIONS), this.W / 2, this.H * 0.18, { size: Math.min(this.W * 0.09, 56), max: 1.4, pop: true, color: '#e5322d' });
       this.engine.timing.timeScale = 0.4;
       this.slowmoUntil = now + 250;
       this.hooks.onEvent?.('crit');
-    } else if (!audio.playCustomHit(0.4)) {
-      audio.say('hit', { chance: 0.3 });
+    } else {
+      audio.playCustomHit(0.4);
     }
     if (result.combo >= 3) this.hooks.onEvent?.('combo', result.combo);
     this.emitState();
@@ -633,7 +702,7 @@ export class Game {
     Composite.remove(this.engine.world, this.grab.c);
     this.grab = null;
     if (this.mode === 'alive') this.poseResumeAt = performance.now() + 1100;
-    if (thrown && speed > 10) { audio.say('throw', { force: true }); this.addText('YEET!', this.pointer.x, this.pointer.y - 30, { size: this.u * 0.7, max: 0.8, vy: -60, pop: true }); }
+    if (thrown && speed > 10) { this.addText('BAY NÀO!', this.pointer.x, this.pointer.y - 30, { size: this.u * 0.7, max: 0.8, vy: -60, pop: true }); }
   }
 
   onCollision(ev) {
@@ -650,6 +719,7 @@ export class Game {
       const p = pair.collision?.supports?.[0] || part.position;
       audio.play('thud');
       this.shake = Math.max(this.shake, 10);
+      if (this.mode === 'alive') this.bruise(part, { x: p.x, y: p.y }, 0.4, now);
       if (this.mode === 'alive') this.scoreHit({ base: dmg, part: part.plugin.spec.cat, p: { x: p.x, y: p.y }, now, canCrit: false, word: pick(SPLAT_WORDS) });
     }
   }
@@ -663,6 +733,7 @@ export class Game {
   render(now) {
     const { g, W, H, dpr } = this;
     if (!W) return;
+    setBoil(now);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
     g.save();
@@ -680,7 +751,7 @@ export class Game {
         u: this.u, skin: this.skin, tone: this.tone,
         face: dead ? this.greyFace : this.face,
         squish: this.squish, hitFlash: this.hitFlash,
-        bandaids: this.bandaids, bumps: this.bumps,
+        bandaids: this.bandaids, bumps: this.bumps, partBruises: this.partBruiseView(now),
         halo: this.halo || 0, wings: this.wings || 0, flap: Math.sin(now / 90) * 0.5 + 0.5,
         dizzy: this.mode === 'ko' || (this.mode === 'alive' && this.state.hp / this.state.maxHp < 0.3),
       });
@@ -688,7 +759,8 @@ export class Game {
     if (this.soul) this.drawSoul(now);
     for (const a of this.anims) this.drawAnim(a);
     if (this.grab) { g.save(); g.translate(this.pointer.x, this.pointer.y); drawHand(g, this.u * 0.6); g.restore(); }
-    for (const f of this.fx) this.drawFx(f);
+    for (const f of this.fx) if (f.type === 'glow') this.drawGlow(f);
+    for (const f of this.fx) if (f.type !== 'glow') this.drawFx(f);
     g.restore();
   }
 
@@ -704,9 +776,8 @@ export class Game {
     g.moveTo(W / 2 - this.u * 1.2, 0); g.lineTo(W / 2 + this.u * 1.2, 0);
     g.lineTo(W / 2 + this.u * 3.2, this.floorY); g.lineTo(W / 2 - this.u * 3.2, this.floorY);
     g.closePath(); g.fill();
-    g.font = `${this.u * 0.5}px serif`; g.textAlign = 'center';
     const t = performance.now() / 400;
-    for (let i = 0; i < 6; i++) g.fillText('✨', W / 2 + Math.sin(t + i * 1.7) * this.u * 2, ((t * 60 + i * 97) % this.floorY));
+    for (let i = 0; i < 6; i++) crayon(g, starPath(W / 2 + Math.sin(t + i * 1.7) * this.u * 2, ((t * 60 + i * 97) % this.floorY), this.u * 0.2, 80 + i), '#ffd84a', { lw: 2, id: 80 + i });
     g.restore();
     void H;
   }
@@ -719,21 +790,21 @@ export class Game {
     g.translate(s.x, s.y);
     g.globalAlpha = 0.75;
     // ghost sheet
-    g.fillStyle = 'rgba(235,245,255,0.9)';
-    g.strokeStyle = '#111'; g.lineWidth = Math.max(2, u * 0.06);
-    g.beginPath();
-    g.moveTo(-fw * 0.55, 0);
-    g.quadraticCurveTo(-fw * 0.6, fh * 0.9, -fw * 0.4, fh * 1.3);
+    const sheet = new Path2D();
+    sheet.moveTo(-fw * 0.55, 0);
+    sheet.quadraticCurveTo(-fw * 0.6, fh * 0.9, -fw * 0.4, fh * 1.3);
     for (let i = 0; i < 5; i++) {
       const x = -fw * 0.4 + (fw * 0.8 * (i + 1)) / 5;
-      g.quadraticCurveTo(x - fw * 0.08, fh * (1.1 + Math.sin(now / 120 + i) * 0.08), x, fh * 1.3);
+      sheet.quadraticCurveTo(x - fw * 0.08, fh * (1.1 + Math.sin(now / 120 + i) * 0.08), x, fh * 1.3);
     }
-    g.quadraticCurveTo(fw * 0.6, fh * 0.9, fw * 0.55, 0);
-    g.closePath(); g.fill(); g.stroke();
+    sheet.quadraticCurveTo(fw * 0.6, fh * 0.9, fw * 0.55, 0);
+    sheet.closePath();
+    crayon(g, sheet, '#eef6ff', { lw: Math.max(2, u * 0.06), id: 90 });
     g.drawImage(this.ghostFace, -fw / 2, -fh / 2, fw, fh);
-    g.beginPath(); g.ellipse(0, 0, fw / 2, fh / 2, 0, 0, Math.PI * 2); g.stroke();
-    g.lineWidth = u * 0.12; g.strokeStyle = '#ffd54f';
-    g.beginPath(); g.ellipse(0, -fh * 0.65, fw * 0.3, fw * 0.08, 0, 0, Math.PI * 2); g.stroke();
+    crayon(g, blob(0, 0, fw / 2, fh / 2, 91, 0.03), null, { lw: Math.max(2, u * 0.06), id: 91 });
+    const halo = new Path2D();
+    halo.ellipse(0, -fh * 0.65, fw * 0.3, fw * 0.08, 0, 0, Math.PI * 2);
+    crayon(g, halo, null, { lw: u * 0.12, ink: '#f5c400', id: 92 });
     g.restore();
   }
 
@@ -747,14 +818,16 @@ export class Game {
     g.save();
     if (a.tool === 'punch' || a.tool === 'kick') {
       // arm / leg coming from off-screen
-      g.strokeStyle = '#111'; g.lineCap = 'round';
-      g.lineWidth = a.size * 0.62; g.beginPath(); g.moveTo(a.from.x, a.from.y); g.lineTo(x, y); g.stroke();
-      g.strokeStyle = a.tool === 'kick' ? '#1565c0' : '#9e9e9e';
-      g.lineWidth = a.size * 0.5; g.beginPath(); g.moveTo(a.from.x, a.from.y); g.lineTo(x, y); g.stroke();
+      const limb = new Path2D();
+      limb.moveTo(a.from.x, a.from.y); limb.lineTo(x, y);
+      crayon(g, limb, null, { lw: a.size * 0.62, ink: INK, id: 95 });
+      g.lineCap = 'round';
+      g.strokeStyle = a.tool === 'kick' ? '#2c3e8f' : '#f2c29b';
+      g.lineWidth = a.size * 0.46; g.stroke(limb);
     }
     g.translate(x, y);
     if (a.tool === 'bonk') { g.rotate(-Math.PI / 2 + (out ? -0.9 * (1 - k) : 0)); drawHammer(g, a.size); }
-    else if (a.tool === 'slap') { g.rotate(ang + (out ? (1 - k) * 1.5 : 0)); drawFlipFlop(g, a.size); }
+    else if (a.tool === 'lamp') { g.rotate(ang - Math.PI / 2 + (out ? (1 - k) * -1.4 : 0)); g.translate(a.size * 1.1, 0); drawLamp(g, a.size); }
     else if (a.tool === 'kick') { g.rotate(ang); drawShoe(g, a.size); }
     else { g.rotate(ang); drawGlove(g, a.size); }
     g.restore();
@@ -770,17 +843,37 @@ export class Game {
     if (f.type === 'pow') {
       const sc = t < 0.2 ? 0.4 + (t / 0.2) * 0.8 : 1.2 - (t - 0.2) * 0.3;
       g.scale(sc, sc);
-      drawBurst(g, f.size, '#ffeb3b');
-      drawBurst(g, f.size * 0.75, '#ff5722');
-      memeText(g, f.text, f.size * 0.42);
+      drawBurst(g, f.size, '#ffe14d', 100);
+      drawBurst(g, f.size * 0.72, '#ff8a3d', 120);
+      memeText(g, f.text, f.size * 0.4, INK);
     } else if (f.type === 'text') {
       const sc = f.pop ? (t < 0.15 ? 0.3 + (t / 0.15) * 0.9 : 1.2 - Math.min(0.2, (t - 0.15) * 0.5)) : 1;
       g.scale(sc, sc);
-      memeText(g, f.text, f.size || 40, f.color || '#fff');
-    } else {
-      g.font = `${f.size}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(f.text, 0, 0);
+      memeText(g, f.text, f.size || 40, f.color || INK);
+    } else if (f.type === 'emoji') {
+      const r = f.size / 2;
+      if (f.text === 'star') crayon(g, starPath(0, 0, r, 140), '#ffd84a', { lw: 2, id: 140 });
+      else if (f.text === 'drop') {
+        const d = new Path2D();
+        d.moveTo(0, -r); d.quadraticCurveTo(r * 0.8, r * 0.2, 0, r * 0.7); d.quadraticCurveTo(-r * 0.8, r * 0.2, 0, -r); d.closePath();
+        crayon(g, d, '#7cc4f0', { lw: 2, id: 141 });
+      } else crayon(g, blob(0, 0, r, r * 0.8, 142, 0.15), '#e6e6e6', { lw: 2, ink: '#999', id: 142 });
     }
+    g.restore();
+  }
+
+  drawGlow(f) {
+    const { g } = this;
+    const t = f.life / f.max;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = (1 - t) * 0.8;
+    const grad = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.size);
+    grad.addColorStop(0, 'rgba(255,230,170,1)');
+    grad.addColorStop(0.4, 'rgba(255,190,110,0.5)');
+    grad.addColorStop(1, 'rgba(255,170,80,0)');
+    g.fillStyle = grad;
+    g.fillRect(f.x - f.size, f.y - f.size, f.size * 2, f.size * 2);
     g.restore();
   }
 

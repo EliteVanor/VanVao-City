@@ -1,56 +1,53 @@
-# 🥊 PUNCH FACE
+# 🖍️ Đấm Mặt (Punch Face)
 
-> upload ur friend. punch ur friend. *(respectfully)*
+A silly browser game made for one friend. Five crayon-drawn animals dance on a green field, all wearing his face. Press the big ▶ button and you get to punch, kick, bonk and throw a floppy crayon version of him. Hits leave swelling and bruises right where they land. When his health runs out he floats up to heaven and comes back down as the next "văn ngu".
 
-A silly browser game. Upload a photo of yourself or a friend. The game finds the face, sticks it on a floppy cartoon body, and lets you punch, kick, slap and yeet it around. Rack up points, unlock rewards you made up yourself, and watch them K.O., float to heaven as a ghost, and descend again with angel wings.
+The game is in Vietnamese and drawn like a kid's crayon picture.
 
 **Play it:** https://elitevanor.github.io/punch-face/
 
-Photos never leave your device. There is no server. Everything runs in your browser.
-
 ## How to play
 
-1. **Upload a face** (or press *Use Demo Dude*). The game auto-detects faces. Drag or resize the yellow circle to fix the crop, and tap a green box if the photo has several faces.
-2. **Pick a body:** Office Boss 💼, Dino Onesie 🦖, Ballerina 🩰, Gym Bro (skips leg day) 💪 or Banana Suit 🍌. Then pick an arena.
-3. **Fight.** Pick a weapon, then tap or click the body:
+1. On the entrance, tap an animal to make it jump, then press the yellow ▶ button.
+2. Pick a weapon at the bottom (or press 1-5), then tap the body:
 
 | Weapon | Key | Damage | Notes |
 |---|---|---|---|
-| 🥊 Punch | 1 | 8 | Jab and cross from the bottom corners |
-| 🦶 Kick | 2 | 12 | Launches them upward |
-| 🩴 Dép Slap | 3 | 6 | The legendary flip-flop |
-| 🔨 Bonk | 4 | 10 | Squeaky hammer, leaves a bump |
-| ✋ Grab & Yeet | 5 | – | Drag and throw them. Slamming into walls or the floor does damage |
+| Đấm (punch) | 1 | 8 | Fists from the bottom corners |
+| Đá (kick) | 2 | 12 | Launches him upward |
+| Đèn cột (tube lamp) | 3 | 11 | A long stick light swung from above, flashes warm light |
+| Búa (hammer) | 4 | 10 | Squeaky bonk, leaves a bump |
+| Túm và ném (grab and throw) | 5 | – | Drag and throw. Slamming into walls or the floor does damage |
 
-- **Head hits** do 1.5×. **Crits** (12% chance) do 2× and trigger "EMOTIONAL DAMAGE".
+- **Bruises:** every hit swells the spot it lands on and bruises it. Bruises start red and turn purple, then blue. Hits close together stack and get worse. Everything heals on respawn. No blood.
+- **Head hits** do 1.5×. **Crits** (12% chance) do 2×.
 - **Combos:** hits less than 0.8 s apart add +10% points each, up to 2×.
-- **HP 0 = K.O.** The body drops, the soul floats away, then they come back down from heaven at full HP. Your score keeps counting.
+- **Lives:** each life ("văn ngu 1", "văn ngu 2", …) has 360 HP. At 0 HP: K.O., the soul floats away, and the next văn ngu comes down from heaven. The score keeps counting.
+- 👕 changes the outfit (Học sinh, Khủng long, Múa ba lê, Lực sĩ chân gà, Quả chuối) and the arena (day or night). 🏠 goes back to the dancing animals.
+
+## The face
+
+The friend's photo is `assets/friend.jpg`. On first load the game finds the face with MediaPipe face detection (from the jsDelivr CDN), cuts it out, removes the red backdrop, and flattens the colors a little so the photo fits the crayon drawing. The crop is saved in the browser, so later visits skip the model download. If detection cannot run (offline, CDN blocked), a hand-measured crop is used.
+
+The same face is fitted onto every head: the ragdoll's head and each animal's head, with the edge blended into the animal's fur color.
+
+To use a different person, replace `assets/friend.jpg` and update the `FALLBACK` crop in `js/face.js`.
 
 ## Rewards (customizable)
 
-Press ⚙️ in the game to edit rewards. Each reward has:
+Press ⚙️ in the game to edit rewards. Each reward has points, an optional "repeat every N points", an emoji, a title, a message, a style (day or night card), and an optional picture and sound you upload. A reward pops up every time the score passes its points. Export and import reward lists as JSON.
 
-- **Points:** the score that unlocks it.
-- **Repeat every:** 0 means once per run. A number N means it unlocks again every N points after that.
-- **Emoji, title, message.**
-- **Style:** *Classic meme* (white caption text), *Chúc Ngày Mới* 🌹 (the boomer good-morning card), or *Deep fried* 😂.
-- **Picture and sound (optional):** upload your own image and meme sound for that reward.
-
-A reward pops up every time the score passes its points. *Restart score* makes them all available again. You can export and import reward lists as JSON to share with friends (text only; pictures and sounds stay on your device).
-
-To change the **default** rewards everyone gets, edit [`js/defaults.js`](js/defaults.js).
-
-You can also upload your own **meme sounds** in ⚙️. One plays at random on some hits.
+Default rewards live in [`js/defaults.js`](js/defaults.js). You can also upload your own hit sounds in ⚙️.
 
 ## Run it locally
 
-It is a static site with no build step. It uses ES modules, so it needs a local web server (opening `index.html` as a file will not work).
+Static site, no build step. It uses ES modules, so it needs a local web server.
 
 ```bash
 npm start
 ```
 
-Then open http://localhost:8080. `npm start` runs `python3 -m http.server 8080`. Any static server works.
+Then open http://localhost:8080.
 
 ## Tests
 
@@ -58,43 +55,45 @@ Then open http://localhost:8080. `npm start` runs `python3 -m http.server 8080`.
 npm test
 ```
 
-Unit tests for the game rules (HP, score, combos, crits, milestones, reward cleanup).
+Unit tests: game rules, rewards cleanup, tools, settings migration from v1, bruise stacking and colors.
 
 ```bash
 node tests/e2e.cjs
 ```
 
-End-to-end check in headless Chromium (needs Playwright and a running `npm start`). It plays a round with Demo Dude and checks that hits, reward popups, K.O. and respawn work.
+End-to-end check in headless Chromium (needs Playwright and a running `npm start`). It checks that the entrance has no words and one button, plays a full life with the friend's face, and checks bruises, reward popups, K.O., respawn as "văn ngu 2", healing, and that no voice is spoken.
 
 ## Project layout
 
 ```
-index.html            screens and dialogs
-css/style.css         meme styling
-js/main.js            screen flow, HUD, settings
-js/game.js            Matter.js ragdoll, input, effects, K.O. -> ghost -> heaven
+index.html            entrance, game, dialogs (Vietnamese)
+css/style.css         crayon styling
+js/main.js            screen flow, HUD, wardrobe, settings
+js/entrance.js        crayon field and the five dancing animals
+js/crayon.js          crayon drawing helpers (grain, wobbly double outlines, line boil)
+js/game.js            Matter.js ragdoll, weapons, effects, K.O. -> ghost -> heaven
 js/game-logic.js      pure rules (unit tested)
-js/bodies.js          the cartoon bodies
-js/backgrounds.js     arenas
-js/face.js            photo loading, face detection, crop tool, Demo Dude
-js/audio.js           synthesized sound effects, voice lines, uploaded sounds
+js/bruises.js         swelling and bruises on the face photo
+js/bodies.js          the crayon outfits
+js/backgrounds.js     day and night arenas
+js/face.js            face detection, cut-out, fitting the face to a head
+js/audio.js           synthesized sound effects and uploaded sounds
 js/rewards.js         reward popup, trophy shelf, reward editor
 js/defaults.js        default rewards and settings
+assets/friend.jpg     the friend's photo
 docs/STYLE.md         the visual style spec
 ```
 
 ## Notes
 
-- **Sound:** all built-in sounds are synthesized in the browser (boom, bonk, slap, sad trombone, slide whistle, heavenly choir, airhorn). No copyrighted meme audio ships with the repo. Upload your own clips if you want the real ones.
-- **Voice lines** ("oof", "bruh", "emotional damage!") use your browser's text-to-speech. You can turn them off in ⚙️.
-- **Face detection** loads MediaPipe from the jsDelivr CDN the first time you upload a photo. If that fails (offline, blocked), you can still place the crop circle by hand.
-- Be nice. Only upload people who are in on the joke.
+- **Sound:** sound effects only, no voices. All built-in sounds are synthesized in the browser. No copyrighted audio ships with the repo.
+- The photo is part of this public repo and site. Only use a photo of someone who is in on the joke.
 
 ## Third-party
 
 - [Matter.js](https://github.com/liabru/matter-js) 0.20.0, MIT (`vendor/matter.min.js`)
 - [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe) 1.3.0 and the BlazeFace short-range model, Apache 2.0 (CDN and `models/`)
-- [Anton](https://fonts.google.com/specimen/Anton) and [Pacifico](https://fonts.google.com/specimen/Pacifico) fonts, SIL OFL 1.1 (`vendor/fonts/`)
+- [Pangolin](https://fonts.google.com/specimen/Pangolin) font, SIL OFL 1.1 (`vendor/fonts/`)
 
 ## License
 

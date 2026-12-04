@@ -6,7 +6,7 @@ import { loadJSON, saveJSON, putBlob, getBlob, deleteBlob } from './storage.js';
 import * as audio from './audio.js';
 
 const $ = (id) => document.getElementById(id);
-const STYLE_LABELS = { meme: 'Classic meme', boomer: 'Chúc Ngày Mới 🌹', deepfried: 'Deep fried 😂' };
+const STYLE_LABELS = { day: 'Ban ngày ☀️', night: 'Ban đêm 🌙' };
 
 export function loadRewards() {
   const saved = loadJSON('rewards', null);
@@ -46,7 +46,7 @@ export class RewardPopup {
     const { reward, at } = m;
     const card = $('reward-card');
     card.className = `reward-card ${reward.style}`;
-    $('reward-unlock').textContent = `🏆 ${at} pts unlocked`;
+    $('reward-unlock').textContent = `🏆 ${at} điểm`;
     $('reward-title').textContent = reward.title;
     $('reward-message').textContent = reward.message;
     const media = $('reward-media');
@@ -82,7 +82,7 @@ export class RewardPopup {
     const items = [...this.trophies.values()].sort((a, b) => a.reward.score - b.reward.score);
     $('trophy-count').textContent = String(items.reduce((n, t) => n + t.count, 0));
     if (!items.length) {
-      list.innerHTML = '<li>Nothing yet. Go punch something. 👊</li>';
+      list.innerHTML = '<li>Chưa có gì. Đi đấm đi! 👊</li>';
       return;
     }
     list.replaceChildren(...items.map(({ reward, count }) => {
@@ -104,11 +104,11 @@ export class RewardEditor {
     this.thumbs = [];
     $('add-reward').addEventListener('click', () => {
       const top = this.rewards.at(-1)?.score || 0;
-      this.rewards.push({ id: `r${Date.now().toString(36)}`, score: top + 500, repeatEvery: 0, emoji: '🎁', title: 'New reward', message: 'Edit me!', style: 'meme', imageKey: null, soundKey: null });
+      this.rewards.push({ id: `r${Date.now().toString(36)}`, score: top + 500, repeatEvery: 0, emoji: '🎁', title: 'Phần thưởng mới', message: 'Sửa tôi đi!', style: 'day', imageKey: null, soundKey: null });
       this.commit(true);
     });
     $('reset-rewards').addEventListener('click', () => {
-      if (!confirm('Reset all rewards to the defaults?')) return;
+      if (!confirm('Đưa tất cả phần thưởng về mặc định?')) return;
       this.rewards.forEach((r) => { deleteBlob(r.imageKey); deleteBlob(r.soundKey); });
       this.rewards = normalizeRewards(DEFAULT_REWARDS);
       this.commit(true);
@@ -154,12 +154,12 @@ export class RewardEditor {
     style.addEventListener('change', () => { r.style = style.value; this.commit(); });
 
     el.append(
-      field('Points', input('number', r.score, (v) => { r.score = v; }, { min: 1, step: 10 })),
-      field('Repeat every', input('number', r.repeatEvery, (v) => { r.repeatEvery = v; }, { min: 0, step: 10, title: '0 = only once' })),
-      field('Emoji', input('text', r.emoji, (v) => { r.emoji = v; }, { maxLength: 16 })),
-      field('Title', input('text', r.title, (v) => { r.title = v; }, { maxLength: 80 }), 'title-field'),
-      field('Message', input('text', r.message, (v) => { r.message = v; }, { maxLength: 240 }), 'wide'),
-      field('Style', style, 'style-field'),
+      field('Điểm', input('number', r.score, (v) => { r.score = v; }, { min: 1, step: 10 })),
+      field('Lặp lại mỗi', input('number', r.repeatEvery, (v) => { r.repeatEvery = v; }, { min: 0, step: 10, title: '0 = chỉ một lần' })),
+      field('Biểu tượng', input('text', r.emoji, (v) => { r.emoji = v; }, { maxLength: 16 })),
+      field('Tiêu đề', input('text', r.title, (v) => { r.title = v; }, { maxLength: 80 }), 'title-field'),
+      field('Lời nhắn', input('text', r.message, (v) => { r.message = v; }, { maxLength: 240 }), 'wide'),
+      field('Kiểu', style, 'style-field'),
     );
 
     const media = document.createElement('div');
@@ -173,21 +173,21 @@ export class RewardEditor {
       return l;
     };
     if (r.imageKey) {
-      const img = document.createElement('img'); img.alt = 'Reward picture';
+      const img = document.createElement('img'); img.alt = 'Ảnh phần thưởng';
       getBlob(r.imageKey).then((b) => { if (b) { const u = URL.createObjectURL(b); this.thumbs.push(u); img.src = u; } });
-      media.append(img, mkBtn('🗑️ Picture', () => { deleteBlob(r.imageKey); r.imageKey = null; this.commit(true); }));
+      media.append(img, mkBtn('🗑️ Ảnh', () => { deleteBlob(r.imageKey); r.imageKey = null; this.commit(true); }));
     } else {
-      media.append(mkUpload('🖼️ Add picture', 'image/*', async (f) => { r.imageKey = await putBlob(f); this.commit(true); }));
+      media.append(mkUpload('🖼️ Thêm ảnh', 'image/*', async (f) => { r.imageKey = await putBlob(f); this.commit(true); }));
     }
     if (r.soundKey) {
       media.append(
-        mkBtn('▶️ Sound', async () => audio.playBlob(r.soundKey, await getBlob(r.soundKey))),
-        mkBtn('🗑️ Sound', () => { deleteBlob(r.soundKey); r.soundKey = null; this.commit(true); }),
+        mkBtn('▶️ Âm thanh', async () => audio.playBlob(r.soundKey, await getBlob(r.soundKey))),
+        mkBtn('🗑️ Âm thanh', () => { deleteBlob(r.soundKey); r.soundKey = null; this.commit(true); }),
       );
     } else {
-      media.append(mkUpload('🔊 Add sound', 'audio/*', async (f) => { r.soundKey = await putBlob(f); this.commit(true); }));
+      media.append(mkUpload('🔊 Thêm âm thanh', 'audio/*', async (f) => { r.soundKey = await putBlob(f); this.commit(true); }));
     }
-    media.append(mkBtn('❌ Delete reward', () => {
+    media.append(mkBtn('❌ Xóa phần thưởng', () => {
       deleteBlob(r.imageKey); deleteBlob(r.soundKey);
       this.rewards = this.rewards.filter((x) => x !== r);
       this.commit(true);
@@ -215,7 +215,7 @@ export class RewardEditor {
       this.rewards = list;
       this.commit(true);
     } catch {
-      alert("That file doesn't look like a Punch Face rewards file.");
+      alert('File này không phải file phần thưởng của Đấm Mặt.');
     }
   }
 }
@@ -241,16 +241,16 @@ export class HitSounds {
 
   render() {
     const list = $('hit-sounds');
-    if (!this.items.length) { list.innerHTML = '<p class="hint">No custom sounds yet.</p>'; return; }
+    if (!this.items.length) { list.innerHTML = '<p class="hint">Chưa có âm thanh nào.</p>'; return; }
     list.replaceChildren(...this.items.map((item) => {
       const row = document.createElement('div');
       row.className = 'sound-item';
       const name = document.createElement('span'); name.textContent = `🎵 ${item.name}`;
       const play = document.createElement('button'); play.type = 'button'; play.className = 'btn ghost'; play.textContent = '▶️';
-      play.setAttribute('aria-label', `Play ${item.name}`);
+      play.setAttribute('aria-label', `Phát ${item.name}`);
       play.addEventListener('click', async () => audio.playBlob(item.key, await getBlob(item.key)));
       const del = document.createElement('button'); del.type = 'button'; del.className = 'btn ghost'; del.textContent = '🗑️';
-      del.setAttribute('aria-label', `Delete ${item.name}`);
+      del.setAttribute('aria-label', `Xóa ${item.name}`);
       del.addEventListener('click', () => { deleteBlob(item.key); this.items = this.items.filter((x) => x !== item); this.save(); });
       row.append(name, play, del);
       return row;

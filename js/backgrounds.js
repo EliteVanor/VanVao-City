@@ -1,164 +1,216 @@
-// Arena backdrops. Each one is painted once into an offscreen canvas per resize.
+// Arena backdrops, drawn like a kid's crayon picture. Each one is painted once per resize.
+
+import { crayon, hatchFill, blob, starPath, scribbleLine, PAPER, INK } from './crayon.js';
 
 export const BACKGROUNDS = {
-  sunset: { id: 'sunset', name: 'Chúc Ngày Mới 🌅' },
-  classroom: { id: 'classroom', name: 'Detention 📚' },
-  deepfried: { id: 'deepfried', name: 'Deep Fried 😂' },
+  day: { id: 'day', name: 'Ban ngày', emoji: '☀️' },
+  night: { id: 'night', name: 'Ban đêm', emoji: '🌙' },
 };
-export const BG_ORDER = ['sunset', 'classroom', 'deepfried'];
+export const BG_ORDER = ['day', 'night'];
 
-export function paintBackground(id, w, h, floorY) {
+export function paintBackground(id, w, h, floorY, opts = {}) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   const g = c.getContext('2d');
-  (PAINTERS[id] || PAINTERS.sunset)(g, w, h, floorY);
+  (PAINTERS[id] || PAINTERS.day)(g, w, h, floorY, opts);
   return c;
 }
 
-function emoji(g, ch, x, y, size, rot = 0) {
+function paper(g, w, h) {
+  g.fillStyle = PAPER;
+  g.fillRect(0, 0, w, h);
+  // faint paper fibres
+  g.strokeStyle = 'rgba(120,100,70,0.05)';
+  g.lineWidth = 1;
+  for (let i = 0; i < (w * h) / 2500; i++) {
+    const x = Math.random() * w, y = Math.random() * h;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6 + Math.random() * 10, y + (Math.random() - 0.5) * 4); g.stroke();
+  }
+}
+
+/** Light-blue crayon sky: loose horizontal strokes so the paper shows through. */
+export function crayonSky(g, w, top, bottom, color = '#7cc4f0') {
   g.save();
-  g.translate(x, y);
-  g.rotate(rot);
-  g.font = `${size}px serif`;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText(ch, 0, 0);
+  g.strokeStyle = color;
+  g.lineCap = 'round';
+  const step = 7;
+  for (let y = top; y < bottom; y += step * (0.6 + Math.random() * 0.6)) {
+    const fade = 1 - (y - top) / (bottom - top);
+    g.globalAlpha = 0.25 + fade * 0.45;
+    g.lineWidth = 5 + Math.random() * 4;
+    g.beginPath();
+    let x = -20;
+    g.moveTo(x, y);
+    while (x < w + 20) { x += 40 + Math.random() * 60; g.lineTo(x, y + (Math.random() - 0.5) * 6); }
+    g.stroke();
+  }
   g.restore();
 }
 
-const PAINTERS = {
-  // Homage to the classic Vietnamese "good morning" boomer greeting card.
-  sunset(g, w, h, floorY) {
-    const sky = g.createLinearGradient(0, 0, 0, floorY);
-    sky.addColorStop(0, '#5b6a8a');
-    sky.addColorStop(0.35, '#e9a15b');
-    sky.addColorStop(0.75, '#ffcf6e');
-    sky.addColorStop(1, '#ff9d3c');
-    g.fillStyle = sky;
-    g.fillRect(0, 0, w, floorY);
-    // sun with glow
-    const sx = w * 0.62, sy = floorY * 0.72;
-    const glow = g.createRadialGradient(sx, sy, 0, sx, sy, h * 0.35);
-    glow.addColorStop(0, 'rgba(255,255,230,1)');
-    glow.addColorStop(0.08, 'rgba(255,240,180,0.9)');
-    glow.addColorStop(1, 'rgba(255,200,100,0)');
-    g.fillStyle = glow;
-    g.fillRect(0, 0, w, floorY);
-    // clouds
-    g.fillStyle = 'rgba(120,80,90,0.35)';
-    for (let i = 0; i < 6; i++) {
-      g.beginPath();
-      g.ellipse(((i * 0.23 + 0.05) % 1) * w, floorY * (0.18 + (i % 3) * 0.12), w * 0.18, floorY * 0.025, 0, 0, Math.PI * 2);
-      g.fill();
-    }
-    // mountains
-    g.fillStyle = '#5a3d3a';
-    g.beginPath();
-    g.moveTo(w * 0.45, floorY * 0.86);
-    g.quadraticCurveTo(w * 0.7, floorY * 0.68, w, floorY * 0.74);
-    g.lineTo(w, floorY * 0.86);
-    g.fill();
-    // sea
-    const sea = g.createLinearGradient(0, floorY * 0.85, 0, floorY);
-    sea.addColorStop(0, '#f2a04b');
-    sea.addColorStop(1, '#8a4b2a');
-    g.fillStyle = sea;
-    g.fillRect(0, floorY * 0.85, w, floorY * 0.15);
-    g.strokeStyle = 'rgba(255,240,200,0.6)';
-    g.lineWidth = 2;
-    for (let i = 0; i < 14; i++) {
-      const y = floorY * (0.87 + (i % 5) * 0.025);
-      const x = sx + (i - 7) * w * 0.03;
-      g.beginPath(); g.moveTo(x - 15, y); g.lineTo(x + 15, y); g.stroke();
-    }
-    // glowing cursive title
-    const fs = Math.min(w * 0.12, h * 0.1);
-    g.save();
-    g.font = `${fs}px Pacifico, cursive`;
-    g.textAlign = 'left';
-    g.shadowColor = '#fff';
-    g.shadowBlur = 12;
-    g.lineWidth = fs * 0.12;
-    g.strokeStyle = '#fff';
-    g.fillStyle = '#7cb518';
-    ['Chúc', 'Ngày', 'Mới'].forEach((t, i) => {
-      const x = w * 0.04 + i * fs * 0.35, y = Math.max(150, h * 0.2) + i * fs * 0.95;
-      g.strokeText(t, x, y);
-      g.fillText(t, x, y);
-    });
-    g.restore();
-    // flowers + birds
-    const fsz = Math.min(w, h) * 0.13;
-    emoji(g, '🌹', fsz * 0.6, floorY - fsz * 0.2, fsz * 1.4, -0.2);
-    emoji(g, '🌼', fsz * 1.5, floorY - fsz * 0.1, fsz, 0.1);
-    emoji(g, '🌹', w - fsz * 0.7, floorY - fsz * 0.3, fsz * 1.3, 0.2);
-    emoji(g, '🐦', w - fsz * 1.2, h * 0.12, fsz * 0.7, 0);
-    emoji(g, '🐦', w - fsz * 0.55, h * 0.13, fsz * 0.6, 0);
-    emoji(g, '🌸', w - fsz * 0.3, h * 0.05, fsz * 0.6, 0);
-    emoji(g, '✨', w * 0.48, h * 0.1, fsz * 0.5, 0);
-    floor(g, w, h, floorY, '#3b2a20', '#5c4033');
-  },
+export function cloud(g, x, y, s, id) {
+  const p = new Path2D();
+  const puffs = [[-0.9, 0.1, 0.55], [-0.35, -0.25, 0.7], [0.3, -0.3, 0.65], [0.85, 0.05, 0.5], [0, 0.2, 0.75]];
+  for (const [dx, dy, r] of puffs) p.addPath(blob(x + dx * s, y + dy * s, r * s, r * s * 0.8, id + dx * 10, 0.08));
+  hatchFill(g, p, '#a9dbf7', { x: x - 2 * s, y: y - s, w: 4 * s, h: 2 * s, gap: 5, lw: 3, angle: -0.3 });
+  crayon(g, p, null, { lw: 2.5, ink: '#5aa9de', id });
+}
 
-  classroom(g, w, h, floorY) {
-    g.fillStyle = '#f3e5c0';
-    g.fillRect(0, 0, w, floorY);
-    // chalkboard
-    const bx = w * 0.08, by = h * 0.08, bw = w * 0.84, bh = floorY * 0.5;
-    g.fillStyle = '#7b4a24';
-    g.fillRect(bx - 12, by - 12, bw + 24, bh + 24);
-    g.fillStyle = '#2f5d3a';
-    g.fillRect(bx, by, bw, bh);
-    g.fillStyle = 'rgba(255,255,255,0.85)';
-    const fs = Math.max(12, Math.min(bw / 22, bh / 7));
-    g.font = `${fs}px "Comic Sans MS", "Comic Neue", cursive`;
-    g.textAlign = 'left';
-    for (let i = 0; i < 5; i++) g.fillText('I will not punch my friends', bx + fs, by + fs * 1.4 + i * fs * 1.25);
-    emoji(g, '🍎', w * 0.85, floorY * 0.65, Math.min(w, h) * 0.07);
-    emoji(g, '🕐', w * 0.92, h * 0.04 + 20, Math.min(w, h) * 0.06);
-    floor(g, w, h, floorY, '#9c6b3c', '#b9854f');
-  },
+export function sun(g, x, y, r, { rays = 12, id = 1 } = {}) {
+  for (let i = 0; i < rays; i++) {
+    const a = (i / rays) * Math.PI * 2;
+    scribbleLine(g, [[x + Math.cos(a) * r * 1.2, y + Math.sin(a) * r * 1.2], [x + Math.cos(a) * r * 1.75, y + Math.sin(a) * r * 1.75]], { lw: Math.max(3, r * 0.1), color: '#f5b400', id: id + i });
+  }
+  const p = blob(x, y, r, r, id, 0.05);
+  hatchFill(g, p, '#ffd84a', { x: x - r, y: y - r, w: r * 2, h: r * 2, gap: 5, lw: 4, angle: 0.6, alpha: 0.95 });
+  crayon(g, p, null, { lw: Math.max(3, r * 0.08), ink: '#f0a000', id });
+}
 
-  deepfried(g, w, h, floorY) {
-    const rg = g.createRadialGradient(w / 2, h * 0.4, 0, w / 2, h * 0.4, Math.max(w, h) * 0.8);
-    rg.addColorStop(0, '#fff200');
-    rg.addColorStop(0.35, '#ff7b00');
-    rg.addColorStop(0.75, '#e00000');
-    rg.addColorStop(1, '#5a0000');
-    g.fillStyle = rg;
-    g.fillRect(0, 0, w, h);
-    // rays
-    g.save();
-    g.translate(w / 2, h * 0.4);
-    g.fillStyle = 'rgba(255,255,255,0.12)';
-    for (let i = 0; i < 16; i++) {
-      g.rotate(Math.PI / 8);
-      g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.max(w, h), -40); g.lineTo(Math.max(w, h), 40); g.fill();
-    }
-    g.restore();
-    const s = Math.min(w, h) * 0.1;
-    const items = ['😂', '👌', '💯', '🔥', '😂', '🅱️', '👀', '💯'];
-    items.forEach((e, i) => emoji(g, e, ((i * 0.137 + 0.06) % 0.95) * w + s * 0.5, ((i * 0.29 + 0.08) % 0.6) * floorY + s, s * (0.8 + (i % 3) * 0.3), (i % 2 ? 0.3 : -0.3)));
-    // jpeg noise
-    const img = g.getImageData(0, 0, w, h);
-    const d = img.data;
-    for (let i = 0; i < d.length; i += 4) {
-      const n = (Math.random() - 0.5) * 50;
-      d[i] += n; d[i + 1] += n; d[i + 2] += n;
-    }
-    g.putImageData(img, 0, 0);
-    floor(g, w, h, floorY, '#3a0d00', '#6b1a00');
-  },
-};
+function grassField(g, w, top, h, { base = '#8fd16a', blade = '#3fa34d' } = {}) {
+  const p = new Path2D();
+  p.rect(0, top, w, h);
+  hatchFill(g, p, base, { x: 0, y: top, w, h, gap: 6, lw: 4, angle: -0.15, alpha: 0.9 });
+  g.save();
+  g.strokeStyle = blade;
+  g.lineCap = 'round';
+  for (let x = 0; x < w; x += 5 + Math.random() * 6) {
+    const bh = 10 + Math.random() * 16;
+    g.lineWidth = 2 + Math.random() * 1.5;
+    g.globalAlpha = 0.7 + Math.random() * 0.3;
+    g.beginPath(); g.moveTo(x, top + 4); g.lineTo(x + (Math.random() - 0.3) * 6, top - bh); g.stroke();
+  }
+  g.restore();
+}
 
-function floor(g, w, h, floorY, dark, light) {
-  g.fillStyle = light;
-  g.fillRect(0, floorY, w, h - floorY);
-  g.fillStyle = dark;
-  g.fillRect(0, floorY, w, 6);
-  g.strokeStyle = 'rgba(0,0,0,0.15)';
-  g.lineWidth = 2;
-  for (let x = 0; x < w; x += 60) {
-    g.beginPath(); g.moveTo(x, floorY + 6); g.lineTo(x - 30, h); g.stroke();
+function flower(g, x, y, s, petal, id) {
+  scribbleLine(g, [[x, y], [x + s * 0.1, y - s * 1.6]], { lw: Math.max(2, s * 0.18), color: '#3fa34d', id });
+  const cy = y - s * 1.7;
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    crayon(g, blob(x + Math.cos(a) * s * 0.45, cy + Math.sin(a) * s * 0.45, s * 0.38, s * 0.38, id + i, 0.1, 8), petal, { lw: 2, id: id + i });
+  }
+  crayon(g, blob(x, cy, s * 0.3, s * 0.3, id + 9, 0.1, 8), '#ffd84a', { lw: 2, id: id + 9 });
+}
+
+function house(g, x, y, w, h, wall, roof, id) {
+  const body = new Path2D();
+  body.rect(x, y - h, w, h);
+  hatchFill(g, body, wall, { x, y: y - h, w, h, gap: 5, lw: 4, angle: 1.2 });
+  crayon(g, body, null, { lw: 3, ink: '#8a2f6f', id });
+  const r = new Path2D();
+  r.moveTo(x - w * 0.12, y - h); r.lineTo(x + w / 2, y - h - w * 0.75); r.lineTo(x + w * 1.12, y - h); r.closePath();
+  hatchFill(g, r, roof, { x: x - w * 0.2, y: y - h - w, w: w * 1.4, h: w, gap: 5, lw: 4, angle: 0.4 });
+  crayon(g, r, null, { lw: 3, ink: '#8a2f6f', id: id + 1 });
+  for (let i = 0; i < 3; i++) {
+    const win = new Path2D();
+    const wy = y - h + h * (0.15 + i * 0.27);
+    win.rect(x + w * 0.3, wy, w * 0.4, h * 0.14);
+    crayon(g, win, '#a9dbf7', { lw: 2.5, ink: '#3a6fb0', id: id + 3 + i });
+    scribbleLine(g, [[x + w * 0.5, wy], [x + w * 0.5, wy + h * 0.14]], { lw: 2, color: '#3a6fb0', id: id + 8 + i });
   }
 }
+
+function tree(g, x, y, s, id) {
+  const trunk = new Path2D();
+  trunk.rect(x - s * 0.12, y - s * 1.6, s * 0.24, s * 1.6);
+  hatchFill(g, trunk, '#8d5a34', { x: x - s * 0.2, y: y - s * 1.7, w: s * 0.4, h: s * 1.7, gap: 4, lw: 3, angle: 1.5 });
+  crayon(g, trunk, null, { lw: 2.5, ink: '#5d3a1f', id });
+  const crown = blob(x, y - s * 2.1, s * 0.8, s * 0.7, id + 2, 0.12);
+  hatchFill(g, crown, '#6cc24a', { x: x - s, y: y - s * 3, w: s * 2, h: s * 1.6, gap: 5, lw: 4, angle: -0.8 });
+  crayon(g, crown, null, { lw: 2.5, ink: '#3c8a2e', id: id + 2 });
+}
+
+function bird(g, x, y, s, id) {
+  scribbleLine(g, [[x - s, y], [x - s * 0.4, y - s * 0.5], [x, y], [x + s * 0.4, y - s * 0.5], [x + s, y]], { lw: Math.max(2, s * 0.18), color: INK, id });
+}
+
+function river(g, w, top, h) {
+  const p = new Path2D();
+  p.rect(0, top, w, h);
+  hatchFill(g, p, '#5fb8ec', { x: 0, y: top, w, h, gap: 6, lw: 4, angle: -0.05, alpha: 0.85 });
+  const fishColors = ['#ff8a3d', '#e94b6a', '#4caf50'];
+  for (let i = 0; i < Math.max(2, Math.round(w / 260)); i++) {
+    const fx = (i + 0.5) * (w / Math.max(2, Math.round(w / 260))) + (Math.random() - 0.5) * 60;
+    const fy = top + h * (0.4 + Math.random() * 0.3), s = Math.min(18, h * 0.3);
+    const f = new Path2D();
+    f.ellipse(fx, fy, s, s * 0.5, 0, 0, Math.PI * 2);
+    f.moveTo(fx - s, fy); f.lineTo(fx - s * 1.6, fy - s * 0.5); f.lineTo(fx - s * 1.6, fy + s * 0.5); f.closePath();
+    crayon(g, f, fishColors[i % 3], { lw: 2, id: 300 + i });
+    g.fillStyle = INK; g.beginPath(); g.arc(fx + s * 0.5, fy - s * 0.1, 1.8, 0, Math.PI * 2); g.fill();
+  }
+}
+
+/** The bright crayon day scene. Shared by the entrance (no floor) and the arena. */
+export function paintDay(g, w, h, horizon, { noSun = false, groundBottom = h } = {}) {
+  paper(g, w, h);
+  crayonSky(g, w, 0, horizon + 6);
+  const m = Math.min(w, h);
+  if (!noSun) sun(g, w * 0.08 + m * 0.04, m * 0.1, m * 0.075, { id: 5 });
+  const nClouds = Math.max(3, Math.round(w / 280));
+  for (let i = 0; i < nClouds; i++) {
+    cloud(g, ((i + 0.5) / nClouds) * w + (Math.random() - 0.5) * 60, horizon * (0.18 + (i % 2) * 0.16), m * (0.055 + Math.random() * 0.02), 20 + i * 13);
+  }
+  bird(g, w * 0.36, horizon * 0.42, m * 0.025, 80);
+  bird(g, w * 0.44, horizon * 0.36, m * 0.02, 90);
+  grassField(g, w, horizon, groundBottom - horizon);
+}
+
+const PAINTERS = {
+  day(g, w, h, floorY) {
+    paintDay(g, w, h, floorY - Math.min(80, h * 0.1), { groundBottom: floorY + 30 });
+    const m = Math.min(w, h);
+    house(g, w * 0.04, floorY - 6, Math.min(w * 0.14, m * 0.2), Math.min(floorY * 0.55, m * 0.45), '#f06bb4', '#f39c3d', 400);
+    tree(g, w * 0.86, floorY - 8, m * 0.13, 420);
+    for (let i = 0; i < 7; i++) flower(g, w * (0.2 + i * 0.1) + (Math.random() - 0.5) * 30, floorY - 4, m * (0.022 + Math.random() * 0.01), ['#e94b6a', '#b06bd6', '#ff8a3d'][i % 3], 440 + i * 10);
+    river(g, w, floorY + 30, h - floorY - 30);
+  },
+
+  // Night: white paper, black crayon scribble ground, a yellow scribbled moon, stars, a purple house.
+  night(g, w, h, floorY) {
+    paper(g, w, h);
+    const m = Math.min(w, h);
+    // crescent moon
+    const mx = w * 0.82, my = m * 0.16, mr = m * 0.09;
+    const moon = new Path2D();
+    moon.arc(mx, my, mr, 0.4, Math.PI * 2 - 0.4 + Math.PI * 0.0, false);
+    moon.arc(mx + mr * 0.45, my - mr * 0.15, mr * 0.78, Math.PI * 2 - 0.6, 0.7, true);
+    moon.closePath();
+    hatchFill(g, moon, '#f4d03f', { x: mx - mr, y: my - mr, w: mr * 2, h: mr * 2, gap: 4, lw: 4, angle: 0.7, alpha: 0.95 });
+    crayon(g, moon, null, { lw: 3, ink: '#d4a800', id: 500 });
+    // scribble swirls in red, purple and grey
+    const swirl = (x, y, r, color, id) => {
+      const p = new Path2D();
+      for (let i = 0; i < 60; i++) {
+        const a = i * 0.55, rr = r * (0.2 + (i / 60) * 0.8) * (0.85 + Math.random() * 0.3);
+        const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * 0.9;
+        if (i) p.lineTo(px, py); else p.moveTo(px, py);
+      }
+      crayon(g, p, null, { lw: 2, ink: color, id });
+    };
+    swirl(w * 0.08, floorY * 0.45, m * 0.08, '#c0392b', 510);
+    swirl(w * 0.93, floorY * 0.5, m * 0.07, '#c0392b', 520);
+    swirl(w * 0.7, floorY * 0.68, m * 0.05, '#7d3c98', 530);
+    swirl(w * 0.5, m * 0.08, m * 0.07, '#888', 540);
+    for (let i = 0; i < 10; i++) {
+      const sx = Math.random() * w, sy = Math.random() * floorY * 0.6 + 20;
+      crayon(g, starPath(sx, sy, m * (0.015 + Math.random() * 0.015), 550 + i), i % 2 ? '#f4d03f' : null, { lw: 2, id: 550 + i });
+    }
+    // purple house and a little sad stick kid in a frame
+    house(g, w * 0.03, floorY - 4, Math.min(w * 0.13, m * 0.18), Math.min(floorY * 0.5, m * 0.42), '#7d5fc9', '#5b3fa8', 600);
+    // black scribble hill
+    const hill = new Path2D();
+    hill.moveTo(0, floorY - 10);
+    hill.quadraticCurveTo(w / 2, floorY - 40, w, floorY - 10);
+    hill.lineTo(w, h); hill.lineTo(0, h); hill.closePath();
+    g.save();
+    g.clip(hill);
+    g.strokeStyle = INK;
+    g.globalAlpha = 0.55;
+    g.lineWidth = 1.5;
+    for (let i = 0; i < (w * (h - floorY)) / 90; i++) {
+      const x = Math.random() * w, y = floorY - 40 + Math.random() * (h - floorY + 40);
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - 0.5) * 80, y + (Math.random() - 0.5) * 20); g.stroke();
+    }
+    g.restore();
+  },
+};
