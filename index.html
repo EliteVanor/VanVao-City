@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>PUNCH FACE</title>
+  <meta name="description" content="Upload your friend's face. Punch your friend's face. Respectfully.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥊</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="vendor/matter.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <!-- 1. Setup -->
+  <section id="screen-setup" class="screen active" aria-labelledby="title">
+    <div class="setup-card">
+      <h1 id="title" class="meme-title"><span>PUNCH</span><span>FACE</span></h1>
+      <p class="tagline">upload ur friend. punch ur friend. <em>(respectfully)</em></p>
+      <label class="big-btn primary" for="file-input">📸 Upload a face</label>
+      <input id="file-input" type="file" accept="image/*" hidden>
+      <button id="demo-btn" class="big-btn" type="button">🥔 Use Demo Dude</button>
+      <p class="fine-print">Photos never leave your device. No servers, no uploads, no cap.</p>
+    </div>
+  </section>
+
+  <!-- 2. Crop -->
+  <section id="screen-crop" class="screen" aria-labelledby="crop-title">
+    <header class="bar">
+      <button class="icon-btn" data-go="setup" type="button" aria-label="Back">⬅️</button>
+      <h2 id="crop-title">Find the face</h2>
+      <span></span>
+    </header>
+    <p id="crop-status" class="status" role="status">🔍 Looking for faces…</p>
+    <canvas id="crop-canvas" aria-label="Photo. Drag the yellow circle onto the face."></canvas>
+    <div class="crop-controls">
+      <label class="zoom">🔎 Size <input id="crop-zoom" type="range" min="0.05" max="1" step="0.01" value="0.4"></label>
+      <label class="name">Victim name <input id="victim-name" type="text" maxlength="24" placeholder="My Friend"></label>
+      <button id="crop-done" class="big-btn primary" type="button">Use this face ✅</button>
+    </div>
+  </section>
+
+  <!-- 3. Body + arena -->
+  <section id="screen-body" class="screen" aria-labelledby="body-title">
+    <header class="bar">
+      <button class="icon-btn" data-go="setup" type="button" aria-label="Back">⬅️</button>
+      <h2 id="body-title">Pick a funny body</h2>
+      <span></span>
+    </header>
+    <div id="skin-grid" class="skin-grid" role="radiogroup" aria-label="Body"></div>
+    <h3 class="sub">Arena</h3>
+    <div id="bg-grid" class="chip-row" role="radiogroup" aria-label="Arena"></div>
+    <button id="fight-btn" class="big-btn primary fight" type="button">FIGHT! 🥊</button>
+  </section>
+
+  <!-- 4. Game -->
+  <section id="screen-game" class="screen" aria-label="Arena">
+    <canvas id="arena"></canvas>
+    <div class="hud">
+      <div class="hp-box">
+        <div class="hp-top"><span id="hud-name">My Friend</span><span id="hud-hp">100/100</span></div>
+        <div class="hp-bar" role="progressbar" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div id="hp-fill"></div><div id="hp-ghost"></div></div>
+      </div>
+      <div class="score-box"><div class="score-label">SCORE</div><div id="hud-score">0</div><div id="hud-next" class="next"></div></div>
+    </div>
+    <div id="hud-combo" class="combo" aria-live="polite"></div>
+    <div class="corner">
+      <button id="btn-trophies" class="icon-btn" type="button" aria-label="Trophies">🏆<span id="trophy-count" class="badge">0</span></button>
+      <button id="btn-settings" class="icon-btn" type="button" aria-label="Rewards and settings">⚙️</button>
+      <button id="btn-sound" class="icon-btn" type="button" aria-label="Sound on">🔊</button>
+      <button id="btn-change" class="icon-btn" type="button" aria-label="Change face or body">🔄</button>
+    </div>
+    <nav id="toolbar" class="toolbar" aria-label="Weapons"></nav>
+  </section>
+
+  <!-- Reward popup -->
+  <div id="reward-layer" class="reward-layer" hidden>
+    <div id="reward-card" class="reward-card" role="dialog" aria-modal="true" aria-labelledby="reward-title">
+      <div class="reward-unlock" id="reward-unlock">🏆 UNLOCKED</div>
+      <div class="reward-media" id="reward-media"></div>
+      <h2 id="reward-title" class="reward-title"></h2>
+      <p id="reward-message" class="reward-message"></p>
+      <button id="reward-ok" class="big-btn primary" type="button">LET'S GOOO</button>
+    </div>
+  </div>
+
+  <!-- Settings / reward editor -->
+  <dialog id="settings" class="sheet" aria-labelledby="settings-title">
+    <header class="bar">
+      <h2 id="settings-title">⚙️ Rewards &amp; settings</h2>
+      <button class="icon-btn" data-close type="button" aria-label="Close">✖️</button>
+    </header>
+    <div class="sheet-body">
+      <section>
+        <h3 class="sub">Rewards</h3>
+        <p class="hint">A reward pops up every time the score passes its points. "Repeat every" makes it fire again every N points after that. Restart the score to earn them all again.</p>
+        <div id="reward-list" class="reward-list"></div>
+        <div class="row">
+          <button id="add-reward" class="btn" type="button">➕ Add reward</button>
+          <button id="reset-rewards" class="btn ghost" type="button">↩️ Reset to defaults</button>
+        </div>
+        <div class="row">
+          <button id="export-rewards" class="btn ghost" type="button">📤 Export</button>
+          <label class="btn ghost" for="import-rewards">📥 Import</label>
+          <input id="import-rewards" type="file" accept="application/json,.json" hidden>
+        </div>
+      </section>
+      <section>
+        <h3 class="sub">Game</h3>
+        <label class="field">Max HP <input id="set-maxhp" type="number" min="10" max="5000" step="10"></label>
+        <label class="field check"><input id="set-voice" type="checkbox"> Silly voice lines (text-to-speech)</label>
+        <button id="reset-score" class="btn danger" type="button">🔁 Restart score</button>
+      </section>
+      <section>
+        <h3 class="sub">Your meme sounds</h3>
+        <p class="hint">Upload your own sound clips. One plays at random on some hits.</p>
+        <div id="hit-sounds" class="sound-list"></div>
+        <label class="btn" for="hit-sound-input">🎵 Add sound</label>
+        <input id="hit-sound-input" type="file" accept="audio/*" multiple hidden>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="trophies" class="sheet small" aria-labelledby="trophies-title">
+    <header class="bar">
+      <h2 id="trophies-title">🏆 Trophy shelf</h2>
+      <button class="icon-btn" data-close type="button" aria-label="Close">✖️</button>
+    </header>
+    <div class="sheet-body"><ul id="trophy-list" class="trophy-list"></ul></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

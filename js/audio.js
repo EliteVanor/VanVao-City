@@ -1,0 +1,242 @@
+// All sounds are synthesized with WebAudio, so the repo ships no copyrighted meme audio.
+// Players can upload their own meme sounds (hit sounds and per-reward sounds).
+
+let ctx = null;
+let master = null;
+let noiseBuf = null;
+let enabled = true;
+let voiceEnabled = true;
+const customHitBuffers = [];
+const bufferCache = new Map();
+
+export function setSoundEnabled(on) { enabled = on; if (!on) window.speechSynthesis?.cancel(); }
+export function setVoiceEnabled(on) { voiceEnabled = on; if (!on) window.speechSynthesis?.cancel(); }
+export function isSoundEnabled() { return enabled; }
+
+function ac() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = 0.55;
+    const comp = ctx.createDynamicsCompressor();
+    master.connect(comp);
+    comp.connect(ctx.destination);
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+
+/** Call from a user gesture so mobile browsers allow audio. */
+export function unlockAudio() { ac(); }
+
+function noise() {
+  if (!noiseBuf) {
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return noiseBuf;
+}
+
+function env(gain, t0, attack, dur, vol) {
+  gain.gain.setValueAtTime(0.0001, t0);
+  gain.gain.exponentialRampToValueAtTime(vol, t0 + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+}
+
+function tone({ type = 'sine', f0, f1 = f0, dur = 0.2, vol = 0.5, t = 0, attack = 0.005, vibrato = 0, vibratoRate = 6, dest }) {
+  const now = ctx.currentTime + t;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, now);
+  o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), now + dur);
+  if (vibrato) {
+    const lfo = ctx.createOscillator();
+    const lg = ctx.createGain();
+    lfo.frequency.value = vibratoRate;
+    lg.gain.value = vibrato;
+    lfo.connect(lg).connect(o.frequency);
+    lfo.start(now);
+    lfo.stop(now + dur + 0.05);
+  }
+  env(g, now, attack, dur, vol);
+  o.connect(g).connect(dest || master);
+  o.start(now);
+  o.stop(now + dur + 0.05);
+}
+
+function hiss({ dur = 0.1, vol = 0.5, t = 0, type = 'bandpass', freq = 1000, freq1 = freq, q = 1, attack = 0.002 }) {
+  const now = ctx.currentTime + t;
+  const src = ctx.createBufferSource();
+  src.buffer = noise();
+  src.loop = true;
+  const f = ctx.createBiquadFilter();
+  f.type = type;
+  f.frequency.setValueAtTime(freq, now);
+  f.frequency.exponentialRampToValueAtTime(freq1, now + dur);
+  f.Q.value = q;
+  const g = ctx.createGain();
+  env(g, now, attack, dur, vol);
+  src.connect(f).connect(g).connect(master);
+  src.start(now, Math.random() * 0.5);
+  src.stop(now + dur + 0.05);
+}
+
+function crunch() {
+  const ws = ctx.createWaveShaper();
+  const n = 256;
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; curve[i] = Math.tanh(x * 4); }
+  ws.curve = curve;
+  ws.connect(master);
+  return ws;
+}
+
+const SFX = {
+  whoosh() { hiss({ dur: 0.16, vol: 0.25, freq: 400, freq1: 2400, q: 2 }); },
+  punch() {
+    hiss({ dur: 0.1, vol: 0.9, type: 'lowpass', freq: 1800, freq1: 300 });
+    tone({ f0: 160, f1: 45, dur: 0.18, vol: 0.9 });
+  },
+  kick() {
+    tone({ f0: 110, f1: 30, dur: 0.32, vol: 1 });
+    hiss({ dur: 0.14, vol: 0.6, freq: 700, freq1: 200, q: 1.5 });
+  },
+  slap() {
+    hiss({ dur: 0.07, vol: 1, type: 'highpass', freq: 1800 });
+    hiss({ dur: 0.12, vol: 0.5, freq: 3200, q: 3, t: 0.005 });
+  },
+  bonk() {
+    tone({ type: 'triangle', f0: 620, f1: 260, dur: 0.14, vol: 0.8 });
+    tone({ f0: 900, f1: 1700, dur: 0.12, vol: 0.35, t: 0.03 });
+    tone({ f0: 1700, f1: 1000, dur: 0.15, vol: 0.3, t: 0.15 });
+  },
+  boing() { tone({ f0: 180, f1: 640, dur: 0.5, vol: 0.5, vibrato: 50, vibratoRate: 14 }); },
+  thud() { tone({ f0: 90, f1: 35, dur: 0.25, vol: 0.9 }); hiss({ dur: 0.1, vol: 0.5, type: 'lowpass', freq: 600 }); },
+  // Deep cinematic "boom" with distortion, for crits.
+  boom() {
+    const d = crunch();
+    tone({ f0: 75, f1: 32, dur: 1.4, vol: 0.9, dest: d });
+    tone({ type: 'triangle', f0: 150, f1: 60, dur: 0.9, vol: 0.5, dest: d });
+    hiss({ dur: 0.9, vol: 0.5, type: 'lowpass', freq: 400, freq1: 80 });
+  },
+  ding() {
+    [0, 0.35].forEach((t) => {
+      tone({ f0: 1320, dur: 1.1, vol: 0.35, t });
+      tone({ f0: 1980, dur: 0.8, vol: 0.18, t });
+      tone({ f0: 3300, dur: 0.4, vol: 0.08, t });
+    });
+  },
+  // wah wah wah waaaah
+  sadTrombone() {
+    const notes = [293.66, 277.18, 261.63, 246.94];
+    notes.forEach((f, i) => {
+      const last = i === notes.length - 1;
+      tone({ type: 'sawtooth', f0: f, f1: last ? f * 0.97 : f * 0.98, dur: last ? 1.3 : 0.42, vol: 0.18, t: 0.8 + i * 0.48, attack: 0.05, vibrato: last ? 6 : 0, vibratoRate: 5 });
+    });
+  },
+  slideWhistleUp() { tone({ f0: 380, f1: 1900, dur: 1.6, vol: 0.3, attack: 0.08, vibrato: 25, vibratoRate: 7 }); },
+  slideWhistleDown() { tone({ f0: 1700, f1: 300, dur: 1.2, vol: 0.25, attack: 0.05, vibrato: 20, vibratoRate: 7 }); },
+  // "Aaaaah" heavenly choir: detuned saws through vowel-ish filters.
+  choir() {
+    const now = ctx.currentTime;
+    const out = ctx.createGain();
+    out.gain.setValueAtTime(0.0001, now);
+    out.gain.exponentialRampToValueAtTime(0.35, now + 0.8);
+    out.gain.setValueAtTime(0.35, now + 2.4);
+    out.gain.exponentialRampToValueAtTime(0.0001, now + 3.6);
+    const f1 = ctx.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 800; f1.Q.value = 4;
+    const f2 = ctx.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 1150; f2.Q.value = 5;
+    f1.connect(out); f2.connect(out); out.connect(master);
+    [220, 277.18, 329.63, 440, 554.37].forEach((f) => {
+      [-7, 7].forEach((cents) => {
+        const o = ctx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = f;
+        o.detune.value = cents;
+        o.connect(f1); o.connect(f2);
+        o.start(now); o.stop(now + 3.7);
+      });
+    });
+    [0, 0.6, 1.2, 1.8].forEach((t) => tone({ f0: 1760 * (1 + t / 4), dur: 0.6, vol: 0.06, t }));
+  },
+  airhorn() {
+    const d = crunch();
+    [[0, 0.2], [0.26, 0.2], [0.52, 0.75]].forEach(([t, dur]) => {
+      [466, 470, 932].forEach((f) => tone({ type: 'sawtooth', f0: f, f1: f * 0.98, dur, vol: 0.12, t, attack: 0.01, vibrato: 8, vibratoRate: 30, dest: d }));
+    });
+  },
+  pop() { tone({ f0: 500, f1: 1400, dur: 0.08, vol: 0.4 }); },
+  poof() { hiss({ dur: 0.5, vol: 0.5, type: 'lowpass', freq: 2000, freq1: 200 }); },
+};
+
+export function play(name) {
+  if (!enabled || !ac() || !SFX[name]) return;
+  try { SFX[name](); } catch (err) { console.warn(err); }
+}
+
+// ---- Voice lines (browser text-to-speech; silent if unsupported) ----
+const LINES = {
+  hit: ['oof', 'ouch', 'bruh', 'not the face!', 'why?', 'ow ow ow', 'my mom paid for this face', 'hey!', 'rude', 'okay that one hurt'],
+  crit: ['emotional damage!', 'critical hit!', 'oh no', 'that was illegal'],
+  ko: ['bye bye', 'I see the light', 'tell my mom I love her', 'gg'],
+  respawn: ["I'm back baby!", 'round two!', 'miss me?', 'heaven kicked me out'],
+  throw: ['wheee!', 'aaaaah!', 'yeet!'],
+};
+
+let lastSpoke = 0;
+export function say(kind, { chance = 1, force = false } = {}) {
+  const synth = window.speechSynthesis;
+  if (!enabled || !voiceEnabled || !synth || !LINES[kind]) return;
+  const now = performance.now();
+  if (!force && (synth.speaking || now - lastSpoke < 900 || Math.random() > chance)) return;
+  if (force) synth.cancel();
+  lastSpoke = now;
+  const list = LINES[kind];
+  const u = new SpeechSynthesisUtterance(list[Math.floor(Math.random() * list.length)]);
+  u.lang = 'en-US';
+  u.pitch = 1.3 + Math.random() * 0.7;
+  u.rate = 1.15 + Math.random() * 0.3;
+  u.volume = 0.9;
+  synth.speak(u);
+}
+
+// ---- Uploaded sounds ----
+async function decode(blob) {
+  if (!blob || !ac()) return null;
+  try {
+    const arr = await blob.arrayBuffer();
+    return await ctx.decodeAudioData(arr);
+  } catch {
+    return null;
+  }
+}
+
+export async function playBlob(key, blob) {
+  if (!enabled || !blob || !ac()) return;
+  let buf = bufferCache.get(key);
+  if (!buf) { buf = await decode(blob); if (buf) bufferCache.set(key, buf); }
+  if (!buf) return;
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.connect(master);
+  src.start();
+}
+
+export async function setCustomHitSounds(blobs) {
+  customHitBuffers.length = 0;
+  for (const b of blobs) { const buf = await decode(b); if (buf) customHitBuffers.push(buf); }
+}
+
+/** Plays a random uploaded hit sound. Returns false if there are none. */
+export function playCustomHit(chance = 0.5) {
+  if (!enabled || !customHitBuffers.length || Math.random() > chance || !ac()) return false;
+  const src = ctx.createBufferSource();
+  src.buffer = customHitBuffers[Math.floor(Math.random() * customHitBuffers.length)];
+  src.connect(master);
+  src.start();
+  return true;
+}
