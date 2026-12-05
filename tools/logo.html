@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Logo</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>html, body { overflow: auto; height: auto; } canvas { display: block; margin: 16px; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 20px 20px; }</style>
+</head>
+<body>
+<!-- Logo preview. node tools/logo.cjs renders these to assets/. -->
+<script type="module">
+  import { VARIANTS, render } from './logo.js';
+  window.renderLogo = async (name) => (await render(name)).toDataURL('image/png');
+  for (const name of Object.keys(VARIANTS)) document.body.append(await render(name));
+  window.logoReady = true;
+</script>
+</body>
+</html>
