@@ -99,7 +99,7 @@ $('enter-3d-btn').addEventListener('click', async () => {
   const btn = $('enter-3d-btn');
   btn.setAttribute('aria-busy', 'true');
   try {
-    const [f, mod] = await Promise.all([friend, import('./world3d.js?v=7'), fontsReady]);
+    const [f, mod] = await Promise.all([friend, import('./world3d.js?v=8'), fontsReady]);
     btn.removeAttribute('aria-busy');
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
