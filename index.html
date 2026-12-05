@@ -7,23 +7,39 @@
   <meta name="description" content="Trò chơi đấm mặt bạn thân, vẽ bằng bút sáp.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖍️</text></svg>">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=7">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=6"></script>
+  <script type="module" src="js/main.js?v=7"></script>
 </head>
 <body>
-  <!-- 1. Entrance: crayon field, dancing animals, one button -->
+  <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
   <section id="screen-entrance" class="screen active" aria-label="Màn hình chào">
     <canvas id="entrance-canvas" aria-label="Năm con vật đang nhảy trên đồng cỏ"></canvas>
-    <button id="enter-btn" class="enter-btn" type="button" aria-label="Vào chơi">
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <path class="play" d="M36 24 Q34 50 37 77 Q58 64 78 51 Q57 36 36 24 Z"/>
-        <path class="play-2" d="M38 27 Q36 50 38 74 Q57 62 75 51 Q56 38 38 27 Z"/>
-      </svg>
-    </button>
+    <div class="entrance-actions">
+      <button id="enter-btn" class="enter-btn" type="button" aria-label="Vào đấm mặt 2D">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <path class="play" d="M36 24 Q34 50 37 77 Q58 64 78 51 Q57 36 36 24 Z"/>
+          <path class="play-2" d="M38 27 Q36 50 38 74 Q57 62 75 51 Q56 38 38 27 Z"/>
+        </svg>
+      </button>
+      <button id="enter-3d-btn" class="enter-btn enter-3d-btn" type="button" aria-label="Vào thế giới 3D">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <!-- Palm tree behind -->
+          <path class="palm-trunk" d="M74 56 Q71 42 75 28" fill="none"/>
+          <path class="palm-leaf" d="M75 28 Q64 22 57 28 M75 28 Q69 18 76 15 M75 28 Q85 21 91 27 M75 28 Q84 31 87 38" fill="none"/>
+          <!-- Crayon Vice City sports car -->
+          <path class="car-body" d="M16 62 Q17 48 31 46 L42 36 Q55 34 66 44 L80 47 Q86 50 85 62 Z"/>
+          <path class="car-glass" d="M36 46 L45 39 Q55 38 62 45 Z"/>
+          <circle class="car-wheel" cx="31" cy="64" r="9"/>
+          <circle class="car-wheel" cx="70" cy="64" r="9"/>
+          <circle class="car-hub" cx="31" cy="64" r="3.5"/>
+          <circle class="car-hub" cx="70" cy="64" r="3.5"/>
+        </svg>
+      </button>
+    </div>
   </section>
 
-  <!-- 2. Game -->
+  <!-- 2. Game (2D Face Punching — unchanged) -->
   <section id="screen-game" class="screen" aria-label="Sàn đấu">
     <canvas id="arena"></canvas>
     <div class="hud">
@@ -40,6 +56,48 @@
       <button id="btn-home" class="icon-btn" type="button" aria-label="Về màn hình chào">🏠</button>
     </div>
     <nav id="toolbar" class="toolbar" aria-label="Vũ khí"></nav>
+  </section>
+
+  <!-- 3. 3D Crayon Vice City World -->
+  <section id="screen-3d" class="screen" aria-label="Thế giới 3D">
+    <canvas id="world3d-canvas"></canvas>
+
+    <div class="w3d-top-left">
+      <div class="w3d-status-row">
+        <div class="w3d-badge" id="w3d-prizes-count" aria-label="Phần thưởng đã tìm">🎁 0/3</div>
+        <div class="w3d-wanted" id="w3d-wanted" aria-label="Truy nã"></div>
+      </div>
+      <div class="w3d-hints" id="w3d-hints" aria-label="Gợi ý tìm quà">
+        <div class="w3d-hints-head">🗺️ Gợi ý 3 phần thưởng</div>
+        <ul id="w3d-hint-list"></ul>
+      </div>
+    </div>
+
+    <div class="w3d-corner">
+      <button id="w3d-btn-hints" class="icon-btn" type="button" aria-label="Ẩn hoặc hiện gợi ý" aria-pressed="true">🗺️</button>
+      <button id="w3d-btn-sound" class="icon-btn" type="button" aria-label="Bật âm thanh">🔊</button>
+      <button id="w3d-btn-wardrobe" class="icon-btn" type="button" aria-label="Đổi đồ">👕</button>
+      <button id="w3d-btn-home" class="icon-btn" type="button" aria-label="Về màn hình chào">🏠</button>
+    </div>
+
+    <div class="w3d-minimap-wrap" aria-label="Bản đồ nhỏ">
+      <canvas id="world3d-minimap" width="156" height="156"></canvas>
+      <div class="w3d-car-badge" id="w3d-car-badge" hidden></div>
+    </div>
+
+    <div class="w3d-bottom-center">
+      <div class="w3d-prompt" id="w3d-prompt" hidden></div>
+      <div class="w3d-controls-tip">WASD: Đi/Lái • Shift: Chạy nhanh • F: Lên/Xuống xe • Space: Nhảy/Phanh • H: Còi • Kéo: Xoay cam</div>
+    </div>
+
+    <div class="w3d-touch" aria-label="Điều khiển cảm ứng">
+      <div class="w3d-joy" id="w3d-joy"><div class="w3d-joy-knob" id="w3d-joy-knob"></div></div>
+      <div class="w3d-touch-btns">
+        <button id="w3d-touch-car" class="icon-btn" type="button" aria-label="Lên hoặc xuống xe">🚗</button>
+        <button id="w3d-touch-honk" class="icon-btn" type="button" aria-label="Bấm còi">📯</button>
+        <button id="w3d-touch-jump" class="icon-btn" type="button" aria-label="Nhảy hoặc phanh">⬆️</button>
+      </div>
+    </div>
   </section>
 
   <!-- Reward popup -->

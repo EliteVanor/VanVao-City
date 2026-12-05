@@ -39,10 +39,10 @@ export class RewardPopup {
     const m = this.queue.shift();
     if (!m) return;
     this.open = true;
-    const { reward, at } = m;
+    const { reward, at, label } = m;
     const card = $('reward-card');
     card.className = `reward-card ${reward.style}`;
-    $('reward-unlock').textContent = `🏆 ${at} điểm`;
+    $('reward-unlock').textContent = label || `🏆 ${at} điểm`;
     $('reward-title').textContent = reward.title;
     $('reward-message').textContent = reward.message;
     const media = $('reward-media');
