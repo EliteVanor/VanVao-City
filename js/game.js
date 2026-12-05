@@ -3,7 +3,7 @@
 import { TOOLS, createState, applyHit, impactDamage, respawn as respawnState, crossedMilestones } from './game-logic.js';
 import { layout, drawPart, drawHeadBack, drawHeadFront, drawTorsoBack, drawWings } from './bodies.js';
 import { paintBackground } from './backgrounds.js';
-import { FACE_W, FACE_H } from './face.js';
+import { FACE_W, FACE_H, EAR_PAD } from './face.js';
 import { crayon, blob, wobRect, starPath, setBoil, handText, wob, INK } from './crayon.js';
 import { addBruise, bruiseColor, renderBruisedFace } from './bruises.js';
 import * as audio from './audio.js';
@@ -35,12 +35,13 @@ function rotate(p, a) {
 }
 
 function tinted(face, mode) {
+  if (!face) return null;
   const c = document.createElement('canvas');
-  c.width = FACE_W; c.height = FACE_H;
+  c.width = face.width; c.height = face.height;
   const g = c.getContext('2d');
   g.drawImage(face, 0, 0);
   try {
-    const img = g.getImageData(0, 0, FACE_W, FACE_H);
+    const img = g.getImageData(0, 0, c.width, c.height);
     const d = img.data;
     for (let i = 0; i < d.length; i += 4) {
       const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
@@ -82,6 +83,10 @@ function drawHead(g, spec, o) {
   const sq = o.squish || { sx: 1, sy: 1 };
   g.save();
   g.scale(sq.sx, sq.sy);
+  if (o.ears) { // his real ears poke out of the head (drawn first, so the head outline covers the seam)
+    const ew = fw * (1 + EAR_PAD * 2);
+    g.drawImage(o.ears, -ew / 2, -fh / 2, ew, fh);
+  }
   const skin = new Path2D();
   skin.ellipse(0, 0, fw / 2 - 1, fh / 2 - 1, 0, 0, Math.PI * 2);
   g.fillStyle = o.tone || '#f2c29b';
@@ -242,7 +247,9 @@ export class Game {
   }
 
   // ---------- setup ----------
-  setup({ face, tone, skin, background, maxHp, rewards }) {
+  setup({ face, ears, tone, skin, background, maxHp, rewards }) {
+    this.ears = ears;
+    this.greyEars = tinted(ears, 'grey');
     this.baseFace = face;
     this.face = face;
     this.greyFace = tinted(face, 'grey');
@@ -751,6 +758,7 @@ export class Game {
       drawCharacter(g, Object.values(this.parts).map((b) => ({ spec: b.plugin.spec, x: b.position.x, y: b.position.y, angle: b.angle })), {
         u: this.u, skin: this.skin, tone: this.tone,
         face: dead ? this.greyFace : this.face,
+        ears: dead ? this.greyEars : this.ears,
         squish: this.squish, hitFlash: this.hitFlash,
         bandaids: this.bandaids, bumps: this.bumps, partBruises: this.partBruiseView(now),
         halo: this.halo || 0, wings: this.wings || 0, flap: Math.sin(now / 90) * 0.5 + 0.5,

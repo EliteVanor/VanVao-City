@@ -224,3 +224,22 @@ test('morph: delaunay covers a square with two triangles, fit puts the face oval
     assert.ok(Math.abs(r - 0.8) < 0.02, `oval point ${i} at ${r.toFixed(3)} of the head`);
   }
 });
+
+test('morph: the ear stretch keeps the face outline and the hair, and pushes the ears out', async () => {
+  const { meshPoints, fitToEllipse, FACE_OVAL } = await import('../js/morph.js');
+  const lm = Array.from({ length: 478 }, (_, i) => {
+    const a = (i / 478) * Math.PI * 2;
+    return [0.5 + Math.cos(a) * 0.2, 0.5 + Math.sin(a) * 0.25];
+  });
+  const pts = meshPoints(lm, 100, 100);
+  const box = { ox: 50, oy: 60, rx: 40, ry: 50, fill: 0.8 };
+  const plain = fitToEllipse(pts, lm.length, box);
+  const ears = fitToEllipse(pts, lm.length, { ...box, earStretch: 2.6 });
+  for (const i of FACE_OVAL) assert.ok(Math.hypot(plain[i][0] - ears[i][0], plain[i][1] - ears[i][1]) < 0.5);
+  const outer = pts.map((_, i) => i).slice(lm.length);
+  const side = outer.reduce((a, i) => (pts[i][0] > pts[a][0] ? i : a)); // outer point beside the face (ear height)
+  const top = outer.reduce((a, i) => (pts[i][1] < pts[a][1] ? i : a)); // outer point above the face (hair)
+  const d = (p) => Math.hypot(p[0] - 50, p[1] - 60);
+  assert.ok(d(ears[side]) > d(plain[side]) * 1.3, 'ears move further out');
+  assert.ok(Math.abs(d(ears[top]) - d(plain[top])) < 0.5, 'hair on top keeps its place');
+});

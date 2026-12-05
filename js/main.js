@@ -57,7 +57,7 @@ $('enter-btn').addEventListener('click', async () => {
   if (!started) {
     started = true;
     game.setup({
-      face: f.face, tone: f.tone,
+      face: f.face, ears: f.ears, tone: f.tone,
       skin: SKINS[settings.skin],
       background: settings.background,
       maxHp: settings.maxHp,
@@ -173,7 +173,7 @@ function drawPreview(canvas, skin, f) {
   const ll = L.parts.find((p) => p.name === 'llL');
   const hip = { x: W / 2, y: H - (ll.y + ll.h / 2) - u * 0.45 };
   const parts = L.parts.map((spec) => ({ spec, x: hip.x + spec.x, y: hip.y + spec.y, angle: spec.cat === 'arm' ? -spec.side * 0.12 : 0 }));
-  drawCharacter(g, parts, { u, skin, tone: f.tone, face: f.face });
+  drawCharacter(g, parts, { u, skin, tone: f.tone, face: f.face, ears: f.ears });
 }
 
 function radioGroup(container, items, current, onPick, build) {
