@@ -8,8 +8,10 @@ import * as audio from './audio.js';
 const $ = (id) => document.getElementById(id);
 const STYLE_LABELS = { day: 'Ban ngày ☀️', night: 'Ban đêm 🌙' };
 
+const REWARDS_KEY = 'rewards-v2';
+
 export function loadRewards() {
-  const saved = loadJSON('rewards', null);
+  const saved = loadJSON(REWARDS_KEY, null);
   return normalizeRewards(saved ?? DEFAULT_REWARDS);
 }
 
@@ -138,7 +140,7 @@ export class RewardEditor {
 
   commit(rerender = false) {
     this.rewards = normalizeRewards(this.rewards);
-    saveJSON('rewards', this.rewards);
+    saveJSON(REWARDS_KEY, this.rewards);
     this.onChange(this.rewards);
     if (rerender) this.render();
   }

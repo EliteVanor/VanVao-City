@@ -117,18 +117,22 @@ test('old reward styles from v1 saves fall back to the crayon day card', () => {
 
 test('default rewards are valid and use only the crayon styles', () => {
   const out = normalizeRewards(DEFAULT_REWARDS);
-  assert.equal(out.length, DEFAULT_REWARDS.length);
+  assert.equal(out.length, 3);
   for (const r of DEFAULT_REWARDS) assert.ok(['day', 'night'].includes(r.style), r.id);
 
-  const at300 = out.find((r) => r.score === 300);
+  assert.deepEqual(out.map((r) => r.score), [300, 600, 1000]);
+
+  const [at300, at600, at1000] = out;
   assert.equal(at300.title, '+1 Hắt sáng của meo');
+  assert.equal(at300.message, 'Hắt sáng siêu xịn cho meo');
   assert.equal(at300.imageSrc, 'assets/hat-sang.png');
 
-  const at600 = out.find((r) => r.score === 600);
   assert.equal(at600.title, '+1 Đèn của meo');
+  assert.equal(at600.message, 'Có đèn chụp ảnh siêu đẹp');
   assert.equal(at600.imageSrc, 'assets/den-meo.png');
 
-  const at1000 = out.find((r) => r.score === 1000);
+  assert.equal(at1000.title, 'Văn ngu vãi');
+  assert.equal(at1000.message, '');
   assert.equal(at1000.videoSrc, 'assets/prize-1000.mp4');
 });
 
