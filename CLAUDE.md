@@ -9,7 +9,7 @@ Static browser game, no build step. Serve with `npm start`, open http://localhos
 - No copyrighted audio or images in the repo. Sounds are synthesized in `js/audio.js`. Sound effects only: no voices.
 - The game UI is Vietnamese. The entrance has no words: keep it that way.
 - Everything is drawn with the helpers in `js/crayon.js` (Path2D + `crayon()`). New shapes should use them.
-- The face is `assets/friend.jpg`, detected once with MediaPipe and cached in localStorage (`js/face.js`). Bump `CACHE_KEY` if the crop formula changes.
-- `node tests/e2e.cjs` works offline: if the MediaPipe CDN is blocked, the fallback crop is used.
+- The face is `assets/friend.jpg` with precomputed landmarks in `assets/friend-landmarks.json` (no model at runtime). Regenerate them with `node tools/landmarks.cjs <model.task>` if the photo changes.
+- `js/morph.js` warps the face onto each head along a Delaunay mesh and recolors skin to fur on the animals. Hair, eyes, mouth and glasses stay natural.
 
 When compacting, keep the list of modified files, the test commands and open decisions.

@@ -27,11 +27,17 @@ The game is in Vietnamese and drawn like a kid's crayon picture.
 
 ## The face
 
-The friend's photo is `assets/friend.jpg`. On first load the game finds the face with MediaPipe face detection (from the jsDelivr CDN), cuts it out, removes the red backdrop, and flattens the colors a little so the photo fits the crayon drawing. The crop is saved in the browser, so later visits skip the model download. If detection cannot run (offline, CDN blocked), a hand-measured crop is used.
+The friend's photo is `assets/friend.jpg`. Its 478 face landmarks were found once with MediaPipe Face Landmarker and saved in `assets/friend-landmarks.json`, so the game loads no model. `js/morph.js` builds a triangle mesh on those landmarks and warps the photo so his face outline fits each head shape (a light morph, no caricature). Hair stays; only the red backdrop is cut out.
 
-The same face is fitted onto every head: the ragdoll's head and each animal's head, with the edge blended into the animal's fur color.
+On the ragdoll his face keeps its real skin. On the animals his skin is recolored to the fur color with its light and shadow kept, while his eyes, mouth, glasses and hair stay natural.
 
-To use a different person, replace `assets/friend.jpg` and update the `FALLBACK` crop in `js/face.js`.
+To use a different person, replace `assets/friend.jpg`, start the server and regenerate the landmarks (needs Playwright and the `face_landmarker.task` model from MediaPipe):
+
+```bash
+node tools/landmarks.cjs path/to/face_landmarker.task
+```
+
+If the CDN is blocked, set `MP_LOCAL` to a local copy of the `@mediapipe/tasks-vision` package.
 
 ## Rewards (customizable)
 
@@ -76,7 +82,9 @@ js/game-logic.js      pure rules (unit tested)
 js/bruises.js         swelling and bruises on the face photo
 js/bodies.js          the crayon outfits
 js/backgrounds.js     day and night arenas
-js/face.js            face detection, cut-out, fitting the face to a head
+js/face.js            loads the photo and landmarks, fallback crop
+js/morph.js           face mesh, warp to a head shape, skin recolor
+tools/landmarks.cjs   regenerates assets/friend-landmarks.json
 js/audio.js           synthesized sound effects and uploaded sounds
 js/rewards.js         reward popup, trophy shelf, reward editor
 js/defaults.js        default rewards and settings
@@ -92,7 +100,7 @@ docs/STYLE.md         the visual style spec
 ## Third-party
 
 - [Matter.js](https://github.com/liabru/matter-js) 0.20.0, MIT (`vendor/matter.min.js`)
-- [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe) 1.3.0 and the BlazeFace short-range model, Apache 2.0 (CDN and `models/`)
+- [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe) 1.3.0 and the Face Landmarker model, Apache 2.0 (used only by `tools/landmarks.cjs`, not shipped)
 - [Pangolin](https://fonts.google.com/specimen/Pangolin) font, SIL OFL 1.1 (`vendor/fonts/`)
 
 ## License

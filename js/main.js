@@ -41,7 +41,7 @@ function toast(msg) {
 // ---------- 1. entrance ----------
 const entrance = new Entrance($('entrance-canvas'));
 entrance.start();
-Promise.all([friend, fontsReady]).then(([f]) => { if (f) entrance.setFace(f.face, f.tone); });
+Promise.all([friend, fontsReady]).then(([f]) => { if (f) entrance.setFace(f.face, f.tone, f.prep); });
 
 let started = false;
 $('enter-btn').addEventListener('click', async () => {

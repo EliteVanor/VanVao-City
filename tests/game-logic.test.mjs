@@ -162,3 +162,33 @@ test('bruises: hits close together stack and darken, far hits make new ones, lis
   const [r1, , b1] = bruiseColor(5000);
   assert.ok(r0 > b0 && b1 > r1, 'bruises go from red to blue-purple');
 });
+
+test('red backdrop key: removes the cloth at the edge, keeps skin, keeps red lips in the middle', async () => {
+  const { keyRedBackdrop } = await import('../js/face.js');
+  const w = 20, h = 20;
+  const px = (x, y, rgb) => { const d = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < w * h; i++) d.set([...rgb, 255], i * 4); keyRedBackdrop(d, w, h); return d[(y * w + x) * 4 + 3]; };
+  assert.equal(px(0, 10, [225, 30, 35]), 0, 'red cloth at the edge is removed');
+  assert.equal(px(0, 10, [225, 165, 135]), 255, 'skin at the edge stays');
+  assert.equal(px(10, 10, [225, 30, 35]), 255, 'red in the middle (lips) is never touched');
+  const half = px(0, 10, [230, 105, 100]); // in-between redness: partly transparent, not a hard cut
+  assert.ok(half > 0 && half < 255, `soft edge, got alpha ${half}`);
+});
+
+test('morph: delaunay covers a square with two triangles, fit puts the face oval on the ellipse', async () => {
+  const { delaunay, meshPoints, fitToEllipse, FACE_OVAL } = await import('../js/morph.js');
+  const tris = delaunay([[0, 0], [10, 0], [10, 10], [0, 10]]);
+  assert.equal(tris.length, 2);
+  // fake landmarks: 478 points on a circle, so every FACE_OVAL index lies on it
+  const lm = Array.from({ length: 478 }, (_, i) => {
+    const a = (i / 478) * Math.PI * 2;
+    return [0.5 + Math.cos(a) * 0.2, 0.5 + Math.sin(a) * 0.25];
+  });
+  const pts = meshPoints(lm, 100, 100);
+  assert.ok(pts.length > lm.length, 'adds rings around the face');
+  const dst = fitToEllipse(pts, lm.length, { ox: 50, oy: 60, rx: 40, ry: 50, fill: 0.8 });
+  for (const i of FACE_OVAL) {
+    const [x, y] = dst[i];
+    const r = Math.hypot((x - 50) / 40, (y - 60) / 50);
+    assert.ok(Math.abs(r - 0.8) < 0.02, `oval point ${i} at ${r.toFixed(3)} of the head`);
+  }
+});

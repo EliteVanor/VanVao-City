@@ -1,57 +1,18 @@
-// The friend's face: auto-detection (MediaPipe, loaded only when needed), cutting it out,
-// and "fitting" it so a photo sits naturally inside a crayon drawing.
+// The friend's face. Landmarks were detected once with MediaPipe Face Landmarker
+// (tools/landmarks.cjs -> assets/friend-landmarks.json), so no model loads at runtime.
+// js/morph.js fits the face to each head along those landmarks.
 
-const MP_VERSION = '1.3.0';
-const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}`;
-const MODEL_URL = new URL('../models/blaze_face_short_range.tflite', import.meta.url).href;
+import { prepareFace, renderHead, sampleSkin } from './morph.js';
+
 export const FRIEND_URL = new URL('../assets/friend.jpg', import.meta.url).href;
+const LANDMARKS_URL = new URL('../assets/friend-landmarks.json', import.meta.url).href;
 
-export const FACE_W = 260;
-export const FACE_H = 320;
+// Face canvas size for the game head: about the face's size in the full-resolution photo.
+export const FACE_W = 400;
+export const FACE_H = 492;
 const FACE_ASPECT = FACE_H / FACE_W;
-const CACHE_KEY = 'punch-face:friend-ellipse-v2';
 
-let detectorPromise = null;
-
-function getDetector() {
-  if (!detectorPromise) {
-    detectorPromise = (async () => {
-      const { FilesetResolver, FaceDetector } = await import(`${MP_BASE}/vision_bundle.mjs`);
-      const fileset = await FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
-      return FaceDetector.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: MODEL_URL, delegate: 'CPU' },
-        runningMode: 'IMAGE',
-        minDetectionConfidence: 0.4,
-      });
-    })().catch((err) => {
-      detectorPromise = null;
-      throw err;
-    });
-  }
-  return detectorPromise;
-}
-
-function withTimeout(p, ms) {
-  return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
-}
-
-/** Face boxes [{x,y,w,h,score}] in source pixels, biggest first. Throws if detection is unavailable. */
-export async function detectFaces(source) {
-  const detector = await withTimeout(getDetector(), 20000);
-  const { detections } = detector.detect(source);
-  return detections
-    .filter((d) => d.boundingBox)
-    .map((d) => ({ x: d.boundingBox.originX, y: d.boundingBox.originY, w: d.boundingBox.width, h: d.boundingBox.height, score: d.categories?.[0]?.score ?? 0 }))
-    .sort((a, b) => b.w * b.h - a.w * a.h);
-}
-
-/** Turn a detected face box into a crop ellipse that also grabs some hair and chin. */
-export function boxToEllipse(box) {
-  const rx = box.w * 0.7;
-  return { cx: box.x + box.w / 2, cy: box.y + box.h * 0.36, rx, ry: rx * FACE_ASPECT };
-}
-
-// Hand-measured on assets/friend.jpg, used only if detection cannot run (offline, old browser).
+// Hand-measured on assets/friend.jpg, used only if the landmarks file cannot load.
 const FALLBACK = { cx: 0.508, cy: 0.49, rx: 0.276 };
 
 function loadImage(src) {
@@ -64,64 +25,57 @@ function loadImage(src) {
 }
 
 /**
- * Load the bundled photo, find the face, and return the cut-out face plus its skin tone.
- * The detected crop is cached so later visits skip the model download.
+ * Load the photo and its landmarks, and fit the face to the game head.
+ * Returns { face, tone, prep, source }. prep lets other heads (the animals) be rendered.
+ * If the landmarks file is missing, falls back to a plain oval crop.
  */
 export async function loadFriendFace() {
   const img = await loadImage(FRIEND_URL);
-  const W = img.naturalWidth, H = img.naturalHeight;
-  let e = null, source = 'cache';
-  try { e = JSON.parse(localStorage.getItem(CACHE_KEY)); } catch { /* no cache */ }
-  if (!(e?.rx > 0)) {
-    try {
-      const boxes = await detectFaces(img);
-      if (boxes.length) {
-        const b = boxToEllipse(boxes[0]);
-        e = { cx: b.cx / W, cy: b.cy / H, rx: b.rx / W };
-        source = 'detected';
-        try { localStorage.setItem(CACHE_KEY, JSON.stringify(e)); } catch { /* private mode */ }
-      }
-    } catch (err) {
-      console.warn('Face detection unavailable, using the saved crop', err);
-    }
+  try {
+    const res = await fetch(LANDMARKS_URL);
+    if (!res.ok) throw new Error(`landmarks ${res.status}`);
+    const { points } = await res.json();
+    const prep = prepareFace(img, points);
+    const [r, g, b] = sampleSkin(prep).map(Math.round);
+    const tone = `rgb(${r},${g},${b})`;
+    const face = renderHead(prep, FACE_W, FACE_H, { fill: 0.8, behind: tone });
+    return { face, tone, prep, source: 'landmarks' };
+  } catch (err) {
+    console.warn('Landmark fit unavailable, using the plain crop', err);
+    const W = img.naturalWidth, H = img.naturalHeight, e = FALLBACK;
+    const face = cutFace(img, { cx: e.cx * W, cy: e.cy * H, rx: e.rx * W, ry: e.rx * W * FACE_ASPECT });
+    return { face, tone: skinTone(face), prep: null, source: 'fallback' };
   }
-  if (!(e?.rx > 0)) { e = FALLBACK; source = 'fallback'; }
-  const ellipse = { cx: e.cx * W, cy: e.cy * H, rx: e.rx * W, ry: e.rx * W * FACE_ASPECT };
-  const face = cutFace(img, ellipse);
-  return { face, tone: skinTone(face), source };
+}
+
+/** The friend's face fitted to an animal head of w x h, skin recolored to the fur. */
+export function animalHead(prep, w, h, fur) {
+  return renderHead(prep, w, h, { fill: 0.8, fur });
 }
 
 /**
- * Cut the ellipse out of the source into a FACE_W x FACE_H canvas, then "fit" it to the drawing:
- * a soft edge, slightly flattened colors and crayon grain, so the photo looks pasted into the picture.
+ * Cut the ellipse out of the source into a FACE_W x FACE_H canvas at full quality.
+ * The red cloth behind his head is keyed out with a soft matte (no hard, ragged edges),
+ * red spill on the hair edge is removed, and the oval gets a short soft edge.
  */
 export function cutFace(src, e) {
   const c = document.createElement('canvas');
   c.width = FACE_W;
   c.height = FACE_H;
   const g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
   g.drawImage(src, e.cx - e.rx, e.cy - e.ry, e.rx * 2, e.ry * 2, 0, 0, FACE_W, FACE_H);
   try {
     const img = g.getImageData(0, 0, FACE_W, FACE_H);
-    const d = img.data;
-    for (let i = 0; i < d.length; i += 4) {
-      // drop a strongly red backdrop near the edge (the photo was taken against red cloth)
-      const px = ((i / 4) % FACE_W) / FACE_W - 0.5, py = Math.floor(i / 4 / FACE_W) / FACE_H - 0.5;
-      if (Math.hypot(px, py) * 2 > 0.6 && d[i] > 130 && d[i] > d[i + 1] * 2 && d[i] > d[i + 2] * 2) { d[i + 3] = 0; continue; }
-      // flatten toward crayon-like color steps, keep it warm and bright
-      for (let k = 0; k < 3; k++) {
-        const v = d[i + k];
-        const stepped = Math.round(v / 24) * 24;
-        d[i + k] = Math.min(255, stepped * 0.55 + v * 0.45 + 6);
-      }
-    }
+    keyRedBackdrop(img.data, FACE_W, FACE_H);
     g.putImageData(img, 0, 0);
   } catch { /* tainted canvas: keep the photo as is */ }
   // soft oval edge
   g.globalCompositeOperation = 'destination-in';
   const grad = g.createRadialGradient(0, 0, 0, 0, 0, 1);
   grad.addColorStop(0, 'rgba(0,0,0,1)');
-  grad.addColorStop(0.86, 'rgba(0,0,0,1)');
+  grad.addColorStop(0.93, 'rgba(0,0,0,1)');
   grad.addColorStop(1, 'rgba(0,0,0,0)');
   g.save();
   g.translate(FACE_W / 2, FACE_H / 2);
@@ -131,6 +85,30 @@ export function cutFace(src, e) {
   g.restore();
   g.globalCompositeOperation = 'source-over';
   return c;
+}
+
+/**
+ * Soft chroma key for the red backdrop, only in the outer ring of the oval (so lips stay).
+ * Pure: works on RGBA pixel data in place. "Redness" = R minus the larger of G and B:
+ * skin is about 40-80, lips about 100, the cloth about 150-200.
+ */
+export function keyRedBackdrop(d, w, h) {
+  const LO = 105, HI = 150;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const ring = Math.hypot(x / w - 0.5, y / h - 0.5) * 2; // 0 center .. 1 edge
+      if (ring < 0.5) continue;
+      const ringW = Math.min(1, (ring - 0.5) / 0.15); // fade the key in, so the center is never touched
+      const red = d[i] - Math.max(d[i + 1], d[i + 2]);
+      const k = Math.min(1, Math.max(0, (red - LO) / (HI - LO))) * ringW;
+      if (k <= 0) continue;
+      d[i + 3] = Math.round(d[i + 3] * (1 - k));
+      // despill: pull leftover red on hair edges back toward the other channels
+      const cap = Math.max(d[i + 1], d[i + 2]) + 40;
+      if (d[i] > cap) d[i] = Math.round(d[i] - (d[i] - cap) * Math.min(1, k * 2));
+    }
+  }
 }
 
 /** Average color of the middle of the face, used to color hands, legs and the edge blend. */
@@ -148,40 +126,4 @@ export function skinTone(face) {
   } catch {
     return '#f2c29b';
   }
-}
-
-/**
- * Draw the face fitted into a head shape centred at the origin: the photo is scaled to the head,
- * clipped to it, and its edge fades into `rim` (the animal's fur or the character's skin).
- */
-export function drawFittedFace(g, face, rx, ry, rim) {
-  g.save();
-  const clip = new Path2D();
-  clip.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-  g.clip(clip);
-  if (rim) { g.fillStyle = rim; g.fill(clip); }
-  // the face oval is a bit taller than wide; fill the head without stretching it much
-  const s = Math.max((rx * 2) / FACE_W, (ry * 2) / FACE_H) * 1.04;
-  g.drawImage(face, (-FACE_W * s) / 2, (-FACE_H * s) / 2, FACE_W * s, FACE_H * s);
-  if (rim) {
-    const grad = g.createRadialGradient(0, 0, Math.min(rx, ry) * 0.62, 0, 0, Math.max(rx, ry));
-    grad.addColorStop(0, withAlpha(rim, 0));
-    grad.addColorStop(1, withAlpha(rim, 1));
-    g.globalAlpha = 0.7;
-    g.fillStyle = grad;
-    g.fill(clip);
-  }
-  g.restore();
-}
-
-let colorCtx = null;
-/** Any CSS color with a new alpha, so gradients fade without a grey fringe. */
-export function withAlpha(color, a) {
-  colorCtx ||= document.createElement('canvas').getContext('2d');
-  colorCtx.fillStyle = '#000';
-  colorCtx.fillStyle = color;
-  const v = colorCtx.fillStyle; // '#rrggbb' or 'rgba(r, g, b, a)'
-  if (v[0] === '#') return `rgba(${parseInt(v.slice(1, 3), 16)},${parseInt(v.slice(3, 5), 16)},${parseInt(v.slice(5, 7), 16)},${a})`;
-  const [r, g, b] = v.match(/[\d.]+/g);
-  return `rgba(${r},${g},${b},${a})`;
 }
