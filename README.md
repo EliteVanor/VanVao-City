@@ -9,7 +9,7 @@
 
 <br>
 
-<a href="https://elitevanor.github.io/punch-face/" target="_blank" rel="noopener noreferrer">
+<a href="https://elitevanor.github.io/VanVao-City/" target="_blank" rel="noopener noreferrer">
   <img src="https://img.shields.io/badge/%E2%96%B6%EF%B8%8F_CH%C6%A0I_NGAY_%E2%80%94_PLAY_NOW-FFE14D?style=for-the-badge&logoColor=26221F&labelColor=E5322D" alt="Chơi ngay" height="52">
 </a>
 
@@ -125,7 +125,7 @@ node tools/logo.cjs    # vẽ lại logo, favicon và ảnh chia sẻ (cần npm
 
 ## 🇬🇧 English
 
-**Punch Face** is a silly crayon browser game about bonking your best friend's face. Punch, kick, swing a tube light, then drive around a 3D city hunting for prizes. Works on phone and desktop, nothing to install. **[▶️ Play now](https://elitevanor.github.io/punch-face/)**
+**Punch Face** is a silly crayon browser game about bonking your best friend's face. Punch, kick, swing a tube light, then drive around a 3D city hunting for prizes. Works on phone and desktop, nothing to install. **[▶️ Play now](https://elitevanor.github.io/VanVao-City/)**
 
 The game itself is in Vietnamese. The start screen has no words: just dancing animals and two buttons.
 
