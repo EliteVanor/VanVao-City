@@ -31,7 +31,7 @@ export const SKINS = {
   },
 };
 
-export const SKIN_ORDER = ['hocsinh', 'dino', 'bale', 'lucsi', 'chuoi'];
+export const SKIN_ORDER = ['bale', 'hocsinh', 'dino', 'lucsi', 'chuoi']; // the default first
 
 /** Part sizes and rest positions relative to the hip point, in pixels for unit u. */
 export function layout(u, skin) {

@@ -4,7 +4,7 @@ import {
   createState, applyHit, respawn, impactDamage, crossedMilestones,
   comboMultiplier, normalizeRewards, RULES, TOOLS,
 } from '../js/game-logic.js';
-import { cleanSettings, DEFAULT_SETTINGS, DEFAULT_REWARDS } from '../js/defaults.js';
+import { cleanSettings, fromV2Settings, DEFAULT_SETTINGS, DEFAULT_REWARDS } from '../js/defaults.js';
 
 const noCrit = () => 0.99;
 const alwaysCrit = () => 0;
@@ -163,7 +163,16 @@ test('cleanSettings drops removed skins, arenas and the voice option', () => {
   const kept = cleanSettings({ skin: 'dino', background: 'night' }, { skins: ['hocsinh', 'dino'], backgrounds: ['day', 'night'] });
   assert.equal(kept.skin, 'dino');
   assert.equal(kept.background, 'night');
-  assert.equal(cleanSettings(null, { skins: ['hocsinh'], backgrounds: ['day'] }).skin, 'hocsinh');
+  assert.equal(cleanSettings(null, { skins: ['bale'], backgrounds: ['day'] }).skin, 'bale');
+});
+
+test('ballet is the default outfit, also for players who saved v2 settings', () => {
+  assert.equal(DEFAULT_SETTINGS.skin, 'bale');
+  const v2 = { skin: 'hocsinh', background: 'night', maxHp: 500, sound: false };
+  const s = cleanSettings(fromV2Settings(v2), { skins: ['hocsinh', 'bale'], backgrounds: ['day', 'night'] });
+  assert.equal(s.skin, 'bale');
+  assert.deepEqual([s.background, s.maxHp, s.sound], ['night', 500, false]);
+  assert.equal(fromV2Settings(null), null);
 });
 
 test('bruises: hits close together stack and darken, far hits make new ones, list is capped', async () => {

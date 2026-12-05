@@ -24,9 +24,19 @@ export const DEFAULT_REWARDS = [
 export const DEFAULT_SETTINGS = {
   maxHp: 360, // health per life (each "văn ngu")
   sound: true,
-  skin: 'hocsinh',
+  skin: 'bale',
   background: 'day',
 };
+
+/**
+ * v3 made ballet the default outfit. Settings saved by v2 keep everything but the outfit,
+ * since v2 saved the old default for every player whether they picked it or not.
+ */
+export function fromV2Settings(v2) {
+  if (!v2 || typeof v2 !== 'object') return null;
+  const { skin, ...rest } = v2;
+  return rest;
+}
 
 /**
  * Merge saved settings onto the defaults. Drops options that no longer exist
