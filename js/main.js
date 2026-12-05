@@ -27,7 +27,7 @@ const friend = loadFriendFace().catch((err) => { console.error(err); return null
 // ---------- screens ----------
 function show(name) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === `screen-${name}`));
-  if (name === 'game') { entrance.stop(); } else { game.stop(); entrance.start(); }
+  if (name === 'game') { entrance.stop(); } else { game.stop(); audio.stopBgm(); entrance.start(); }
 }
 
 let toastTimer;
@@ -66,6 +66,7 @@ $('enter-btn').addEventListener('click', async () => {
   }
   game.start();
   audio.play('boing');
+  audio.startBgm();
 });
 $('btn-home').addEventListener('click', () => show('entrance'));
 
@@ -82,7 +83,7 @@ const game = new Game($('arena'), {
   onEvent: (type, n) => {
     if (type === 'combo') {
       const el = $('hud-combo');
-      el.textContent = `x${n} LIÊN HOÀN!`;
+      el.textContent = `x${n}`;
       clearTimeout(comboTimer);
       comboTimer = setTimeout(() => { el.textContent = ''; }, 900);
     } else if (type === 'crit') {

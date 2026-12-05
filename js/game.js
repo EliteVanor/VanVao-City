@@ -12,7 +12,6 @@ const { Engine, Bodies, Body, Composite, Constraint, Events, Query } = window.Ma
 
 const STEP = 1000 / 60;
 const POW_WORDS = { punch: ['BỐP!', 'BỤP!', 'HỰ!', 'ÁI!'], kick: ['BỊCH!', 'BAY!', 'HỰ!'], lamp: ['XẸT!', 'CHÓI!', 'BỤP!'], bonk: ['CỐC!', 'CỐP!', 'CỐC CỐC!'] };
-const CRIT_CAPTIONS = ['CHÍ MẠNG!', 'SÁT THƯƠNG TINH THẦN', 'TOANG RỒI', 'ĐAU CHƯA?', 'ỐI DỒI ÔI'];
 const SPLAT_WORDS = ['RẦM!', 'DÍNH TƯỜNG!', 'ĐO ĐẤT!', 'BỊCH!'];
 const BRUISE_POWER = { punch: 0.8, kick: 1, lamp: 0.9, bonk: 0.7 };
 const ORDER = ['ulL', 'llL', 'ulR', 'llR', 'torso', 'uaL', 'laL', 'uaR', 'laR', 'head'];
@@ -679,7 +678,6 @@ export class Game {
     this.shake = Math.max(this.shake, result.crit ? 18 : 6);
     if (result.crit) {
       audio.play('boom');
-      this.addText(pick(CRIT_CAPTIONS), this.W / 2, this.H * 0.18, { size: Math.min(this.W * 0.09, 56), max: 1.4, pop: true, color: '#e5322d' });
       this.engine.timing.timeScale = 0.4;
       this.slowmoUntil = now + 250;
       this.hooks.onEvent?.('crit');
@@ -706,11 +704,9 @@ export class Game {
 
   releaseGrab(thrown = false) {
     if (!this.grab) return;
-    const speed = this.grab.part.speed;
     Composite.remove(this.engine.world, this.grab.c);
     this.grab = null;
     if (this.mode === 'alive') this.poseResumeAt = performance.now() + 1100;
-    if (thrown && speed > 10) { this.addText('BAY NÀO!', this.pointer.x, this.pointer.y - 30, { size: this.u * 0.7, max: 0.8, vy: -60, pop: true }); }
   }
 
   onCollision(ev) {

@@ -3,12 +3,16 @@
 
 let ctx = null;
 let master = null;
+let bgmGain = null;
 let noiseBuf = null;
 let enabled = true;
 const customHitBuffers = [];
 const bufferCache = new Map();
 
-export function setSoundEnabled(on) { enabled = on; }
+export function setSoundEnabled(on) {
+  enabled = on;
+  syncBgm();
+}
 export function isSoundEnabled() { return enabled; }
 
 function ac() {
@@ -18,6 +22,9 @@ function ac() {
     ctx = new AC();
     master = ctx.createGain();
     master.gain.value = 0.55;
+    bgmGain = ctx.createGain();
+    bgmGain.gain.value = BGM_VOL;
+    bgmGain.connect(master);
     const comp = ctx.createDynamicsCompressor();
     master.connect(comp);
     comp.connect(ctx.destination);
@@ -209,4 +216,136 @@ export function playCustomHit(chance = 0.5) {
   src.connect(master);
   src.start();
   return true;
+}
+
+// ---- Synthesized playful BGM (8-bar C-major loop, no copyrighted audio) ----
+const BGM_VOL = 0.24;
+const BGM_STEP_SEC = 60 / 126 / 2; // 8th-note at 126 BPM
+// MIDI note helper (0 = rest)
+const midi = (n) => 440 * 2 ** ((n - 69) / 12);
+
+// 64 eighth-notes = 8 bars: C | G | Am | F | C | G | F | G
+const MELODY = [
+  72, 0, 76, 79, 81, 0, 79, 76,   74, 0, 79, 74, 71, 0, 74, 0,
+  72, 0, 76, 79, 76, 0, 72, 69,   74, 0, 72, 69, 65, 0, 0, 0,
+  72, 76, 79, 0, 84, 0, 81, 79,   74, 79, 83, 0, 79, 0, 74, 0,
+  77, 0, 76, 74, 72, 0, 74, 76,   74, 0, 79, 0, 71, 0, 0, 0,
+];
+const BASS = [
+  48, 0, 55, 0, 48, 0, 55, 0,     43, 0, 50, 0, 43, 0, 50, 0,
+  45, 0, 52, 0, 45, 0, 52, 0,     41, 0, 48, 0, 41, 0, 48, 0,
+  48, 0, 55, 0, 48, 0, 55, 0,     43, 0, 50, 0, 43, 0, 50, 0,
+  41, 0, 48, 0, 41, 0, 48, 0,     43, 0, 50, 0, 43, 0, 50, 0,
+];
+const CHORDS = [
+  [60, 64, 67], [59, 62, 67], [57, 60, 64], [57, 60, 65],
+  [60, 64, 67], [59, 62, 67], [57, 60, 65], [59, 62, 67],
+];
+
+let bgmWanted = false;
+let bgmDucked = false;
+let bgmTimer = null;
+let bgmStep = 0;
+let bgmNextTime = 0;
+
+function bgmNote(freq, at, dur, vol, type = 'triangle') {
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, at);
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(vol, at + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g).connect(bgmGain);
+  o.start(at);
+  o.stop(at + dur + 0.03);
+}
+
+function bgmDrum(at, isKick) {
+  if (isKick) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(125, at);
+    o.frequency.exponentialRampToValueAtTime(48, at + 0.09);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(0.28, at + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.11);
+    o.connect(g).connect(bgmGain);
+    o.start(at);
+    o.stop(at + 0.13);
+  } else {
+    const src = ctx.createBufferSource();
+    src.buffer = noise();
+    const f = ctx.createBiquadFilter();
+    f.type = 'highpass';
+    f.frequency.value = 5500;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(0.07, at + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.045);
+    src.connect(f).connect(g).connect(bgmGain);
+    src.start(at, Math.random() * 0.5);
+    src.stop(at + 0.06);
+  }
+}
+
+function scheduleBgm() {
+  if (!ctx || !enabled || !bgmWanted || document.hidden) return;
+  while (bgmNextTime < ctx.currentTime + 0.22) {
+    const s = bgmStep % MELODY.length;
+    const t = bgmNextTime;
+    const m = MELODY[s];
+    if (m) {
+      bgmNote(midi(m), t, BGM_STEP_SEC * 1.45, 0.22, 'triangle');
+      bgmNote(midi(m) * 2, t, BGM_STEP_SEC * 0.5, 0.05, 'sine');
+    }
+    const b = BASS[s];
+    if (b) bgmNote(midi(b), t, BGM_STEP_SEC * 1.6, 0.24, 'sine');
+    if (s % 4 === 2) {
+      const ch = CHORDS[Math.floor(s / 8)];
+      for (const n of ch) bgmNote(midi(n), t, BGM_STEP_SEC * 0.9, 0.055, 'sine');
+    }
+    if (s % 4 === 0) bgmDrum(t, true);
+    else if (s % 2 === 1) bgmDrum(t, false);
+    bgmStep++;
+    bgmNextTime += BGM_STEP_SEC;
+  }
+}
+
+function syncBgm() {
+  if (bgmGain && ctx) {
+    const target = enabled && bgmWanted && !bgmDucked && !document.hidden ? BGM_VOL : 0.0001;
+    bgmGain.gain.cancelScheduledValues(ctx.currentTime);
+    bgmGain.gain.setTargetAtTime(target, ctx.currentTime, 0.06);
+  }
+  const shouldRun = enabled && bgmWanted && !document.hidden;
+  if (shouldRun && !bgmTimer) {
+    if (!ac()) return;
+    bgmNextTime = ctx.currentTime + 0.05;
+    scheduleBgm();
+    bgmTimer = setInterval(scheduleBgm, 80);
+  } else if (!shouldRun && bgmTimer) {
+    clearInterval(bgmTimer);
+    bgmTimer = null;
+  }
+}
+
+export function startBgm() {
+  bgmWanted = true;
+  syncBgm();
+}
+
+export function stopBgm() {
+  bgmWanted = false;
+  syncBgm();
+}
+
+export function setBgmDucked(ducked) {
+  bgmDucked = ducked;
+  syncBgm();
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', syncBgm);
 }

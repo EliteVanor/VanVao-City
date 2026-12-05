@@ -75,6 +75,7 @@ export class RewardPopup {
       el.loop = true;
       el.setAttribute('aria-label', reward.title);
       media.replaceChildren(el);
+      audio.setBgmDucked(true);
       el.play().catch(() => {});
     } else if (imageUrl) {
       const el = document.createElement('img');
@@ -89,6 +90,7 @@ export class RewardPopup {
   close() {
     if (!this.open) return;
     this.open = false;
+    audio.setBgmDucked(false);
     $('reward-media').querySelectorAll('video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); });
     $('reward-media').replaceChildren();
     $('reward-layer').hidden = true;
