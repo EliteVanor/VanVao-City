@@ -1,8 +1,8 @@
 // Zero-server P2P WebRTC co-op multiplayer for the 3D Crayon World using vendored PeerJS.
 // Star topology: Host opens peer ID `vanngu-3d-<CODE>`, friends join via code or ?room=<CODE> link.
-// Syncs players, outfits, accessories, interiors, multi-seat vehicles, confetti, tasks, emotes, time-of-day, and shared 3-prize unlocks!
+// Syncs players, outfits, accessories, interiors, multi-seat vehicles, nitro/drift states, toys, confetti, tasks, emotes, time-of-day, and shared 3-prize unlocks!
 
-import { normalizeRoomCode, generateRoomCode } from './world3d-logic.js?v=14';
+import { normalizeRoomCode, generateRoomCode } from './world3d-logic.js?v=15';
 
 const PEER_PREFIX = 'vanngu-3d-';
 let peerJsPromise = null;
@@ -23,7 +23,7 @@ function loadPeerJS() {
 
 export class WorldMultiplayer {
   constructor(hooks = {}) {
-    // { onStatus, onRoster, onRemoteState, onPeerLeft, onPrizeUnlock, onEmote, onWorldSync, onConfetti, onRemoteTask, getLocalSnapshot }
+    // { onStatus, onRoster, onRemoteState, onPeerLeft, onPrizeUnlock, onEmote, onWorldSync, onConfetti, onToy, onRemoteTask, getLocalSnapshot }
     this.hooks = hooks;
     this.peer = null;
     this.isHost = false;
@@ -193,6 +193,8 @@ export class WorldMultiplayer {
         carYaw: msg.carYaw ?? null,
         carSpeed: msg.carSpeed ?? 0,
         carColor: msg.carColor ?? null,
+        boosting: !!msg.boosting,
+        drifting: !!msg.drifting,
       };
       const isNew = !this.peers.has(pid);
       this.peers.set(pid, cleanState);
@@ -226,6 +228,22 @@ export class WorldMultiplayer {
       if (pid && pid === this.myId) return;
       const packet = { ...msg, id: pid };
       this.hooks.onConfetti?.(packet);
+      if (this.isHost) this._broadcast(packet, fromId);
+      return;
+    }
+
+    if (msg.t === 'toy') {
+      const pid = msg.id || fromId;
+      if (pid && pid === this.myId) return;
+      const packet = {
+        ...msg,
+        id: pid,
+        toyId: String(msg.toyId || 'confetti'),
+        x: typeof msg.x === 'number' ? msg.x : 0,
+        y: typeof msg.y === 'number' ? msg.y : 0,
+        z: typeof msg.z === 'number' ? msg.z : 0,
+      };
+      this.hooks.onToy?.(packet);
       if (this.isHost) this._broadcast(packet, fromId);
       return;
     }
@@ -274,6 +292,8 @@ export class WorldMultiplayer {
         carYaw: null,
         carSpeed: 0,
         carColor: null,
+        boosting: false,
+        drifting: false,
         ...localState,
       });
     }
@@ -299,6 +319,14 @@ export class WorldMultiplayer {
   sendConfetti(pos = {}) {
     if (!this.connected) return;
     this._broadcast({ t: 'confetti', id: this.myId, ...pos });
+  }
+
+  sendToy(toyId, x = 0, z = 0, extra = {}) {
+    if (!this.connected) return;
+    const payload = (toyId && typeof toyId === 'object')
+      ? { t: 'toy', id: this.myId, ...toyId }
+      : { t: 'toy', id: this.myId, toyId: String(toyId || 'confetti'), x, z, ...extra };
+    this._broadcast(payload);
   }
 
   broadcastTaskDone(summary) {

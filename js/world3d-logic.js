@@ -1,6 +1,6 @@
-// Quy tắc thuần túy cho Thành Phố Mèowami 3D (705m x 620m, 12 khu vực, 58 tòa nhà, 12 quán đi thẳng vào,
-// 46 cửa phòng riêng), vật lý 18 phương tiện đa ghế (2–6 chỗ), kinh tế Bút Sáp Cash,
-// chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op nhiều ghế, và hệ thống 3 phần thưởng.
+// Quy tắc thuần túy cho Thành Phố Mèowami 3D (705m x 620m, 12 khu vực, 180 tòa nhà — 12 quán đi thẳng vào,
+// 168 cửa phòng riêng với 14 chủ đề nội thất), hệ thống tra cứu không gian siêu nhanh, vật lý 18 phương tiện đa ghế
+// (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
 export const WORLD = {
@@ -22,10 +22,91 @@ export const WORLD = {
   amusementPier: { minX: 200, maxX: 292, minZ: -158, maxZ: -96 },
   portPier: { minX: 200, maxX: 296, minZ: 148, maxZ: 218 },
   swamp: { minX: -320, maxX: -120, minZ: 120, maxZ: 310 },
+  swampDecks: [
+    { minX: -177, maxX: -155, minZ: 138, maxZ: 158 }, // sàn gỗ Trạm Cá Sấu Xanh
+    { minX: -178, maxX: -154, minZ: 180, maxZ: 200 }, // sàn gỗ Bến Thuyền Đầm Lầy
+    { minX: -279, maxX: -257, minZ: 156, maxZ: 176 }, // sàn gỗ Nhà Gỗ Rêu Xanh
+    { minX: -151, maxX: -133, minZ: 126, maxZ: 138 }, // bến gỗ đầm lầy
+  ],
   airport: { minX: -175, maxX: 105, minZ: -296, maxZ: -248 },
   stuntPark: { minX: -215, maxX: -122, minZ: -215, maxZ: -122 },
   sunsetHills: { minX: -320, maxX: -234, minZ: -115, maxZ: 115 },
 };
+
+// 14 chủ đề nội thất 3D của Thành Phố Mèowami
+export const INTERIOR_THEMES = [
+  'cafe',
+  'shop',
+  'home',
+  'office',
+  'arcade',
+  'civic',
+  'beach',
+  'observatory',
+  'bakery',
+  'gym',
+  'cinema',
+  'studio',
+  'rooftop_lounge',
+  'clinic',
+];
+
+// 8 phong cách kiến trúc đô thị sáp màu
+export const ARCH_TYPES = [
+  'art_deco',
+  'glass_tower',
+  'shophouse',
+  'villa',
+  'loft',
+  'civic',
+  'industrial',
+  'kiosk',
+];
+
+// Danh sách 48 tên thuần sạch cho cư dân phố Mèowami (không xưng hô, không chức danh)
+export const STREET_NPC_NAMES = [
+  'Bảy', 'Na', 'Đạt', 'Vy', 'Tý', 'Tấm', 'Sáu', 'Mai',
+  'Lệ', 'Ba', 'Tùng', 'Bảo Ngọc', 'Hải', 'Hà', 'Kem', 'Bin',
+  'Bông', 'Long', 'Năm', 'Linh', 'Quân', 'Thảo', 'Hùng', 'Tư',
+  'Lan', 'Bảo', 'Minh', 'Phong', 'Tuấn', 'Bi', 'Út', 'Ánh',
+  'Hoàng', 'Khang', 'Tèo', 'Đức Anh', 'Văn', 'Chim Béo', 'Mim', 'Dak',
+  'Mèo Cam', 'Mèo Mun', 'Mèo Vàng', 'Mèo Hoa', 'Mèo Xám', 'Mèo Trắng', 'Mèo Bông', 'San Hô',
+];
+
+// Các tiền tố xưng hô và chức danh bị cấm tuyệt đối trên tên NPC & nhân viên
+export const FORBIDDEN_NPC_PREFIXES = [
+  'Chú', 'Cô', 'Chị', 'Anh', 'Cậu', 'Bác', 'Bà', 'Ông', 'Bé', 'Bạn',
+  'Lễ Tân', 'DJ', 'MC', 'Giám Đốc', 'Đội Trưởng', 'Thư Ký', 'Bác Sĩ',
+  'Kiến Trúc Sư', 'Họa Sĩ', 'Sư Phụ', 'Ca Sĩ', 'Giáo Sư', 'Thủ Thư',
+  'Huấn Luyện Viên', 'Tiến Sĩ', 'Quản Lý', 'Thợ Ảnh', 'Cán Bộ',
+  'Thuyền Trưởng', 'Cơ Trưởng', 'Kiểm Soát Viên', 'Kỹ Sư', 'Trưởng Đội',
+  'Tay Đua', 'Nhà Thiên Văn', 'Quản Gia', 'Kiểm Lâm', 'Barista',
+  'Thu Ngân', 'Thợ Máy', 'Đầu Bếp', 'Soát Vé', 'Chủ Nhà', 'Thủ Kho',
+  'Hàng Xóm', 'Kỹ Thuật', 'Sinh Viên', 'Khách', 'Cư Dân', 'Chủ Quán',
+  'Thợ Bánh', 'Pha Chế', 'Game Thủ', 'Điều Hành',
+];
+
+const FORBIDDEN_JOB_TOKENS = FORBIDDEN_NPC_PREFIXES.slice(10);
+
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export const FORBIDDEN_NPC_PREFIX_REGEX = new RegExp(
+  `^(?:${FORBIDDEN_NPC_PREFIXES.map(escapeRegex).join('|')})(?:\\s|$)`,
+  'i',
+);
+
+const FORBIDDEN_JOB_ANYWHERE_REGEX = new RegExp(
+  `(?:^|\\s)(?:${FORBIDDEN_JOB_TOKENS.map(escapeRegex).join('|')})(?:\\s|$)`,
+  'i',
+);
+
+export function hasForbiddenNpcPrefix(name) {
+  const cleaned = String(name || '').trim();
+  if (!cleaned) return true;
+  return FORBIDDEN_NPC_PREFIX_REGEX.test(cleaned) || FORBIDDEN_JOB_ANYWHERE_REGEX.test(cleaned);
+}
 
 // 12 khu vực đặc trưng của Thành Phố Mèowami
 export const DISTRICTS = [
@@ -125,99 +206,308 @@ export function getDistrictAt(x, z) {
   return { id: center.id, name: center.name, icon: center.icon, vibe: center.vibe };
 }
 
-// 58 tòa nhà phân bố khắp 12 khu vực Mèowami:
-// - 12 tòa trọng điểm `enterable: true` mở cửa hướng Nam đi thẳng vào trong
-// - 46 tòa còn lại `doorEnterable: true` bấm F/🚪 trước cửa Nam để vào phòng riêng
-export const BUILDINGS = [
-  // === 1. TRUNG TÂM MÈOWAMI (7 tòa: 4 enterable + 3 doorEnterable) ===
-  { id: 'hotel-meo', x: 28, z: -41, w: 28, d: 10, h: 22, color: '#ff7eb6', accent: '#ffe14d', neon: '#ff4fd8', label: 'KHÁCH SẠN MEO', style: 'deco', district: 'trung-tam', roomTheme: 'civic', enterable: true, doorW: 5.2, floorColor: '#ffe8f3' },
-  { id: 'meo-boba', x: 20, z: -19, w: 14, d: 12, h: 13, color: '#7ce8c8', accent: '#ff7eb6', neon: '#4df5ff', label: 'TRÀ SỮA MEO', style: 'deco', district: 'trung-tam', roomTheme: 'cafe', enterable: true, doorW: 4.4, floorColor: '#e6fff7' },
-  { id: 'palm-club', x: 44, z: -19, w: 14, d: 12, h: 15, color: '#ffd166', accent: '#6ec6ff', neon: '#ffe14d', label: 'CLB PALM MEO', style: 'deco', district: 'trung-tam', roomTheme: 'arcade', doorEnterable: true },
-  { id: 'bank-meo', x: 80, z: -38, w: 22, d: 16, h: 28, color: '#8fd3ff', accent: '#ffe14d', neon: '#4df5ff', label: 'NGÂN HÀNG MEO', style: 'tower', district: 'trung-tam', roomTheme: 'office', enterable: true, doorW: 5.2, floorColor: '#eef8ff' },
-  { id: 'police-hq', x: 80, z: -80, w: 22, d: 16, h: 16, color: '#6ec6ff', accent: '#ffffff', neon: '#4da6ff', label: 'TRỤ SỞ CẢNH SÁT', style: 'civic', district: 'trung-tam', roomTheme: 'civic', enterable: true, doorW: 5.0, floorColor: '#e8f3ff' },
-  { id: 'meowami-plaza', x: 32, z: -80, w: 24, d: 16, h: 32, color: '#ff9ebb', accent: '#7cc4f0', neon: '#ff4fd8', label: 'MÈOWAMI PLAZA', style: 'tower', district: 'trung-tam', roomTheme: 'office', doorEnterable: true },
-  { id: 'meo-hospital', x: 88, z: 22, w: 20, d: 14, h: 18, color: '#fff2f2', accent: '#ff5d73', neon: '#ff7eb6', label: 'BỆNH VIỆN MEO', style: 'deco', district: 'trung-tam', roomTheme: 'civic', doorEnterable: true },
+// 58 tòa nhà cốt lõi (12 enterable + 46 doorEnterable) được giữ nguyên vị trí & ID, bổ sung siêu dữ liệu kiến trúc
+const CORE_BUILDINGS = [
+  // === 1. TRUNG TÂM MÈOWAMI (7 lõi: 4 enterable + 3 doorEnterable) ===
+  { id: 'hotel-meo', x: 28, z: -41, w: 28, d: 10, h: 22, color: '#ff7eb6', accent: '#ffe14d', neon: '#ff4fd8', label: 'KHÁCH SẠN MEO', style: 'deco', arch: 'art_deco', verticalSign: 'HOTEL MEO', hasBalcony: true, hasPatio: false, roofFeature: null, muralSeed: 0, district: 'trung-tam', roomTheme: 'civic', enterable: true, doorW: 5.2, floorColor: '#ffe8f3' },
+  { id: 'meo-boba', x: 20, z: -19, w: 14, d: 12, h: 13, color: '#7ce8c8', accent: '#ff7eb6', neon: '#4df5ff', label: 'TRÀ SỮA MEO', style: 'deco', arch: 'shophouse', verticalSign: 'BOBA', hasBalcony: true, hasPatio: false, roofFeature: 'ac_units', muralSeed: 0, district: 'trung-tam', roomTheme: 'cafe', enterable: true, doorW: 4.4, floorColor: '#e6fff7' },
+  { id: 'palm-club', x: 44, z: -19, w: 14, d: 12, h: 15, color: '#ffd166', accent: '#6ec6ff', neon: '#ffe14d', label: 'CLB PALM MEO', style: 'deco', arch: 'art_deco', verticalSign: 'PALM', hasBalcony: true, hasPatio: false, roofFeature: 'neon_crown', muralSeed: 0, district: 'trung-tam', roomTheme: 'rooftop_lounge', doorEnterable: true },
+  { id: 'bank-meo', x: 80, z: -38, w: 22, d: 16, h: 28, color: '#8fd3ff', accent: '#ffe14d', neon: '#4df5ff', label: 'NGÂN HÀNG MEO', style: 'tower', arch: 'glass_tower', verticalSign: 'BANK', hasBalcony: false, hasPatio: false, roofFeature: 'helipad', muralSeed: 0, district: 'trung-tam', roomTheme: 'office', enterable: true, doorW: 5.2, floorColor: '#eef8ff' },
+  { id: 'police-hq', x: 80, z: -80, w: 22, d: 16, h: 16, color: '#6ec6ff', accent: '#ffffff', neon: '#4da6ff', label: 'TRỤ SỞ CẢNH SÁT', style: 'civic', arch: 'civic', verticalSign: null, hasBalcony: false, hasPatio: false, roofFeature: 'helipad', muralSeed: 0, district: 'trung-tam', roomTheme: 'civic', enterable: true, doorW: 5.0, floorColor: '#e8f3ff' },
+  { id: 'meowami-plaza', x: 32, z: -80, w: 24, d: 16, h: 32, color: '#ff9ebb', accent: '#7cc4f0', neon: '#ff4fd8', label: 'MÈOWAMI PLAZA', style: 'tower', arch: 'glass_tower', verticalSign: 'PLAZA', hasBalcony: false, hasPatio: false, roofFeature: 'neon_crown', muralSeed: 0, district: 'trung-tam', roomTheme: 'office', doorEnterable: true },
+  { id: 'meo-hospital', x: 88, z: 22, w: 20, d: 14, h: 18, color: '#fff2f2', accent: '#ff5d73', neon: '#ff7eb6', label: 'BỆNH VIỆN MEO', style: 'deco', arch: 'civic', verticalSign: 'Y TẾ', hasBalcony: true, hasPatio: false, roofFeature: 'helipad', muralSeed: 0, district: 'trung-tam', roomTheme: 'clinic', doorEnterable: true },
 
-  // === 2. PHỐ SẮC MÀU BÚT SÁP (9 tòa: 4 enterable + 5 doorEnterable) ===
-  { id: 'cafe-van', x: -38, z: -34, w: 16, d: 14, h: 18, color: '#8fd3ff', accent: '#ffe14d', neon: '#6ec6ff', label: 'CÀ PHÊ VĂN NGU', style: 'graffiti', district: 'khu-bu-sap', roomTheme: 'cafe', enterable: true, doorW: 4.4, floorColor: '#fff8e6' },
-  { id: 'crayon-mart', x: -18, z: -34, w: 14, d: 14, h: 11, color: '#ffb36b', accent: '#ff5d73', neon: '#ff944d', label: 'SIÊU THỊ BÚT SÁP', style: 'graffiti', district: 'khu-bu-sap', roomTheme: 'shop', enterable: true, doorW: 4.4, floorColor: '#fff2e6' },
-  { id: 'cinema-6d', x: -28, z: -17, w: 24, d: 10, h: 14, color: '#b892ff', accent: '#ffe14d', neon: '#d580ff', label: 'RẠP PHIM 6D', style: 'graffiti', district: 'khu-bu-sap', roomTheme: 'arcade', enterable: true, doorW: 5.2, floorColor: '#f3ebff' },
-  { id: 'pastel-tower', x: -74, z: -72, w: 22, d: 16, h: 28, color: '#ffd166', accent: '#ff7eb6', neon: '#ffe14d', label: 'THÁP SÁP MÀU', style: 'tower', district: 'khu-bu-sap', roomTheme: 'office', doorEnterable: true },
-  { id: 'mint-garage', x: -22, z: 38, w: 18, d: 14, h: 10, color: '#6dd5b4', accent: '#ff7eb6', neon: '#4df5ff', label: 'GARA ĐỘ XE', style: 'shop', district: 'khu-bu-sap', roomTheme: 'shop', enterable: true, doorW: 6.0, floorColor: '#e4e8ec' },
-  { id: 'pink-house', x: -48, z: 22, w: 14, d: 12, h: 9, color: '#f06bb4', accent: '#ff5d73', neon: '#ff7eb6', label: 'NHÀ HỒNG', style: 'house', district: 'khu-bu-sap', roomTheme: 'home', doorEnterable: true },
-  { id: 'purple-house', x: -78, z: 22, w: 14, d: 12, h: 9, color: '#8f6ed5', accent: '#ffe14d', neon: '#d580ff', label: 'NHÀ TÍM', style: 'house', district: 'khu-bu-sap', roomTheme: 'home', doorEnterable: true },
-  { id: 'sunny-bakery', x: -64, z: 48, w: 18, d: 14, h: 10, color: '#ffe14d', accent: '#6cc24a', neon: '#ffe14d', label: 'TIỆM BÁNH NẮNG', style: 'house', district: 'khu-bu-sap', roomTheme: 'cafe', doorEnterable: true },
-  { id: 'crayon-gallery', x: -168, z: -48, w: 22, d: 16, h: 14, color: '#ff9ebb', accent: '#7ce8c8', neon: '#ff4fd8', label: 'PHÒNG TRANH SÁP', style: 'graffiti', district: 'khu-bu-sap', roomTheme: 'shop', doorEnterable: true },
+  // === 2. PHỐ SẮC MÀU BÚT SÁP (9 lõi: 4 enterable + 5 doorEnterable) ===
+  { id: 'cafe-van', x: -38, z: -34, w: 16, d: 14, h: 18, color: '#8fd3ff', accent: '#ffe14d', neon: '#6ec6ff', label: 'CÀ PHÊ VĂN NGU', style: 'graffiti', arch: 'art_deco', verticalSign: 'CAFE', hasBalcony: true, hasPatio: false, roofFeature: 'garden', muralSeed: 33, district: 'khu-bu-sap', roomTheme: 'cafe', enterable: true, doorW: 4.4, floorColor: '#fff8e6' },
+  { id: 'crayon-mart', x: -18, z: -34, w: 14, d: 14, h: 11, color: '#ffb36b', accent: '#ff5d73', neon: '#ff944d', label: 'SIÊU THỊ BÚT SÁP', style: 'graffiti', arch: 'shophouse', verticalSign: 'MART', hasBalcony: false, hasPatio: false, roofFeature: 'billboard', muralSeed: 34, district: 'khu-bu-sap', roomTheme: 'shop', enterable: true, doorW: 4.4, floorColor: '#fff2e6' },
+  { id: 'cinema-6d', x: -28, z: -17, w: 24, d: 10, h: 14, color: '#b892ff', accent: '#ffe14d', neon: '#d580ff', label: 'RẠP PHIM 6D', style: 'graffiti', arch: 'art_deco', verticalSign: 'PHIM 6D', hasBalcony: false, hasPatio: false, roofFeature: 'billboard', muralSeed: 35, district: 'khu-bu-sap', roomTheme: 'cinema', enterable: true, doorW: 5.2, floorColor: '#f3ebff' },
+  { id: 'pastel-tower', x: -74, z: -72, w: 22, d: 16, h: 28, color: '#ffd166', accent: '#ff7eb6', neon: '#ffe14d', label: 'THÁP SÁP MÀU', style: 'tower', arch: 'glass_tower', verticalSign: 'SÁP MÀU', hasBalcony: false, hasPatio: false, roofFeature: 'neon_crown', muralSeed: 36, district: 'khu-bu-sap', roomTheme: 'office', doorEnterable: true },
+  { id: 'mint-garage', x: -22, z: 38, w: 18, d: 14, h: 10, color: '#6dd5b4', accent: '#ff7eb6', neon: '#4df5ff', label: 'GARA ĐỘ XE', style: 'shop', arch: 'industrial', verticalSign: null, hasBalcony: false, hasPatio: false, roofFeature: 'ac_units', muralSeed: 0, district: 'khu-bu-sap', roomTheme: 'shop', enterable: true, doorW: 6.0, floorColor: '#e4e8ec' },
+  { id: 'pink-house', x: -48, z: 22, w: 14, d: 12, h: 9, color: '#f06bb4', accent: '#ff5d73', neon: '#ff7eb6', label: 'NHÀ HỒNG', style: 'house', arch: 'villa', verticalSign: null, hasBalcony: true, hasPatio: false, roofFeature: 'garden', muralSeed: 0, district: 'khu-bu-sap', roomTheme: 'home', doorEnterable: true },
+  { id: 'purple-house', x: -78, z: 22, w: 14, d: 12, h: 9, color: '#8f6ed5', accent: '#ffe14d', neon: '#d580ff', label: 'NHÀ TÍM', style: 'house', arch: 'villa', verticalSign: null, hasBalcony: true, hasPatio: false, roofFeature: 'water_tower', muralSeed: 0, district: 'khu-bu-sap', roomTheme: 'home', doorEnterable: true },
+  { id: 'sunny-bakery', x: -64, z: 48, w: 18, d: 14, h: 10, color: '#ffe14d', accent: '#6cc24a', neon: '#ffe14d', label: 'TIỆM BÁNH NẮNG', style: 'house', arch: 'shophouse', verticalSign: null, hasBalcony: true, hasPatio: true, roofFeature: 'garden', muralSeed: 0, district: 'khu-bu-sap', roomTheme: 'bakery', doorEnterable: true },
+  { id: 'crayon-gallery', x: -168, z: -48, w: 22, d: 16, h: 14, color: '#ff9ebb', accent: '#7ce8c8', neon: '#ff4fd8', label: 'PHÒNG TRANH SÁP', style: 'graffiti', arch: 'loft', verticalSign: 'TRANH', hasBalcony: true, hasPatio: true, roofFeature: 'garden', muralSeed: 37, district: 'khu-bu-sap', roomTheme: 'shop', doorEnterable: true },
 
-  // === 3. PHỐ ĐÊM ĐÈN LỒNG (5 tòa: 1 enterable + 4 doorEnterable) ===
-  { id: 'pho-beo', x: -34, z: -146, w: 20, d: 14, h: 12, color: '#ff8a80', accent: '#ffe14d', neon: '#ff5d73', label: 'PHỞ BÉO ĐÈN LỒNG', style: 'shop', district: 'pho-dem', roomTheme: 'cafe', enterable: true, doorW: 4.6, floorColor: '#fff2e8' },
-  { id: 'lantern-tea', x: -76, z: -146, w: 18, d: 14, h: 11, color: '#ffd166', accent: '#ff5d73', neon: '#ffe14d', label: 'TRÀ ĐẠO ĐÈN LỒNG', style: 'shop', district: 'pho-dem', roomTheme: 'cafe', doorEnterable: true },
-  { id: 'dimsum-house', x: -54, z: -190, w: 20, d: 14, h: 12, color: '#ffb36b', accent: '#ff4fd8', neon: '#ff944d', label: 'QUÁN HÁ CẢO MEO', style: 'deco', district: 'pho-dem', roomTheme: 'cafe', doorEnterable: true },
-  { id: 'karaoke-meo', x: 34, z: -146, w: 20, d: 14, h: 15, color: '#b892ff', accent: '#4df5ff', neon: '#d580ff', label: 'KARAOKE ĐÈN LỒNG', style: 'deco', district: 'pho-dem', roomTheme: 'arcade', doorEnterable: true },
-  { id: 'night-market-mall', x: 78, z: -158, w: 22, d: 16, h: 16, color: '#ff7eb6', accent: '#ffe14d', neon: '#ff4fd8', label: 'CHỢ ĐÊM ĐÈN LỒNG', style: 'shop', district: 'pho-dem', roomTheme: 'shop', doorEnterable: true },
+  // === 3. PHỐ ĐÊM ĐÈN LỒNG (5 lõi: 1 enterable + 4 doorEnterable) ===
+  { id: 'pho-beo', x: -34, z: -146, w: 20, d: 14, h: 12, color: '#ff8a80', accent: '#ffe14d', neon: '#ff5d73', label: 'PHỞ BÉO ĐÈN LỒNG', style: 'shop', arch: 'shophouse', verticalSign: 'PHỞ BÉO', hasBalcony: true, hasPatio: false, roofFeature: 'ac_units', muralSeed: 0, district: 'pho-dem', roomTheme: 'cafe', enterable: true, doorW: 4.6, floorColor: '#fff2e8' },
+  { id: 'lantern-tea', x: -76, z: -146, w: 18, d: 14, h: 11, color: '#ffd166', accent: '#ff5d73', neon: '#ffe14d', label: 'TRÀ ĐẠO ĐÈN LỒNG', style: 'shop', arch: 'shophouse', verticalSign: 'TRÀ ĐẠO', hasBalcony: true, hasPatio: true, roofFeature: 'garden', muralSeed: 0, district: 'pho-dem', roomTheme: 'cafe', doorEnterable: true },
+  { id: 'dimsum-house', x: -54, z: -190, w: 20, d: 14, h: 12, color: '#ffb36b', accent: '#ff4fd8', neon: '#ff944d', label: 'QUÁN HÁ CẢO MEO', style: 'deco', arch: 'shophouse', verticalSign: 'HÁ CẢO', hasBalcony: true, hasPatio: true, roofFeature: 'ac_units', muralSeed: 0, district: 'pho-dem', roomTheme: 'cafe', doorEnterable: true },
+  { id: 'karaoke-meo', x: 34, z: -146, w: 20, d: 14, h: 15, color: '#b892ff', accent: '#4df5ff', neon: '#d580ff', label: 'KARAOKE ĐÈN LỒNG', style: 'deco', arch: 'art_deco', verticalSign: 'KARAOKE', hasBalcony: false, hasPatio: false, roofFeature: 'neon_crown', muralSeed: 38, district: 'pho-dem', roomTheme: 'arcade', doorEnterable: true },
+  { id: 'night-market-mall', x: 78, z: -158, w: 22, d: 16, h: 16, color: '#ff7eb6', accent: '#ffe14d', neon: '#ff4fd8', label: 'CHỢ ĐÊM ĐÈN LỒNG', style: 'shop', arch: 'art_deco', verticalSign: 'CHỢ ĐÊM', hasBalcony: true, hasPatio: false, roofFeature: 'billboard', muralSeed: 0, district: 'pho-dem', roomTheme: 'shop', doorEnterable: true },
 
-  // === 4. KHU ĐẠI HỌC & SÂN VẬN ĐỘNG (5 tòa: 5 doorEnterable) ===
-  { id: 'meo-uni-main', x: -56, z: 148, w: 32, d: 18, h: 18, color: '#c4a1ff', accent: '#ffe14d', neon: '#d580ff', label: 'ĐẠI HỌC MÈOWAMI', style: 'deco', district: 'dai-hoc', roomTheme: 'office', doorEnterable: true },
-  { id: 'meo-library', x: -56, z: 192, w: 26, d: 14, h: 14, color: '#8fd3ff', accent: '#ff7eb6', neon: '#4df5ff', label: 'THƯ VIỆN SÁP MÀU', style: 'deco', district: 'dai-hoc', roomTheme: 'office', doorEnterable: true },
-  { id: 'meo-dorm', x: -56, z: 268, w: 28, d: 16, h: 16, color: '#ff9ebb', accent: '#7ce8c8', neon: '#ff7eb6', label: 'KÝ TÚC XÁ MEO', style: 'house', district: 'dai-hoc', roomTheme: 'home', doorEnterable: true },
-  { id: 'stadium-gate', x: 56, z: 134, w: 28, d: 12, h: 12, color: '#a3e47d', accent: '#ffe14d', neon: '#7cff6b', label: 'CỔNG SÂN VẬN ĐỘNG', style: 'deco', district: 'dai-hoc', roomTheme: 'civic', doorEnterable: true },
-  { id: 'science-lab', x: 56, z: 268, w: 26, d: 16, h: 15, color: '#7ce8c8', accent: '#4df5ff', neon: '#4df5ff', label: 'VIỆN KHOA HỌC MEO', style: 'tower', district: 'dai-hoc', roomTheme: 'observatory', doorEnterable: true },
+  // === 4. KHU ĐẠI HỌC & SÂN VẬN ĐỘNG (5 lõi: 5 doorEnterable) ===
+  { id: 'meo-uni-main', x: -56, z: 148, w: 32, d: 18, h: 18, color: '#c4a1ff', accent: '#ffe14d', neon: '#d580ff', label: 'ĐẠI HỌC MÈOWAMI', style: 'deco', arch: 'civic', verticalSign: null, hasBalcony: false, hasPatio: false, roofFeature: 'garden', muralSeed: 0, district: 'dai-hoc', roomTheme: 'office', doorEnterable: true },
+  { id: 'meo-library', x: -56, z: 192, w: 26, d: 14, h: 14, color: '#8fd3ff', accent: '#ff7eb6', neon: '#4df5ff', label: 'THƯ VIỆN SÁP MÀU', style: 'deco', arch: 'civic', verticalSign: null, hasBalcony: false, hasPatio: false, roofFeature: 'garden', muralSeed: 0, district: 'dai-hoc', roomTheme: 'office', doorEnterable: true },
+  { id: 'meo-dorm', x: -56, z: 268, w: 28, d: 16, h: 16, color: '#ff9ebb', accent: '#7ce8c8', neon: '#ff7eb6', label: 'KÝ TÚC XÁ MEO', style: 'house', arch: 'loft', verticalSign: null, hasBalcony: true, hasPatio: false, roofFeature: 'water_tower', muralSeed: 0, district: 'dai-hoc', roomTheme: 'home', doorEnterable: true },
+  { id: 'stadium-gate', x: 56, z: 134, w: 28, d: 12, h: 12, color: '#a3e47d', accent: '#ffe14d', neon: '#7cff6b', label: 'CỔNG SÂN VẬN ĐỘNG', style: 'deco', arch: 'civic', verticalSign: 'SVĐ', hasBalcony: false, hasPatio: false, roofFeature: 'billboard', muralSeed: 0, district: 'dai-hoc', roomTheme: 'civic', doorEnterable: true },
+  { id: 'science-lab', x: 56, z: 268, w: 26, d: 16, h: 15, color: '#7ce8c8', accent: '#4df5ff', neon: '#4df5ff', label: 'VIỆN KHOA HỌC MEO', style: 'tower', arch: 'glass_tower', verticalSign: 'LAB', hasBalcony: false, hasPatio: false, roofFeature: 'helipad', muralSeed: 0, district: 'dai-hoc', roomTheme: 'observatory', doorEnterable: true },
 
-  // === 5. BÃI BIỂN MÈO VÀNG (4 tòa: 4 doorEnterable) ===
-  { id: 'coral-hotel', x: 140, z: -56, w: 20, d: 18, h: 20, color: '#ff9ebb', accent: '#4df5ff', neon: '#ff4fd8', label: 'RESORT SAN HÔ', style: 'deco', district: 'bai-bien', roomTheme: 'beach', doorEnterable: true },
-  { id: 'surf-shack', x: 140, z: -22, w: 18, d: 14, h: 9, color: '#7ce8c8', accent: '#ffe14d', neon: '#4df5ff', label: 'TIỆM LƯỚT SÓNG', style: 'shop', district: 'bai-bien', roomTheme: 'beach', doorEnterable: true },
-  { id: 'ocean-mall', x: 140, z: 32, w: 20, d: 20, h: 16, color: '#ffd166', accent: '#ff7eb6', neon: '#ffe14d', label: 'TRUNG TÂM BIỂN VÀNG', style: 'deco', district: 'bai-bien', roomTheme: 'shop', doorEnterable: true },
-  { id: 'gelato-bar', x: 140, z: 78, w: 18, d: 14, h: 10, color: '#ffb36b', accent: '#7ce8c8', neon: '#ff944d', label: 'QUÁN KEM MÈO VÀNG', style: 'shop', district: 'bai-bien', roomTheme: 'cafe', doorEnterable: true },
+  // === 5. BÃI BIỂN MÈO VÀNG (4 lõi: 4 doorEnterable) ===
+  { id: 'coral-hotel', x: 140, z: -56, w: 20, d: 18, h: 20, color: '#ff9ebb', accent: '#4df5ff', neon: '#ff4fd8', label: 'RESORT SAN HÔ', style: 'deco', arch: 'art_deco', verticalSign: 'SAN HÔ', hasBalcony: true, hasPatio: false, roofFeature: 'pool', muralSeed: 0, district: 'bai-bien', roomTheme: 'beach', doorEnterable: true },
+  { id: 'surf-shack', x: 140, z: -22, w: 18, d: 14, h: 9, color: '#7ce8c8', accent: '#ffe14d', neon: '#4df5ff', label: 'TIỆM LƯỚT SÓNG', style: 'shop', arch: 'kiosk', verticalSign: null, hasBalcony: false, hasPatio: true, roofFeature: null, muralSeed: 0, district: 'bai-bien', roomTheme: 'beach', doorEnterable: true },
+  { id: 'ocean-mall', x: 140, z: 32, w: 20, d: 20, h: 16, color: '#ffd166', accent: '#ff7eb6', neon: '#ffe14d', label: 'TRUNG TÂM BIỂN VÀNG', style: 'deco', arch: 'art_deco', verticalSign: 'BIỂN VÀNG', hasBalcony: true, hasPatio: false, roofFeature: 'billboard', muralSeed: 0, district: 'bai-bien', roomTheme: 'shop', doorEnterable: true },
+  { id: 'gelato-bar', x: 140, z: 78, w: 18, d: 14, h: 10, color: '#ffb36b', accent: '#7ce8c8', neon: '#ff944d', label: 'QUÁN KEM MÈO VÀNG', style: 'shop', arch: 'shophouse', verticalSign: 'KEM', hasBalcony: false, hasPatio: true, roofFeature: null, muralSeed: 0, district: 'bai-bien', roomTheme: 'cafe', doorEnterable: true },
 
-  // === 6. BẾN TÀU GIẢI TRÍ (4 tòa: 1 enterable + 3 doorEnterable) ===
-  { id: 'pirate-photo', x: 188, z: -138, w: 12, d: 12, h: 9, color: '#f4a261', accent: '#ffe14d', neon: '#ffe14d', label: 'TRẠM CHỤP ẢNH BIỂN', style: 'house', district: 'ben-giai-tri', roomTheme: 'beach', doorEnterable: true },
-  { id: 'arcade-pier', x: 220, z: -138, w: 20, d: 14, h: 11, color: '#b892ff', accent: '#4df5ff', neon: '#ff4fd8', label: 'ARCADE GIẢI TRÍ', style: 'deco', district: 'ben-giai-tri', roomTheme: 'arcade', enterable: true, doorW: 5.0, floorColor: '#efe6ff' },
-  { id: 'cotton-candy-booth', x: 248, z: -138, w: 14, d: 12, h: 8, color: '#ff9ebb', accent: '#ffe14d', neon: '#ff7eb6', label: 'QUẦY KẸO BÔNG', style: 'shop', district: 'ben-giai-tri', roomTheme: 'cafe', doorEnterable: true },
-  { id: 'coaster-ticket', x: 274, z: -138, w: 14, d: 12, h: 9, color: '#7ce8c8', accent: '#ff5d73', neon: '#4df5ff', label: 'GA TÀU LƯỢN MEO', style: 'deco', district: 'ben-giai-tri', roomTheme: 'arcade', doorEnterable: true },
+  // === 6. BẾN TÀU GIẢI TRÍ (4 lõi: 1 enterable + 3 doorEnterable) ===
+  { id: 'pirate-photo', x: 188, z: -138, w: 12, d: 12, h: 9, color: '#f4a261', accent: '#ffe14d', neon: '#ffe14d', label: 'TRẠM CHỤP ẢNH BIỂN', style: 'house', arch: 'kiosk', verticalSign: null, hasBalcony: false, hasPatio: false, roofFeature: null, muralSeed: 0, district: 'ben-giai-tri', roomTheme: 'beach', doorEnterable: true },
+  { id: 'arcade-pier', x: 220, z: -138, w: 20, d: 14, h: 11, color: '#b892ff', accent: '#4df5ff', neon: '#ff4fd8', label: 'ARCADE GIẢI TRÍ', style: 'deco', arch: 'art_deco', verticalSign: 'ARCADE', hasBalcony: false, hasPatio: false, roofFeature: 'neon_crown', muralSeed: 0, district: 'ben-giai-tri', roomTheme: 'arcade', enterable: true, doorW: 5.0, floorColor: '#efe6ff' },
+  { id: 'cotton-candy-booth', x: 248, z: -138, w: 14, d: 12, h: 8, color: '#ff9ebb', accent: '#ffe14d', neon: '#ff7eb6', label: 'QUẦY KẸO BÔNG', style: 'shop', arch: 'kiosk', verticalSign: null, hasBalcony: false, hasPatio: true, roofFeature: null, muralSeed: 0, district: 'ben-giai-tri', roomTheme: 'cafe', doorEnterable: true },
+  { id: 'coaster-ticket', x: 274, z: -138, w: 14, d: 12, h: 9, color: '#7ce8c8', accent: '#ff5d73', neon: '#4df5ff', label: 'GA TÀU LƯỢN MEO', style: 'deco', arch: 'kiosk', verticalSign: null, hasBalcony: false, hasPatio: false, roofFeature: 'billboard', muralSeed: 0, district: 'ben-giai-tri', roomTheme: 'arcade', doorEnterable: true },
 
-  // === 7. ĐẢO ĐÔI MÈO CON (5 tòa: 5 doorEnterable) ===
-  { id: 'keys-tiki', x: 268, z: -34, w: 14, d: 12, h: 8, color: '#f4a261', accent: '#2a9d8f', neon: '#ffe14d', label: 'QUÁN TIKI ĐẢO BẮC', style: 'house', district: 'dao-doi', roomTheme: 'beach', doorEnterable: true },
-  { id: 'cat-lighthouse', x: 298, z: -40, w: 12, d: 12, h: 22, color: '#fff8ee', accent: '#ff5d73', neon: '#ffe14d', label: 'HẢI ĐĂNG MÈO CON', style: 'tower', district: 'dao-doi', roomTheme: 'observatory', doorEnterable: true },
-  { id: 'keys-resort', x: 326, z: -34, w: 18, d: 14, h: 12, color: '#ff9ebb', accent: '#4df5ff', neon: '#4df5ff', label: 'RESORT ĐẢO BẮC', style: 'deco', district: 'dao-doi', roomTheme: 'home', doorEnterable: true },
-  { id: 'south-villa', x: 274, z: 78, w: 16, d: 14, h: 10, color: '#ffd166', accent: '#ff7eb6', neon: '#ffe14d', label: 'BIỆT THỰ ĐẢO NAM', style: 'house', district: 'dao-doi', roomTheme: 'home', doorEnterable: true },
-  { id: 'coconut-bar', x: 328, z: 78, w: 16, d: 14, h: 9, color: '#7ce8c8', accent: '#ffe14d', neon: '#4df5ff', label: 'QUÁN DỪA ĐẢO NAM', style: 'house', district: 'dao-doi', roomTheme: 'beach', doorEnterable: true },
+  // === 7. ĐẢO ĐÔI MÈO CON (5 lõi: 5 doorEnterable) ===
+  { id: 'keys-tiki', x: 268, z: -34, w: 14, d: 12, h: 8, color: '#f4a261', accent: '#2a9d8f', neon: '#ffe14d', label: 'QUÁN TIKI ĐẢO BẮC', style: 'house', arch: 'kiosk', verticalSign: null, hasBalcony: false, hasPatio: true, roofFeature: null, muralSeed: 0, district: 'dao-doi', roomTheme: 'beach', doorEnterable: true },
+  { id: 'cat-lighthouse', x: 298, z: -40, w: 12, d: 12, h: 22, color: '#fff8ee', accent: '#ff5d73', neon: '#ffe14d', label: 'HẢI ĐĂNG MÈO CON', style: 'tower', arch: 'civic', verticalSign: null, hasBalcony: false, hasPatio: false, roofFeature: 'neon_crown', muralSeed: 0, district: 'dao-doi', roomTheme: 'observatory', doorEnterable: true },
+  { id: 'keys-resort', x: 326, z: -34, w: 18, d: 14, h: 12, color: '#ff9ebb', accent: '#4df5ff', neon: '#4df5ff', label: 'RESORT ĐẢO BẮC', style: 'deco', arch: 'villa', verticalSign: null, hasBalcony: true, hasPatio: false, roofFeature: 'pool', muralSeed: 0, district: 'dao-doi', roomTheme: 'home', doorEnterable: true },
+  { id: 'south-villa', x: 274, z: 78, w: 16, d: 14, h: 10, color: '#ffd166', accent: '#ff7eb6', neon: '#ffe14d', label: 'BIỆT THỰ ĐẢO NAM', style: 'house', arch: 'villa', verticalSign: null, hasBalcony: true, hasPatio: false, roofFeature: 'garden', muralSeed: 0, district: 'dao-doi', roomTheme: 'home', doorEnterable: true },
+  { id: 'coconut-bar', x: 328, z: 78, w: 16, d: 14, h: 9, color: '#7ce8c8', accent: '#ffe14d', neon: '#4df5ff', label: 'QUÁN DỪA ĐẢO NAM', style: 'house', arch: 'kiosk', verticalSign: null, hasBalcony: false, hasPatio: true, roofFeature: null, muralSeed: 0, district: 'dao-doi', roomTheme: 'beach', doorEnterable: true },
 
-  // === 8. CẢNG MÈOWAMI (4 tòa: 4 doorEnterable) ===
-  { id: 'port-customs', x: 188, z: 176, w: 14, d: 16, h: 12, color: '#8fd3ff', accent: '#ffe14d', neon: '#4df5ff', label: 'TRẠM HẢI QUAN CẢNG', style: 'deco', district: 'cang-meowami', roomTheme: 'civic', doorEnterable: true },
-  { id: 'cargo-warehouse', x: 224, z: 174, w: 22, d: 16, h: 13, color: '#ffb36b', accent: '#4da6ff', neon: '#ff944d', label: 'KHO HÀNG MÈOWAMI', style: 'shop', district: 'cang-meowami', roomTheme: 'office', doorEnterable: true },
-  { id: 'harbor-cafe', x: 266, z: 166, w: 16, d: 12, h: 9, color: '#7ce8c8', accent: '#ff7eb6', neon: '#4df5ff', label: 'CÀ PHÊ BẾN CẢNG', style: 'shop', district: 'cang-meowami', roomTheme: 'cafe', doorEnterable: true },
-  { id: 'yacht-club', x: 266, z: 196, w: 18, d: 14, h: 12, color: '#ff9ebb', accent: '#ffe14d', neon: '#ff4fd8', label: 'CLB DU THUYỀN MEO', style: 'deco', district: 'cang-meowami', roomTheme: 'beach', doorEnterable: true },
+  // === 8. CẢNG MÈOWAMI (4 lõi: 4 doorEnterable) ===
+  { id: 'port-customs', x: 188, z: 176, w: 14, d: 16, h: 12, color: '#8fd3ff', accent: '#ffe14d', neon: '#4df5ff', label: 'TRẠM HẢI QUAN CẢNG', style: 'deco', arch: 'civic', verticalSign: null, hasBalcony: false, hasPatio: false, roofFeature: 'ac_units', muralSeed: 0, district: 'cang-meowami', roomTheme: 'civic', doorEnterable: true },
+  { id: 'cargo-warehouse', x: 224, z: 174, w: 22, d: 16, h: 13, color: '#ffb36b', accent: '#4da6ff', neon: '#ff944d', label: 'KHO HÀNG MÈOWAMI', style: 'shop', arch: 'industrial', verticalSign: null, hasBalcony: false, hasPatio: false, roofFeature: 'ac_units', muralSeed: 0, district: 'cang-meowami', roomTheme: 'office', doorEnterable: true },
+  { id: 'harbor-cafe', x: 266, z: 166, w: 16, d: 12, h: 9, color: '#7ce8c8', accent: '#ff7eb6', neon: '#4df5ff', label: 'CÀ PHÊ BẾN CẢNG', style: 'shop', arch: 'shophouse', verticalSign: null, hasBalcony: false, hasPatio: true, roofFeature: null, muralSeed: 0, district: 'cang-meowami', roomTheme: 'cafe', doorEnterable: true },
+  { id: 'yacht-club', x: 266, z: 196, w: 18, d: 14, h: 12, color: '#ff9ebb', accent: '#ffe14d', neon: '#ff4fd8', label: 'CLB DU THUYỀN MEO', style: 'deco', arch: 'art_deco', verticalSign: 'YACHT', hasBalcony: true, hasPatio: false, roofFeature: 'pool', muralSeed: 0, district: 'cang-meowami', roomTheme: 'beach', doorEnterable: true },
 
-  // === 9. SÂN BAY MEO AIR (4 tòa: 1 enterable + 3 doorEnterable) ===
-  { id: 'airport-terminal', x: -30, z: -242, w: 32, d: 12, h: 12, color: '#e8f4ff', accent: '#4da6ff', neon: '#4df5ff', label: 'NHÀ GA MEO AIR', style: 'deco', district: 'san-bay', roomTheme: 'civic', enterable: true, doorW: 5.6, floorColor: '#eaf5ff' },
-  { id: 'airport-tower', x: 24, z: -242, w: 12, d: 12, h: 28, color: '#ffe14d', accent: '#ff5d73', neon: '#ff5d73', label: 'THÁP KHÔNG LƯU MEO', style: 'tower', district: 'san-bay', roomTheme: 'observatory', doorEnterable: true },
-  { id: 'meo-hangar', x: 136, z: -268, w: 24, d: 20, h: 13, color: '#dcd8cf', accent: '#4da6ff', neon: '#4df5ff', label: 'XƯỞNG MÁY BAY MEO', style: 'shop', district: 'san-bay', roomTheme: 'office', doorEnterable: true },
-  { id: 'sky-fuel-hub', x: -196, z: -268, w: 18, d: 16, h: 10, color: '#ffb36b', accent: '#ffe14d', neon: '#ff944d', label: 'TRẠM NHIÊN LIỆU BAY', style: 'shop', district: 'san-bay', roomTheme: 'shop', doorEnterable: true },
+  // === 9. SÂN BAY MEO AIR (4 lõi: 1 enterable + 3 doorEnterable) ===
+  { id: 'airport-terminal', x: -30, z: -242, w: 32, d: 12, h: 12, color: '#e8f4ff', accent: '#4da6ff', neon: '#4df5ff', label: 'NHÀ GA MEO AIR', style: 'deco', arch: 'glass_tower', verticalSign: 'AIR', hasBalcony: false, hasPatio: false, roofFeature: 'neon_crown', muralSeed: 0, district: 'san-bay', roomTheme: 'civic', enterable: true, doorW: 5.6, floorColor: '#eaf5ff' },
+  { id: 'airport-tower', x: 24, z: -242, w: 12, d: 12, h: 28, color: '#ffe14d', accent: '#ff5d73', neon: '#ff5d73', label: 'THÁP KHÔNG LƯU MEO', style: 'tower', arch: 'glass_tower', verticalSign: null, hasBalcony: false, hasPatio: false, roofFeature: 'helipad', muralSeed: 0, district: 'san-bay', roomTheme: 'observatory', doorEnterable: true },
+  { id: 'meo-hangar', x: 136, z: -268, w: 24, d: 20, h: 13, color: '#dcd8cf', accent: '#4da6ff', neon: '#4df5ff', label: 'XƯỞNG MÁY BAY MEO', style: 'shop', arch: 'industrial', verticalSign: null, hasBalcony: false, hasPatio: false, roofFeature: 'ac_units', muralSeed: 0, district: 'san-bay', roomTheme: 'office', doorEnterable: true },
+  { id: 'sky-fuel-hub', x: -196, z: -268, w: 18, d: 16, h: 10, color: '#ffb36b', accent: '#ffe14d', neon: '#ff944d', label: 'TRẠM NHIÊN LIỆU BAY', style: 'shop', arch: 'industrial', verticalSign: null, hasBalcony: false, hasPatio: false, roofFeature: 'water_tower', muralSeed: 0, district: 'san-bay', roomTheme: 'shop', doorEnterable: true },
 
-  // === 10. SÂN ĐUA & CÔNG VIÊN NHÀO LỘN (4 tòa: 1 enterable + 3 doorEnterable) ===
-  { id: 'turbo-garage', x: -252, z: -146, w: 20, d: 14, h: 10, color: '#4df5ff', accent: '#ff4fd8', neon: '#4df5ff', label: 'GARA TURBO SÁP MÀU', style: 'shop', district: 'san-dua', roomTheme: 'shop', enterable: true, doorW: 6.0, floorColor: '#e6f2f5' },
-  { id: 'race-paddock', x: -286, z: -146, w: 18, d: 14, h: 11, color: '#ff5d73', accent: '#ffe14d', neon: '#ff5d73', label: 'TRẠM KỸ THUẬT ĐUA', style: 'deco', district: 'san-dua', roomTheme: 'office', doorEnterable: true },
-  { id: 'stunt-club', x: -252, z: -186, w: 20, d: 14, h: 12, color: '#b892ff', accent: '#ffe14d', neon: '#d580ff', label: 'CLB NHÀO LỘN MEO', style: 'graffiti', district: 'san-dua', roomTheme: 'arcade', doorEnterable: true },
-  { id: 'speed-diner', x: -286, z: -186, w: 18, d: 14, h: 9, color: '#ffd166', accent: '#ff7eb6', neon: '#ffe14d', label: 'QUÁN ĂN TỐC ĐỘ', style: 'shop', district: 'san-dua', roomTheme: 'cafe', doorEnterable: true },
+  // === 10. SÂN ĐUA & CÔNG VIÊN NHÀO LỘN (4 lõi: 1 enterable + 3 doorEnterable) ===
+  { id: 'turbo-garage', x: -252, z: -146, w: 20, d: 14, h: 10, color: '#4df5ff', accent: '#ff4fd8', neon: '#4df5ff', label: 'GARA TURBO SÁP MÀU', style: 'shop', arch: 'industrial', verticalSign: 'TURBO', hasBalcony: false, hasPatio: false, roofFeature: 'billboard', muralSeed: 0, district: 'san-dua', roomTheme: 'shop', enterable: true, doorW: 6.0, floorColor: '#e6f2f5' },
+  { id: 'race-paddock', x: -286, z: -146, w: 18, d: 14, h: 11, color: '#ff5d73', accent: '#ffe14d', neon: '#ff5d73', label: 'TRẠM KỸ THUẬT ĐUA', style: 'deco', arch: 'industrial', verticalSign: null, hasBalcony: false, hasPatio: false, roofFeature: 'ac_units', muralSeed: 0, district: 'san-dua', roomTheme: 'office', doorEnterable: true },
+  { id: 'stunt-club', x: -252, z: -186, w: 20, d: 14, h: 12, color: '#b892ff', accent: '#ffe14d', neon: '#d580ff', label: 'CLB NHÀO LỘN MEO', style: 'graffiti', arch: 'loft', verticalSign: 'STUNT', hasBalcony: true, hasPatio: false, roofFeature: 'billboard', muralSeed: 39, district: 'san-dua', roomTheme: 'arcade', doorEnterable: true },
+  { id: 'speed-diner', x: -286, z: -186, w: 18, d: 14, h: 9, color: '#ffd166', accent: '#ff7eb6', neon: '#ffe14d', label: 'QUÁN ĂN TỐC ĐỘ', style: 'shop', arch: 'shophouse', verticalSign: null, hasBalcony: false, hasPatio: true, roofFeature: null, muralSeed: 0, district: 'san-dua', roomTheme: 'cafe', doorEnterable: true },
 
-  // === 11. ĐỒI HOÀNG HÔN (4 tòa: 4 doorEnterable) ===
-  { id: 'sunset-observatory', x: -278, z: -68, w: 22, d: 18, h: 20, color: '#8fd3ff', accent: '#ffe14d', neon: '#4df5ff', label: 'ĐÀI THIÊN VĂN MEO', style: 'tower', district: 'doi-hoang-hon', roomTheme: 'observatory', doorEnterable: true },
-  { id: 'hilltop-mansion', x: -278, z: -26, w: 22, d: 16, h: 13, color: '#ff9ebb', accent: '#ffe14d', neon: '#ff4fd8', label: 'DINH THỰ HOÀNG HÔN', style: 'house', district: 'doi-hoang-hon', roomTheme: 'home', doorEnterable: true },
-  { id: 'horizon-cafe', x: -278, z: 30, w: 18, d: 14, h: 10, color: '#ffb36b', accent: '#ff7eb6', neon: '#ff944d', label: 'CÀ PHÊ CHÂN TRỜI', style: 'house', district: 'doi-hoang-hon', roomTheme: 'cafe', doorEnterable: true },
-  { id: 'sunset-studio', x: -278, z: 74, w: 20, d: 16, h: 14, color: '#b892ff', accent: '#7ce8c8', neon: '#d580ff', label: 'STUDIO NHẠC MEO FM', style: 'graffiti', district: 'doi-hoang-hon', roomTheme: 'office', doorEnterable: true },
+  // === 11. ĐỒI HOÀNG HÔN (4 lõi: 4 doorEnterable) ===
+  { id: 'sunset-observatory', x: -278, z: -68, w: 22, d: 18, h: 20, color: '#8fd3ff', accent: '#ffe14d', neon: '#4df5ff', label: 'ĐÀI THIÊN VĂN MEO', style: 'tower', arch: 'civic', verticalSign: null, hasBalcony: false, hasPatio: false, roofFeature: 'neon_crown', muralSeed: 0, district: 'doi-hoang-hon', roomTheme: 'observatory', doorEnterable: true },
+  { id: 'hilltop-mansion', x: -278, z: -26, w: 22, d: 16, h: 13, color: '#ff9ebb', accent: '#ffe14d', neon: '#ff4fd8', label: 'DINH THỰ HOÀNG HÔN', style: 'house', arch: 'villa', verticalSign: null, hasBalcony: true, hasPatio: false, roofFeature: 'pool', muralSeed: 0, district: 'doi-hoang-hon', roomTheme: 'home', doorEnterable: true },
+  { id: 'horizon-cafe', x: -278, z: 30, w: 18, d: 14, h: 10, color: '#ffb36b', accent: '#ff7eb6', neon: '#ff944d', label: 'CÀ PHÊ CHÂN TRỜI', style: 'house', arch: 'shophouse', verticalSign: null, hasBalcony: true, hasPatio: true, roofFeature: 'garden', muralSeed: 0, district: 'doi-hoang-hon', roomTheme: 'cafe', doorEnterable: true },
+  { id: 'sunset-studio', x: -278, z: 74, w: 20, d: 16, h: 14, color: '#b892ff', accent: '#7ce8c8', neon: '#d580ff', label: 'STUDIO NHẠC MEO FM', style: 'graffiti', arch: 'loft', verticalSign: 'MEO FM', hasBalcony: true, hasPatio: false, roofFeature: 'ac_units', muralSeed: 40, district: 'doi-hoang-hon', roomTheme: 'studio', doorEnterable: true },
 
-  // === 12. ĐẦM LẦY CÁ SẤU XANH (3 tòa: 3 doorEnterable) ===
-  { id: 'gator-outpost', x: -166, z: 148, w: 16, d: 14, h: 9, color: '#7ce8c8', accent: '#f4a261', neon: '#7cff6b', label: 'TRẠM CÁ SẤU XANH', style: 'house', district: 'dam-lay', roomTheme: 'beach', doorEnterable: true },
-  { id: 'swamp-boathouse', x: -166, z: 190, w: 18, d: 14, h: 9, color: '#f4a261', accent: '#4ea84e', neon: '#ffe14d', label: 'BẾN THUYỀN ĐẦM LẦY', style: 'house', district: 'dam-lay', roomTheme: 'shop', doorEnterable: true },
-  { id: 'moss-cabin', x: -268, z: 166, w: 16, d: 14, h: 8, color: '#a3e47d', accent: '#ff9ebb', neon: '#7cff6b', label: 'NHÀ GỖ RÊU XANH', style: 'house', district: 'dam-lay', roomTheme: 'home', doorEnterable: true },
+  // === 12. ĐẦM LẦY CÁ SẤU XANH (3 lõi trên sàn gỗ đầm lầy: 3 doorEnterable) ===
+  { id: 'gator-outpost', x: -166, z: 148, w: 16, d: 14, h: 9, color: '#7ce8c8', accent: '#f4a261', neon: '#7cff6b', label: 'TRẠM CÁ SẤU XANH', style: 'house', arch: 'villa', verticalSign: null, hasBalcony: true, hasPatio: false, roofFeature: null, muralSeed: 0, district: 'dam-lay', roomTheme: 'beach', doorEnterable: true },
+  { id: 'swamp-boathouse', x: -166, z: 190, w: 18, d: 14, h: 9, color: '#f4a261', accent: '#4ea84e', neon: '#ffe14d', label: 'BẾN THUYỀN ĐẦM LẦY', style: 'house', arch: 'industrial', verticalSign: null, hasBalcony: false, hasPatio: false, roofFeature: null, muralSeed: 0, district: 'dam-lay', roomTheme: 'shop', doorEnterable: true },
+  { id: 'moss-cabin', x: -268, z: 166, w: 16, d: 14, h: 8, color: '#a3e47d', accent: '#ff9ebb', neon: '#7cff6b', label: 'NHÀ GỖ RÊU XANH', style: 'house', arch: 'villa', verticalSign: null, hasBalcony: true, hasPatio: false, roofFeature: 'garden', muralSeed: 0, district: 'dam-lay', roomTheme: 'home', doorEnterable: true },
 ];
 
-// 12 Quán/Tòa Nhà Mở Cửa Trực Tiếp (`enterable: true`) với NPC & Cửa Hàng!
+// Ánh xạ arch -> legacy style để giữ tương thích hoàn hảo
+const ARCH_TO_STYLE = {
+  art_deco: 'deco',
+  glass_tower: 'tower',
+  shophouse: 'shop',
+  villa: 'house',
+  loft: 'graffiti',
+  civic: 'civic',
+  industrial: 'shop',
+  kiosk: 'shop',
+};
+
+// 122 tòa nhà đô thị mới phủ dày mọi ô phố across toàn bộ Mèowami (tổng 180 tòa nhà = 12 enterable + 168 doorEnterable)
+// Mỗi mục: [id, x, z, w, d, h, color, accent, neon, label, district, roomTheme, arch, verticalSign, hasBalcony, hasPatio, roofFeature, muralSeed, title, workerName, workerQuote]
+const EXPANSION_SPECS = [
+  // === TRUNG TÂM MÈOWAMI — NE Downtown (+7) & Parkfront (+11) = +18 ===
+  ['skyline-apex', 56, -80, 16, 14, 36, '#7ce8ff', '#ff7eb6', '#4df5ff', 'THÁP ĐỈNH MÂY', 'trung-tam', 'rooftop_lounge', 'glass_tower', 'SKY VIP', false, false, 'helipad', 0, '🌃 Tháp Đỉnh Mây Mèowami', 'An', 'Lên tầng thượng ngắm toàn cảnh thành phố sáp màu rực rỡ!'],
+  ['neon-gym-dt', 56, -58, 16, 12, 19, '#ff9ebb', '#ffe14d', '#ff4fd8', 'PHÒNG GYM NEON', 'trung-tam', 'gym', 'art_deco', 'GYM MEO', true, false, 'neon_crown', 1, '💪 Phòng Gym Neon Trung Tâm', 'Bình', 'Tập tạ bút sáp 5 phút là chạy nhanh như siêu xe liền!'],
+  ['downtown-bakery', 26, -60, 18, 12, 14, '#ffe184', '#ff7eb6', '#ffe14d', 'TIỆM BÁNH MÈO BƠ', 'trung-tam', 'bakery', 'shophouse', 'BÁNH BƠ', true, true, 'garden', 2, '🥐 Tiệm Bánh Mèo Bơ', 'Chi', 'Bánh sừng bò phô mai mới nướng nóng hổi giữa lòng phố!'],
+  ['crystal-tower', 96, -58, 12, 16, 34, '#a6d8ff', '#4df5ff', '#4df5ff', 'THÁP PHA LÊ MEO', 'trung-tam', 'office', 'glass_tower', 'CRYSTAL', false, false, 'neon_crown', 0, '🏢 Tháp Pha Lê Meo', 'Dũng', 'Cao ốc kính xanh lấp lánh nhất đại lộ trung tâm đây!'],
+  ['metro-cinema', 70, -17, 16, 12, 17, '#c4a1ff', '#ffe14d', '#d580ff', 'RẠP METRO MEO', 'trung-tam', 'cinema', 'art_deco', 'PHIM VIP', false, false, 'billboard', 0, '🎬 Rạp Chiếu Phim Metro', 'Dương', 'Ghế nhung đỏ êm ru, bắp rang mật ong thơm lừng cả dãy phố!'],
+  ['velvet-lounge', 92, -17, 16, 12, 24, '#ff7eb6', '#4df5ff', '#ff4fd8', 'SẢNH NHUNG NEON', 'trung-tam', 'rooftop_lounge', 'art_deco', 'LOUNGE', true, false, 'pool', 0, '🥂 Sảnh Nhung Neon', 'Giang', 'Hồ bơi tầng thượng mát rượi dưới ánh đèn hoàng hôn Mèowami!'],
+  ['pastel-studio-dt', 80, -97, 20, 10, 16, '#b892ff', '#7ce8c8', '#d580ff', 'STUDIO SÁP PHỐ', 'trung-tam', 'studio', 'loft', 'NHẠC', true, false, 'ac_units', 3, '🎹 Studio Nhạc Sáp Phố', 'Hiền', 'Thu âm giai điệu mới cực bắt tai cho cả khu trung tâm!'],
+
+  // Công Viên Bút Sáp Perimeter (SE Trung Tâm — bao quanh bãi cỏ xanh & đài phun nước (56, 56))
+  ['park-bistro', 22, 19, 14, 12, 12, '#7ce8c8', '#ffe14d', '#4df5ff', 'BISTRO CÔNG VIÊN', 'trung-tam', 'cafe', 'shophouse', null, true, true, 'garden', 0, '☕ Bistro Công Viên Bút Sáp', 'Hiếu', 'Ngồi hiên nhà nhìn ra đài phun nước công viên cực chill!'],
+  ['crayon-clinic', 42, 19, 16, 12, 15, '#e8fff6', '#ff7eb6', '#7ce8c8', 'PHÒNG KHÁM SÁP', 'trung-tam', 'clinic', 'civic', null, false, false, 'garden', 0, '🩺 Phòng Khám Sáp Xanh', 'Hòa', 'Kiểm tra sức khỏe nhanh và nạp năng lượng vui vẻ nào!'],
+  ['central-bakery', 64, 19, 16, 12, 13, '#ffd166', '#ff5d73', '#ffe14d', 'LÒ BÁNH CÔNG VIÊN', 'trung-tam', 'bakery', 'shophouse', 'BÁNH', true, true, null, 0, '🧁 Lò Bánh Công Viên', 'Huy', 'Cupcake kem dâu với bánh mì bơ tỏi ra lò mỗi giờ!'],
+  ['emerald-tower', 19, 44, 14, 16, 29, '#6dd5b4', '#ffe14d', '#4df5ff', 'THÁP NGỌC LỤC', 'trung-tam', 'office', 'glass_tower', 'EMERALD', false, false, 'pool', 0, '🏙️ Tháp Ngọc Lục Bảo', 'Huyền', 'View công viên 360 độ đẹp mê hồn từ tầng thượng!'],
+  ['park-gym', 19, 66, 14, 14, 16, '#ffb36b', '#4df5ff', '#ff944d', 'GYM CÔNG VIÊN', 'trung-tam', 'gym', 'art_deco', 'FIT', true, false, 'ac_units', 4, '🏋️ Gym Công Viên Xanh', 'Khánh', 'Đấm bao cát vài nhịp cho cơ tay dẻo dai nào!'],
+  ['breeze-loft', 19, 88, 14, 14, 22, '#ff9ebb', '#7ce8c8', '#ff7eb6', 'CĂN HỘ GIÓ MÁT', 'trung-tam', 'home', 'loft', null, true, false, 'garden', 0, '🏡 Căn Hộ Gió Mát', 'Khoa', 'Ban công ngập hoa giấy, gió công viên thổi mát rượi!'],
+  ['bayfront-deco', 93, 46, 14, 16, 27, '#ff85b3', '#ffe14d', '#ff4fd8', 'THÁP HƯỚNG BIỂN', 'trung-tam', 'rooftop_lounge', 'art_deco', 'BAYVIEW', true, false, 'neon_crown', 0, '🌴 Tháp Hướng Biển Mèowami', 'Kiên', 'Nhìn thẳng ra Bãi Biển Mèo Vàng lấp lánh ánh nắng!'],
+  ['mint-studio-pk', 93, 68, 14, 14, 18, '#8fd3ff', '#b892ff', '#4df5ff', 'STUDIO BẠC HÀ', 'trung-tam', 'studio', 'loft', 'BEAT', true, false, 'ac_units', 5, '🎸 Studio Bạc Hà', 'Lâm', 'Đàn synth sáng rực, ghé chơi một đoạn nhạc vui nhé!'],
+  ['golden-cinema', 93, 90, 14, 14, 16, '#ffd166', '#ff5d73', '#ffe14d', 'RẠP VÀNG CÔNG VIÊN', 'trung-tam', 'cinema', 'art_deco', 'RẠP MEO', false, false, 'billboard', 0, '🎥 Rạp Vàng Công Viên', 'Ly', 'Suất chiếu hoạt hình sáp màu đặc biệt sắp bắt đầu rồi!'],
+  ['fountain-cafe', 42, 92, 16, 12, 12, '#7ce8c8', '#ff9ebb', '#4df5ff', 'CÀ PHÊ ĐÀI PHUN', 'trung-tam', 'cafe', 'shophouse', null, true, true, 'garden', 0, '🧋 Cà Phê Đài Phun Nước', 'My', 'Ngồi nhâm nhi trà đào nhìn mọi người dạo công viên thích lắm!'],
+  ['parkside-villa', 66, 92, 18, 12, 15, '#ffe8b6', '#ff7eb6', '#ffe14d', 'BIỆT THỰ VEN VIÊN', 'trung-tam', 'home', 'villa', null, true, false, 'pool', 0, '🏠 Biệt Thự Ven Viên', 'Nam', 'Ngôi nhà mái ngói ấm cúng ngay sát vườn hoa công viên!'],
+
+  // === PHỐ SẮC MÀU BÚT SÁP — 4 ô phố 92x92 (+33) ===
+  // NW-Inner (+8)
+  ['graffiti-loft-nw', -94, -44, 14, 16, 18, '#b892ff', '#ffe14d', '#d580ff', 'XƯỞNG VẼ SÁP', 'khu-bu-sap', 'studio', 'loft', 'ART', true, false, 'water_tower', 6, '🎨 Xưởng Vẽ Bút Sáp', 'Nga', 'Mỗi bức tường ở đây là một bức tranh cầu vồng siêu chất!'],
+  ['rainbow-bakery', -66, -44, 16, 14, 12, '#ff9ebb', '#ffe14d', '#ff7eb6', 'BÁNH CẦU VỒNG', 'khu-bu-sap', 'bakery', 'shophouse', 'BÁNH', true, true, 'garden', 7, '🍩 Tiệm Bánh Cầu Vồng', 'Ngân', 'Donut phủ cốm bảy sắc giòn tan thơm nức mũi luôn!'],
+  ['sketch-cafe', -94, -18, 14, 14, 11, '#8fd3ff', '#ff7eb6', '#4df5ff', 'CÀ PHÊ PHÁC THẢO', 'khu-bu-sap', 'cafe', 'shophouse', null, true, true, null, 0, '☕ Cà Phê Phác Thảo', 'Ngọc', 'Vừa uống sữa tươi vừa vẽ nguệch ngoạc cực vui!'],
+  ['color-gym', -64, -18, 18, 14, 15, '#a3e47d', '#ffe14d', '#7cff6b', 'GYM SẮC MÀU', 'khu-bu-sap', 'gym', 'art_deco', 'GYM SÁP', false, false, 'ac_units', 8, '🥊 Gym Sắc Màu Bút Sáp', 'Nhân', 'Khởi động dẻo dai rồi đi khám phá khắp 12 khu vực nào!'],
+  ['crayon-clinic-nw', -40, -68, 16, 14, 14, '#e6fff7', '#4df5ff', '#7ce8c8', 'TRẠM KHỎE SÁP', 'khu-bu-sap', 'clinic', 'civic', null, false, false, 'garden', 0, '💚 Trạm Khỏe Bút Sáp', 'Nhi', 'Nghỉ ngơi thư giãn uống trà thảo mộc cho khỏe re nha!'],
+  ['neon-tower-nw', -18, -68, 14, 14, 26, '#ff7eb6', '#4df5ff', '#ff4fd8', 'THÁP NEON SÁP', 'khu-bu-sap', 'office', 'glass_tower', 'SÁP VIP', false, false, 'neon_crown', 0, '🏢 Tháp Neon Bút Sáp', 'Nhung', 'Tòa tháp kính hồng neon rực sáng cả ngã tư phía Tây!'],
+  ['art-rooftop-nw', -38, -94, 22, 12, 22, '#ffd166', '#b892ff', '#ffe14d', 'SẢNH TRỜI NGHỆ SĨ', 'khu-bu-sap', 'rooftop_lounge', 'art_deco', 'SKY ART', true, false, 'pool', 0, '✨ Sảnh Trời Nghệ Sĩ', 'Oanh', 'Tầng thượng đầy đèn dây lung linh ngắm Phố Đêm đẹp tuyệt!'],
+  ['comic-shop-nw', -74, -94, 18, 12, 13, '#ffb36b', '#ff5d73', '#ff944d', 'TIỆM TRUYỆN TRANH', 'khu-bu-sap', 'shop', 'shophouse', 'TRUYỆN', true, false, 'billboard', 9, '📚 Tiệm Truyện Tranh Sáp', 'Phúc', 'Đủ bộ truyện tranh mèo siêu anh hùng hiếm nhất thành phố!'],
+
+  // SW-Inner (+8)
+  ['mint-villa', -94, 48, 14, 14, 11, '#7ce8c8', '#ffe14d', '#4df5ff', 'BIỆT THỰ BẠC HÀ', 'khu-bu-sap', 'home', 'villa', null, true, false, 'garden', 0, '🏡 Biệt Thự Bạc Hà', 'Phương', 'Ngôi nhà xanh bạc hà mát mắt có giàn hoa giấy siêu xinh!'],
+  ['crayon-studio-sw', -92, 74, 16, 14, 15, '#c4a1ff', '#ff7eb6', '#d580ff', 'PHÒNG THU SÁP MÀU', 'khu-bu-sap', 'studio', 'loft', 'STUDIO', true, false, 'water_tower', 10, '🎙️ Phòng Thu Sáp Màu', 'Quang', 'Bật beat sôi động cả xóm cùng nhún nhảy nào!'],
+  ['pastel-cinema-sw', -64, 74, 18, 14, 16, '#ff9ebb', '#ffe14d', '#ff4fd8', 'RẠP PHIM PASTEL', 'khu-bu-sap', 'cinema', 'art_deco', 'PHIM SÁP', false, false, 'billboard', 0, '🍿 Rạp Phim Pastel', 'Quỳnh', 'Màn hình khổng lồ sắc nét, vào thưởng thức phim mới thôi!'],
+  ['turbo-clinic-sw', -34, 74, 16, 14, 13, '#f0fff8', '#6dd5b4', '#4df5ff', 'PHÒNG Y TẾ XÓM', 'khu-bu-sap', 'clinic', 'civic', null, false, false, 'ac_units', 0, '🩺 Phòng Y Tế Xóm Sáp', 'Sơn', 'Sơ cứu nhanh gọn, uống ly nước cam là sung sức ngay!'],
+  ['boba-corner-sw', -16, 74, 10, 14, 10, '#ffd166', '#ff7eb6', '#ffe14d', 'QUẦY TRÀ GÓC PHỐ', 'khu-bu-sap', 'cafe', 'kiosk', null, false, true, null, 0, '🧋 Quầy Trà Góc Phố', 'Tâm', 'Trà sữa trân châu đường đen pha nhanh trong nháy mắt!'],
+  ['candy-row-sw', -50, 94, 24, 12, 14, '#ff8a80', '#ffe14d', '#ff5d73', 'PHỐ KẸO NGỌT SÁP', 'khu-bu-sap', 'shop', 'shophouse', 'KẸO', true, false, 'ac_units', 11, '🍬 Phố Kẹo Ngọt Sáp Màu', 'Tân', 'Kẹo dẻo ngũ sắc và phụ kiện siêu dễ thương đầy kệ!'],
+  ['sunset-gym-sw', -86, 94, 18, 12, 15, '#8fd3ff', '#ff944d', '#4df5ff', 'CLB THỂ HÌNH SÁP', 'khu-bu-sap', 'gym', 'loft', null, false, false, 'ac_units', 0, '🏃 CLB Thể Hình Sáp', 'Thắng', 'Chạy máy chạy bộ tăng tốc độ chạy dạo phố nhé!'],
+  ['dream-villa-sw', -20, 94, 16, 12, 12, '#ffe184', '#ff7eb6', '#ffe14d', 'NHÀ MƠ MÀNG', 'khu-bu-sap', 'home', 'villa', null, true, false, 'garden', 0, '🏠 Nhà Mơ Màng', 'Thanh', 'Vào ngồi ghế mây nghe nhạc nhẹ nghỉ chân chút nào!'],
+
+  // NW-Outer (xung quanh crayon-gallery, +8)
+  ['mural-tower-w', -198, -84, 18, 16, 24, '#ff7eb6', '#4df5ff', '#ff4fd8', 'THÁP TRANH TƯỜNG', 'khu-bu-sap', 'rooftop_lounge', 'art_deco', 'MURAL', true, false, 'pool', 12, '🎨 Tháp Tranh Tường Mèowami', 'Thịnh', 'Ngắm cả khu phố nghệ thuật từ hồ bơi tầng thượng!'],
+  ['indigo-loft', -168, -84, 20, 16, 18, '#8f6ed5', '#ffe14d', '#d580ff', 'GÁC XÉP CHÀM', 'khu-bu-sap', 'studio', 'loft', 'LOFT', true, false, 'water_tower', 13, '🎧 Gác Xép Nhạc Chàm', 'Thư', 'Không gian sáng tạo đầy màu sắc cho dân yêu nhạc!'],
+  ['atelier-glass', -136, -84, 18, 16, 26, '#8fd3ff', '#ff9ebb', '#4df5ff', 'THÁP KÍNH MỸ THUẬT', 'khu-bu-sap', 'office', 'glass_tower', 'DESIGN', false, false, 'neon_crown', 0, '🏙️ Tháp Kính Mỹ Thuật', 'Thủy', 'Nơi thiết kế những món đồ chơi bút sáp độc nhất vô nhị!'],
+  ['peach-bakery-w', -198, -48, 18, 14, 11, '#ffb399', '#ffe14d', '#ff944d', 'TIỆM BÁNH ĐÀO', 'khu-bu-sap', 'bakery', 'shophouse', null, true, true, 'garden', 0, '🍑 Tiệm Bánh Đào Tươi', 'Tiên', 'Bánh tart đào kem tươi thơm dịu mát lành cả buổi chiều!'],
+  ['canvas-shop-w', -136, -48, 18, 14, 13, '#7ce8c8', '#ff7eb6', '#4df5ff', 'CỬA HÀNG KHUNG VẼ', 'khu-bu-sap', 'shop', 'shophouse', null, true, false, 'ac_units', 14, '🖌️ Cửa Hàng Khung Vẽ', 'Toàn', 'Chọn ngay chiếc kính râm nghệ sĩ siêu ngầu tại đây!'],
+  ['crayon-arcade-w', -198, -20, 18, 14, 14, '#b892ff', '#4df5ff', '#d580ff', 'ARCADE SÁP MÀU', 'khu-bu-sap', 'arcade', 'art_deco', 'ARCADE', false, false, 'billboard', 15, '🕹️ Arcade Sáp Màu Phố Tây', 'Trang', 'Hàng chục máy game thùng neon đang chờ phá kỷ lục!'],
+  ['palette-cafe-w', -168, -20, 20, 14, 12, '#ffd166', '#7ce8c8', '#ffe14d', 'CÀ PHÊ BẢNG MÀU', 'khu-bu-sap', 'cafe', 'shophouse', null, true, true, null, 0, '☕ Cà Phê Bảng Màu', 'Trí', 'Ly latte vẽ hình mèo sáp siêu dễ thương mời bạn thưởng thức!'],
+  ['wellness-spa-w', -136, -20, 18, 14, 14, '#e6fff2', '#a3e47d', '#7cff6b', 'TRẠM DƯỠNG SINH', 'khu-bu-sap', 'clinic', 'civic', null, false, false, 'garden', 0, '🌿 Trạm Dưỡng Sinh Phố Sáp', 'Trinh', 'Thư giãn gân cốt hồi sức 100% chỉ trong tích tắc!'],
+
+  // SW-Outer (ô phố hoàn toàn mới, +9)
+  ['lavender-villa', -198, 22, 18, 14, 11, '#c8a8ff', '#ffe14d', '#d580ff', 'BIỆT THỰ OẢI HƯƠNG', 'khu-bu-sap', 'home', 'villa', null, true, false, 'garden', 0, '💜 Biệt Thự Oải Hương', 'Trúc', 'Hương oải hương dịu nhẹ khắp sân vườn, vào chơi nha!'],
+  ['lemon-bakery', -168, 22, 20, 14, 12, '#ffe866', '#7ce8c8', '#ffe14d', 'TIỆM BÁNH CHANH', 'khu-bu-sap', 'bakery', 'shophouse', 'CHANH', true, true, null, 16, '🍋 Tiệm Bánh Chanh Mật', 'Trung', 'Bánh bông lan chanh mềm mịn ăn một miếng nhớ mãi!'],
+  ['sky-gym-w', -136, 22, 18, 14, 16, '#6ec6ff', '#ff7eb6', '#4df5ff', 'PHÒNG TẬP BẦU TRỜI', 'khu-bu-sap', 'gym', 'art_deco', 'FITNESS', false, false, 'ac_units', 0, '🏋️ Phòng Tập Bầu Trời', 'Tú', 'Tập sức bền để nhảy cao qua cả mái nhà phố sáp!'],
+  ['retro-cinema-w', -198, 56, 18, 16, 17, '#ff8a80', '#ffe14d', '#ff5d73', 'RẠP PHIM CỔ ĐIỂN', 'khu-bu-sap', 'cinema', 'art_deco', 'CINEMA', false, false, 'billboard', 17, '🎞️ Rạp Phim Cổ Điển', 'Uyên', 'Ánh đèn bảng hiệu cổ điển lung linh mỗi buổi tối!'],
+  ['pastel-plaza-w', -168, 56, 20, 16, 24, '#ff9ebb', '#8fd3ff', '#ff4fd8', 'CAO ỐC HỒNG PHẤN', 'khu-bu-sap', 'rooftop_lounge', 'glass_tower', 'PASTEL', false, false, 'billboard', 0, '🌃 Cao Ốc Hồng Phấn', 'Vân', 'Trung tâm giải trí tầng cao rực rỡ nhất khu Tây Nam!'],
+  ['beat-studio-w', -136, 56, 18, 16, 16, '#7ce8c8', '#b892ff', '#4df5ff', 'STUDIO NHỊP ĐIỆU', 'khu-bu-sap', 'studio', 'loft', 'BEAT', true, false, 'ac_units', 18, '🥁 Studio Nhịp Điệu', 'Việt', 'Gõ trống điện tử và mix nhạc đường phố cực cuốn!'],
+  ['coral-villa-sw', -198, 88, 18, 14, 11, '#ff9f80', '#ffe14d', '#ff944d', 'NHÀ SAN HÔ TÂY', 'khu-bu-sap', 'home', 'villa', null, true, false, 'garden', 0, '🏡 Nhà San Hô Tây', 'Vinh', 'Mái ngói cam ấm áp, lúc nào cũng có nước mát đãi bạn!'],
+  ['crayon-clinic-sw', -168, 88, 20, 14, 13, '#ecfffb', '#ff7eb6', '#7ce8c8', 'TRẠM SỨC KHỎE MEO', 'khu-bu-sap', 'clinic', 'civic', null, false, false, 'garden', 0, '🩺 Trạm Sức Khỏe Meo', 'Vũ', 'Hồi phục năng lượng ngay để sẵn sàng cho chặng đua mới!'],
+  ['corner-kiosk-sw', -136, 88, 16, 14, 10, '#ffd166', '#ff4fd8', '#ffe14d', 'KIỐT ĐỒ CHƠI SÁP', 'khu-bu-sap', 'shop', 'kiosk', null, false, true, null, 19, '🧸 Kiốt Đồ Chơi Sáp', 'Xuân', 'Đầy ắp phụ kiện ngộ nghĩnh từ kính mát tới vương miện!'],
+
+  // === PHỐ ĐÊM ĐÈN LỒNG — Tây (+7), Đông (+7), Dải Đông (+3) = +17 ===
+  ['lantern-bakery', -92, -190, 16, 14, 12, '#ff9472', '#ffe14d', '#ff5d73', 'TIỆM BÁNH ĐÈN LỒNG', 'pho-dem', 'bakery', 'shophouse', 'BÁNH ĐÊM', true, true, 'garden', 20, '🥮 Tiệm Bánh Đèn Lồng', 'Yến', 'Bánh trung thu nhân trứng chảy và bánh bao kim sa nóng hổi!'],
+  ['red-lantern-inn', -20, -190, 16, 14, 22, '#ff6b6b', '#ffe14d', '#ff4fd8', 'LẦU ĐÈN LỒNG ĐỎ', 'pho-dem', 'rooftop_lounge', 'art_deco', 'ĐÈN LỒNG', true, false, 'neon_crown', 0, '🏮 Lầu Đèn Lồng Đỏ', 'Hân', 'Ngắm hàng trăm chiếc đèn lồng đỏ vàng rực rỡ từ sân thượng!'],
+  ['noodle-kiosk', -16, -146, 10, 14, 9, '#ffd166', '#ff5d73', '#ffe14d', 'QUẦY MÌ KÉO TAY', 'pho-dem', 'cafe', 'kiosk', null, false, true, null, 0, '🍜 Quầy Mì Kéo Tay', 'Kỳ', 'Tô mì kéo tay thơm mùi hành phi ăn xong chạy vù vù!'],
+  ['night-arcade-w', -56, -129, 18, 10, 13, '#b892ff', '#ff4fd8', '#d580ff', 'TRẠM GAME ĐÊM', 'pho-dem', 'arcade', 'shophouse', 'GAME ĐÊM', false, false, 'ac_units', 0, '🕹️ Trạm Game Phố Đêm', 'Đức', 'Máy gắp thú bông phát sáng giữa phố đèn lồng nhộn nhịp!'],
+  ['moon-clinic', -92, -129, 14, 10, 12, '#fff5e6', '#ff7eb6', '#ffe14d', 'TIỆM THUỐC TRĂNG', 'pho-dem', 'clinic', 'civic', null, true, false, null, 0, '🍵 Tiệm Thảo Mộc Ánh Trăng', 'Hào', 'Chén trà thảo mộc ấm bụng giúp hồi sức siêu tốc!'],
+  ['silk-shop-pd', -54, -208, 20, 10, 14, '#ff9ebb', '#ffe14d', '#ff7eb6', 'TIỆM LỤA PHỐ ĐÊM', 'pho-dem', 'shop', 'shophouse', null, true, false, 'water_tower', 0, '🎀 Tiệm Lụa Phố Đêm', 'Lộc', 'Khăn lụa sáp màu và mũ thời trang cực nổi bật ban đêm!'],
+  ['jade-gym-pd', -92, -168, 16, 14, 15, '#6dd5b4', '#ffe14d', '#7cff6b', 'VÕ ĐƯỜNG NGỌC BÍCH', 'pho-dem', 'gym', 'loft', 'VÕ ĐƯỜNG', true, false, 'water_tower', 21, '🥋 Võ Đường Ngọc Bích', 'Phát', 'Luyện thân pháp nhẹ như gió giữa phố đèn lồng!'],
+
+  ['dragon-tower', 30, -192, 20, 16, 27, '#ff7eb6', '#ffe14d', '#ff4fd8', 'THÁP RỒNG ĐÈN LỒNG', 'pho-dem', 'office', 'glass_tower', 'PHỐ ĐÊM', false, false, 'neon_crown', 0, '🐉 Tháp Rồng Đèn Lồng', 'Tài', 'Tòa tháp rực rỡ nhất phía Bắc Mèowami với đỉnh đèn neon!'],
+  ['lantern-cinema', 76, -194, 22, 16, 18, '#ff8a80', '#4df5ff', '#ff5d73', 'RẠP PHIM ĐÈN LỒNG', 'pho-dem', 'cinema', 'art_deco', 'PHIM ĐÊM', false, false, 'billboard', 0, '🎬 Rạp Phim Đèn Lồng', 'Đông', 'Chiếu toàn phim hành động vui nhộn xuyên đêm không nghỉ!'],
+  ['boba-stall-pd', 16, -168, 12, 12, 9, '#7ce8c8', '#ffe14d', '#4df5ff', 'QUẦY TRÀ SỮA ĐÊM', 'pho-dem', 'cafe', 'kiosk', null, false, true, null, 0, '🧋 Quầy Trà Sữa Phố Đêm', 'Bắc', 'Trà sữa nướng mật ong thơm lừng góc phố đèn lồng!'],
+  ['music-loft-pd', 54, -172, 14, 14, 16, '#c4a1ff', '#ffe14d', '#d580ff', 'GÁC NHẠC ĐÈN LỒNG', 'pho-dem', 'studio', 'loft', 'NHẠC', true, false, 'ac_units', 22, '🎵 Gác Nhạc Đèn Lồng', 'Tiến', 'Giai điệu phố đêm pha trộn nhạc điện tử nghe là mê!'],
+  ['lotus-bakery-pd', 22, -128, 18, 10, 11, '#ffd166', '#ff7eb6', '#ffe14d', 'TIỆM BÁNH HOA SEN', 'pho-dem', 'bakery', 'shophouse', null, true, true, null, 0, '🪷 Tiệm Bánh Hoa Sen', 'Đình', 'Bánh pía và bánh bông lan hoa sen mềm xốp thơm phức!'],
+  ['neon-club-pd', 56, -128, 18, 10, 15, '#ff7eb6', '#4df5ff', '#ff4fd8', 'SẢNH NHẠC VIP ĐÊM', 'pho-dem', 'rooftop_lounge', 'art_deco', 'VIP ĐÊM', false, false, 'neon_crown', 0, '🪩 Sảnh Nhạc VIP Đêm', 'Châu', 'Đèn laser đủ sắc màu rọi sáng cả quảng trường Phố Đêm!'],
+  ['souvenir-mart-pd', 88, -132, 18, 14, 13, '#ffb36b', '#7ce8c8', '#ff944d', 'QUÀ LƯU NIỆM ĐÊM', 'pho-dem', 'shop', 'shophouse', null, true, false, 'ac_units', 23, '🏮 Quà Lưu Niệm Đèn Lồng', 'Diễm', 'Chọn ngay lồng đèn mini và phụ kiện cực lung linh!'],
+
+  ['east-lantern-hotel', 140, -196, 22, 16, 21, '#ff9ebb', '#ffe14d', '#ff4fd8', 'KHÁCH SẠN BIỂN ĐÊM', 'pho-dem', 'rooftop_lounge', 'art_deco', 'BIỂN ĐÊM', true, false, 'pool', 0, '🏨 Khách Sạn Biển Đêm', 'Kiều', 'Gió biển mát rượi hòa cùng ánh đèn lồng lung linh!'],
+  ['seafood-lantern', 140, -164, 22, 16, 13, '#7ce8c8', '#ff8a80', '#4df5ff', 'HẢI SẢN ĐÈN LỒNG', 'pho-dem', 'cafe', 'shophouse', null, true, true, 'garden', 0, '🦐 Quán Hải Sản Đèn Lồng', 'Lành', 'Ốc nướng mỡ hành và nước dừa mát lạnh ngay sát biển!'],
+  ['pier-gate-kiosk', 140, -134, 20, 14, 10, '#ffd166', '#b892ff', '#ffe14d', 'TRẠM CỔNG BẾN TÀU', 'pho-dem', 'shop', 'kiosk', null, false, false, null, 24, '🎟️ Trạm Cổng Bến Tàu', 'Liên', 'Ghé mua kính mát trước khi tiến ra Bến Tàu Giải Trí nhé!'],
+
+  // === KHU ĐẠI HỌC & SÂN VẬN ĐỘNG (+20) ===
+  // Campus West (+6)
+  ['campus-gym', -90, 148, 18, 16, 15, '#a3e47d', '#4da6ff', '#7cff6b', 'NHÀ THI ĐẤU UNI', 'dai-hoc', 'gym', 'civic', null, false, false, 'ac_units', 0, '🏀 Nhà Thi Đấu Đại Học', 'Mẫn', 'Sân tập bóng rổ và máy chạy hiện đại nhất khu học xá!'],
+  ['campus-cafe', -22, 148, 18, 16, 12, '#ffd166', '#ff7eb6', '#ffe14d', 'CÀ PHÊ GIẢNG ĐƯỜNG', 'dai-hoc', 'cafe', 'shophouse', null, true, true, 'garden', 0, '☕ Cà Phê Giảng Đường', 'Nghi', 'Cà phê sữa đá tỉnh táo chạy deadline khắp thành phố!'],
+  ['music-hall-uni', -90, 192, 18, 16, 16, '#c4a1ff', '#ffe14d', '#d580ff', 'HỘI TRƯỜNG ÂM NHẠC', 'dai-hoc', 'studio', 'loft', 'NHẠC', true, false, 'garden', 25, '🎻 Hội Trường Âm Nhạc', 'Thắm', 'Ban nhạc sinh viên lúc nào cũng tập luyện siêu sôi động!'],
+  ['uni-clinic', -22, 192, 18, 16, 14, '#eefcff', '#ff7eb6', '#4df5ff', 'TRẠM Y TẾ ĐẠI HỌC', 'dai-hoc', 'clinic', 'civic', null, false, false, 'garden', 0, '🩺 Trạm Y Tế Đại Học', 'Trâm', 'Chăm sóc sức khỏe tận tình, vào nghỉ ngơi nạp lực nhé!'],
+  ['study-bakery', -56, 171, 22, 10, 11, '#ffe184', '#7ce8c8', '#ffe14d', 'TIỆM BÁNH ÔN THI', 'dai-hoc', 'bakery', 'shophouse', null, false, true, null, 0, '🥐 Tiệm Bánh Ôn Thi', 'Mèo Mướp', 'Bánh mì bơ sữa nóng giòn tiếp sức giữa hai tòa giảng đường!'],
+  ['student-cinema', -56, 207, 24, 10, 14, '#b892ff', '#4df5ff', '#d580ff', 'RẠP PHIM HỌC XÁ', 'dai-hoc', 'cinema', 'art_deco', 'UNI PHIM', false, false, 'billboard', 0, '🎬 Rạp Phim Học Xá', 'Mèo Kem', 'Cuối tuần chiếu phim hài sáp màu miễn phí bắp rang luôn!'],
+
+  // Stadium Block (tránh hoàn toàn Sân Vận Động tại (56, 180) x[30..82] z[158..202], +5)
+  ['athlete-gym', 20, 140, 16, 16, 16, '#7ce8c8', '#ffe14d', '#4df5ff', 'GYM VẬN ĐỘNG VIÊN', 'dai-hoc', 'gym', 'art_deco', 'SPORT', false, false, 'ac_units', 0, '🏅 Gym Vận Động Viên', 'Mèo Đốm', 'Khởi động cơ chân thật khỏe trước khi ra sân bóng nhé!'],
+  ['trophy-shop', 92, 140, 16, 16, 14, '#ffd166', '#ff5d73', '#ffe14d', 'TIỆM ÁO ĐẤU MEO', 'dai-hoc', 'shop', 'shophouse', null, true, false, 'billboard', 26, '🏆 Tiệm Áo Đấu & Cúp Vàng', 'Mèo Sữa', 'Sắm phụ kiện cổ vũ đội bóng Mèowami siêu rực rỡ!'],
+  ['sports-clinic', 19, 178, 14, 18, 15, '#e8fff5', '#6ec6ff', '#7cff6b', 'Y KHOA THỂ THAO', 'dai-hoc', 'clinic', 'civic', null, false, false, 'ac_units', 0, '🩹 Trung Tâm Y Khoa Thể Thao', 'Bơ', 'Chườm mát hồi sức ngay sau mỗi trận cầu nảy lửa!'],
+  ['fan-cafe', 93, 178, 14, 18, 13, '#ffb36b', '#ffe14d', '#ff944d', 'CÀ PHÊ CỔ ĐỘNG VIÊN', 'dai-hoc', 'cafe', 'shophouse', null, true, true, null, 0, '🥤 Cà Phê Cổ Động Viên', 'Xoài', 'Nước ép mát lạnh vừa xem bóng đá vừa reo hò hết cỡ!'],
+  ['stadium-kiosk', 20, 206, 16, 10, 10, '#ff9ebb', '#ffe14d', '#ff7eb6', 'QUẦY BÁNH SÂN BÓNG', 'dai-hoc', 'bakery', 'kiosk', null, false, true, null, 0, '🌭 Quầy Bánh Sân Bóng', 'Dâu', 'Bánh hotdog sáp màu nóng giòn ngay cổng Tây sân vận động!'],
+
+  // South Campus West (+3)
+  ['dorm-east', -22, 268, 18, 16, 17, '#8fd3ff', '#ffe14d', '#4df5ff', 'KÝ TÚC XÁ ĐÔNG', 'dai-hoc', 'home', 'loft', null, true, false, 'water_tower', 0, '🏘️ Ký Túc Xá Khu Đông', 'Mít', 'Phòng sáng sủa thoáng mát nhìn ra đại lộ phía Nam!'],
+  ['dorm-west', -90, 268, 18, 16, 17, '#ffd166', '#ff7eb6', '#ffe14d', 'KÝ TÚC XÁ TÂY', 'dai-hoc', 'home', 'loft', null, true, false, 'garden', 27, '🏠 Ký Túc Xá Khu Tây', 'Cốm', 'Gần công viên cây xanh, lúc nào cũng rộn ràng tiếng cười!'],
+  ['campus-arcade-s', -56, 245, 22, 12, 13, '#b892ff', '#7ce8c8', '#d580ff', 'CLB GIẢI TRÍ SV', 'dai-hoc', 'arcade', 'art_deco', 'CLB SV', false, false, 'neon_crown', 0, '🎮 CLB Giải Trí Sinh Viên', 'Sóc', 'Sau giờ học ghé bấm máy game thùng cực vui nha!'],
+
+  // South Campus East (+3)
+  ['astro-dome-s', 22, 268, 18, 16, 22, '#6ec6ff', '#ffe14d', '#4df5ff', 'ĐÀI THIÊN VĂN UNI', 'dai-hoc', 'observatory', 'glass_tower', 'ASTRO', false, false, 'helipad', 0, '🔭 Đài Thiên Văn Đại Học', 'Gấu', 'Kính viễn vọng công suất lớn ngắm trăng sao cực rõ!'],
+  ['robo-studio-s', 90, 268, 18, 16, 19, '#7ce8c8', '#b892ff', '#4df5ff', 'XƯỞNG ROBOT SÁP', 'dai-hoc', 'studio', 'glass_tower', 'ROBO', false, false, 'neon_crown', 0, '🤖 Xưởng Robot & Âm Thanh', 'Cáo', 'Chế tạo máy phát nhạc mini và đồ chơi công nghệ cao!'],
+  ['tech-tower-s', 56, 245, 22, 12, 25, '#8fd3ff', '#ff7eb6', '#4df5ff', 'THÁP CÔNG NGHỆ MEO', 'dai-hoc', 'office', 'glass_tower', 'TECH', false, false, 'billboard', 0, '💻 Tháp Công Nghệ Meo', 'Thỏ', 'Trung tâm sáng tạo ứng dụng MeoOS của cả thành phố!'],
+
+  // East Campus Strips (+3)
+  ['seaside-dorm', 140, 154, 22, 16, 18, '#ff9ebb', '#4df5ff', '#ff7eb6', 'KÝ TÚC VEN BIỂN', 'dai-hoc', 'home', 'loft', null, true, false, 'garden', 0, '🏖️ Ký Túc Xá Ven Biển', 'Bắp', 'Mở cửa sổ ra là nghe tiếng sóng biển Cảng Mèowami vỗ rì rào!'],
+  ['harbor-uni-hall', 140, 192, 22, 16, 16, '#a6d8ff', '#ffe14d', '#4df5ff', 'VIỆN HÀNG HẢI MEO', 'dai-hoc', 'civic', 'civic', null, false, false, 'ac_units', 0, '⚓ Viện Hàng Hải Mèowami', 'Khoai', 'Đào tạo những thủy thủ giỏi nhất vùng biển Mèo Vàng!'],
+  ['south-breeze-cafe', 140, 266, 22, 16, 12, '#ffe184', '#7ce8c8', '#ffe14d', 'TIỆM BÁNH GIÓ NAM', 'dai-hoc', 'bakery', 'shophouse', null, true, true, 'garden', 0, '🥐 Tiệm Bánh Gió Nam', 'Đậu', 'Bánh su kem mát lạnh thơm mùi vani ngay góc biển Nam!'],
+
+  // === BÃI BIỂN MÈO VÀNG — Ocean Drive Art Deco Skyline (+6) ===
+  ['ocean-deco-palace', 140, -91, 22, 16, 26, '#ff7eb6', '#4df5ff', '#ff4fd8', 'CUNG ĐIỆN ĐẠI DƯƠNG', 'bai-bien', 'rooftop_lounge', 'art_deco', 'OCEAN', true, false, 'pool', 0, '🌴 Cung Điện Đại Dương', 'Mè', 'Biểu tượng Art Deco rực hồng trên đại lộ Bãi Biển Mèo Vàng!'],
+  ['flamingo-bakery', 140, -73, 18, 10, 12, '#ffb8d2', '#ffe14d', '#ff7eb6', 'TIỆM BÁNH HỒNG HẠC', 'bai-bien', 'bakery', 'shophouse', null, true, true, null, 0, '🦩 Tiệm Bánh Hồng Hạc', 'Mochi', 'Bánh macaron hồng hạc ngọt dịu nhìn ra hàng dừa xanh!'],
+  ['wave-gym-beach', 140, -38, 18, 10, 14, '#6dd5b4', '#ffe14d', '#4df5ff', 'GYM SÓNG BIỂN', 'bai-bien', 'gym', 'art_deco', 'WAVE', false, false, 'ac_units', 28, '🌊 Gym Sóng Biển', 'Matcha', 'Tập thể lực đón gió biển cực sảng khoái mỗi sáng!'],
+  ['sunrise-boba-bb', 140, 14.5, 18, 9, 11, '#7ce8ff', '#ff7eb6', '#4df5ff', 'QUẦY BÌNH MINH', 'bai-bien', 'beach', 'kiosk', null, false, true, null, 0, '🌅 Quầy Nước Bình Minh', 'Boba', 'Nước dừa dứa mát lạnh nạp năng lượng ra bãi cát vàng!'],
+  ['mermaid-lounge', 140, 56, 20, 16, 22, '#c4a1ff', '#4df5ff', '#ff4fd8', 'SẢNH TIÊN CÁ BIỂN', 'bai-bien', 'rooftop_lounge', 'art_deco', 'SUNSET', true, false, 'pool', 0, '🐚 Sảnh Tiên Cá Biển Vàng', 'Mèo Biển', 'Hồ bơi vô cực trên mái nhìn thẳng ra Cầu Gỗ Đảo Mèo Con!'],
+  ['beach-cinema', 140, 95, 20, 10, 15, '#ffd166', '#ff5d73', '#ffe14d', 'RẠP PHIM BỜ BIỂN', 'bai-bien', 'cinema', 'art_deco', 'PHIM BIỂN', false, false, 'billboard', 0, '🎬 Rạp Phim Bờ Biển', 'Mèo Nắng', 'Thưởng thức phim biển xanh trong phòng máy lạnh mát rượi!'],
+
+  // === BẾN TÀU GIẢI TRÍ — dải bờ biển phía Bắc Bến (+3) ===
+  ['carnival-hotel', 190, -184, 18, 16, 20, '#ff85b3', '#ffe14d', '#ff4fd8', 'KHÁCH SẠN LỄ HỘI', 'ben-giai-tri', 'beach', 'art_deco', 'LỄ HỘI', true, false, 'billboard', 0, '🎡 Khách Sạn Lễ Hội Biển', 'An', 'Nhìn thẳng ra Vòng Đu Quay và Tàu Lượn siêu lung linh!'],
+  ['churro-kiosk', 190, -206, 16, 12, 9, '#ffd166', '#ff7eb6', '#ffe14d', 'QUẦY BÁNH QUẨY ĐƯỜNG', 'ben-giai-tri', 'bakery', 'kiosk', null, false, true, null, 0, '🥨 Quầy Bánh Quẩy Đường', 'Chi', 'Bánh quẩy quế nóng giòn chấm sốt socola ngon quên lối về!'],
+  ['lighthouse-cinema', 190, -256, 18, 16, 16, '#8fd3ff', '#ff9ebb', '#4df5ff', 'RẠP PHIM HẢI ÂU', 'ben-giai-tri', 'cinema', 'art_deco', 'HẢI ÂU', false, false, 'neon_crown', 0, '🎞️ Rạp Phim Hải Âu', 'Huy', 'Rạp phim ven biển cực chill nằm ở góc Đông Bắc thành phố!'],
+
+  // === ĐẢO ĐÔI MÈO CON — Đảo Bắc (+3) & Đảo Nam (+2) = +5 ===
+  ['lagoon-villa-n', 268, -16, 14, 10, 10, '#7ce8c8', '#ffe14d', '#4df5ff', 'BIỆT THỰ PHÁ XANH', 'dao-doi', 'home', 'villa', null, true, false, 'garden', 0, '🏝️ Biệt Thự Phá Xanh', 'Ngọc', 'Vừa bước qua Cầu Gỗ là thấy ngôi nhà đảo nhiệt đới này ngay!'],
+  ['pearl-lounge-n', 328, -16, 16, 10, 13, '#ff9ebb', '#4df5ff', '#ff4fd8', 'SẢNH NGỌC ĐẢO BẮC', 'dao-doi', 'rooftop_lounge', 'art_deco', 'ĐẢO NGỌC', true, false, 'pool', 0, '🦪 Sảnh Ngọc Đảo Bắc', 'Vy', 'Hồ bơi trên mái ngắm toàn cảnh Cầu Treo hồng vàng!'],
+  ['star-deck-n', 298, -19, 14, 10, 12, '#8fd3ff', '#ffe14d', '#4df5ff', 'ĐÀI NGẮM SAO ĐẢO', 'dao-doi', 'observatory', 'loft', null, true, false, null, 0, '🌟 Đài Ngắm Sao Đảo Đôi', 'Minh', 'Giữa biển đêm nhìn bầu trời sao sáng rõ mồn một luôn!'],
+  ['tropical-spa-s', 274, 58, 16, 10, 11, '#e8fff6', '#7ce8c8', '#4df5ff', 'SPA NHIỆT ĐỚI NAM', 'dao-doi', 'clinic', 'villa', null, true, false, 'garden', 0, '🌺 Spa Nhiệt Đới Đảo Nam', 'Lan', 'Thư giãn cùng hương dừa biển nạp đầy năng lượng tươi mới!'],
+  ['palm-bakery-s', 328, 58, 16, 10, 10, '#ffd166', '#ff7eb6', '#ffe14d', 'TIỆM BÁNH DỪA NAM', 'dao-doi', 'bakery', 'shophouse', null, false, true, null, 0, '🥥 Tiệm Bánh Dừa Đảo Nam', 'Mai', 'Bánh nướng dừa non thơm lừng cả bờ cát Đảo Nam!'],
+
+  // === CẢNG MÈOWAMI (+4) ===
+  ['container-depot', 190, 202, 16, 14, 14, '#ffb36b', '#4da6ff', '#ff944d', 'TRẠM CONTAINER CẢNG', 'cang-meowami', 'office', 'industrial', null, false, false, 'ac_units', 29, '📦 Trạm Container Cảng', 'Long', 'Điều phối hàng trăm thùng container rực rỡ cập bến mỗi ngày!'],
+  ['anchor-bakery', 190, 148, 16, 14, 11, '#ffe184', '#ff7eb6', '#ffe14d', 'TIỆM BÁNH MỎ NEO', 'cang-meowami', 'bakery', 'shophouse', null, false, true, null, 0, '⚓ Tiệm Bánh Mỏ Neo', 'Thảo', 'Bánh mì bơ tỏi nóng hổi cho thủy thủ chuẩn bị ra khơi!'],
+  ['shipyard-loft', 190, 250, 18, 16, 15, '#8fd3ff', '#ff944d', '#4df5ff', 'XƯỞNG NHẠC XƯỞNG TÀU', 'cang-meowami', 'studio', 'industrial', null, false, false, 'water_tower', 30, '🎸 Xưởng Nhạc Bến Tàu', 'Tuấn', 'Xưởng gạch cũ cải tạo thành phòng tập ban nhạc siêu ngầu!'],
+  ['marina-gym', 190, 282, 18, 16, 14, '#7ce8c8', '#ffe14d', '#7cff6b', 'PHÒNG GYM THỦY THỦ', 'cang-meowami', 'gym', 'industrial', null, false, false, 'ac_units', 0, '💪 Phòng Gym Thủy Thủ', 'Hùng', 'Rèn đôi tay khỏe như thủy thủ kéo dây neo du thuyền!'],
+
+  // === SÂN BAY MEO AIR (+7) ===
+  ['duty-free-gate', -78, -242, 24, 12, 13, '#8fd3ff', '#ffe14d', '#4df5ff', 'SIÊU THỊ MIỄN THUẾ', 'san-bay', 'shop', 'glass_tower', 'DUTY', false, false, 'billboard', 0, '🛍️ Siêu Thị Miễn Thuế Bay', 'Hà', 'Mua ngay phụ kiện du lịch xịn trước giờ máy bay cất cánh!'],
+  ['pilot-lounge', 64, -242, 22, 12, 14, '#ff9ebb', '#4df5ff', '#ff4fd8', 'PHÒNG CHỜ PHI CÔNG', 'san-bay', 'rooftop_lounge', 'glass_tower', 'MEO AIR', false, false, 'neon_crown', 0, '✈️ Phòng Chờ Phi Công VIP', 'Phong', 'Nhìn thẳng ra đường băng xem Máy Bay Meo Air cất cánh!'],
+  ['sky-clinic', 92, -242, 16, 12, 12, '#eefcff', '#ff5d73', '#4df5ff', 'TRẠM Y TẾ SÂN BAY', 'san-bay', 'clinic', 'civic', null, false, false, 'helipad', 0, '🩺 Trạm Y Tế Sân Bay', 'Linh', 'Chăm sóc hành khách và phi hành đoàn 24/7 luôn sẵn sàng!'],
+  ['west-hangar-1', -252, -268, 22, 20, 14, '#dcd8cf', '#ff7eb6', '#4df5ff', 'NHÀ CHỨA PHI CƠ TÂY', 'san-bay', 'office', 'industrial', null, false, false, 'ac_units', 0, '🛩️ Nhà Chứa Phi Cơ Tây', 'Quân', 'Bảo dưỡng cánh quạt và kiểm tra động cơ trước mỗi chuyến bay!'],
+  ['west-hangar-2', -288, -268, 22, 20, 14, '#b892ff', '#ffe14d', '#d580ff', 'XƯỞNG SƠN MÁY BAY', 'san-bay', 'studio', 'industrial', null, false, false, 'water_tower', 31, '🎨 Xưởng Sơn Máy Bay', 'Khang', 'Phối màu cầu vồng cực nổi bật cho đội bay Meo Air!'],
+  ['aero-hotel', -264, -242, 24, 12, 18, '#ffd166', '#4da6ff', '#ffe14d', 'KHÁCH SẠN PHI TRƯỜNG', 'san-bay', 'home', 'art_deco', 'AERO', true, false, 'garden', 0, '🏨 Khách Sạn Phi Trường', 'Bảo', 'Nghỉ ngơi thật êm ái ngay cạnh cổng Tây Sân Bay Meo Air!'],
+  ['cargo-air-hub', 140, -242, 22, 12, 13, '#ffb36b', '#4df5ff', '#ff944d', 'TRẠM HÀNG KHÔNG ĐÔNG', 'san-bay', 'shop', 'industrial', null, false, false, 'ac_units', 0, '📦 Trạm Hàng Không Đông', 'Tùng', 'Vận chuyển kiện hàng sáp màu thần tốc khắp thành phố!'],
+
+  // === SÂN ĐUA & CÔNG VIÊN NHÀO LỘN (+4) ===
+  ['drift-gym', -252, -207, 20, 10, 14, '#ff7eb6', '#ffe14d', '#ff4fd8', 'GYM TAY LÁI LỤA', 'san-dua', 'gym', 'industrial', null, false, false, 'billboard', 32, '🏎️ Gym Tay Lái Lụa', 'Bi', 'Tập phản xạ đánh lái drift mượt mà quanh từng khúc cua!'],
+  ['pit-clinic', -286, -207, 18, 10, 12, '#e8fff5', '#ff5d73', '#7cff6b', 'TRẠM Y TẾ ĐƯỜNG ĐUA', 'san-dua', 'clinic', 'civic', null, false, false, 'ac_units', 0, '🚑 Trạm Y Tế Đường Đua', 'Út', 'Hồi phục tinh thần ngay để tiếp tục chinh phục cầu nhảy!'],
+  ['trophy-lounge', -268, -128, 22, 10, 13, '#ffd166', '#4df5ff', '#ffe14d', 'PHÒNG CÚP TỐC ĐỘ', 'san-dua', 'rooftop_lounge', 'art_deco', 'TURBO', true, false, 'neon_crown', 0, '🏆 Phòng Cúp Tốc Độ', 'Đạt', 'Trưng bày bộ sưu tập cúp vàng nhào lộn hoành tráng nhất!'],
+  ['stunt-watch-kiosk', -134, -202, 16, 14, 12, '#7ce8c8', '#ff4fd8', '#4df5ff', 'ĐÀI QUAN SÁT NHÀO LỘN', 'san-dua', 'observatory', 'kiosk', null, false, false, 'billboard', 33, '🔭 Đài Quan Sát Nhào Lộn', 'Bin', 'Góc nhìn hoàn hảo để chấm điểm mọi cú bay qua cầu nhảy!'],
+
+  // === ĐỒI HOÀNG HÔN (+5) ===
+  ['starlight-villa', -248, -46, 16, 14, 12, '#ff9ebb', '#ffe14d', '#ff7eb6', 'BIỆT THỰ ÁNH SAO', 'doi-hoang-hon', 'home', 'villa', null, true, false, 'pool', 0, '✨ Biệt Thự Ánh Sao', 'Ánh', 'Hồ bơi trên mái phản chiếu ánh sao Đồi Hoàng Hôn cực đẹp!'],
+  ['golden-hour-lounge', -248, -20, 16, 14, 15, '#ffb36b', '#ff4fd8', '#ffe14d', 'SẢNH HOÀNG HÔN', 'doi-hoang-hon', 'rooftop_lounge', 'art_deco', 'HOÀNG HÔN', true, false, 'garden', 0, '🌅 Sảnh Ngắm Hoàng Hôn', 'Hoàng', 'Nơi ngắm mặt trời lặn nhuộm hồng cả bầu trời Mèowami!'],
+  ['hill-bakery', -248, 26, 16, 14, 11, '#ffe184', '#7ce8c8', '#ffe14d', 'TIỆM BÁNH SƯỜN ĐỒI', 'doi-hoang-hon', 'bakery', 'shophouse', null, true, true, 'garden', 0, '🥐 Tiệm Bánh Sườn Đồi', 'Tấm', 'Bánh ngọt nướng củi thơm lừng giữa làn gió đồi mát dịu!'],
+  ['skyline-villa-hh', -248, 56, 16, 14, 13, '#8fd3ff', '#ffe14d', '#4df5ff', 'ĐÀI NGẮM PHỐ ĐỒI', 'doi-hoang-hon', 'observatory', 'villa', null, true, false, 'pool', 0, '🔭 Đài Ngắm Phố Đồi Tây', 'Bảo Ngọc', 'Thu trọn đường chân trời rực rỡ Mèowami trong tầm mắt!'],
+  ['acoustic-cinema', -248, 86, 16, 14, 15, '#c4a1ff', '#ff7eb6', '#d580ff', 'RẠP PHIM TRÊN ĐỒI', 'doi-hoang-hon', 'cinema', 'loft', 'PHIM ĐỒI', true, false, 'garden', 34, '🎬 Rạp Phim Trên Đồi', 'Lệ', 'Rạp chiếu phim ấm cúng có ban công hoa nhìn xuống thung lũng!'],
+];
+
+const EXPANSION_BUILDINGS = EXPANSION_SPECS.map(([
+  id, x, z, w, d, h, color, accent, neon, label, district, roomTheme,
+  arch, verticalSign, hasBalcony, hasPatio, roofFeature, muralSeed,
+]) => ({
+  id,
+  x,
+  z,
+  w,
+  d,
+  h,
+  color,
+  accent,
+  neon,
+  label,
+  style: ARCH_TO_STYLE[arch] || 'deco',
+  arch,
+  verticalSign,
+  hasBalcony: Boolean(hasBalcony),
+  hasPatio: Boolean(hasPatio),
+  roofFeature: roofFeature || null,
+  muralSeed: muralSeed || 0,
+  district,
+  roomTheme,
+  doorEnterable: true,
+}));
+
+// Tất cả 180 tòa nhà phân bố khắp 12 khu vực Mèowami:
+// - 12 tòa trọng điểm `enterable: true` mở cửa hướng Nam đi thẳng vào trong
+// - 168 tòa `doorEnterable: true` bấm F/🚪 trước cửa Nam để vào phòng 3D theo 14 chủ đề
+export const BUILDINGS = [...CORE_BUILDINGS, ...EXPANSION_BUILDINGS];
+
+// 12 Quán/Tòa Nhà Mở Cửa Trực Tiếp (`enterable: true`) với tên nhân viên thuần sạch & cửa hàng
 export const SHOPS = [
   {
     id: 'hotel-meo',
     name: '🏨 Sảnh Khách Sạn Meo',
-    workerName: 'Lễ Tân Meo VIP',
+    workerName: 'Mèo Nắng',
     workerQuote: 'Gom đủ Quà 1 & Quà 2 rồi leo cầu thang lên sân thượng nhé!',
     x: 28,
     z: -41,
@@ -233,7 +523,7 @@ export const SHOPS = [
   {
     id: 'meo-boba',
     name: '🧋 Trà Sữa Mèo',
-    workerName: 'Chị Mèo Pha Chế',
+    workerName: 'Mèo Sữa',
     workerQuote: 'Trà sữa full trân châu chạy siêu nhanh khắp Mèowami đê!',
     x: 20,
     z: -20.5,
@@ -248,7 +538,7 @@ export const SHOPS = [
   {
     id: 'cafe-van',
     name: '☕ Cà Phê Văn Ngu',
-    workerName: 'Anh Đạt Barista',
+    workerName: 'Đạt',
     workerQuote: 'Làm ly cà phê nhảy cao tới nóc nhà Mèowami luôn!',
     x: -38,
     z: -36,
@@ -263,7 +553,7 @@ export const SHOPS = [
   {
     id: 'mint-garage',
     name: '🔧 Gara Độ Xe Mèowami',
-    workerName: 'Chú Bảy Thợ Máy',
+    workerName: 'Bảy',
     workerQuote: 'Sơn xe neon cháy phố không bạn ơi?',
     x: -22,
     z: 36,
@@ -281,7 +571,7 @@ export const SHOPS = [
   {
     id: 'crayon-mart',
     name: '🛍️ Siêu Thị Bút Sáp',
-    workerName: 'Bé Na Thu Ngân',
+    workerName: 'Na',
     workerQuote: 'Đội mũ cá mập hay kính râm Mèowami cho ngầu đi!',
     x: -18,
     z: -36,
@@ -300,7 +590,7 @@ export const SHOPS = [
   {
     id: 'pho-beo',
     name: '🍜 Phở Béo Đèn Lồng',
-    workerName: 'Bác Béo Đầu Bếp',
+    workerName: 'Béo',
     workerQuote: 'Làm tô phở đặc biệt nóng hổi rồi vi vu Phố Đêm nào!',
     x: -34,
     z: -147.5,
@@ -315,7 +605,7 @@ export const SHOPS = [
   {
     id: 'arcade-pier',
     name: '🕹️ Arcade Bến Giải Trí',
-    workerName: 'Anh Bin Game Thủ',
+    workerName: 'Bin',
     workerQuote: 'Phá đảo máy game thùng nhận xu siêu tốc ngay!',
     x: 220,
     z: -139.5,
@@ -331,7 +621,7 @@ export const SHOPS = [
   {
     id: 'bank-meo',
     name: '🏦 Ngân Hàng Mèowami',
-    workerName: 'Giám Đốc Meo Vàng',
+    workerName: 'Mèo Vàng',
     workerQuote: 'Quản lý kho bạc Bút Sáp toàn thành phố! Cần việc lương cao không?',
     x: 80,
     z: -39.5,
@@ -347,7 +637,7 @@ export const SHOPS = [
   {
     id: 'police-hq',
     name: '🚓 Trụ Sở Cảnh Sát Mèowami',
-    workerName: 'Đội Trưởng Mèo Mun',
+    workerName: 'Mèo Mun',
     workerQuote: 'Giữ trật tự đường phố nhé! Cần xóa sao truy nã thì vào đây!',
     x: 80,
     z: -81.5,
@@ -363,7 +653,7 @@ export const SHOPS = [
   {
     id: 'cinema-6d',
     name: '🎬 Rạp Phim 6D Sáp Màu',
-    workerName: 'Cô Vy Soát Vé',
+    workerName: 'Vy',
     workerQuote: 'Bắp rang bơ thơm lừng, xem phim bay bổng như siêu anh hùng!',
     x: -28,
     z: -18.5,
@@ -378,7 +668,7 @@ export const SHOPS = [
   {
     id: 'turbo-garage',
     name: '🏎️ Gara Turbo Sân Đua',
-    workerName: 'Chị Linh Kỹ Thuật',
+    workerName: 'Linh',
     workerQuote: 'Độ màu sơn đua cực chiến trước khi phóng lên cầu nhảy!',
     x: -252,
     z: -147.5,
@@ -395,7 +685,7 @@ export const SHOPS = [
   {
     id: 'airport-terminal',
     name: '🛫 Nhà Ga Meo Air',
-    workerName: 'Cơ Trưởng Mèo Trắng',
+    workerName: 'Mèo Trắng',
     workerQuote: 'Chào mừng tới sân bay Meo Air! Chuẩn bị cất cánh chưa?',
     x: -30,
     z: -243.5,
@@ -409,22 +699,22 @@ export const SHOPS = [
   },
 ];
 
-// Chi tiết tương tác cho tất cả 46 tòa nhà `doorEnterable: true`
-const DOOR_INTERACTION_SPECS = {
+// Chi tiết tương tác cho 46 tòa nhà `doorEnterable: true` cốt lõi (tên thuần sạch 100%)
+const CORE_DOOR_INTERACTION_SPECS = {
   'palm-club': {
     name: '🎶 CLB Palm Mèowami',
-    workerName: 'DJ Mèo Cam',
+    workerName: 'Mèo Cam',
     workerQuote: 'Lên nhạc xập xình cùng ánh đèn neon Mèowami nào!',
     items: [
       { id: 'palm-smoothie', name: '🍹 Sinh Tố Neon (Chạy nhanh)', price: 50, effect: 'speed' },
       { id: 'palm-vip', name: '🪩 Vé VIP Sàn Nhảy (30s Boost)', price: 115, effect: 'vip' },
     ],
-    helpLabel: '💼 Chỉnh bàn DJ phụ CLB (+💵 60)',
+    helpLabel: '💼 Chỉnh bàn nhạc phụ CLB (+💵 60)',
     helpReward: 60,
   },
   'meowami-plaza': {
     name: '🏢 Tháp Mèowami Plaza',
-    workerName: 'Thư Ký Bảo Ngọc',
+    workerName: 'Bảo Ngọc',
     workerQuote: 'Tòa tháp trung tâm sầm uất nhất Mèowami, việc gì cũng có thưởng lớn!',
     items: [
       { id: 'plaza-espresso', name: '☕ Cà Phê Doanh Nhân', price: 55, effect: 'speed' },
@@ -436,7 +726,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'meo-hospital': {
     name: '🏥 Bệnh Viện Mèowami',
-    workerName: 'Bác Sĩ Mèo Bông',
+    workerName: 'Mèo Bông',
     workerQuote: 'Mệt rồi hả? Vào nghỉ một chút là khỏe re ngay!',
     items: [
       { id: 'med-bandage', name: '🩹 Băng Cá Nhân Bút Sáp (Hồi lực)', price: 35, effect: 'heal' },
@@ -448,7 +738,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'pastel-tower': {
     name: '🖍️ Tháp Sáp Màu',
-    workerName: 'Kiến Trúc Sư Tý',
+    workerName: 'Tý',
     workerQuote: 'Cả thành phố Mèowami được vẽ từ những cây bút sáp ở đây đấy!',
     items: [
       { id: 'pastel-pack', name: '🖍️ Bộ Màu Tốc Độ', price: 55, effect: 'speed' },
@@ -460,7 +750,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'pink-house': {
     name: '🏡 Nhà Hồng Pastel',
-    workerName: 'Cô Tấm Nhà Hồng',
+    workerName: 'Tấm',
     workerQuote: 'Nhà lúc nào cũng thơm mùi bánh dâu, vào nghỉ cho mát nhé!',
     items: [
       { id: 'pink-milk', name: '🥛 Sữa Dâu Ngọt Ngào (Hồi lực)', price: 30, effect: 'heal' },
@@ -472,7 +762,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'purple-house': {
     name: '🏠 Nhà Tím Mộng Mơ',
-    workerName: 'Chú Sáu Hàng Xóm',
+    workerName: 'Sáu',
     workerQuote: 'Ghế sofa êm lắm, ngồi nghỉ xíu rồi chạy tiếp nha!',
     items: [
       { id: 'purple-tea', name: '🍵 Trà Hoa Đậu Biếc (Hồi lực)', price: 35, effect: 'heal' },
@@ -484,7 +774,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'sunny-bakery': {
     name: '🥐 Tiệm Bánh Nắng Mai',
-    workerName: 'Cô Mai Thợ Bánh',
+    workerName: 'Mai',
     workerQuote: 'Bánh sừng bò mới ra lò nóng giòn thơm phức đây!',
     items: [
       { id: 'sunny-croissant', name: '🥐 Bánh Sừng Bò Năng Lượng', price: 40, effect: 'speed' },
@@ -495,7 +785,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'crayon-gallery': {
     name: '🖼️ Phòng Tranh Sáp Màu',
-    workerName: 'Họa Sĩ Mèo Mực',
+    workerName: 'Mèo Mực',
     workerQuote: 'Ngắm tranh sáp rồi thử phụ kiện thời trang nghệ sĩ nào!',
     items: [
       { id: 'art-shades', name: '🕶️ Kính Nghệ Sĩ', price: 95, effect: 'accessory', accessory: 'shades' },
@@ -507,7 +797,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'lantern-tea': {
     name: '🏮 Trà Đạo Đèn Lồng',
-    workerName: 'Sư Phụ Trà Xanh',
+    workerName: 'Tâm',
     workerQuote: 'Uống chén trà sen cho tâm tịnh, bước chân nhẹ như bay!',
     items: [
       { id: 'zen-tea', name: '🍵 Trà Sen Nhẹ Nhàng (Nhảy cao)', price: 45, effect: 'jump' },
@@ -518,7 +808,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'dimsum-house': {
     name: '🥟 Quán Há Cảo Meo',
-    workerName: 'Chị Lệ Hấp Bánh',
+    workerName: 'Lệ',
     workerQuote: 'Há cảo tôm tươi nóng hổi, ăn một xửng chạy hết bản đồ!',
     items: [
       { id: 'dimsum-combo', name: '🥟 Xửng Há Cảo Siêu Năng', price: 55, effect: 'speed' },
@@ -529,7 +819,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'karaoke-meo': {
     name: '🎤 Karaoke Đèn Lồng',
-    workerName: 'Ca Sĩ Mèo Hoa',
+    workerName: 'Mèo Hoa',
     workerQuote: 'Hát một bài cháy hết mình nhận ngay năng lượng VIP!',
     items: [
       { id: 'mic-boost', name: '🎤 Kẹo Ngậm Giọng Vàng (Combo)', price: 95, effect: 'vip' },
@@ -540,7 +830,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'night-market-mall': {
     name: '🛍️ Chợ Đêm Đèn Lồng',
-    workerName: 'Cô Ba Chợ Đêm',
+    workerName: 'Ba',
     workerQuote: 'Đủ mọi món đồ dễ thương từ mũ cao bồi tới mũ cá mập nhé!',
     items: [
       { id: 'nm-cowboy', name: '🤠 Mũ Cao Bồi Phố Đêm', price: 95, effect: 'accessory', accessory: 'cowboy' },
@@ -553,7 +843,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'meo-uni-main': {
     name: '🎓 Đại Học Mèowami',
-    workerName: 'Giáo Sư Mèo Kính',
+    workerName: 'Mèo Mướp',
     workerQuote: 'Học giỏi có thưởng Bút Sáp Cash siêu hậu hĩnh nha!',
     items: [
       { id: 'uni-coffee', name: '☕ Cà Phê Ôn Thi (Chạy nhanh)', price: 40, effect: 'speed' },
@@ -565,7 +855,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'meo-library': {
     name: '📚 Thư Viện Sáp Màu',
-    workerName: 'Thủ Thư Mèo Xám',
+    workerName: 'Mèo Xám',
     workerQuote: 'Yên tĩnh đọc sách hay phụ xếp sách kiếm xu lớn nè!',
     items: [
       { id: 'lib-tea', name: '🍵 Trà Bạc Hà Tập Trung', price: 40, effect: 'speed' },
@@ -577,11 +867,11 @@ const DOOR_INTERACTION_SPECS = {
   },
   'meo-dorm': {
     name: '🛏️ Ký Túc Xá Meo',
-    workerName: 'Anh Ký Túc Sinh Viên',
+    workerName: 'Khoa',
     workerQuote: 'Về phòng làm giấc ngắn cho lại sức đi quẩy tiếp!',
     items: [
       { id: 'dorm-noodle', name: '🍜 Mì Ly Nửa Đêm (Hồi lực)', price: 30, effect: 'heal' },
-      { id: 'dorm-energy', name: '⚡ Nước Tăng Lực Sinh Viên', price: 45, effect: 'speed' },
+      { id: 'dorm-energy', name: '⚡ Nước Tăng Lực Học Xá', price: 45, effect: 'speed' },
     ],
     helpLabel: '💼 Trực phòng ký túc xá (+💵 50)',
     helpReward: 50,
@@ -589,7 +879,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'stadium-gate': {
     name: '🏟️ Cổng Sân Vận Động Mèowami',
-    workerName: 'Huấn Luyện Viên Tùng',
+    workerName: 'Tùng',
     workerQuote: 'Khởi động kỹ trước khi vào sân đá bóng nhé!',
     items: [
       { id: 'sport-drink', name: '🥤 Nước Điện Giải Thể Thao', price: 45, effect: 'speed' },
@@ -600,7 +890,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'science-lab': {
     name: '🔬 Viện Khoa Học Mèo',
-    workerName: 'Tiến Sĩ Râu Mèo',
+    workerName: 'Mèo Đốm',
     workerQuote: 'Thí nghiệm phản lực bút sáp đang chờ bạn kiểm chứng!',
     items: [
       { id: 'lab-potion', name: '🧪 Thuốc Nhảy Trọng Lực Thấp', price: 60, effect: 'jump' },
@@ -612,7 +902,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'coral-hotel': {
     name: '🐚 Resort San Hô',
-    workerName: 'Quản Lý San Hô',
+    workerName: 'San Hô',
     workerQuote: 'Nghe tiếng sóng biển Mèo Vàng và nghỉ dưỡng 5 sao thôi nào!',
     items: [
       { id: 'coral-spa', name: '🌺 Liệu Trình Spa Biển (Hồi lực)', price: 50, effect: 'heal' },
@@ -624,7 +914,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'surf-shack': {
     name: '🏄 Tiệm Lướt Sóng Mèo Vàng',
-    workerName: 'Anh Hải Lướt Sóng',
+    workerName: 'Hải',
     workerQuote: 'Chọn kính mát và mũ ngầu ra đón sóng lớn nào!',
     items: [
       { id: 'surf-shades', name: '🕶️ Kính Biển Chống Nắng', price: 90, effect: 'accessory', accessory: 'shades' },
@@ -636,7 +926,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'ocean-mall': {
     name: '🏬 Trung Tâm Biển Vàng',
-    workerName: 'Chị Hà Thời Trang',
+    workerName: 'Hà',
     workerQuote: 'Trung tâm mua sắm ven biển đầy đủ phụ kiện xịn nhất!',
     items: [
       { id: 'mall-crown', name: '👑 Vương Miện Biển Vàng', price: 120, effect: 'accessory', accessory: 'crown' },
@@ -649,7 +939,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'gelato-bar': {
     name: '🍨 Quán Kem Mèo Vàng',
-    workerName: 'Bé Kem Bạc Hà',
+    workerName: 'Kem',
     workerQuote: 'Kem xoài mát lạnh giúp chạy nhanh nhảy khỏe cả ngày!',
     items: [
       { id: 'gelato-mango', name: '🍨 Kem Xoài Siêu Tốc', price: 45, effect: 'speed' },
@@ -660,7 +950,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'pirate-photo': {
     name: '📸 Trạm Chụp Ảnh Biển',
-    workerName: 'Thợ Ảnh Cướp Biển',
+    workerName: 'Kiên',
     workerQuote: 'Tạo dáng chụp hình kỷ niệm Bến Tàu Giải Trí cực chất!',
     items: [
       { id: 'pirate-hat', name: '🤠 Mũ Thám Hiểm Bến Tàu', price: 95, effect: 'accessory', accessory: 'cowboy' },
@@ -672,7 +962,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'cotton-candy-booth': {
     name: '🍭 Quầy Kẹo Bông Giải Trí',
-    workerName: 'Chị Bông Hồng',
+    workerName: 'Bông',
     workerQuote: 'Kẹo bông gòn to đùng bay bổng như mây hồng luôn!',
     items: [
       { id: 'candy-cloud', name: '🍭 Kẹo Bông Bay Bổng (Nhảy cao)', price: 40, effect: 'jump' },
@@ -683,7 +973,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'coaster-ticket': {
     name: '🎢 Ga Tàu Lượn Meo',
-    workerName: 'Anh Long Điều Hành',
+    workerName: 'Long',
     workerQuote: 'Chuẩn bị tinh thần leo tàu lượn siêu tốc chưa?',
     items: [
       { id: 'coaster-pass', name: '🎫 Vé Tàu Lượn VIP (Combo)', price: 100, effect: 'vip' },
@@ -694,7 +984,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'keys-tiki': {
     name: '🥥 Quán Tiki Đảo Bắc',
-    workerName: 'Chú Năm Tiki',
+    workerName: 'Năm',
     workerQuote: 'Chào mừng tới Đảo Đôi Mèo Con! Làm trái dừa tươi mát rượi đi!',
     items: [
       { id: 'tiki-coconut', name: '🥥 Dừa Tươi Đảo Bắc (Chạy nhanh)', price: 45, effect: 'speed' },
@@ -705,7 +995,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'cat-lighthouse': {
     name: '🗼 Hải Đăng Mèo Con',
-    workerName: 'Bác Gác Hải Đăng',
+    workerName: 'Sơn',
     workerQuote: 'Ánh đèn hải đăng dẫn đường cho cả tàu thuyền lẫn phi công đấy!',
     items: [
       { id: 'beacon-coffee', name: '☕ Cà Phê Canh Gác Đêm', price: 50, effect: 'speed' },
@@ -717,7 +1007,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'keys-resort': {
     name: '🏝️ Resort Đảo Bắc',
-    workerName: 'Cô Linh Đảo Ngọc',
+    workerName: 'Ngọc',
     workerQuote: 'Bungalow nhìn thẳng ra biển xanh, nghỉ ngơi cực chill!',
     items: [
       { id: 'resort-rest', name: '🛏️ Giấc Ngủ Sóng Biển (Hồi lực)', price: 45, effect: 'heal' },
@@ -729,7 +1019,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'south-villa': {
     name: '🏡 Biệt Thự Đảo Nam',
-    workerName: 'Anh Quân Chủ Nhà',
+    workerName: 'Quân',
     workerQuote: 'Qua cầu treo sang tận Đảo Nam rồi à? Vào uống trà nghỉ mệt nhé!',
     items: [
       { id: 'villa-tea', name: '🍵 Trà Thảo Mộc Đảo Nam (Hồi lực)', price: 40, effect: 'heal' },
@@ -741,7 +1031,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'coconut-bar': {
     name: '🍹 Quán Dừa Đảo Nam',
-    workerName: 'Chị Thảo Đảo Nam',
+    workerName: 'Thảo',
     workerQuote: 'Gió biển lồng lộng, thưởng thức kem dừa cực đã!',
     items: [
       { id: 'coco-cream', name: '🍨 Kem Dừa Đảo Nam', price: 45, effect: 'speed' },
@@ -752,7 +1042,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'port-customs': {
     name: '⚓ Trạm Hải Quan Cảng',
-    workerName: 'Cán Bộ Hải Quan Hùng',
+    workerName: 'Hùng',
     workerQuote: 'Tàu thuyền ra vào Cảng Mèowami đều kiểm tra trật tự ở đây!',
     items: [
       { id: 'port-pass', name: '📜 Giấy Thông Hành Cảng (Xóa Sao)', price: 75, effect: 'clearWanted' },
@@ -764,7 +1054,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'cargo-warehouse': {
     name: '📦 Kho Hàng Mèowami',
-    workerName: 'Bác Tư Thủ Kho',
+    workerName: 'Tư',
     workerQuote: 'Container chất cao như núi, phụ một tay là thưởng đậm!',
     items: [
       { id: 'cargo-gloves', name: '🧤 Găng Tay Bốc Xếp (Nhảy cao)', price: 50, effect: 'jump' },
@@ -775,7 +1065,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'harbor-cafe': {
     name: '☕ Cà Phê Bến Cảng',
-    workerName: 'Cô Lan Bến Tàu',
+    workerName: 'Lan',
     workerQuote: 'Ngồi ngắm Du Thuyền Meo và nhâm nhi ly cà phê sữa đá!',
     items: [
       { id: 'harbor-iced', name: '☕ Cà Phê Sữa Đá Bến Cảng', price: 45, effect: 'speed' },
@@ -786,7 +1076,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'yacht-club': {
     name: '🛥️ CLB Du Thuyền Meo',
-    workerName: 'Thuyền Trưởng Bảo',
+    workerName: 'Bảo',
     workerQuote: 'Muốn lái Du Thuyền Đảo hay ra khơi hóng gió đều từ đây!',
     items: [
       { id: 'yacht-crown', name: '👑 Mũ Thuyền Trưởng Vàng', price: 120, effect: 'accessory', accessory: 'crown' },
@@ -797,7 +1087,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'airport-tower': {
     name: '🗼 Tháp Không Lưu Meo Air',
-    workerName: 'Kiểm Soát Viên Minh',
+    workerName: 'Minh',
     workerQuote: 'Từ đây nhìn thấy toàn bộ đường băng và cả Đảo Đôi Mèo Con!',
     items: [
       { id: 'radar-brew', name: '☕ Cà Phê Trực Đài Radar', price: 50, effect: 'speed' },
@@ -809,7 +1099,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'meo-hangar': {
     name: '🛩️ Xưởng Máy Bay Meo',
-    workerName: 'Kỹ Sư Hàng Không Phong',
+    workerName: 'Phong',
     workerQuote: 'Muốn sơn lại phi cơ hay kiểm tra cánh quạt cứ mang tới xưởng!',
     items: [
       { id: 'hangar-paint-gold', name: '🎨 Sơn Phi Cơ Vàng Rực', price: 90, effect: 'paint', color: '#ffd84a' },
@@ -821,7 +1111,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'sky-fuel-hub': {
     name: '⛽ Trạm Nhiên Liệu Bay',
-    workerName: 'Chú Sáu Xăng Dầu',
+    workerName: 'Quang',
     workerQuote: 'Đổ đầy bình xăng phản lực để bay vòng quanh Mèowami nhé!',
     items: [
       { id: 'fuel-boost', name: '⚡ Phụ Gia Tăng Tốc (25s)', price: 60, effect: 'speed' },
@@ -832,7 +1122,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'race-paddock': {
     name: '🏁 Trạm Kỹ Thuật Đường Đua',
-    workerName: 'Trưởng Đội Đua Tuấn',
+    workerName: 'Tuấn',
     workerQuote: 'Lốp mới, sơn mới, chuẩn bị lập kỷ lục nhảy cầu nhé!',
     items: [
       { id: 'paddock-cyan', name: '🎨 Sơn Đua Xanh Băng', price: 80, effect: 'paint', color: '#4df5ff' },
@@ -845,7 +1135,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'stunt-club': {
     name: '🎪 CLB Nhào Lộn Mèo',
-    workerName: 'Tay Đua Liều Lĩnh Bi',
+    workerName: 'Bi',
     workerQuote: 'Phi qua 3 cầu nhảy ở Công Viên Nhào Lộn chưa bạn ơi?',
     items: [
       { id: 'stunt-jump', name: '🦘 Lò Xo Nhào Lộn (Nhảy cao)', price: 55, effect: 'jump' },
@@ -856,7 +1146,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'speed-diner': {
     name: '🍔 Quán Ăn Tốc Độ',
-    workerName: 'Cô Út Burger',
+    workerName: 'Út',
     workerQuote: 'Burger phô mai hai tầng nạp năng lượng ngay tắp lự!',
     items: [
       { id: 'speed-burger', name: '🍔 Burger Tăng Tốc', price: 45, effect: 'speed' },
@@ -867,7 +1157,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'sunset-observatory': {
     name: '🔭 Đài Thiên Văn Đồi Hoàng Hôn',
-    workerName: 'Nhà Thiên Văn Ánh',
+    workerName: 'Ánh',
     workerQuote: 'Ngắm hoàng hôn và bầu trời sao Mèowami đẹp mê ly từ đây!',
     items: [
       { id: 'astro-brew', name: '🌌 Trà Sao Đêm (Nhảy cao)', price: 55, effect: 'jump' },
@@ -879,7 +1169,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'hilltop-mansion': {
     name: '🏰 Dinh Thự Hoàng Hôn',
-    workerName: 'Quản Gia Hoàng',
+    workerName: 'Hoàng',
     workerQuote: 'Biệt thự sườn đồi thoáng mát, mời vào nghỉ ngơi dùng trà!',
     items: [
       { id: 'mansion-rest', name: '🛋️ Nghỉ Dưỡng Dinh Thự (Hồi lực)', price: 50, effect: 'heal' },
@@ -891,7 +1181,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'horizon-cafe': {
     name: '🌅 Cà Phê Chân Trời',
-    workerName: 'Anh Khang Pha Chế',
+    workerName: 'Khang',
     workerQuote: 'View ngắm hoàng hôn đẹp nhất thành phố Mèowami là đây!',
     items: [
       { id: 'horizon-latte', name: '☕ Latte Hoàng Hôn (Chạy nhanh)', price: 50, effect: 'speed' },
@@ -902,10 +1192,10 @@ const DOOR_INTERACTION_SPECS = {
   },
   'sunset-studio': {
     name: '📻 Studio Nhạc Meo FM',
-    workerName: 'MC Mèo Nhạc Trẻ',
+    workerName: 'Mèo Sao',
     workerQuote: 'Đài phát thanh Meo FM phát sóng 24/7 cho cả thành phố nhảy múa!',
     items: [
-      { id: 'fm-shades', name: '🕶️ Kính Ngầu Phát Thanh Viên', price: 95, effect: 'accessory', accessory: 'shades' },
+      { id: 'fm-shades', name: '🕶️ Kính Ngầu Âm Nhạc', price: 95, effect: 'accessory', accessory: 'shades' },
       { id: 'fm-vip', name: '🎧 Combo Mixtape Sôi Động', price: 110, effect: 'vip' },
     ],
     helpLabel: '💼 Thu âm bản nhạc Meo FM (+💵 80)',
@@ -914,7 +1204,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'gator-outpost': {
     name: '🐊 Trạm Cá Sấu Xanh',
-    workerName: 'Kiểm Lâm Út Đầm',
+    workerName: 'Tèo',
     workerQuote: 'Mấy bé cá sấu sáp xanh ở đây hiền lắm, đừng giật mình nhé!',
     items: [
       { id: 'gator-hat', name: '🤠 Mũ Thám Hiểm Đầm Lầy', price: 95, effect: 'accessory', accessory: 'cowboy' },
@@ -925,7 +1215,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'swamp-boathouse': {
     name: '🛶 Bến Thuyền Đầm Lầy',
-    workerName: 'Chú Ba Chèo Thuyền',
+    workerName: 'Đức Anh',
     workerQuote: 'Thuyền quạt gió đậu ngay kia, sẵn sàng lướt xuyên đầm lầy!',
     items: [
       { id: 'swamp-shark', name: '🦈 Mũ Cá Mập Đầm Lầy', price: 115, effect: 'accessory', accessory: 'shark' },
@@ -937,7 +1227,7 @@ const DOOR_INTERACTION_SPECS = {
   },
   'moss-cabin': {
     name: '🪵 Nhà Gỗ Rêu Xanh',
-    workerName: 'Bà Sáu Đầm Lầy',
+    workerName: 'Văn',
     workerQuote: 'Nhà gỗ giữa rừng đước mát rượi, vào uống ngụm trà gừng cho ấm!',
     items: [
       { id: 'moss-tea', name: '🍵 Trà Gừng Ấm Bụng (Hồi lực)', price: 35, effect: 'heal' },
@@ -949,10 +1239,162 @@ const DOOR_INTERACTION_SPECS = {
   },
 };
 
-// Tất cả 58 tương tác tòa nhà (bao gồm 12 quán đi vào trực tiếp + 46 cửa vào phòng riêng)
+// Mẫu vật phẩm & việc làm nhỏ theo từng trong 14 chủ đề nội thất cho 122 tòa mở rộng
+const THEME_TEMPLATES = {
+  cafe: {
+    items: [
+      { suffix: 'latte', name: '☕ Latte Sáp Màu (Chạy nhanh)', price: 45, effect: 'speed' },
+      { suffix: 'tea', name: '🧋 Trà Trái Cây Nhảy Cao', price: 45, effect: 'jump' },
+    ],
+    helpLabel: '💼 Phục vụ bàn cà phê (+💵 55)',
+    helpReward: 55,
+  },
+  bakery: {
+    items: [
+      { suffix: 'pastry', name: '🥐 Bánh Sừng Bò Nóng (Chạy nhanh)', price: 40, effect: 'speed' },
+      { suffix: 'donut', name: '🍩 Donut Cầu Vồng (Nhảy cao)', price: 45, effect: 'jump' },
+      { suffix: 'cake', name: '🍰 Bánh Kem Hồi Lực', price: 35, effect: 'heal' },
+    ],
+    helpLabel: '💼 Nướng mẻ bánh thơm lừng (+💵 55)',
+    helpReward: 55,
+  },
+  gym: {
+    items: [
+      { suffix: 'shake', name: '🥤 Sinh Tố Thể Lực (Chạy nhanh)', price: 50, effect: 'speed' },
+      { suffix: 'spring', name: '👟 Giày Bật Nhảy Siêu Đàn Hồi', price: 55, effect: 'jump' },
+      { suffix: 'vip', name: '💪 Combo Siêu Thể Lực (30s)', price: 110, effect: 'vip' },
+    ],
+    helpLabel: '💼 Xếp tạ & lau máy tập (+💵 65)',
+    helpReward: 65,
+  },
+  cinema: {
+    items: [
+      { suffix: 'popcorn', name: '🍿 Bắp Rang Bơ Mật Ong (Nhảy cao)', price: 45, effect: 'jump' },
+      { suffix: 'vip', name: '🎟️ Vé Ghế Đôi VIP (Chạy + Nhảy)', price: 105, effect: 'vip' },
+    ],
+    helpLabel: '💼 Xếp vé & kiểm tra máy chiếu (+💵 60)',
+    helpReward: 60,
+  },
+  studio: {
+    items: [
+      { suffix: 'beat', name: '🎧 Mixtape Tăng Tốc (25s)', price: 50, effect: 'speed' },
+      { suffix: 'shades', name: '🕶️ Kính Râm Nghệ Sĩ', price: 95, effect: 'accessory', accessory: 'shades' },
+    ],
+    helpLabel: '💼 Chỉnh âm thanh phòng thu (+💵 75)',
+    helpReward: 75,
+    specialAction: 'megaCash',
+  },
+  rooftop_lounge: {
+    items: [
+      { suffix: 'mocktail', name: '🍹 Mocktail Hoàng Hôn (Chạy nhanh)', price: 55, effect: 'speed' },
+      { suffix: 'vip', name: '✨ Gói Tầng Thượng VIP (30s Boost)', price: 120, effect: 'vip' },
+    ],
+    helpLabel: '💼 Chuẩn bị tiệc tầng thượng (+💵 80)',
+    helpReward: 80,
+    specialAction: 'megaCash',
+  },
+  clinic: {
+    items: [
+      { suffix: 'rest', name: '🩹 Gói Hồi Sức Sáp Xanh', price: 35, effect: 'heal' },
+      { suffix: 'vit', name: '💊 Vitamin Năng Lượng VIP', price: 95, effect: 'vip' },
+    ],
+    helpLabel: '💼 Sắp xếp hộp thuốc ngọt (+💵 60)',
+    helpReward: 60,
+    specialAction: 'healRest',
+  },
+  shop: {
+    items: [
+      { suffix: 'cowboy', name: '🤠 Mũ Cao Bồi Sáp Màu', price: 95, effect: 'accessory', accessory: 'cowboy' },
+      { suffix: 'shark', name: '🦈 Mũ Cá Mập Mèowami', price: 115, effect: 'accessory', accessory: 'shark' },
+      { suffix: 'soda', name: '🥤 Nước Ép Nhanh Nhẹn', price: 40, effect: 'speed' },
+    ],
+    helpLabel: '💼 Trưng bày gian hàng mới (+💵 60)',
+    helpReward: 60,
+    specialAction: 'accessory',
+  },
+  home: {
+    items: [
+      { suffix: 'tea', name: '🍵 Trà Thảo Mộc Hồi Lực', price: 30, effect: 'heal' },
+      { suffix: 'cookie', name: '🍪 Bánh Quy Nhà Làm (Nhảy cao)', price: 45, effect: 'jump' },
+    ],
+    helpLabel: '💼 Tưới hoa ban công (+💵 50)',
+    helpReward: 50,
+    specialAction: 'healRest',
+  },
+  office: {
+    items: [
+      { suffix: 'coffee', name: '☕ Espresso Cao Ốc (Chạy nhanh)', price: 50, effect: 'speed' },
+      { suffix: 'crown', name: '👑 Vương Miện Sáng Tạo', price: 120, effect: 'accessory', accessory: 'crown' },
+    ],
+    helpLabel: '💼 Giao hồ sơ tầng cao (+💵 80)',
+    helpReward: 80,
+    specialAction: 'megaCash',
+  },
+  arcade: {
+    items: [
+      { suffix: 'soda', name: '🥤 Soda Pixel Tăng Tốc', price: 45, effect: 'speed' },
+      { suffix: 'vip', name: '🕹️ Thẻ Xu Game Không Giới Hạn', price: 105, effect: 'vip' },
+    ],
+    helpLabel: '💼 Nạp xu máy game thùng (+💵 65)',
+    helpReward: 65,
+  },
+  civic: {
+    items: [
+      { suffix: 'pass', name: '📜 Giấy Bảo Lãnh Trật Tự (Xóa Sao)', price: 75, effect: 'clearWanted' },
+      { suffix: 'tea', name: '☕ Trà Sáng Năng Lượng', price: 45, effect: 'speed' },
+    ],
+    helpLabel: '💼 Hỗ trợ thủ tục cộng đồng (+💵 70)',
+    helpReward: 70,
+    specialAction: 'clearWanted',
+  },
+  beach: {
+    items: [
+      { suffix: 'coco', name: '🥥 Nước Dừa Bờ Biển (Chạy nhanh)', price: 45, effect: 'speed' },
+      { suffix: 'shades', name: '🕶️ Kính Mát Bãi Biển', price: 90, effect: 'accessory', accessory: 'shades' },
+    ],
+    helpLabel: '💼 Xếp dù che nắng bãi biển (+💵 60)',
+    helpReward: 60,
+    specialAction: 'accessory',
+  },
+  observatory: {
+    items: [
+      { suffix: 'star', name: '🌌 Trà Ánh Sao (Nhảy cao)', price: 55, effect: 'jump' },
+      { suffix: 'vip', name: '🌠 Gói Thiên Văn VIP (Combo)', price: 115, effect: 'vip' },
+    ],
+    helpLabel: '💼 Ghi chép bản đồ sao (+💵 85)',
+    helpReward: 85,
+    specialAction: 'megaCash',
+  },
+};
+
+const DOOR_INTERACTION_SPECS = { ...CORE_DOOR_INTERACTION_SPECS };
+for (const spec of EXPANSION_SPECS) {
+  const [id, , , , , , , , , , , roomTheme, , , , , , , title, workerName, workerQuote] = spec;
+  const tpl = THEME_TEMPLATES[roomTheme] || THEME_TEMPLATES.shop;
+  DOOR_INTERACTION_SPECS[id] = {
+    name: title,
+    workerName,
+    workerQuote,
+    items: tpl.items.map((item) => ({
+      id: `${id}-${item.suffix}`,
+      name: item.name,
+      price: item.price,
+      effect: item.effect,
+      ...(item.accessory ? { accessory: item.accessory } : {}),
+      ...(item.color ? { color: item.color } : {}),
+    })),
+    helpLabel: tpl.helpLabel,
+    helpReward: tpl.helpReward,
+    ...(tpl.specialAction ? { specialAction: tpl.specialAction } : {}),
+  };
+}
+
+// Tất cả 180 tương tác tòa nhà (bao gồm 12 quán đi vào trực tiếp + 168 cửa vào phòng riêng)
+const SHOP_BY_ID = new Map(SHOPS.map((s) => [s.id, s]));
+
 export const BUILDING_INTERACTIONS = BUILDINGS.map((b) => {
   const doorPos = { x: b.x, z: Number((b.z + b.d / 2 + 1.4).toFixed(2)) };
-  const shop = SHOPS.find((s) => s.id === b.id);
+  const shop = SHOP_BY_ID.get(b.id);
   if (shop) {
     return {
       id: shop.id,
@@ -984,8 +1426,68 @@ export const BUILDING_INTERACTIONS = BUILDINGS.map((b) => {
   };
 });
 
+const INTERACTION_BY_ID = new Map();
+for (const entry of BUILDING_INTERACTIONS) {
+  INTERACTION_BY_ID.set(entry.buildingId, entry);
+  INTERACTION_BY_ID.set(entry.id, entry);
+}
+
 export function getBuildingInteraction(buildingId) {
-  return BUILDING_INTERACTIONS.find((entry) => entry.buildingId === buildingId || entry.id === buildingId) || null;
+  return INTERACTION_BY_ID.get(buildingId) || null;
+}
+
+// === LƯỚI BĂM KHÔNG GIAN (SPATIAL HASH GRID 40m) CHO 180 TÒA NHÀ ===
+export const SPATIAL_CELL_SIZE = 40;
+
+function cellKey(cx, cz) {
+  return `${cx},${cz}`;
+}
+
+const BUILDING_GRID = new Map();
+const DOOR_GRID = new Map();
+
+BUILDINGS.forEach((b, idx) => {
+  const minCx = Math.floor((b.x - b.w / 2) / SPATIAL_CELL_SIZE);
+  const maxCx = Math.floor((b.x + b.w / 2) / SPATIAL_CELL_SIZE);
+  const minCz = Math.floor((b.z - b.d / 2) / SPATIAL_CELL_SIZE);
+  const maxCz = Math.floor((b.z + b.d / 2) / SPATIAL_CELL_SIZE);
+  for (let cx = minCx; cx <= maxCx; cx++) {
+    for (let cz = minCz; cz <= maxCz; cz++) {
+      const k = cellKey(cx, cz);
+      let bucket = BUILDING_GRID.get(k);
+      if (!bucket) {
+        bucket = [];
+        BUILDING_GRID.set(k, bucket);
+      }
+      bucket.push(idx);
+    }
+  }
+
+  if (b.doorEnterable) {
+    const doorX = b.x;
+    const doorZ = b.z + b.d / 2 + 1.4;
+    const dcx = Math.floor(doorX / SPATIAL_CELL_SIZE);
+    const dcz = Math.floor(doorZ / SPATIAL_CELL_SIZE);
+    const dk = cellKey(dcx, dcz);
+    let dBucket = DOOR_GRID.get(dk);
+    if (!dBucket) {
+      dBucket = [];
+      DOOR_GRID.set(dk, dBucket);
+    }
+    dBucket.push(idx);
+  }
+});
+
+const SPATIAL_SEEN = new Uint32Array(BUILDINGS.length);
+let spatialStamp = 1;
+
+function nextSpatialStamp() {
+  spatialStamp += 1;
+  if (spatialStamp >= 0xffffffff) {
+    SPATIAL_SEEN.fill(0);
+    spatialStamp = 1;
+  }
+  return spatialStamp;
 }
 
 // Cầu thang, ban công & sân thượng Khách Sạn Meo (Quà 3)
@@ -1104,7 +1606,7 @@ export const VEHICLE_SPECS = [
   makeVehicleSpec({ id: 'purple-buggy', kind: 'car', name: 'Xe Bãi Biển Tím', color: '#b892ff', accent: '#ffe14d', maxSpeed: 26, accel: 22, turnSpeed: 2.7, convertible: true, x: 172, z: 18, yaw: Math.PI, parked: true }, SEATS_2_CAR),
   makeVehicleSpec({ id: 'garage-gt', kind: 'car', name: 'Siêu Xe Gara', color: '#4df5ff', accent: '#ff4fd8', maxSpeed: 33, accel: 28, turnSpeed: 2.65, convertible: true, x: -22, z: 52, yaw: Math.PI / 2, parked: true }, SEATS_2_CAR),
   makeVehicleSpec({ id: 'stunt-racer', kind: 'car', name: 'Xe Đua Nhào Lộn', color: '#ff944d', accent: '#ffe14d', maxSpeed: 35, accel: 30, turnSpeed: 2.8, convertible: true, x: -168, z: -150, yaw: 0, parked: true }, SEATS_2_CAR),
-  makeVehicleSpec({ id: 'neon-bike', kind: 'bike', name: 'Mô Tô Neon', color: '#4df5ff', accent: '#ff4fd8', maxSpeed: 36, accel: 33, turnSpeed: 3.1, x: -9, z: 9, yaw: 0.4, parked: true }, SEATS_2_BIKE),
+  makeVehicleSpec({ id: 'neon-bike', kind: 'bike', name: 'Mô Tô Neon', color: '#4df5ff', accent: '#ff4fd8', maxSpeed: 36, accel: 33, turnSpeed: 3.1, x: -14.5, z: 10.5, yaw: 0.4, parked: true }, SEATS_2_BIKE),
 
   // 4 chỗ ngồi (11 chiếc)
   makeVehicleSpec({ id: 'taxi', kind: 'car', name: 'Taxi Vàng', color: '#ffd84a', accent: '#26221f', maxSpeed: 24, accel: 20, turnSpeed: 2.4, taxi: true, x: -3.5, z: -30, yaw: Math.PI, loop: 'innerCW' }, SEATS_4_CAR),
@@ -1151,7 +1653,10 @@ export function isWaterPoint(x, z) {
       inBox(x, z, WORLD.portPier);
     return !onLandEast;
   }
-  if (inBox(x, z, WORLD.swamp)) return true;
+  if (inBox(x, z, WORLD.swamp)) {
+    if (WORLD.swampDecks.some((deck) => inBox(x, z, deck))) return false;
+    return true;
+  }
   return false;
 }
 
@@ -1239,42 +1744,78 @@ function pushCircleOutBox(rx, rz, radius, minX, maxX, minZ, maxZ) {
   return { x: rx, z: maxZ + radius, hit: true };
 }
 
+function resolveSingleBuilding(rx, rz, radius, b, y, solidEnterable) {
+  if (b.h && y >= b.h - 1.2) return { x: rx, z: rz, hit: false };
+  const minX = b.x - b.w / 2;
+  const maxX = b.x + b.w / 2;
+  const minZ = b.z - b.d / 2;
+  const maxZ = b.z + b.d / 2;
+
+  if (b.enterable && !b.doorEnterable && !solidEnterable) {
+    const t = 0.7; // độ dày tường
+    const halfDoor = (b.doorW || 4.2) / 2;
+    const walls = [
+      [minX, maxX, minZ, minZ + t], // Tường Bắc
+      [minX, minX + t, minZ, maxZ], // Tường Tây
+      [maxX - t, maxX, minZ, maxZ], // Tường Đông
+      [minX, b.x - halfDoor, maxZ - t, maxZ], // Tường Nam-trái
+      [b.x + halfDoor, maxX, maxZ - t, maxZ], // Tường Nam-phải
+    ];
+    let hit = false;
+    for (const [wMinX, wMaxX, wMinZ, wMaxZ] of walls) {
+      if (wMaxX <= wMinX) continue;
+      const r = pushCircleOutBox(rx, rz, radius, wMinX, wMaxX, wMinZ, wMaxZ);
+      if (r.hit) { rx = r.x; rz = r.z; hit = true; }
+    }
+    return { x: rx, z: rz, hit };
+  }
+
+  return pushCircleOutBox(rx, rz, radius, minX, maxX, minZ, maxZ);
+}
+
 /**
  * Xử lý va chạm giữa người chơi/xe và các tòa nhà.
- * Tòa nhà `doorEnterable: true` hoặc tòa thường được xử lý như hộp đặc để người chơi bước tới cửa bấm F/🚪.
- * Tòa nhà `enterable: true` có 4 tường mỏng chừa cửa hướng Nam để đi thẳng vào bên trong.
+ * Tự động dùng lưới băm không gian 40m khi truyền `BUILDINGS` mặc định, rơi về duyệt tuyến tính khi truyền mảng tùy biến.
  */
 export function resolveBuildingCollisions(x, z, radius, buildings = BUILDINGS, y = 0, { allowWater = false, solidEnterable = false } = {}) {
   let rx = x;
   let rz = z;
   let hit = false;
-  for (const b of buildings) {
-    if (b.h && y >= b.h - 1.2) continue;
-    const minX = b.x - b.w / 2;
-    const maxX = b.x + b.w / 2;
-    const minZ = b.z - b.d / 2;
-    const maxZ = b.z + b.d / 2;
 
-    if (b.enterable && !b.doorEnterable && !solidEnterable) {
-      const t = 0.7; // độ dày tường
-      const halfDoor = (b.doorW || 4.2) / 2;
-      const walls = [
-        [minX, maxX, minZ, minZ + t], // Tường Bắc
-        [minX, minX + t, minZ, maxZ], // Tường Tây
-        [maxX - t, maxX, minZ, maxZ], // Tường Đông
-        [minX, b.x - halfDoor, maxZ - t, maxZ], // Tường Nam-trái
-        [b.x + halfDoor, maxX, maxZ - t, maxZ], // Tường Nam-phải
-      ];
-      for (const [wMinX, wMaxX, wMinZ, wMaxZ] of walls) {
-        if (wMaxX <= wMinX) continue;
-        const r = pushCircleOutBox(rx, rz, radius, wMinX, wMaxX, wMinZ, wMaxZ);
-        if (r.hit) { rx = r.x; rz = r.z; hit = true; }
+  if (buildings === BUILDINGS) {
+    const pad = Math.max(0, radius) + 1.5;
+    const minCx = Math.floor((rx - pad) / SPATIAL_CELL_SIZE);
+    const maxCx = Math.floor((rx + pad) / SPATIAL_CELL_SIZE);
+    const minCz = Math.floor((rz - pad) / SPATIAL_CELL_SIZE);
+    const maxCz = Math.floor((rz + pad) / SPATIAL_CELL_SIZE);
+    const stamp = nextSpatialStamp();
+    const candidates = [];
+
+    for (let cx = minCx; cx <= maxCx; cx++) {
+      for (let cz = minCz; cz <= maxCz; cz++) {
+        const bucket = BUILDING_GRID.get(cellKey(cx, cz));
+        if (!bucket) continue;
+        for (let i = 0; i < bucket.length; i++) {
+          const idx = bucket[i];
+          if (SPATIAL_SEEN[idx] === stamp) continue;
+          SPATIAL_SEEN[idx] = stamp;
+          candidates.push(idx);
+        }
       }
-    } else {
-      const r = pushCircleOutBox(rx, rz, radius, minX, maxX, minZ, maxZ);
+    }
+
+    if (candidates.length > 1) candidates.sort((a, b) => a - b);
+    for (let i = 0; i < candidates.length; i++) {
+      const r = resolveSingleBuilding(rx, rz, radius, BUILDINGS[candidates[i]], y, solidEnterable);
+      if (r.hit) { rx = r.x; rz = r.z; hit = true; }
+    }
+  } else {
+    for (const b of buildings) {
+      const r = resolveSingleBuilding(rx, rz, radius, b, y, solidEnterable);
       if (r.hit) { rx = r.x; rz = r.z; hit = true; }
     }
   }
+
   const clamped = clampToWorld(rx, rz, radius, { allowWater });
   return { x: clamped.x, z: clamped.z, hit };
 }
@@ -1282,6 +1823,18 @@ export function resolveBuildingCollisions(x, z, radius, buildings = BUILDINGS, y
 /** Trả về tòa nhà `enterable: true` mà người chơi đang đứng bên trong, hoặc null. */
 export function findInteriorBuilding(x, z, y = 0, buildings = BUILDINGS) {
   if (y > 6) return null;
+  if (buildings === BUILDINGS) {
+    const bucket = BUILDING_GRID.get(cellKey(Math.floor(x / SPATIAL_CELL_SIZE), Math.floor(z / SPATIAL_CELL_SIZE)));
+    if (!bucket) return null;
+    for (let i = 0; i < bucket.length; i++) {
+      const b = BUILDINGS[bucket[i]];
+      if (!b.enterable) continue;
+      if (x >= b.x - b.w / 2 && x <= b.x + b.w / 2 && z >= b.z - b.d / 2 && z <= b.z + b.d / 2) {
+        return b;
+      }
+    }
+    return null;
+  }
   for (const b of buildings) {
     if (!b.enterable) continue;
     if (x >= b.x - b.w / 2 && x <= b.x + b.w / 2 && z >= b.z - b.d / 2 && z <= b.z + b.d / 2) {
@@ -1308,6 +1861,35 @@ export function findNearestDoorBuilding(px, pz, py = 0, buildings = BUILDINGS) {
   if (py > 4) return null;
   let best = null;
   let bestD = Infinity;
+
+  if (buildings === BUILDINGS) {
+    const minCx = Math.floor((px - 5.6) / SPATIAL_CELL_SIZE);
+    const maxCx = Math.floor((px + 5.6) / SPATIAL_CELL_SIZE);
+    const minCz = Math.floor((pz - 5.6) / SPATIAL_CELL_SIZE);
+    const maxCz = Math.floor((pz + 5.6) / SPATIAL_CELL_SIZE);
+    let bestIdx = Infinity;
+
+    for (let cx = minCx; cx <= maxCx; cx++) {
+      for (let cz = minCz; cz <= maxCz; cz++) {
+        const bucket = DOOR_GRID.get(cellKey(cx, cz));
+        if (!bucket) continue;
+        for (let i = 0; i < bucket.length; i++) {
+          const idx = bucket[i];
+          const b = BUILDINGS[idx];
+          const doorX = b.x;
+          const doorZ = b.z + b.d / 2 + 1.4;
+          const d = Math.hypot(doorX - px, doorZ - pz);
+          if (d <= 5.5 && (d < bestD || (d === bestD && idx < bestIdx))) {
+            bestD = d;
+            bestIdx = idx;
+            best = b;
+          }
+        }
+      }
+    }
+    return best;
+  }
+
   for (const b of buildings) {
     if (!b.doorEnterable) continue;
     const doorX = b.x;
@@ -1379,22 +1961,46 @@ export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms =
 
 /**
  * Vật lý phương tiện Mèowami: ô tô, xe buýt, mô tô, ca nô/du thuyền/thuyền quạt, trực thăng và máy bay.
+ * Hỗ trợ đầy đủ Nitro (`input.nitro`) và Drift (`input.drift`), tương thích ngược hoàn toàn khi bỏ qua.
  */
-export function stepVehicle(car, input, dt, buildings = BUILDINGS) {
+export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) {
   const step = Math.min(dt, 0.05);
   const kind = car.kind || 'car';
-  const maxSpd = (car.maxSpeed || 26) * (input.boost ? 1.28 : 1);
-  const accel = (car.accel || 22) * (input.boost ? 1.35 : 1);
+  const isGround = kind !== 'heli' && kind !== 'plane' && kind !== 'boat';
+
   let speed = car.speed || 0;
   let y = car.y || 0;
+  let nitro = Math.max(0, Math.min(100, car.nitro ?? 100));
 
-  if (input.throttle > 0.05) {
-    speed += accel * input.throttle * step;
-  } else if (input.throttle < -0.05) {
-    speed += accel * 0.85 * input.throttle * step;
+  const throttle = input.throttle || 0;
+  const boosting = Boolean(input.nitro) && nitro > 1 && (Math.abs(speed) > 1 || throttle > 0.05);
+  const drifting = Boolean(input.drift) && isGround && Math.abs(speed) > 6;
+
+  const maxSpdMul = boosting ? 1.45 : (input.boost ? 1.28 : 1);
+  const accelMul = boosting ? 1.8 : (input.boost ? 1.35 : 1);
+  const maxSpd = (car.maxSpeed || 26) * maxSpdMul;
+  const accel = (car.accel || 22) * accelMul;
+
+  if (boosting) {
+    nitro = Math.max(0, nitro - 28 * step);
+  } else {
+    const rechargeRate = drifting ? 24 : 12;
+    nitro = Math.min(100, nitro + rechargeRate * step);
+  }
+
+  if (throttle > 0.05) {
+    speed += accel * throttle * step;
+  } else if (throttle < -0.05) {
+    speed += accel * 0.85 * throttle * step;
+  } else if (boosting && speed >= 0) {
+    speed += accel * 0.65 * step;
   } else {
     const drag = Math.min(Math.abs(speed), (kind === 'boat' ? 8 : kind === 'plane' ? 5 : 14) * step);
     speed -= Math.sign(speed) * drag;
+  }
+
+  if (drifting) {
+    speed *= 0.985;
   }
 
   if (input.handbrake && kind !== 'heli' && kind !== 'plane') {
@@ -1421,7 +2027,7 @@ export function stepVehicle(car, input, dt, buildings = BUILDINGS) {
   } else if (Math.abs(speed) > 0.4) {
     const dir = speed >= 0 ? 1 : -1;
     const speedFactor = Math.min(1, Math.abs(speed) / 6);
-    const driftBoost = input.handbrake ? 1.35 : 1;
+    const driftBoost = drifting ? 1.65 : (input.handbrake ? 1.35 : 1);
     yaw += (input.steer || 0) * (car.turnSpeed || 2.4) * speedFactor * driftBoost * dir * step;
   }
 
@@ -1448,6 +2054,9 @@ export function stepVehicle(car, input, dt, buildings = BUILDINGS) {
     yaw,
     speed,
     hitWall,
+    nitro,
+    boosting,
+    drifting,
   };
 }
 
