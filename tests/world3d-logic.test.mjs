@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  WORLD, BUILDINGS, PRIZE_SPOTS, VEHICLE_SPECS, PLAYER_RULES,
-  clampToWorld, resolveBuildingCollisions, stepPlayer, stepVehicle,
-  findNearestCar, createWorldPrizes, checkPrizePickup, getPrizeHints,
-  compassArrow, stepWanted, addWantedStar, getTimeOfDayPalette,
-  normalizeRoomCode, generateRoomCode, isWaterPoint,
+  WORLD, BUILDINGS, SHOPS, PRIZE_SPOTS, VEHICLE_SPECS, PLAYER_RULES,
+  clampToWorld, resolveBuildingCollisions, findInteriorBuilding, findNearestShop,
+  stepPlayer, stepVehicle, findNearestCar, createWorldPrizes, checkPrizePickup,
+  getPrizeHints, compassArrow, stepWanted, addWantedStar, getTimeOfDayPalette,
+  normalizeRoomCode, generateRoomCode, isWaterPoint, spendCash, earnCash,
 } from '../js/world3d-logic.js';
 import { DEFAULT_REWARDS } from '../js/defaults.js';
 
@@ -19,9 +19,10 @@ test('all 3 prize spots are reachable at their elevation and inside playable wor
 });
 
 test('world clamping keeps players on land except along the wooden pier and Leonida Keys island', () => {
-  const oceanClamp = clampToWorld(160, 35, 0.75);
-  assert.equal(oceanClamp.x, WORLD.keysIsland.maxX - 0.75);
-  assert.equal(oceanClamp.z, WORLD.keysIsland.maxZ - 0.75);
+  const keysClamp = clampToWorld(170, 10, 0.75);
+  assert.equal(keysClamp.x, WORLD.keysIsland.maxX - 0.75);
+  const shoreClamp = clampToWorld(120, 45, 0.75);
+  assert.equal(shoreClamp.x, WORLD.maxX - 0.75);
 
   const pierWalk = clampToWorld(104, 0, 0.75);
   assert.equal(pierWalk.x, 104);
@@ -162,4 +163,35 @@ test('room code helpers generate and normalize clean 4-char codes', () => {
   const code = generateRoomCode(() => 0.25);
   assert.equal(code.length, 4);
   assert.equal(normalizeRoomCode(' meo-4! '), 'MEO4');
+});
+
+test('enterable shops allow walking straight through south doorway into interior', () => {
+  const boba = BUILDINGS.find((b) => b.id === 'vice-boba');
+  assert.equal(boba.enterable, true);
+  // Walking right through the center of the south doorway (x=15, z=-12) succeeds with no hit
+  const door = resolveBuildingCollisions(boba.x, boba.z + boba.d / 2, 0.72, [boba]);
+  assert.equal(door.hit, false);
+  // Standing inside the shop is detected by findInteriorBuilding and findNearestShop
+  const inside = findInteriorBuilding(boba.x, boba.z, 0);
+  assert.equal(inside?.id, 'vice-boba');
+  const shop = findNearestShop(boba.x, boba.z - 2, 0, SHOPS);
+  assert.equal(shop?.id, 'vice-boba');
+});
+
+test('crayon cash wallet spends safely and earns rewards', () => {
+  assert.deepEqual(spendCash(500, 120), { ok: true, balance: 380 });
+  assert.deepEqual(spendCash(40, 100), { ok: false, balance: 40 });
+  assert.equal(earnCash(380, 50), 430);
+});
+
+test('airplane rolls on runway and lifts off, and findNearestCar skips remote-driven cars', () => {
+  let plane = { kind: 'plane', x: -64, y: 0, z: -132, yaw: Math.PI / 2, speed: 20, maxSpeed: 46, accel: 24, turnSpeed: 1.75 };
+  for (let i = 0; i < 10; i++) {
+    plane = stepVehicle(plane, { throttle: 1, steer: 0, climb: 1 }, 0.05, []);
+  }
+  assert.ok(plane.y > 5, `airplane should climb once moving fast (y=${plane.y})`);
+  assert.ok(plane.x > -55, 'airplane should fly east down the runway');
+
+  const cars = [{ id: 'pink-sports', x: 7, z: 8, remoteDriverId: 'friend-1' }];
+  assert.equal(findNearestCar(7, 8, cars), null);
 });

@@ -1,24 +1,29 @@
 // 3D Kid/Crayon GTA 6 Leonida Open World ("Thành Phố Văn Ngu — Leonida 3D").
-// Features: 5 Leonida biomes, Day/Sunset/Night cycle, 10 multi-modal vehicles (cars, bike, boats, helicopter),
-// living NPCs, P2P co-op multiplayer (shared 3-prize hunt, passenger seats, emotes), and mobile auto-quality.
+// Features: 7 Leonida districts (Vice Beach + Boardwalk, Leonida Keys, Vice City Port + Cruise Ship,
+// VCI Mini Airport + Hilltop Sign, Grassrivers Swamp, Wynwood Graffiti, Downtown),
+// 5 seamless walk-in enterable shops with NPC workers & Crayon Cash (💵),
+// 12 multi-modal vehicles (cars, bike, boats, helicopter, airplane),
+// Day/Sunset/Night cycle, street-level details, and full P2P Co-Op multiplayer with synced friend vehicles!
 
 import * as THREE from '../vendor/three.module.min.js';
 import { SKINS } from './bodies.js';
+import { loadJSON, saveJSON } from './storage.js';
 import {
-  WORLD, BUILDINGS, HOTEL_PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
-  stepPlayer, stepVehicle, findNearestCar, createWorldPrizes,
-  isPrizeUnlocked, checkPrizePickup, getPrizeHints, stepWanted, addWantedStar,
-  lerpAngle, getTimeOfDayPalette,
-} from './world3d-logic.js?v=11';
+  WORLD, BUILDINGS, SHOPS, HOTEL_PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
+  stepPlayer, stepVehicle, findNearestCar, findInteriorBuilding, findNearestShop,
+  createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints,
+  stepWanted, addWantedStar, lerpAngle, getTimeOfDayPalette, spendCash, earnCash,
+} from './world3d-logic.js?v=12';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
-  buildPlayer3D, buildVehicle3D, buildNpc3D, buildPalmTree,
-  buildUmbrella, buildPrize3D, buildBuilding3D, buildHotelClimb3D,
-  buildFountain3D, buildFerrisWheel3D, buildLifeguardTower3D,
-  buildStreetLamp3D, buildAlligator3D, buildFlamingo3D, buildSeagull3D,
-  buildHelipad3D, buildSkyDome3D,
-} from './world3d-art.js?v=11';
-import { WorldMultiplayer } from './world3d-mp.js?v=11';
+  buildPlayer3D, setPlayerAccessory3D, repaintVehicle3D, buildVehicle3D, buildNpc3D,
+  buildPalmTree, buildUmbrella, buildPrize3D, buildBuilding3D, buildHotelClimb3D,
+  buildFountain3D, buildFerrisWheel3D, buildLifeguardTower3D, buildStreetLamp3D,
+  buildAlligator3D, buildFlamingo3D, buildSeagull3D, buildHelipad3D, buildSkyDome3D,
+  buildCruiseShip3D, buildPortCrane3D, buildViceCitySign3D, buildBoardwalkProps3D,
+  buildTrafficLight3D, buildStreetBench3D, buildHydrant3D, buildShopWorker3D,
+} from './world3d-art.js?v=12';
+import { WorldMultiplayer } from './world3d-mp.js?v=12';
 import * as audio from './audio.js';
 
 const TRAFFIC_LOOPS = {
@@ -66,10 +71,15 @@ export class World3D {
     this.face = null;
     this.tone = '#f2c29b';
     this.skin = null;
+    this.accessory = loadJSON('w3d-accessory', 'none');
+    this.cash = loadJSON('w3d-cash', PLAYER_RULES.startingCash);
+    this.buffs = { speed: 0, jump: 0 };
+    this.helpCooldowns = new Map();
 
     this.player = { x: 0, y: 0, z: 14, vy: 0, yaw: 0.2, moving: false, speed: 0 };
     this.inCar = null;
-    this.ridingPeerId = null; // Passenger seat in a friend's car!
+    this.lastDrivenCar = null;
+    this.ridingPeerId = null;
     this.localBubble = null;
     this.localBubbleTimer = 0;
 
@@ -78,12 +88,14 @@ export class World3D {
     this.prizeMeshes = [];
     this.cars = [];
     this.npcs = [];
+    this.shopWorkers = [];
+    this.trafficLights = [];
     this.clouds = [];
     this.seagulls = [];
     this.nightGlowList = [];
+    this.nightPuddles = [];
     this.remotePlayers = new Map();
 
-    // Time of Day: 'auto' cycles Day -> Sunset -> Neon Night every 2.5 minutes
     this.timeMode = 'auto';
     this.timePhase = 0.14;
     this.lastSkyKey = '';
@@ -117,21 +129,21 @@ export class World3D {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#9cd8ff');
-    this.scene.fog = new THREE.Fog('#c8e8ff', 105, 255);
+    this.scene.fog = new THREE.Fog('#c8e8ff', 135, 340);
 
-    this.camera = new THREE.PerspectiveCamera(58, 16 / 9, 0.5, 420);
+    this.camera = new THREE.PerspectiveCamera(58, 16 / 9, 0.5, 520);
 
     this.hemiLight = new THREE.HemisphereLight('#fffdf5', '#7cc96b', 1.15);
     this.scene.add(this.hemiLight);
 
     this.sunLight = new THREE.DirectionalLight('#fff6d6', 1.3);
-    this.sunLight.position.set(60, 95, 45);
+    this.sunLight.position.set(70, 110, 55);
     this.sunLight.castShadow = true;
     const sm = isMobile ? 512 : 1024;
     this.sunLight.shadow.mapSize.set(sm, sm);
     this.sunLight.shadow.camera.near = 10;
-    this.sunLight.shadow.camera.far = 280;
-    const d = 135;
+    this.sunLight.shadow.camera.far = 360;
+    const d = 170;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
@@ -165,120 +177,139 @@ export class World3D {
 
   _buildSky() {
     this.skyDome = buildSkyDome3D();
+    this.skyDome.dome.scale.set(1.35, 1.35, 1.35);
     this.scene.add(this.skyDome.dome, this.skyDome.stars);
 
-    // Spinning crayon sun
     const sunGroup = new THREE.Group();
-    const sunCore = new THREE.Mesh(new THREE.SphereGeometry(9, 14, 12), new THREE.MeshBasicMaterial({ color: '#ffd84a', fog: false }));
+    const sunCore = new THREE.Mesh(new THREE.SphereGeometry(10, 14, 12), new THREE.MeshBasicMaterial({ color: '#ffd84a', fog: false }));
     sunGroup.add(sunCore);
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2;
-      const ray = new THREE.Mesh(new THREE.ConeGeometry(1.8, 5, 5), new THREE.MeshBasicMaterial({ color: '#f0a000', fog: false }));
-      ray.position.set(Math.cos(a) * 12, Math.sin(a) * 12, 0);
+      const ray = new THREE.Mesh(new THREE.ConeGeometry(2.0, 5.5, 5), new THREE.MeshBasicMaterial({ color: '#f0a000', fog: false }));
+      ray.position.set(Math.cos(a) * 13.5, Math.sin(a) * 13.5, 0);
       ray.rotation.z = a - Math.PI / 2;
       sunGroup.add(ray);
     }
-    sunGroup.position.set(110, 88, -95);
+    sunGroup.position.set(130, 105, -125);
     this.sunGroup = sunGroup;
     this.scene.add(sunGroup);
 
-    // Fluffy drifting crayon clouds
     const cloudMat = new THREE.MeshBasicMaterial({ color: '#fbf7ec' });
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 15; i++) {
       const cg = new THREE.Group();
-      for (const [cx, cy, cz, r] of [[0, 0, 0, 4.8], [4.0, -0.5, 0.5, 3.6], [-4.0, -0.4, -0.4, 3.8], [1.4, 1.6, 0, 3.4]]) {
+      for (const [cx, cy, cz, r] of [[0, 0, 0, 5.2], [4.2, -0.5, 0.5, 3.8], [-4.2, -0.4, -0.4, 4.0], [1.4, 1.6, 0, 3.5]]) {
         const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 7), cloudMat);
         puff.position.set(cx, cy, cz);
         cg.add(puff);
       }
-      cg.position.set(-125 + i * 26, 48 + (i % 3) * 9, -90 + ((i * 41) % 180));
+      cg.position.set(-155 + i * 24, 54 + (i % 3) * 10, -135 + ((i * 53) % 270));
       this.scene.add(cg);
       this.clouds.push(cg);
     }
 
-    // Circling Ocean Beach Seagulls!
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 7; i++) {
       const gull = buildSeagull3D();
       this.scene.add(gull.group);
-      this.seagulls.push({ ...gull, angle: i * 1.05, radius: 18 + (i % 3) * 8, height: 18 + (i % 3) * 4, cx: 92, cz: -8 + i * 6 });
+      this.seagulls.push({ ...gull, angle: i * 0.9, radius: 18 + (i % 3) * 9, height: 18 + (i % 3) * 4, cx: 95, cz: -14 + i * 7 });
     }
   }
 
   _buildCity() {
-    // Base lush crayon grass island
+    // 1. Expanded Mainland Grass (340 x 340)
     const grass = new THREE.Mesh(
-      new THREE.PlaneGeometry(250, 250),
-      new THREE.MeshToonMaterial({ map: crayonTexture('#8fd16a', 1, { border: false, repeat: 20 }) }),
+      new THREE.PlaneGeometry(340, 340),
+      new THREE.MeshToonMaterial({ map: crayonTexture('#8fd16a', 1, { border: false, repeat: 26 }) }),
     );
     grass.rotation.x = -Math.PI / 2;
+    grass.position.set(-28, 0, 0);
     grass.receiveShadow = true;
     this.scene.add(grass);
 
-    // Grassrivers Everglades Swamp (SW: x = -116..-64, z = 62..116)
+    // 2. Grassrivers Everglades Swamp (SW: x = -156..-64, z = 64..156)
     const swampWater = new THREE.Mesh(
-      new THREE.PlaneGeometry(54, 56),
-      new THREE.MeshToonMaterial({ map: crayonTexture('#3b8f6e', 18, { border: false, repeat: 6 }) }),
+      new THREE.PlaneGeometry(92, 92),
+      new THREE.MeshToonMaterial({ map: crayonTexture('#3b8f6e', 18, { border: false, repeat: 9 }) }),
     );
     swampWater.rotation.x = -Math.PI / 2;
-    swampWater.position.set(-90, 0.04, 89);
+    swampWater.position.set(-110, 0.04, 110);
     this.scene.add(swampWater);
 
-    // Swamp wooden dock + mangroves + cute alligators!
-    const swampDock = new THREE.Mesh(new THREE.BoxGeometry(10, 0.4, 6), crayonMat('#b57b45', 71));
+    const swampDock = new THREE.Mesh(new THREE.BoxGeometry(12, 0.4, 6), crayonMat('#b57b45', 71));
     swampDock.position.set(-66, 0.22, 74);
     addInkOutline(swampDock);
     this.scene.add(swampDock);
 
-    for (const [gx, gz, yaw] of [[-86, 80, 0.8], [-98, 96, -1.2], [-78, 102, 2.3]]) {
+    for (const [gx, gz, yaw] of [[-86, 80, 0.8], [-102, 96, -1.2], [-78, 108, 2.3], [-126, 120, 0.2]]) {
       const gator = buildAlligator3D(Math.abs(gx));
       gator.position.set(gx, 0.05, gz);
       gator.rotation.y = yaw;
       this.scene.add(gator);
     }
 
-    // Golden crayon Ocean Beach sand (East: X = 66..95)
+    // 3. VCI Mini Airport Runway (Far North: x = -102..46, z = -132)
+    const runway = new THREE.Mesh(
+      new THREE.PlaneGeometry(148, 22),
+      new THREE.MeshToonMaterial({ map: crayonTexture('#4a4850', 22, { border: false, repeat: 10 }) }),
+    );
+    runway.rotation.x = -Math.PI / 2;
+    runway.position.set(-28, 0.06, -132);
+    runway.receiveShadow = true;
+    this.scene.add(runway);
+    const whiteMat = new THREE.MeshBasicMaterial({ color: '#fbf7ec' });
+    for (let rx = -92; rx <= 38; rx += 10) {
+      const stripe = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 0.7), whiteMat);
+      stripe.rotation.x = -Math.PI / 2;
+      stripe.position.set(rx, 0.08, -132);
+      this.scene.add(stripe);
+    }
+
+    // Giant Hollywood-style "★ VICE CITY LEONIDA ★" Hilltop Sign behind VCI Airport!
+    const vcSign = buildViceCitySign3D(this.nightGlowList);
+    vcSign.position.set(-86, 0, -168);
+    this.scene.add(vcSign);
+
+    // 4. Golden Ocean Beach + Animated White Shore Foam + Turquoise Ocean
     const beach = new THREE.Mesh(
-      new THREE.PlaneGeometry(32, 250),
-      new THREE.MeshToonMaterial({ map: crayonTexture('#ffe28a', 2, { border: false, repeat: 9 }) }),
+      new THREE.PlaneGeometry(30, 340),
+      new THREE.MeshToonMaterial({ map: crayonTexture('#ffe28a', 2, { border: false, repeat: 12 }) }),
     );
     beach.rotation.x = -Math.PI / 2;
-    beach.position.set(81, 0.03, 0);
+    beach.position.set(80, 0.03, 0);
     beach.receiveShadow = true;
     this.scene.add(beach);
 
-    // Animated turquoise crayon ocean (East of X = 93)
+    this.shoreFoam = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 340),
+      new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.72 }),
+    );
+    this.shoreFoam.rotation.x = -Math.PI / 2;
+    this.shoreFoam.position.set(93.5, 0.06, 0);
+    this.scene.add(this.shoreFoam);
+
     this.ocean = new THREE.Mesh(
-      new THREE.PlaneGeometry(180, 340),
-      new THREE.MeshToonMaterial({ map: crayonTexture('#4cc9f0', 3, { border: false, repeat: 18 }) }),
+      new THREE.PlaneGeometry(210, 420),
+      new THREE.MeshToonMaterial({ map: crayonTexture('#4cc9f0', 3, { border: false, repeat: 22 }) }),
     );
     this.ocean.rotation.x = -Math.PI / 2;
-    this.ocean.position.set(182, -0.05, 0);
+    this.ocean.position.set(198, -0.05, 0);
     this.scene.add(this.ocean);
 
-    // Leonida Keys Tropical Island across the wooden pier! (X = 116..148, Z = -24..24)
-    const keysSand = new THREE.Mesh(
-      new THREE.BoxGeometry(34, 0.5, 48),
-      crayonMat('#ffe599', 82),
-    );
-    keysSand.position.set(132, 0.02, 0);
+    // 5. Leonida Keys Tropical Island + Wooden Causeway Pier (Prize 1!)
+    const keysSand = new THREE.Mesh(new THREE.BoxGeometry(44, 0.5, 56), crayonMat('#ffe599', 82));
+    keysSand.position.set(138, 0.02, 0);
     keysSand.receiveShadow = true;
     addInkOutline(keysSand);
     this.scene.add(keysSand);
 
-    const keysGrass = new THREE.Mesh(
-      new THREE.BoxGeometry(24, 0.12, 36),
-      crayonMat('#8fd16a', 83),
-    );
-    keysGrass.position.set(133, 0.28, 0);
+    const keysGrass = new THREE.Mesh(new THREE.BoxGeometry(32, 0.12, 42), crayonMat('#8fd16a', 83));
+    keysGrass.position.set(139, 0.28, 0);
     this.scene.add(keysGrass);
 
-    // Wooden crayon pier connecting Ocean Beach to Leonida Keys (Prize 1 spot!)
     const pierDeck = new THREE.Mesh(new THREE.BoxGeometry(28, 0.45, 9), crayonMat('#d49a6a', 55));
     pierDeck.position.set(104, 0.25, 0);
     pierDeck.receiveShadow = true;
     addInkOutline(pierDeck);
     this.scene.add(pierDeck);
-
     for (let px = 91; px <= 116; px += 4) {
       for (const pz of [-4.2, 4.2]) {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.8, 0.45), crayonMat('#8f5d38', px));
@@ -288,14 +319,29 @@ export class World3D {
       }
     }
 
-    // Road network + dashed centerlines + sidewalks
-    const roadMat = new THREE.MeshToonMaterial({ map: crayonTexture('#58555c', 4, { border: false, repeat: 14 }) });
+    // 6. Vice City Port Pier + Shipping Containers + Crane + Giant Cruise Ship ("DU THUYỀN MEO")!
+    const portDeck = new THREE.Mesh(new THREE.BoxGeometry(52, 0.6, 40), crayonMat('#c9c5bc', 88));
+    portDeck.position.set(116, 0.22, 88);
+    portDeck.receiveShadow = true;
+    addInkOutline(portDeck);
+    this.scene.add(portDeck);
+
+    const crane = buildPortCrane3D();
+    crane.position.set(112, 0.52, 84);
+    this.scene.add(crane);
+
+    this.cruiseShip = buildCruiseShip3D(this.nightGlowList);
+    this.cruiseShip.position.set(154, 0.1, 88);
+    this.scene.add(this.cruiseShip);
+
+    // 7. Expanded 4x4 Road Grid + Dashed Lines + Crosswalks + Neon Night Puddles!
+    const roadMat = new THREE.MeshToonMaterial({ map: crayonTexture('#58555c', 4, { border: false, repeat: 18 }) });
     const dashMat = new THREE.MeshBasicMaterial({ color: '#ffe14d' });
     const sidewalkMat = new THREE.MeshToonMaterial({ map: crayonTexture('#ece6d8', 5, { border: false, repeat: 10 }) });
 
-    for (const bx of [-28, 28]) {
-      for (const bz of [-28, 28]) {
-        if (bx === 28 && bz === 28) continue;
+    for (const bx of [-84, -28, 28]) {
+      for (const bz of [-82, -28, 28, 82]) {
+        if ((bx === 28 && bz === 28) || (bx === -84 && bz === 82)) continue;
         const sw = new THREE.Mesh(new THREE.BoxGeometry(40, 0.14, 40), sidewalkMat);
         sw.position.set(bx, 0.07, bz);
         sw.receiveShadow = true;
@@ -304,12 +350,12 @@ export class World3D {
     }
 
     for (const rx of WORLD.roadsX) {
-      const road = new THREE.Mesh(new THREE.PlaneGeometry(WORLD.roadWidth, 210), roadMat);
+      const road = new THREE.Mesh(new THREE.PlaneGeometry(WORLD.roadWidth, 276), roadMat);
       road.rotation.x = -Math.PI / 2;
       road.position.set(rx, 0.04, 0);
       road.receiveShadow = true;
       this.scene.add(road);
-      for (let z = -96; z <= 96; z += 7) {
+      for (let z = -128; z <= 128; z += 7) {
         if (WORLD.roadsZ.some((rz) => Math.abs(z - rz) < 9)) continue;
         const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 3.2), dashMat);
         dash.rotation.x = -Math.PI / 2;
@@ -318,12 +364,12 @@ export class World3D {
       }
     }
     for (const rz of WORLD.roadsZ) {
-      const road = new THREE.Mesh(new THREE.PlaneGeometry(196, WORLD.roadWidth), roadMat);
+      const road = new THREE.Mesh(new THREE.PlaneGeometry(236, WORLD.roadWidth), roadMat);
       road.rotation.x = -Math.PI / 2;
-      road.position.set(-14, 0.05, rz);
+      road.position.set(-48, 0.05, rz);
       road.receiveShadow = true;
       this.scene.add(road);
-      for (let x = -102; x <= 62; x += 7) {
+      for (let x = -152; x <= 62; x += 7) {
         if (WORLD.roadsX.some((rx) => Math.abs(x - rx) < 9)) continue;
         const dash = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.45), dashMat);
         dash.rotation.x = -Math.PI / 2;
@@ -332,40 +378,74 @@ export class World3D {
       }
     }
 
-    // VIP Pink Carpet Courtyard at Khách Sạn Meo
+    // White Crosswalks + Working Traffic Lights at Major Central Intersections!
+    for (const [ix, iz] of [[0, 0], [56, 0], [0, -56], [-56, 0]]) {
+      for (let k = -4; k <= 4; k += 2) {
+        const cw1 = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 3.0), whiteMat);
+        cw1.rotation.x = -Math.PI / 2;
+        cw1.position.set(ix + k, 0.075, iz + 8.5);
+        const cw2 = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 1.1), whiteMat);
+        cw2.rotation.x = -Math.PI / 2;
+        cw2.position.set(ix + 8.5, 0.075, iz + k);
+        this.scene.add(cw1, cw2);
+      }
+      const tl = buildTrafficLight3D();
+      tl.group.position.set(ix + 8.5, 0, iz - 8.5);
+      this.scene.add(tl.group);
+      this.trafficLights.push(tl);
+    }
+
+    // Glowing Neon Puddles on the road (shimmer pink & cyan at Sunset & Night!)
+    const puddleCoords = [[4, -14, '#ff4fd8'], [-4, 18, '#4df5ff'], [52, -32, '#ff4fd8'], [58, 12, '#4df5ff'], [-52, -16, '#ffe14d']];
+    for (const [px, pz, col] of puddleCoords) {
+      const pMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.08 });
+      const puddle = new THREE.Mesh(new THREE.CircleGeometry(2.6, 12), pMat);
+      puddle.rotation.x = -Math.PI / 2;
+      puddle.position.set(px, 0.072, pz);
+      this.scene.add(puddle);
+      this.nightPuddles.push(pMat);
+    }
+
+    // 8. VIP Pink Carpet, Central Park Fountain, All 26 Buildings + 5 Walk-In Shop Workers + Hotel Climb!
     const carpet = new THREE.Mesh(new THREE.PlaneGeometry(18, 16), crayonMat('#ff8fc8', 77));
     carpet.rotation.x = -Math.PI / 2;
     carpet.position.set(28, 0.16, -26);
     this.scene.add(carpet);
 
-    // Central Park Fountain (Prize 2 spot!)
     this.scene.add(buildFountain3D());
 
-    // All Leonida Buildings + Khách Sạn Meo zigzag rooftop climb
     BUILDINGS.forEach((b, i) => {
       this.scene.add(buildBuilding3D(b, i, this.nightGlowList));
     });
     this.scene.add(buildHotelClimb3D(HOTEL_PLATFORMS));
 
-    // Giant Vice City Ferris Wheel overlooking Ocean Beach!
+    // Spawn the 5 Animated NPC Shop Workers inside their shops!
+    this.shopWorkers = SHOPS.map((shop, i) => {
+      const w = buildShopWorker3D(shop, i);
+      this.scene.add(w.root);
+      return { shop, mesh: w };
+    });
+
+    // 9. Ocean Beach Boardwalk Upgrade (Gym, Basketball Court, Neon Arches, Ferris Wheel, Lifeguard, Helipad)
+    this.scene.add(buildBoardwalkProps3D(this.nightGlowList));
+
     this.ferris = buildFerrisWheel3D(this.nightGlowList);
     this.ferris.group.position.set(78, 0, -56);
     this.ferris.group.rotation.y = Math.PI / 2;
     this.scene.add(this.ferris.group);
 
-    // Ocean Beach Lifeguard Tower + Helipad
     const lg = buildLifeguardTower3D();
-    lg.position.set(82, 0, 24);
+    lg.position.set(84, 0, 26);
     this.scene.add(lg);
 
     const hpad = buildHelipad3D();
     hpad.position.set(76, 0, 52);
     this.scene.add(hpad);
 
-    // Crayon Street Lamps along Ocean Drive & Central Avenues (glow at night!)
+    // 10. Street Lamps, Park Benches, Fire Hydrants, Palm Trees, Flamingos & Beach Umbrellas!
     const lampSpots = [
       [8, -28], [8, 28], [-8, -28], [-8, 28],
-      [48, -28], [48, 28], [64, -30], [64, 30],
+      [48, -28], [48, 28], [64, -30], [64, 30], [-48, -28], [-48, 28],
     ];
     for (const [lx, lz] of lampSpots) {
       const lamp = buildStreetLamp3D(this.nightGlowList);
@@ -374,14 +454,26 @@ export class World3D {
       this.scene.add(lamp);
     }
 
-    // Vice City Palm Trees (Ocean Drive, Beach, Leonida Keys, Park, Grassrivers)
+    for (const [bx, bz, rot] of [[20, 20, 0.8], [36, 20, -0.8], [20, 36, 2.3], [36, 36, -2.3], [65, -14, -Math.PI / 2], [65, 16, -Math.PI / 2]]) {
+      const bench = buildStreetBench3D(Math.abs(bx) + Math.abs(bz));
+      bench.position.set(bx, 0, bz);
+      bench.rotation.y = rot;
+      this.scene.add(bench);
+    }
+
+    for (const [hx, hz] of [[8.5, -10], [-8.5, 10], [47.5, -10], [-47.5, 10], [8.5, 46]]) {
+      const hyd = buildHydrant3D(Math.abs(hx));
+      hyd.position.set(hx, 0, hz);
+      this.scene.add(hyd);
+    }
+
     const palmCoords = [
       [64.5, -42], [64.5, -24], [64.5, -10], [64.5, 10], [64.5, 24], [64.5, 42],
-      [75, -36], [76, -16], [75, 18], [77, 38],
-      [122, -16], [125, 16], [142, 12], [140, -18], // Leonida Keys island!
-      [-70, 68], [-94, 70], [-104, 90], [-74, 108], // Grassrivers swamp!
+      [78, -38], [82, -14], [82, 38],
+      [122, -18], [125, 18], [150, 12], [150, -18], // Leonida Keys!
+      [-70, 68], [-94, 70], [-116, 94], [-82, 124], [-138, 134], // Grassrivers swamp!
       [14, 14], [42, 14], [14, 42], [42, 42],
-      [11, -40], [45, -40], [-10, 10], [-45, -10],
+      [11, -40], [45, -40], [-10, 10], [-45, -10], [-102, -16], [-102, 16],
     ];
     palmCoords.forEach(([px, pz], i) => {
       const palm = buildPalmTree(i * 7 + 3, 6.8 + (i % 3) * 1.1);
@@ -390,7 +482,6 @@ export class World3D {
       this.scene.add(palm);
     });
 
-    // Pink Vice City Flamingos by the beach & Keys!
     for (const [fx, fz, rot] of [[86, -18, 0.5], [88, -15, -0.4], [124, 9, 1.1], [126, 12, -0.9]]) {
       const fl = buildFlamingo3D(Math.abs(fx));
       fl.position.set(fx, 0, fz);
@@ -398,11 +489,12 @@ export class World3D {
       this.scene.add(fl);
     }
 
-    // Beach Umbrellas
     const umbrellaColors = ['#ff7eb6', '#ffe14d', '#7ce8c8', '#ff6b6b', '#b892ff'];
-    [[-30, 82], [-12, 85], [14, 83], [32, 86], [122, 128]].forEach(([uz, ux], i) => {
+    [[-30, 84], [-10, 86], [14, 86], [34, 84], [128, 12]].forEach(([a, b], i) => {
+      const ux = a > 100 ? a : b;
+      const uz = a > 100 ? b : a;
       const umb = buildUmbrella(umbrellaColors[i % umbrellaColors.length], i * 11 + 2);
-      umb.position.set(ux > 100 ? 128 : ux, 0, uz > 100 ? 10 : uz);
+      umb.position.set(ux, 0, uz);
       this.scene.add(umb);
     });
   }
@@ -420,6 +512,9 @@ export class World3D {
         mesh,
         waypointIdx: 0,
         ai: !spec.parked,
+        remoteDriverId: null,
+        remoteTarget: null,
+        customColor: null,
       };
     });
   }
@@ -429,7 +524,7 @@ export class World3D {
       [10, 12], [10, 28], [10, 42], [46, 18], [46, 36],
       [66, -20], [66, 20], [78, -10], [80, 14], [76, 30],
       [22, -16], [34, -18], [-10, -20], [-10, 25], [-46, 12], [28, 38],
-      [126, 4], [132, -4], // Leonida Keys tourists!
+      [126, 4], [132, -4], [-74, -10], [-74, 18], [108, 86],
     ];
     this.npcs = spots.map(([x, z], i) => {
       const [shirt, pants, hat] = NPC_PALETTE[i % NPC_PALETTE.length];
@@ -471,7 +566,7 @@ export class World3D {
   }
 
   _snapCamera() {
-    const camDist = this.inCar ? (this.inCar.kind === 'heli' ? 18 : 13.5) : 9.0;
+    const camDist = this.inCar ? (this.inCar.kind === 'heli' || this.inCar.kind === 'plane' ? 18 : 13.5) : 9.0;
     const camTargetY = (this.inCar ? 2.2 : 2.3) + this.player.y;
     const desiredX = this.player.x + Math.sin(this.cameraYaw) * Math.cos(this.cameraPitch) * camDist;
     const desiredY = camTargetY + Math.sin(this.cameraPitch) * camDist;
@@ -483,6 +578,12 @@ export class World3D {
   setSkin(skin) {
     this.skin = skin;
     this._rebuildPlayerMesh();
+  }
+
+  setAccessory(acc) {
+    this.accessory = acc || 'none';
+    saveJSON('w3d-accessory', this.accessory);
+    setPlayerAccessory3D(this.playerMesh, this.accessory);
   }
 
   setTimeMode(mode) {
@@ -502,9 +603,70 @@ export class World3D {
   _rebuildPlayerMesh() {
     if (this.playerMesh) this.scene.remove(this.playerMesh.root);
     this.playerMesh = buildPlayer3D(this.skin, this.face, this.tone);
+    setPlayerAccessory3D(this.playerMesh, this.accessory);
     this.playerMesh.root.position.set(this.player.x, this.player.y, this.player.z);
     this.playerMesh.root.rotation.y = this.player.yaw;
     this.scene.add(this.playerMesh.root);
+  }
+
+  /** Buy an item at an enterable shop using Crayon Cash (💵)! */
+  buyShopItem(shopId, itemId) {
+    const shop = SHOPS.find((s) => s.id === shopId);
+    const item = shop?.items.find((it) => it.id === itemId);
+    if (!item) return false;
+    const res = spendCash(this.cash, item.price);
+    if (!res.ok) {
+      this.cb.onToast?.(`💸 Thiếu tiền rồi! Phụ quán để kiếm thêm 💵 nhé!`);
+      audio.play('bonk');
+      return false;
+    }
+    this.cash = res.balance;
+    saveJSON('w3d-cash', this.cash);
+    audio.play('pickup');
+
+    if (item.effect === 'speed') {
+      this.buffs.speed = 25;
+      this.cb.onToast?.('🧋 Uống Trà Sữa Siêu Tốc! Chạy nhanh x1.5 trong 25s!');
+    } else if (item.effect === 'jump') {
+      this.buffs.jump = 25;
+      this.cb.onToast?.('☕ Uống Cà Phê Nhảy Cao! Nhảy siêu cao trong 25s!');
+    } else if (item.effect === 'vip') {
+      this.buffs.speed = 30;
+      this.buffs.jump = 30;
+      this.cb.onToast?.('✨ Combo VIP! Chạy nhanh + Nhảy cao 30s!');
+    } else if (item.effect === 'accessory') {
+      this.setAccessory(item.accessory);
+      this.cb.onToast?.(`🛍️ Đã trang bị ${item.name}!`);
+    } else if (item.effect === 'paint') {
+      const target = this.inCar || this.lastDrivenCar || findNearestCar(this.player.x, this.player.z, this.cars, 26) || this.cars[0];
+      if (target) {
+        target.customColor = item.color;
+        repaintVehicle3D(target.mesh, item.color);
+        this.cb.onToast?.(`🎨 Đã sơn ${target.name} màu mới cực cháy!`);
+      }
+    }
+    this._emitHud();
+    return true;
+  }
+
+  /** Help a shop NPC worker to earn Crayon Cash (+💵 50)! */
+  helpShopWorker(shopId) {
+    const shop = SHOPS.find((s) => s.id === shopId);
+    if (!shop) return false;
+    const now = performance.now();
+    const readyAt = this.helpCooldowns.get(shopId) || 0;
+    if (now < readyAt) {
+      const wait = Math.ceil((readyAt - now) / 1000);
+      this.cb.onToast?.(`⏳ Chờ ${wait}s nữa rồi phụ quán tiếp nhé!`);
+      return false;
+    }
+    this.helpCooldowns.set(shopId, now + 15000);
+    this.cash = earnCash(this.cash, shop.helpReward || 50);
+    saveJSON('w3d-cash', this.cash);
+    audio.play('pickup');
+    this.cb.onToast?.(`💵 Cảm ơn Văn ngu! +💵 ${shop.helpReward || 50} tiền công!`);
+    this._emitHud();
+    return true;
   }
 
   _bindEvents() {
@@ -515,7 +677,13 @@ export class World3D {
       this.keys.add(k);
       if (k === 'f' || k === 'e') {
         e.preventDefault();
-        this.toggleVehicle();
+        // If inside a shop and not in a car, open the shop dialog!
+        const nearShop = (!this.inCar && !this.ridingPeerId) ? findNearestShop(this.player.x, this.player.z, this.player.y) : null;
+        if (nearShop) {
+          this.cb.onOpenShop?.(nearShop);
+        } else {
+          this.toggleVehicle();
+        }
       } else if (k === 'g') {
         e.preventDefault();
         this.togglePassenger();
@@ -528,7 +696,6 @@ export class World3D {
     window.addEventListener('keydown', this._onKeyDown);
     window.addEventListener('keyup', this._onKeyUp);
 
-    // Drag anywhere on the 3D canvas to orbit camera (multi-touch safe!)
     this.canvas.addEventListener('pointerdown', (e) => {
       if (this.dragPointerId !== null) return;
       this.dragging = true;
@@ -562,7 +729,6 @@ export class World3D {
   setTouchSprint(on) { this.touchSprint = on; }
   setTouchJump(on) { this.touchJump = on; }
 
-  /** Enter or exit nearest vehicle (car, bike, boat, airboat, or helicopter). */
   toggleVehicle() {
     if (this.ridingPeerId) {
       this.ridingPeerId = null;
@@ -591,14 +757,14 @@ export class World3D {
     const near = findNearestCar(this.player.x, this.player.z, this.cars);
     if (!near) return;
     this.inCar = near;
+    this.lastDrivenCar = near;
     near.ai = false;
     audio.play('door');
-    const icon = near.kind === 'heli' ? '🚁' : near.kind === 'boat' ? '🚤' : near.kind === 'bike' ? '🏍️' : '🚗';
+    const icon = near.kind === 'plane' ? '✈️' : near.kind === 'heli' ? '🚁' : near.kind === 'boat' ? '🚤' : near.kind === 'bike' ? '🏍️' : '🚗';
     this.cb.onToast?.(`${icon} Đang lái ${near.name}!`);
     this._emitHud();
   }
 
-  /** Hop into/out of a nearby friend's car as a passenger (Co-Op)! */
   togglePassenger() {
     if (this.ridingPeerId) {
       this.ridingPeerId = null;
@@ -617,7 +783,7 @@ export class World3D {
 
   _findNearestDrivingPeer() {
     let best = null;
-    let bestD = 6.0;
+    let bestD = 6.5;
     for (const rp of this.remotePlayers.values()) {
       if (!rp.inCarId) continue;
       const d = Math.hypot(rp.x - this.player.x, rp.z - this.player.z);
@@ -626,7 +792,6 @@ export class World3D {
     return best;
   }
 
-  /** Show a playful Vietnamese emote bubble above Văn ngu and broadcast to co-op friends! */
   sendEmote(text) {
     this._showLocalBubble(text);
     this.mp.sendEmote(text);
@@ -662,15 +827,16 @@ export class World3D {
     npc.bubbleTimer = 2.6;
   }
 
-  /** Co-Op shared prize unlock received from a friend! */
   unlockPrizeFromRemote(index, byName, silent = false) {
     const p = this.prizes[index];
     if (!p || p.collected) return;
     p.collected = true;
     const count = this.prizes.filter((x) => x.collected).length;
     if (!silent) {
+      this.cash = earnCash(this.cash, 300);
+      saveJSON('w3d-cash', this.cash);
       audio.play('pickup');
-      this.cb.onToast?.(`🎉 ${byName} vừa tìm thấy Quà ${index + 1} cho cả nhóm!`);
+      this.cb.onToast?.(`🎉 ${byName} vừa tìm thấy Quà ${index + 1} cho cả nhóm (+💵 300)!`);
       this.cb.onPrize?.({
         reward: p.reward,
         at: p.reward.score || (count * 300),
@@ -680,19 +846,25 @@ export class World3D {
     this._emitHud();
   }
 
+  /**
+   * Sync remote co-op friend AND the vehicle they are driving!
+   * Fixes the bug where remote friends appeared floating without their car.
+   */
   _upsertRemotePlayer(id, st) {
     let rp = this.remotePlayers.get(id);
     if (!rp) {
       const skinObj = SKINS[st.skin] || this.skin;
       const mesh = buildPlayer3D(skinObj, this.face, this.tone);
+      setPlayerAccessory3D(mesh, st.accessory || 'none');
       const tag = badgeSprite(st.name || 'Bạn chơi', { bg: '#7ce8c8', size: 1.35, fontSize: 30 });
-      tag.position.set(0, 3.25, 0);
+      tag.position.set(0, 3.35, 0);
       mesh.root.add(tag);
       this.scene.add(mesh.root);
       rp = {
         id,
         name: st.name || 'Bạn chơi',
         skin: st.skin,
+        accessory: st.accessory || 'none',
         x: st.x || 0, y: st.y || 0, z: st.z || 14, yaw: st.yaw || 0,
         tx: st.x || 0, ty: st.y || 0, tz: st.z || 14, tyaw: st.yaw || 0,
         moving: false, inCarId: null,
@@ -700,17 +872,62 @@ export class World3D {
       };
       this.remotePlayers.set(id, rp);
     }
+
+    // Release previous vehicle if the remote friend exited or switched vehicles
+    if (rp.inCarId && rp.inCarId !== st.inCarId) {
+      const prevCar = this.cars.find((c) => c.id === rp.inCarId);
+      if (prevCar && prevCar.remoteDriverId === id) {
+        prevCar.remoteDriverId = null;
+        prevCar.remoteTarget = null;
+      }
+    }
+
     rp.tx = st.x ?? rp.tx;
     rp.ty = st.y ?? rp.ty;
     rp.tz = st.z ?? rp.tz;
     rp.tyaw = st.yaw ?? rp.tyaw;
     rp.moving = !!st.moving;
     rp.inCarId = st.inCarId || null;
+
+    // Bind & move the actual 3D vehicle the remote friend is driving!
+    if (rp.inCarId) {
+      const car = this.cars.find((c) => c.id === rp.inCarId);
+      if (car && car !== this.inCar) {
+        const firstBind = car.remoteDriverId !== id || !car.remoteTarget;
+        const tx = st.carX ?? rp.tx;
+        const ty = st.carY ?? rp.ty ?? 0;
+        const tz = st.carZ ?? rp.tz;
+        const tyaw = st.carYaw ?? rp.tyaw;
+        const tspeed = st.carSpeed ?? 0;
+        car.remoteDriverId = id;
+        car.ai = false;
+        car.remoteTarget = { x: tx, y: ty, z: tz, yaw: tyaw, speed: tspeed };
+        if (firstBind || Math.hypot(tx - car.x, tz - car.z) > 15) {
+          car.x = tx;
+          car.y = ty;
+          car.z = tz;
+          car.yaw = tyaw;
+          car.speed = tspeed;
+          car.mesh.root.position.set(car.x, car.y, car.z);
+          car.mesh.root.rotation.y = car.yaw;
+        }
+        if (st.carColor && car.customColor !== st.carColor) {
+          car.customColor = st.carColor;
+          repaintVehicle3D(car.mesh, st.carColor);
+        }
+      }
+    }
+
+    if (st.accessory && st.accessory !== rp.accessory) {
+      rp.accessory = st.accessory;
+      setPlayerAccessory3D(rp.mesh, rp.accessory);
+    }
+
     if (st.name && st.name !== rp.name) {
       rp.name = st.name;
       rp.mesh.root.remove(rp.tag);
       rp.tag = badgeSprite(rp.name, { bg: '#7ce8c8', size: 1.35, fontSize: 30 });
-      rp.tag.position.set(0, 3.25, 0);
+      rp.tag.position.set(0, 3.35, 0);
       rp.mesh.root.add(rp.tag);
     }
   }
@@ -718,6 +935,13 @@ export class World3D {
   _removeRemotePlayer(id) {
     const rp = this.remotePlayers.get(id);
     if (!rp) return;
+    if (rp.inCarId) {
+      const car = this.cars.find((c) => c.id === rp.inCarId);
+      if (car && car.remoteDriverId === id) {
+        car.remoteDriverId = null;
+        car.remoteTarget = null;
+      }
+    }
     this.scene.remove(rp.mesh.root);
     this.remotePlayers.delete(id);
     if (this.ridingPeerId === id) this.ridingPeerId = null;
@@ -728,7 +952,7 @@ export class World3D {
     if (!rp) return;
     if (rp.bubble) rp.mesh.root.remove(rp.bubble);
     rp.bubble = badgeSprite(text, { bg: '#ffe14d', size: 1.6, fontSize: 32 });
-    rp.bubble.position.set(0, 4.1, 0);
+    rp.bubble.position.set(0, 4.15, 0);
     rp.mesh.root.add(rp.bubble);
     rp.bubbleTimer = 3.0;
   }
@@ -815,13 +1039,18 @@ export class World3D {
     for (const m of this.nightGlowList) {
       if ('opacity' in m && m.transparent) m.opacity = 0.25 + pal.nightFactor * 0.75;
     }
+    for (const p of this.nightPuddles) {
+      p.opacity = 0.06 + pal.nightFactor * 0.42;
+    }
   }
 
   _step(dt) {
     this.elapsed += dt;
     const inp = this._readInput();
 
-    // Dynamic Day -> Golden Sunset -> Neon Night cycle (150s full loop in 'auto')
+    if (this.buffs.speed > 0) this.buffs.speed = Math.max(0, this.buffs.speed - dt);
+    if (this.buffs.jump > 0) this.buffs.jump = Math.max(0, this.buffs.jump - dt);
+
     if (this.timeMode === 'auto') {
       this.timePhase = (this.timePhase + dt / 150) % 1;
       this._applyTimeOfDay(false);
@@ -860,21 +1089,20 @@ export class World3D {
       this.player.y = car.y || 0;
       this.player.yaw = car.yaw;
 
-      if (!this.dragging && (Math.abs(car.speed) > 1.5 || car.kind === 'heli')) {
+      if (!this.dragging && (Math.abs(car.speed) > 1.5 || car.kind === 'heli' || car.kind === 'plane')) {
         const behindYaw = car.yaw + Math.PI;
         this.cameraYaw = lerpAngle(this.cameraYaw, behindYaw, Math.min(1, dt * 3.2));
       }
 
       if (this.playerMesh) {
-        const seatY = car.kind === 'heli' ? 0.85 : car.kind === 'bike' ? 0.65 : car.convertible ? 0.5 : 0.35;
+        const seatY = car.kind === 'plane' ? 1.15 : car.kind === 'heli' ? 0.85 : car.kind === 'bike' ? 0.65 : car.convertible ? 0.5 : 0.35;
         this.playerMesh.root.position.set(car.x, (car.y || 0) + seatY, car.z);
         this.playerMesh.root.rotation.y = car.yaw;
         this.playerMesh.root.scale.set(0.85, 0.85, 0.85);
         this.playerMesh.armL.rotation.x = -0.9;
         this.playerMesh.armR.rotation.x = -0.9;
       }
-      // Lean motorcycle into turns!
-      if (car.kind === 'bike') {
+      if (car.kind === 'bike' || car.kind === 'plane') {
         car.mesh.chassis.rotation.z = inp.right * 0.28 * Math.min(1, Math.abs(car.speed) / 10);
       }
     } else {
@@ -884,6 +1112,8 @@ export class World3D {
         sprint: inp.sprint,
         jump: inp.jump,
         cameraYaw: this.cameraYaw,
+        speedMul: this.buffs.speed > 0 ? 1.5 : 1,
+        jumpMul: this.buffs.jump > 0 ? 1.5 : 1,
       }, dt);
       if (next.jumped) audio.play('jump');
       this.player = next;
@@ -891,7 +1121,7 @@ export class World3D {
       if (this.playerMesh) {
         this.playerMesh.root.position.set(this.player.x, this.player.y, this.player.z);
         this.playerMesh.root.rotation.y = this.player.yaw;
-        const swing = this.player.moving ? Math.sin(this.elapsed * (inp.sprint ? 15 : 10)) * 0.7 : 0;
+        const swing = this.player.moving ? Math.sin(this.elapsed * (inp.sprint || this.buffs.speed > 0 ? 16 : 10)) * 0.7 : 0;
         this.playerMesh.legL.rotation.x = swing;
         this.playerMesh.legR.rotation.x = -swing;
         this.playerMesh.armL.rotation.x = -swing * 0.8;
@@ -900,7 +1130,6 @@ export class World3D {
       }
     }
 
-    // Local emote bubble lifetime
     if (this.localBubble) {
       this.localBubbleTimer -= dt;
       if (this.localBubbleTimer <= 0) {
@@ -909,9 +1138,17 @@ export class World3D {
       }
     }
 
-    // 2. AI Traffic & All Vehicle Visuals (wheels, boat bobbing, heli/airboat rotors, sirens)
+    // 2. AI Traffic, Remote-Driven Co-Op Vehicles & All Vehicle Visuals!
     for (const car of this.cars) {
-      if (car.ai && car.loop && TRAFFIC_LOOPS[car.loop]) {
+      if (car.remoteDriverId && car.remoteTarget) {
+        // Smoothly interpolate vehicle driven by a co-op friend!
+        const t = Math.min(1, dt * 12);
+        car.x += (car.remoteTarget.x - car.x) * t;
+        car.y += ((car.remoteTarget.y || 0) - (car.y || 0)) * t;
+        car.z += (car.remoteTarget.z - car.z) * t;
+        car.yaw = lerpAngle(car.yaw, car.remoteTarget.yaw, t);
+        car.speed = car.remoteTarget.speed || 0;
+      } else if (car.ai && car.loop && TRAFFIC_LOOPS[car.loop]) {
         const pts = TRAFFIC_LOOPS[car.loop];
         let [tx, tz] = pts[car.waypointIdx];
         const chasing = car.police && this.wanted.stars > 0;
@@ -937,7 +1174,8 @@ export class World3D {
       }
       for (const w of car.mesh.wheels) w.rotation.x += car.speed * dt * 1.4;
       if (car.mesh.rotor) {
-        const spin = car === this.inCar || (car.y || 0) > 0.2 ? 18 : 2.5;
+        const active = car === this.inCar || !!car.remoteDriverId || (car.y || 0) > 0.2;
+        const spin = active ? 20 : 2.5;
         if (car.kind === 'heli') car.mesh.rotor.rotation.y += dt * spin;
         else car.mesh.rotor.rotation.z += dt * spin;
       }
@@ -962,7 +1200,10 @@ export class World3D {
       }
     }
 
-    // 3. Living NPCs
+    // 3. Living NPCs & Shop Workers waving gently
+    for (const sw of this.shopWorkers) {
+      sw.mesh.armR.rotation.x = -0.5 + Math.sin(this.elapsed * 3.5 + sw.shop.x) * 0.35;
+    }
     for (const npc of this.npcs) {
       npc.turnTimer -= dt;
       if (npc.turnTimer <= 0) {
@@ -1007,17 +1248,31 @@ export class World3D {
       npc.mesh.armR.rotation.x = s * 0.7;
     }
 
-    // 4. Interpolate Remote Co-Op Friends
+    // 4. Interpolate Remote Co-Op Friends (seated neatly inside their car if driving!)
     for (const rp of this.remotePlayers.values()) {
       rp.x += (rp.tx - rp.x) * Math.min(1, dt * 12);
       rp.y += (rp.ty - rp.y) * Math.min(1, dt * 12);
       rp.z += (rp.tz - rp.z) * Math.min(1, dt * 12);
       rp.yaw = lerpAngle(rp.yaw, rp.tyaw, Math.min(1, dt * 12));
-      rp.mesh.root.position.set(rp.x, rp.y, rp.z);
-      rp.mesh.root.rotation.y = rp.yaw;
-      const sw = rp.moving ? Math.sin(this.elapsed * 11) * 0.65 : 0;
-      rp.mesh.legL.rotation.x = sw;
-      rp.mesh.legR.rotation.x = -sw;
+
+      const drivenCar = rp.inCarId ? this.cars.find((c) => c.id === rp.inCarId) : null;
+      if (drivenCar) {
+        const seatY = drivenCar.kind === 'plane' ? 1.15 : drivenCar.kind === 'heli' ? 0.85 : drivenCar.kind === 'bike' ? 0.65 : drivenCar.convertible ? 0.5 : 0.35;
+        rp.mesh.root.position.set(drivenCar.x, (drivenCar.y || 0) + seatY, drivenCar.z);
+        rp.mesh.root.rotation.y = drivenCar.yaw;
+        rp.mesh.root.scale.set(0.85, 0.85, 0.85);
+        rp.mesh.armL.rotation.x = -0.9;
+        rp.mesh.armR.rotation.x = -0.9;
+      } else {
+        rp.mesh.root.position.set(rp.x, rp.y, rp.z);
+        rp.mesh.root.rotation.y = rp.yaw;
+        rp.mesh.root.scale.set(1, 1, 1);
+        const sw = rp.moving ? Math.sin(this.elapsed * 11) * 0.65 : 0;
+        rp.mesh.legL.rotation.x = sw;
+        rp.mesh.legR.rotation.x = -sw;
+        rp.mesh.armL.rotation.x = -sw * 0.7;
+        rp.mesh.armR.rotation.x = sw * 0.7;
+      }
       if (rp.bubble) {
         rp.bubbleTimer -= dt;
         if (rp.bubbleTimer <= 0) {
@@ -1027,7 +1282,7 @@ export class World3D {
       }
     }
 
-    // 5. Prizes: animate beacons + lock state + check 3D pickup + Co-Op broadcast!
+    // 5. Prizes: animate beacons + lock state + check 3D pickup + Crayon Cash + Co-Op broadcast!
     this.prizes.forEach((p, i) => {
       const pm = this.prizeMeshes[i];
       if (!pm) return;
@@ -1047,12 +1302,14 @@ export class World3D {
     const collected = checkPrizePickup(this.player.x, this.player.z, this.prizes, PLAYER_RULES.prizePickupRadius, this.player.y);
     if (collected) {
       audio.play('pickup');
+      this.cash = earnCash(this.cash, 300);
+      saveJSON('w3d-cash', this.cash);
       const count = this.prizes.filter((p) => p.collected).length;
       this.mp.broadcastPrize(collected.index);
       this.cb.onPrize?.({
         reward: collected.reward,
         at: collected.reward.score || (count * 300),
-        label: `🏆 Kho báu 3D (${count}/${this.prizes.length})`,
+        label: `🏆 Kho báu 3D (${count}/${this.prizes.length}) • +💵 300`,
       });
       if (count === 2 && this.prizes[2] && !this.prizes[2].collected) {
         this.cb.onToast?.('🔓 Khách Sạn Meo đã mở khóa! Leo cầu thang lên sân thượng lấy Quà 3 nào! 🏨');
@@ -1060,15 +1317,25 @@ export class World3D {
       this._emitHud();
     }
 
-    // 6. Ambient World Animations (Ferris Wheel, Seagulls, Sun, Ocean, Clouds, Wanted)
+    // 6. Ambient World Animations (Traffic Lights, Ferris Wheel, Shore Foam, Cruise Ship, Seagulls, Clouds)
     this.wanted = stepWanted(this.wanted, dt);
     if (this.sirenCooldown > 0) this.sirenCooldown -= dt;
     if (this.ferris) this.ferris.wheel.rotation.z = this.elapsed * 0.22;
     if (this.sunGroup) this.sunGroup.rotation.z = this.elapsed * 0.25;
     if (this.ocean) this.ocean.position.y = -0.05 + Math.sin(this.elapsed * 2) * 0.08;
+    if (this.shoreFoam) this.shoreFoam.position.x = 93.2 + Math.sin(this.elapsed * 2.3) * 0.85;
+    if (this.cruiseShip) this.cruiseShip.position.y = 0.1 + Math.sin(this.elapsed * 1.4) * 0.18;
+
+    const tlPhase = Math.floor(this.elapsed / 4) % 3;
+    for (const tl of this.trafficLights) {
+      tl.red.material.color.setHex(tlPhase === 0 ? 0xff2244 : 0x3b1118);
+      tl.yellow.material.color.setHex(tlPhase === 1 ? 0xffe14d : 0x3b3511);
+      tl.green.material.color.setHex(tlPhase === 2 ? 0x44ff66 : 0x113b1a);
+    }
+
     for (const c of this.clouds) {
       c.position.x += dt * 1.1;
-      if (c.position.x > 165) c.position.x = -145;
+      if (c.position.x > 185) c.position.x = -165;
     }
     for (const g of this.seagulls) {
       g.angle += dt * 0.42;
@@ -1079,7 +1346,7 @@ export class World3D {
       g.wingR.rotation.z = -flap;
     }
 
-    // 7. Co-Op Network Tick
+    // 7. Co-Op Network Tick (includes full vehicle transform + custom paint color!)
     this.mp.tick(dt, {
       x: this.player.x,
       y: this.player.y,
@@ -1087,15 +1354,24 @@ export class World3D {
       yaw: this.player.yaw,
       moving: this.player.moving,
       skin: this.skin?.id || 'bale',
+      accessory: this.accessory,
       inCarId: this.inCar?.id || null,
+      carX: this.inCar ? this.inCar.x : null,
+      carY: this.inCar ? (this.inCar.y || 0) : null,
+      carZ: this.inCar ? this.inCar.z : null,
+      carYaw: this.inCar ? this.inCar.yaw : null,
+      carSpeed: this.inCar ? this.inCar.speed : 0,
+      carColor: this.inCar?.customColor || null,
     }, { timePhase: this.timePhase });
 
-    // 8. Third-Person GTA Camera Follow
-    const camDist = this.inCar ? (this.inCar.kind === 'heli' ? 18 : 13.5) : 8.5;
-    const camTargetY = (this.inCar ? 2.2 : 2.3) + this.player.y;
-    const desiredX = this.player.x + Math.sin(this.cameraYaw) * Math.cos(this.cameraPitch) * camDist;
-    const desiredY = camTargetY + Math.sin(this.cameraPitch) * camDist;
-    const desiredZ = this.player.z + Math.cos(this.cameraYaw) * Math.cos(this.cameraPitch) * camDist;
+    // 8. Third-Person GTA Camera Follow (gently zooms in inside enterable shops so walls never block!)
+    const indoors = !this.inCar && !!findInteriorBuilding(this.player.x, this.player.z, this.player.y);
+    const camDist = indoors ? 5.2 : this.inCar ? (this.inCar.kind === 'heli' || this.inCar.kind === 'plane' ? 18 : 13.5) : 9.0;
+    const camTargetY = (indoors ? 1.9 : this.inCar ? 2.2 : 2.3) + this.player.y;
+    const pitch = indoors ? Math.min(this.cameraPitch, 0.28) : this.cameraPitch;
+    const desiredX = this.player.x + Math.sin(this.cameraYaw) * Math.cos(pitch) * camDist;
+    const desiredY = camTargetY + Math.sin(pitch) * camDist;
+    const desiredZ = this.player.z + Math.cos(this.cameraYaw) * Math.cos(pitch) * camDist;
     this.camera.position.lerp(new THREE.Vector3(desiredX, desiredY, desiredZ), Math.min(1, dt * 8));
     this.camera.lookAt(this.player.x, camTargetY, this.player.z);
 
@@ -1121,15 +1397,18 @@ export class World3D {
   _emitHud() {
     const nearCar = (this.inCar || this.ridingPeerId) ? null : findNearestCar(this.player.x, this.player.z, this.cars);
     const nearPeerCar = (this.inCar || this.ridingPeerId) ? null : this._findNearestDrivingPeer();
+    const nearShop = (this.inCar || this.ridingPeerId) ? null : findNearestShop(this.player.x, this.player.z, this.player.y);
     this.cb.onHud?.({
       collected: this.prizes.filter((p) => p.collected).length,
       total: this.prizes.length,
+      cash: this.cash,
       wanted: this.wanted.stars,
       inCar: this.inCar ? this.inCar.name : null,
       vehicleKind: this.inCar ? this.inCar.kind : null,
       ridingPeer: this.ridingPeerId ? (this.remotePlayers.get(this.ridingPeerId)?.name || 'Bạn chơi') : null,
       nearCar: nearCar ? nearCar.name : null,
       nearPeerCar: nearPeerCar ? nearPeerCar.name : null,
+      nearShop,
       speedKmh: this.inCar ? Math.round(Math.abs(this.inCar.speed) * 3.6) : 0,
       timeLabel: getTimeOfDayPalette(this.timePhase).label,
       peersCount: this.remotePlayers.size,
@@ -1143,38 +1422,44 @@ export class World3D {
     if (!g) return;
     const W = targetCanvas.width;
     const H = targetCanvas.height;
-    const scale = W / 285; // fits -120..165
-    const mx = (wx) => (wx + 122) * scale;
-    const mz = (wz) => (wz + 122) * scale;
+    const scale = W / 360; // fits -162..198
+    const mx = (wx) => (wx + 162) * scale;
+    const mz = (wz) => (wz + 162) * scale;
 
     g.clearRect(0, 0, W, H);
-    // Grass
     g.fillStyle = '#9be077';
     g.fillRect(0, 0, W, H);
-    // Grassrivers Swamp (SW)
+    // Swamp (SW)
     g.fillStyle = '#4ea885';
     g.fillRect(mx(WORLD.swamp.minX), mz(WORLD.swamp.minZ), (WORLD.swamp.maxX - WORLD.swamp.minX) * scale, (WORLD.swamp.maxZ - WORLD.swamp.minZ) * scale);
+    // VCI Airport Runway (North)
+    g.fillStyle = '#4a4850';
+    g.fillRect(mx(-102), mz(-143), 148 * scale, 22 * scale);
     // Beach & Ocean
     g.fillStyle = '#ffe28a';
     g.fillRect(mx(66), 0, W - mx(66), H);
     g.fillStyle = '#56ccf2';
     g.fillRect(mx(93), 0, W - mx(93), H);
-    // Pier & Leonida Keys Island
+    // Pier, Leonida Keys, Vice City Port & Cruise Ship
     g.fillStyle = '#d49a6a';
     g.fillRect(mx(90), mz(-4.5), 28 * scale, 9 * scale);
     g.fillStyle = '#ffe599';
-    g.fillRect(mx(116), mz(-24), 32 * scale, 48 * scale);
+    g.fillRect(mx(116), mz(-28), 44 * scale, 56 * scale);
+    g.fillStyle = '#c9c5bc';
+    g.fillRect(mx(90), mz(68), 52 * scale, 40 * scale);
+    g.fillStyle = '#fbf7ec';
+    g.fillRect(mx(146), mz(66), 16 * scale, 44 * scale);
 
     // Roads
     g.fillStyle = '#6b6770';
-    for (const rx of WORLD.roadsX) g.fillRect(mx(rx - 7), 0, 14 * scale, H);
-    for (const rz of WORLD.roadsZ) g.fillRect(0, mz(rz - 7), mx(66), 14 * scale);
+    for (const rx of WORLD.roadsX) g.fillRect(mx(rx - 7), mz(-130), 14 * scale, 260 * scale);
+    for (const rz of WORLD.roadsZ) g.fillRect(mx(-156), mz(rz - 7), 222 * scale, 14 * scale);
 
-    // Buildings
-    g.strokeStyle = '#26221f';
-    g.lineWidth = 1.2;
+    // Buildings (enterable shops highlighted with golden border!)
     for (const b of BUILDINGS) {
       g.fillStyle = b.color;
+      g.strokeStyle = b.enterable ? '#ffe14d' : '#26221f';
+      g.lineWidth = b.enterable ? 2 : 1;
       const x = mx(b.x - b.w / 2);
       const z = mz(b.z - b.d / 2);
       g.fillRect(x, z, b.w * scale, b.d * scale);
@@ -1182,34 +1467,36 @@ export class World3D {
     }
 
     // Vehicles
+    g.strokeStyle = '#26221f';
+    g.lineWidth = 1;
     for (const c of this.cars) {
-      g.fillStyle = c.kind === 'heli' ? '#ffe14d' : c.kind === 'boat' ? '#ff5d73' : c.police ? '#2288ff' : '#ffffff';
+      g.fillStyle = c.kind === 'plane' || c.kind === 'heli' ? '#ffe14d' : c.kind === 'boat' ? '#ff5d73' : c.police ? '#2288ff' : '#ffffff';
       g.beginPath();
-      g.arc(mx(c.x), mz(c.z), 2.8, 0, Math.PI * 2);
+      g.arc(mx(c.x), mz(c.z), 2.5, 0, Math.PI * 2);
       g.fill();
       g.stroke();
     }
 
-    // Remote Co-Op Friends (bright mint dots!)
+    // Remote Co-Op Friends
     for (const rp of this.remotePlayers.values()) {
       g.fillStyle = '#4df5ff';
       g.beginPath();
-      g.arc(mx(rp.x), mz(rp.z), 4.5, 0, Math.PI * 2);
+      g.arc(mx(rp.x), mz(rp.z), 4.2, 0, Math.PI * 2);
       g.fill();
       g.stroke();
     }
 
     // Uncollected Prizes
-    const pulse = 5 + Math.sin(this.elapsed * 6) * 1.6;
+    const pulse = 4.8 + Math.sin(this.elapsed * 6) * 1.4;
     for (const p of this.prizes) {
       if (p.collected) continue;
       const unlocked = isPrizeUnlocked(p, this.prizes);
       g.fillStyle = unlocked ? p.beaconColor : '#b5b0a8';
       g.beginPath();
-      g.arc(mx(p.x), mz(p.z), unlocked ? pulse : 4.2, 0, Math.PI * 2);
+      g.arc(mx(p.x), mz(p.z), unlocked ? pulse : 3.8, 0, Math.PI * 2);
       g.fill();
       g.strokeStyle = '#26221f';
-      g.lineWidth = 1.8;
+      g.lineWidth = 1.6;
       g.stroke();
     }
 
@@ -1219,11 +1506,11 @@ export class World3D {
     g.rotate(-this.player.yaw);
     g.fillStyle = '#e5322d';
     g.strokeStyle = '#26221f';
-    g.lineWidth = 1.8;
+    g.lineWidth = 1.6;
     g.beginPath();
-    g.moveTo(0, 6.5);
-    g.lineTo(-4.5, -4.5);
-    g.lineTo(4.5, -4.5);
+    g.moveTo(0, 6);
+    g.lineTo(-4.2, -4.2);
+    g.lineTo(4.2, -4.2);
     g.closePath();
     g.fill();
     g.stroke();

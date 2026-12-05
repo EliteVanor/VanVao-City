@@ -99,7 +99,7 @@ async function launch3dWorld(autoRoom = '') {
   const btn = $('enter-3d-btn');
   btn.setAttribute('aria-busy', 'true');
   try {
-    const [f, mod] = await Promise.all([friend, import('./world3d.js?v=11'), fontsReady]);
+    const [f, mod] = await Promise.all([friend, import('./world3d.js?v=12'), fontsReady]);
     btn.removeAttribute('aria-busy');
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
@@ -109,6 +109,7 @@ async function launch3dWorld(autoRoom = '') {
         onHud: (h) => update3dHud(h),
         onPrize: (m) => popup.push(m),
         onToast: (msg) => toast(msg),
+        onOpenShop: (shop) => openShopModal(shop),
         onMpStatus: (msg) => { $('mp-status').textContent = msg; },
         onMpRoster: (list) => renderMpRoster(list),
       });
@@ -339,14 +340,17 @@ function renderMpRoster(list) {
 }
 
 let allFoundNotified = false;
+let currentNearShop = null;
 function update3dHud(h) {
+  currentNearShop = h.nearShop || null;
   $('w3d-prizes-count').textContent = `🎁 ${h.collected}/${h.total}`;
+  $('w3d-cash-pill').textContent = `💵 ${h.cash ?? 500}`;
   $('w3d-time-pill').textContent = h.timeLabel || '☀️ Ngày';
   $('w3d-wanted').textContent = h.wanted > 0 ? '⭐'.repeat(h.wanted) : '';
 
   const carBadge = $('w3d-car-badge');
   if (h.inCar) {
-    const icon = h.vehicleKind === 'heli' ? '🚁' : h.vehicleKind === 'boat' ? '🚤' : h.vehicleKind === 'bike' ? '🏍️' : '🚗';
+    const icon = h.vehicleKind === 'plane' ? '✈️' : h.vehicleKind === 'heli' ? '🚁' : h.vehicleKind === 'boat' ? '🚤' : h.vehicleKind === 'bike' ? '🏍️' : '🚗';
     carBadge.hidden = false;
     carBadge.textContent = `${icon} ${h.inCar} • ${h.speedKmh} km/h`;
   } else if (h.ridingPeer) {
@@ -358,10 +362,11 @@ function update3dHud(h) {
 
   // Smart context-switching mobile controls!
   const touchEl = $('w3d-touch');
-  const nextMode = h.vehicleKind === 'heli' ? 'heli' : h.inCar ? 'drive' : 'foot';
+  const nextMode = (h.vehicleKind === 'heli' || h.vehicleKind === 'plane') ? 'heli' : h.inCar ? 'drive' : 'foot';
   if (touchEl.dataset.mode !== nextMode) touchEl.dataset.mode = nextMode;
   $('w3d-touch-car').textContent = (h.inCar || h.ridingPeer) ? '🚪' : '🚗';
   $('w3d-touch-pass').hidden = !h.nearPeerCar || !!h.inCar || !!h.ridingPeer;
+  $('w3d-touch-shop').hidden = !h.nearShop || !!h.inCar || !!h.ridingPeer;
 
   const isTouch = window.matchMedia?.('(pointer: coarse), (max-width: 760px)').matches;
   const prompt = $('w3d-prompt');
@@ -369,10 +374,13 @@ function update3dHud(h) {
     prompt.hidden = false;
     prompt.textContent = isTouch ? `🪑 Ngồi nhờ ${h.ridingPeer} • Chạm 🚪 để xuống` : `🪑 Đang ngồi xe của ${h.ridingPeer} • Bấm F để xuống`;
   } else if (h.inCar) {
-    prompt.hidden = isTouch; // Mobile already has dedicated pedals + 🚪 + 📯 buttons!
-    prompt.textContent = h.vehicleKind === 'heli'
-      ? '🚁 Space: Bay lên • Shift: Hạ xuống • F: Xuống'
+    prompt.hidden = isTouch;
+    prompt.textContent = (h.vehicleKind === 'heli' || h.vehicleKind === 'plane')
+      ? '✈️ Space: Bay lên • Shift: Hạ xuống • F: Xuống'
       : '🚶 Bấm F để xuống xe • H: Bấm còi';
+  } else if (h.nearShop) {
+    prompt.hidden = false;
+    prompt.textContent = isTouch ? `🛍️ Chạm 🛍️ để vào ${h.nearShop.name}` : `🛍️ Bấm F để nói chuyện với ${h.nearShop.workerName}`;
   } else if (h.nearPeerCar) {
     prompt.hidden = false;
     prompt.textContent = isTouch ? `🪑 Chạm 🪑 để ngồi nhờ xe ${h.nearPeerCar}` : `🪑 Bấm G để ngồi nhờ xe ${h.nearPeerCar}`;
@@ -402,6 +410,39 @@ function update3dHud(h) {
     allFoundNotified = true;
     toast('🎉 Đỉnh quá! Đã tìm đủ cả 3 phần thưởng trong Leonida 3D!');
   }
+}
+
+function openShopModal(shop) {
+  if (!shop || !world3d) return;
+  $('shop-title').textContent = shop.name;
+  $('shop-worker-quote').textContent = `🧑 ${shop.workerName}: "${shop.workerQuote}"`;
+  const syncBal = () => { $('shop-balance').textContent = `Ví của bạn: 💵 ${world3d.cash}`; };
+  syncBal();
+
+  const itemsEl = $('shop-items');
+  itemsEl.replaceChildren(...shop.items.map((item) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn shop-item-btn';
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = item.name;
+    const priceSpan = document.createElement('span');
+    priceSpan.className = 'shop-price';
+    priceSpan.textContent = item.price > 0 ? `💵 ${item.price}` : 'Miễn phí';
+    b.append(nameSpan, priceSpan);
+    b.addEventListener('click', () => {
+      if (world3d.buyShopItem(shop.id, item.id)) syncBal();
+    });
+    return b;
+  }));
+
+  const helpBtn = $('shop-help-btn');
+  helpBtn.textContent = shop.helpLabel;
+  helpBtn.onclick = () => {
+    if (world3d.helpShopWorker(shop.id)) syncBal();
+  };
+
+  $('w3d-shop').showModal();
 }
 
 $('w3d-btn-hints').addEventListener('click', () => {
@@ -585,6 +626,7 @@ function wire3dTouchControls() {
   joy.addEventListener('pointercancel', resetJoy);
 
   // On-foot buttons
+  $('w3d-touch-shop').addEventListener('click', () => { if (currentNearShop) openShopModal(currentNearShop); });
   $('w3d-touch-car').addEventListener('click', () => world3d?.toggleVehicle());
   $('w3d-touch-pass').addEventListener('click', () => world3d?.togglePassenger());
   $('w3d-touch-honk').addEventListener('click', () => world3d?.honk());
