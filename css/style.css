@@ -74,6 +74,7 @@ button, input, select { font: inherit; color: inherit; }
 
 /* ---------- Bars and sheets ---------- */
 .bar { display: grid; grid-template-columns: 1fr 48px; align-items: center; padding: 10px 12px; gap: 8px; }
+.bar form { margin: 0; }
 .bar h2 { margin: 0; font-size: 26px; font-weight: 400; }
 .sheet .bar { background: var(--grain), var(--yellow); border-bottom: 3px dashed var(--ink); }
 /* Sheets fit the visible screen: 90vh alone is taller than the screen on iPhone while the browser bar shows,

@@ -7,9 +7,9 @@
   <meta name="description" content="Trò chơi đấm mặt bạn thân, vẽ bằng bút sáp.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖍️</text></svg>">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=4">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/main.js?v=4"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, one button -->
@@ -57,7 +57,7 @@
   <dialog id="wardrobe" class="sheet" aria-labelledby="wardrobe-title">
     <header class="bar">
       <h2 id="wardrobe-title">👕 Đổi đồ</h2>
-      <button class="icon-btn" data-close type="button" aria-label="Đóng">✖️</button>
+      <form method="dialog"><button class="icon-btn" data-close aria-label="Đóng">✖️</button></form>
     </header>
     <div class="sheet-body">
       <div id="skin-grid" class="skin-grid" role="radiogroup" aria-label="Bộ đồ"></div>
@@ -70,7 +70,7 @@
   <dialog id="settings" class="sheet" aria-labelledby="settings-title">
     <header class="bar">
       <h2 id="settings-title">⚙️ Phần thưởng và cài đặt</h2>
-      <button class="icon-btn" data-close type="button" aria-label="Đóng">✖️</button>
+      <form method="dialog"><button class="icon-btn" data-close aria-label="Đóng">✖️</button></form>
     </header>
     <div class="sheet-body">
       <section>
@@ -105,7 +105,7 @@
   <dialog id="trophies" class="sheet small" aria-labelledby="trophies-title">
     <header class="bar">
       <h2 id="trophies-title">🏆 Kệ cúp</h2>
-      <button class="icon-btn" data-close type="button" aria-label="Đóng">✖️</button>
+      <form method="dialog"><button class="icon-btn" data-close aria-label="Đóng">✖️</button></form>
     </header>
     <div class="sheet-body"><ul id="trophy-list" class="trophy-list"></ul></div>
   </dialog>
