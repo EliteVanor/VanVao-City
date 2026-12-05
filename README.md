@@ -2,11 +2,6 @@
 
 <img src="assets/logo.png" width="240" alt="Logo Đấm Mặt: găng tay bút sáp đấm vào mặt, có băng cá nhân và sao chóng mặt">
 
-# Đấm Mặt
-
-**Trò chơi đấm mặt bạn thân, vẽ bằng bút sáp.**
-Đấm, đá, cầm đèn cột phang, rồi lái xe đi săn quà trong thành phố 3D.
-
 <br>
 
 <a href="https://elitevanor.github.io/punch-face/" target="_blank" rel="noopener noreferrer">
