@@ -16,10 +16,10 @@ export const WORLD = {
 
 // Static AABB colliders (buildings & big props). Kept clear of roads, sidewalks, park center, and prize plazas.
 export const BUILDINGS = [
-  // NE Block (10..46, -46..-10): Khách Sạn Meo VIP Courtyard — buildings frame the north & west, open courtyard at (28, -28)
+  // NE Block (10..46, -46..-10): Khách Sạn Meo — grand hotel with zigzag rooftop climb for Quà 3!
   { id: 'hotel-meo', x: 28, z: -41, w: 28, d: 10, h: 22, color: '#ff7eb6', accent: '#ffe14d', label: 'KHÁCH SẠN MEO', style: 'deco' },
-  { id: 'vice-boba', x: 15, z: -22, w: 10, d: 18, h: 13, color: '#7ce8c8', accent: '#ff7eb6', label: 'TRÀ SỮA VICE', style: 'deco' },
-  { id: 'palm-club', x: 42, z: -20, w: 8, d: 16, h: 15, color: '#ffd166', accent: '#6ec6ff', label: 'CLB PALM', style: 'deco' },
+  { id: 'vice-boba', x: 15, z: -19, w: 10, d: 14, h: 13, color: '#7ce8c8', accent: '#ff7eb6', label: 'TRÀ SỮA VICE', style: 'deco' },
+  { id: 'palm-club', x: 42, z: -19, w: 8, d: 14, h: 15, color: '#ffd166', accent: '#6ec6ff', label: 'CLB PALM', style: 'deco' },
 
   // NW Block (-46..-10, -46..-10): Downtown Crayon District
   { id: 'cafe-van', x: -34, z: -34, w: 16, d: 14, h: 18, color: '#8fd3ff', accent: '#ffe14d', label: 'CÀ PHÊ VĂN NGU', style: 'tower' },
@@ -45,11 +45,31 @@ export const BUILDINGS = [
   { id: 'west-2', x: -78, z: 28, w: 14, d: 22, h: 11, color: '#ff8a80', accent: '#ffffff', label: 'TRẠM CẢNH SÁT', style: 'shop' },
 ];
 
-// 3 iconic, easy-to-find landmark locations for the 3 prizes from the 2D game.
+// Walkable elevated ramps, balconies, and rooftop of Khách Sạn Meo for reaching Quà 3!
+export const HOTEL_PLATFORMS = [
+  // Ramp 1: ground (x=15, y=0) -> balcony 1 (x=29, y=6.5)
+  { id: 'hotel-ramp-1', minX: 15, maxX: 29, minZ: -36, maxZ: -32.2, y0: 0, y1: 6.5, axis: 'x', color: '#ffe14d' },
+  // Balcony 1 (east landing)
+  { id: 'hotel-balc-1', minX: 29, maxX: 36, minZ: -36, maxZ: -29, y: 6.5, color: '#ff9ebb' },
+  // Ramp 2: balcony 1 (x=35, y=6.5) -> balcony 2 (x=21, y=13.5)
+  { id: 'hotel-ramp-2', minX: 21, maxX: 35, minZ: -32.2, maxZ: -29, y0: 13.5, y1: 6.5, axis: 'x', color: '#7ce8c8' },
+  // Balcony 2 (west landing)
+  { id: 'hotel-balc-2', minX: 15, maxX: 21, minZ: -36, maxZ: -29, y: 13.5, color: '#ff9ebb' },
+  // Ramp 3: balcony 2 (x=21, y=13.5) -> rooftop (x=36, y=22)
+  { id: 'hotel-ramp-3', minX: 21, maxX: 36, minZ: -36, maxZ: -32.2, y0: 13.5, y1: 22, axis: 'x', color: '#ffe14d' },
+  // Bridge onto the rooftop edge
+  { id: 'hotel-roof-bridge', minX: 35, maxX: 41, minZ: -36.5, maxZ: -32.2, y: 22, color: '#ff9ebb' },
+  // Khách Sạn Meo Rooftop Terrace
+  { id: 'hotel-rooftop', minX: 14, maxX: 42, minZ: -46, maxZ: -36, y: 22, color: '#ffe14d' },
+];
+
+// 3 iconic landmark locations for the 3 prizes from the 2D game.
+// Quà 3 is locked until Quà 1 & 2 are found, and sits on top of Khách Sạn Meo (hardest & last)!
 export const PRIZE_SPOTS = [
   {
     spotId: 'beach-pier',
     x: 100,
+    y: 0,
     z: 0,
     beaconColor: '#ffd84a',
     landmark: 'Cầu Gỗ Bãi Biển',
@@ -58,18 +78,22 @@ export const PRIZE_SPOTS = [
   {
     spotId: 'park-fountain',
     x: 28,
+    y: 0,
     z: 28,
     beaconColor: '#7ce8ff',
     landmark: 'Đài Phun Nước Công Viên',
     hint: 'Ngay giữa công viên xanh phía Đông Nam (cạnh đài phun nước) ⛲',
   },
   {
-    spotId: 'hotel-stage',
+    spotId: 'hotel-rooftop',
     x: 28,
-    z: -26,
+    y: 22,
+    z: -41,
+    requiresOthers: true,
     beaconColor: '#ff7eb6',
-    landmark: 'Sân Khấu Khách Sạn Meo',
-    hint: 'Trong sân khấu màu hồng trước Khách Sạn Meo phía Đông Bắc 🏨',
+    landmark: 'Sân Thượng Khách Sạn Meo',
+    lockedHint: 'Tìm đủ 2 quà trước để mở khóa Khách Sạn Meo! 🏨',
+    hint: 'Leo cầu thang zic-zac lên sân thượng Khách Sạn Meo phía Đông Bắc! 🏨⬆️',
   },
 ];
 
@@ -106,12 +130,35 @@ export function clampToWorld(x, z, radius = 0.75) {
   return { x: nx, z: nz };
 }
 
+/** Compute walkable floor height under (x, y, z) across ground and hotel ramps/balconies/rooftop. */
+export function getGroundHeight(x, y, z, platforms = HOTEL_PLATFORMS) {
+  let best = 0;
+  for (const p of platforms) {
+    if (x < p.minX - 0.35 || x > p.maxX + 0.35 || z < p.minZ - 0.35 || z > p.maxZ + 0.35) continue;
+    let py = p.y ?? 0;
+    if (p.axis === 'x') {
+      const t = Math.max(0, Math.min(1, (x - p.minX) / (p.maxX - p.minX)));
+      py = p.y0 + (p.y1 - p.y0) * t;
+    } else if (p.axis === 'z') {
+      const t = Math.max(0, Math.min(1, (z - p.minZ) / (p.maxZ - p.minZ)));
+      py = p.y0 + (p.y1 - p.y0) * t;
+    }
+    // Step up onto ramps/ledges smoothly when feet are near or above the surface
+    if (py <= y + 1.6 && py > best) {
+      best = py;
+    }
+  }
+  return best;
+}
+
 /** Resolve circle-vs-AABB collisions against all buildings. Returns { x, z, hit }. */
-export function resolveBuildingCollisions(x, z, radius, buildings = BUILDINGS) {
+export function resolveBuildingCollisions(x, z, radius, buildings = BUILDINGS, y = 0) {
   let rx = x;
   let rz = z;
   let hit = false;
   for (const b of buildings) {
+    // Allow walking freely on top of a building's rooftop!
+    if (b.h && y >= b.h - 1.2) continue;
     const halfW = b.w / 2;
     const halfD = b.d / 2;
     const cx = Math.max(b.x - halfW, Math.min(rx, b.x + halfW));
@@ -145,10 +192,10 @@ export function resolveBuildingCollisions(x, z, radius, buildings = BUILDINGS) {
 }
 
 /**
- * Step on-foot player movement in XZ + jump Y.
+ * Step on-foot player movement in XZ + jump Y (with elevated ramps/balconies/rooftops).
  * input: { forward (-1..1), right (-1..1), sprint (bool), jump (bool), cameraYaw (rad) }
  */
-export function stepPlayer(player, input, dt, buildings = BUILDINGS) {
+export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms = HOTEL_PLATFORMS) {
   const step = Math.min(dt, 0.05);
   const speed = input.sprint ? PLAYER_RULES.sprintSpeed : PLAYER_RULES.walkSpeed;
 
@@ -176,7 +223,10 @@ export function stepPlayer(player, input, dt, buildings = BUILDINGS) {
   let vz = mz * speed;
   let vy = player.vy || 0;
   let y = player.y || 0;
-  const grounded = y <= 0.001;
+
+  const col = resolveBuildingCollisions(player.x + vx * step, player.z + vz * step, PLAYER_RULES.radius, buildings, y);
+  const floorY = getGroundHeight(col.x, y, col.z, platforms);
+  const grounded = y <= floorY + 0.15 && vy <= 0.01;
   let jumped = false;
   if (input.jump && grounded) {
     vy = PLAYER_RULES.jumpVel;
@@ -184,12 +234,11 @@ export function stepPlayer(player, input, dt, buildings = BUILDINGS) {
   }
   vy -= PLAYER_RULES.gravity * step;
   y += vy * step;
-  if (y <= 0) {
-    y = 0;
+  if (y <= floorY) {
+    y = floorY;
     vy = 0;
   }
 
-  const col = resolveBuildingCollisions(player.x + vx * step, player.z + vz * step, PLAYER_RULES.radius, buildings);
   return {
     ...player,
     x: col.x,
@@ -294,14 +343,22 @@ export function createWorldPrizes(rewards = []) {
   }));
 }
 
+/** Returns true if a prize is unlocked (Quà 3 unlocks after all other prizes are collected). */
+export function isPrizeUnlocked(prize, prizes) {
+  if (!prize.requiresOthers) return true;
+  return prizes.every((other) => other === prize || other.collected);
+}
+
 /**
- * Check if the player at (px, pz) collected any uncollected prize.
+ * Check if the player at (px, pz, py) collected any unlocked, uncollected prize.
  * Returns the newly collected prize object or null.
  */
-export function checkPrizePickup(px, pz, prizes, radius = PLAYER_RULES.prizePickupRadius) {
+export function checkPrizePickup(px, pz, prizes, radius = PLAYER_RULES.prizePickupRadius, py = 0) {
   for (const p of prizes) {
     if (p.collected) continue;
-    if (Math.hypot(p.x - px, p.z - pz) <= radius) {
+    if (!isPrizeUnlocked(p, prizes)) continue;
+    const heightDiff = Math.abs((p.y || 0) - py);
+    if (heightDiff <= 3.8 && Math.hypot(p.x - px, p.z - pz) <= radius) {
       p.collected = true;
       return p;
     }
@@ -310,7 +367,7 @@ export function checkPrizePickup(px, pz, prizes, radius = PLAYER_RULES.prizePick
 }
 
 /**
- * Build live Vietnamese hints with distance (meters) and compass arrow for the HUD.
+ * Build live Vietnamese hints with distance (meters), lock state, and compass arrow for the HUD.
  */
 export function getPrizeHints(px, pz, prizes) {
   return prizes.map((p) => {
@@ -318,14 +375,16 @@ export function getPrizeHints(px, pz, prizes) {
     const dz = p.z - pz;
     const dist = Math.round(Math.hypot(dx, dz));
     const arrow = compassArrow(dx, dz);
+    const unlocked = isPrizeUnlocked(p, prizes);
     return {
       spotId: p.spotId,
       index: p.index,
       title: p.reward.title,
-      emoji: p.reward.emoji || '🎁',
+      emoji: unlocked ? (p.reward.emoji || '🎁') : '🔒',
       landmark: p.landmark,
-      hint: p.hint,
+      hint: unlocked ? p.hint : (p.lockedHint || p.hint),
       collected: p.collected,
+      locked: !unlocked,
       dist,
       arrow,
     };

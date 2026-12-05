@@ -99,7 +99,7 @@ $('enter-3d-btn').addEventListener('click', async () => {
   const btn = $('enter-3d-btn');
   btn.setAttribute('aria-busy', 'true');
   try {
-    const [f, mod] = await Promise.all([friend, import('./world3d.js?v=8'), fontsReady]);
+    const [f, mod] = await Promise.all([friend, import('./world3d.js?v=9'), fontsReady]);
     btn.removeAttribute('aria-busy');
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
@@ -321,7 +321,7 @@ function update3dHud(h) {
       : `${item.emoji} ${item.hint}`;
     const dist = document.createElement('span');
     dist.className = 'w3d-hint-dist';
-    dist.textContent = item.collected ? 'Đã nhận' : `${item.arrow} ${item.dist}m`;
+    dist.textContent = item.collected ? 'Đã nhận' : item.locked ? 'Khóa' : `${item.arrow} ${item.dist}m`;
     li.append(text, dist);
     return li;
   }));

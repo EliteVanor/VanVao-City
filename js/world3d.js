@@ -3,15 +3,15 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 import {
-  WORLD, BUILDINGS, VEHICLE_SPECS, PLAYER_RULES,
+  WORLD, BUILDINGS, HOTEL_PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
   stepPlayer, stepVehicle, findNearestCar, createWorldPrizes,
-  checkPrizePickup, getPrizeHints, stepWanted, addWantedStar, lerpAngle,
-} from './world3d-logic.js';
+  isPrizeUnlocked, checkPrizePickup, getPrizeHints, stepWanted, addWantedStar, lerpAngle,
+} from './world3d-logic.js?v=9';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, buildCar3D, buildNpc3D, buildPalmTree,
-  buildUmbrella, buildPrize3D, buildBuilding3D, buildFountain3D,
-} from './world3d-art.js?v=8';
+  buildUmbrella, buildPrize3D, buildBuilding3D, buildHotelClimb3D, buildFountain3D,
+} from './world3d-art.js?v=9';
 import * as audio from './audio.js';
 
 // Predefined road-loop waypoints for AI traffic cars (following right-hand lane centers)
@@ -37,7 +37,12 @@ const NPC_PALETTE = [
 ];
 
 const NPC_LINES = [
-  'Á! Coi chừng!',
+  'Văn ngu cút',
+  'chim béo',
+  'Đức Anh béo múp',
+  'bậy',
+  'mim',
+  'dak',
   'Văn ngu kìa!!',
   'Lái ghê quá!',
   'Ra cầu biển đi!',
@@ -225,10 +230,11 @@ export class World3D {
     // Central Park Fountain (Prize 2 spot!)
     this.scene.add(buildFountain3D());
 
-    // All 16 kid-crayon buildings
+    // All 16 kid-crayon buildings + Khách Sạn Meo zigzag rooftop climb
     BUILDINGS.forEach((b, i) => {
       this.scene.add(buildBuilding3D(b, i));
     });
+    this.scene.add(buildHotelClimb3D(HOTEL_PLATFORMS));
 
     // Vice City Palm Trees lining Ocean Drive & Beach & Park
     const palmCoords = [
@@ -464,6 +470,7 @@ export class World3D {
   teleportToPrize(index) {
     const p = this.prizes[index];
     if (!p) return;
+    if (this.inCar && (p.y || 0) > 0) this.toggleVehicle();
     if (this.inCar) {
       this.inCar.x = p.x;
       this.inCar.z = p.z;
@@ -471,7 +478,8 @@ export class World3D {
     }
     this.player.x = p.x;
     this.player.z = p.z;
-    this.player.y = 0;
+    this.player.y = p.y || 0;
+    this.player.vy = 0;
   }
 
   resize() {
@@ -695,20 +703,24 @@ export class World3D {
       npc.mesh.armR.rotation.x = s * 0.7;
     }
 
-    // 4. Prizes: animate beacons + check pickup!
+    // 4. Prizes: animate beacons + lock state + check 3D pickup!
     this.prizes.forEach((p, i) => {
       const pm = this.prizeMeshes[i];
       if (!pm) return;
       pm.group.visible = !p.collected;
       if (!p.collected) {
-        pm.gift.rotation.y = this.elapsed * 1.8 + i;
-        pm.gift.position.y = 2.0 + Math.sin(this.elapsed * 3.2 + i) * 0.35;
+        const unlocked = isPrizeUnlocked(p, this.prizes);
+        pm.label.visible = unlocked;
+        if (pm.lockedLabel) pm.lockedLabel.visible = !unlocked;
+        pm.beam.material.opacity = unlocked ? 0.24 : 0.06;
+        pm.gift.rotation.y = this.elapsed * (unlocked ? 1.8 : 0.4) + i;
+        pm.gift.position.y = 2.0 + Math.sin(this.elapsed * 3.2 + i) * (unlocked ? 0.35 : 0.1);
         const pulse = 1 + Math.sin(this.elapsed * 4 + i) * 0.14;
         pm.ring.scale.set(pulse, pulse, 1);
       }
     });
 
-    const collected = checkPrizePickup(this.player.x, this.player.z, this.prizes);
+    const collected = checkPrizePickup(this.player.x, this.player.z, this.prizes, PLAYER_RULES.prizePickupRadius, this.player.y);
     if (collected) {
       audio.play('pickup');
       const count = this.prizes.filter((p) => p.collected).length;
@@ -717,6 +729,9 @@ export class World3D {
         at: collected.reward.score || (count * 300),
         label: `🏆 Kho báu 3D (${count}/${this.prizes.length})`,
       });
+      if (count === 2 && this.prizes[2] && !this.prizes[2].collected) {
+        this.cb.onToast?.('🔓 Khách Sạn Meo đã mở khóa! Leo cầu thang lên sân thượng lấy Quà 3 nào! 🏨');
+      }
       this._emitHud();
     }
 
@@ -730,9 +745,9 @@ export class World3D {
       if (c.position.x > 130) c.position.x = -130;
     }
 
-    // 6. Third-person GTA camera follow
+    // 6. Third-person GTA camera follow (follows player up the hotel ramps!)
     const camDist = this.inCar ? 13.5 : 8.5;
-    const camTargetY = this.inCar ? 2.2 : 2.3 + this.player.y * 0.5;
+    const camTargetY = this.inCar ? 2.2 : 2.3 + this.player.y;
     const desiredX = this.player.x + Math.sin(this.cameraYaw) * Math.cos(this.cameraPitch) * camDist;
     const desiredY = camTargetY + Math.sin(this.cameraPitch) * camDist;
     const desiredZ = this.player.z + Math.cos(this.cameraYaw) * Math.cos(this.cameraPitch) * camDist;

@@ -288,16 +288,7 @@ export function buildPlayer3D(skin, faceCanvas, tone = '#f2c29b') {
   const hairMat = crayonMat('#2b2320', 42);
   let frontMat = sideMat;
   if (faceCanvas) {
-    const fc = document.createElement('canvas');
-    fc.width = 256;
-    fc.height = 256;
-    const fg = fc.getContext('2d');
-    fg.fillStyle = tone;
-    fg.fillRect(0, 0, 256, 256);
-    fg.drawImage(faceCanvas, 4, 2, 248, 252);
-    fg.strokeStyle = INK_STR;
-    fg.lineWidth = 6;
-    fg.strokeRect(3, 3, 250, 250);
+    const fc = fitOvalFaceToSquare(faceCanvas, tone, 256);
     const fTex = new THREE.CanvasTexture(fc);
     fTex.colorSpace = THREE.SRGBColorSpace;
     frontMat = new THREE.MeshBasicMaterial({ map: fTex });
@@ -511,11 +502,77 @@ export function buildUmbrella(color, seed = 1) {
 }
 
 /**
+ * Smoothly map the oval face canvas onto a full square using elliptical-grid mapping
+ * so his face fills all 4 corners of the 3D head cube with zero pink corner gaps!
+ */
+function fitOvalFaceToSquare(faceCanvas, tone = '#f2c29b', size = 256) {
+  const out = document.createElement('canvas');
+  out.width = out.height = size;
+  const g = out.getContext('2d');
+  g.fillStyle = tone;
+  g.fillRect(0, 0, size, size);
+
+  try {
+    const sw = faceCanvas.width;
+    const sh = faceCanvas.height;
+    const src = faceCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, sw, sh).data;
+    const dstImg = g.getImageData(0, 0, size, size);
+    const dst = dstImg.data;
+    const scale = 0.88; // stay cleanly inside the opaque face oval
+
+    for (let y = 0; y < size; y++) {
+      const v = (y / (size - 1)) * 2 - 1;
+      for (let x = 0; x < size; x++) {
+        const u = (x / (size - 1)) * 2 - 1;
+        // Elliptical grid square -> disk mapping
+        const su = u * Math.sqrt(Math.max(0, 1 - 0.5 * v * v)) * scale;
+        const sv = v * Math.sqrt(Math.max(0, 1 - 0.5 * u * u)) * scale;
+        const fx = (su * 0.5 + 0.5) * (sw - 1);
+        const fy = (sv * 0.5 + 0.5) * (sh - 1);
+        const x0 = Math.max(0, Math.min(sw - 2, Math.floor(fx)));
+        const y0 = Math.max(0, Math.min(sh - 2, Math.floor(fy)));
+        const tx = fx - x0;
+        const ty = fy - y0;
+
+        const i00 = (y0 * sw + x0) * 4;
+        const i10 = i00 + 4;
+        const i01 = i00 + sw * 4;
+        const i11 = i01 + 4;
+        const w00 = (1 - tx) * (1 - ty);
+        const w10 = tx * (1 - ty);
+        const w01 = (1 - tx) * ty;
+        const w11 = tx * ty;
+
+        const a = (src[i00 + 3] * w00 + src[i10 + 3] * w10 + src[i01 + 3] * w01 + src[i11 + 3] * w11) / 255;
+        if (a > 0.02) {
+          const r = src[i00] * w00 + src[i10] * w10 + src[i01] * w01 + src[i11] * w11;
+          const gr = src[i00 + 1] * w00 + src[i10 + 1] * w10 + src[i01 + 1] * w01 + src[i11 + 1] * w11;
+          const b = src[i00 + 2] * w00 + src[i10 + 2] * w10 + src[i01 + 2] * w01 + src[i11 + 2] * w11;
+          const di = (y * size + x) * 4;
+          dst[di] = Math.round(r * a + dst[di] * (1 - a));
+          dst[di + 1] = Math.round(gr * a + dst[di + 1] * (1 - a));
+          dst[di + 2] = Math.round(b * a + dst[di + 2] * (1 - a));
+          dst[di + 3] = 255;
+        }
+      }
+    }
+    g.putImageData(dstImg, 0, 0);
+  } catch {
+    g.drawImage(faceCanvas, 0, 0, size, size);
+  }
+
+  g.strokeStyle = INK_STR;
+  g.lineWidth = 6;
+  g.strokeRect(3, 3, size - 6, size - 6);
+  return out;
+}
+
+/**
  * Build a glowing, unmistakable 3D Prize Pedestal with a tall sky beacon!
  */
 export function buildPrize3D(prize) {
   const group = new THREE.Group();
-  group.position.set(prize.x, 0, prize.z);
+  group.position.set(prize.x, prize.y || 0, prize.z);
 
   // Pedestal base
   const base = cyl(1.6, 1.9, 0.45, 10, '#ffe14d', prize.index * 11 + 5);
@@ -531,7 +588,7 @@ export function buildPrize3D(prize) {
   gift.add(cube, ribbon1, ribbon2);
   group.add(gift);
 
-  // Glowing ring on the ground
+  // Glowing ring on the ground/roof
   const ringMat = new THREE.MeshBasicMaterial({ color: prize.beaconColor, transparent: true, opacity: 0.7, side: THREE.DoubleSide });
   const ring = new THREE.Mesh(new THREE.RingGeometry(2.1, 2.7, 24), ringMat);
   ring.rotation.x = -Math.PI / 2;
@@ -555,7 +612,14 @@ export function buildPrize3D(prize) {
   label.position.y = 4.4;
   group.add(label);
 
-  return { group, gift, ring, beam, label };
+  let lockedLabel = null;
+  if (prize.requiresOthers) {
+    lockedLabel = badgeSprite(`🔒 QUÀ ${prize.index + 1}`, { bg: '#e5e0d5', size: 1.9, fontSize: 44 });
+    lockedLabel.position.y = 4.4;
+    group.add(lockedLabel);
+  }
+
+  return { group, gift, ring, beam, label, lockedLabel };
 }
 
 /**
@@ -600,6 +664,45 @@ export function buildBuilding3D(b, index) {
     addInkOutline(sign);
     g.add(sign);
   }
+
+  return g;
+}
+
+/**
+ * Build the zigzag crayon ramps, balconies, and entrance sign on Khách Sạn Meo so Văn ngu can climb to the roof!
+ */
+export function buildHotelClimb3D(platforms) {
+  const g = new THREE.Group();
+  platforms.forEach((p, i) => {
+    if (p.id === 'hotel-rooftop') return; // Building mesh already forms the rooftop
+    const w = p.maxX - p.minX;
+    const d = p.maxZ - p.minZ;
+    const cx = (p.minX + p.maxX) / 2;
+    const cz = (p.minZ + p.maxZ) / 2;
+
+    if (p.axis === 'x') {
+      const dy = p.y1 - p.y0;
+      const len = Math.hypot(w, dy);
+      const ang = Math.atan2(dy, w);
+      const ramp = box(len, 0.45, d, p.color || '#ffe14d', 400 + i);
+      ramp.position.set(cx, (p.y0 + p.y1) / 2 - 0.22, cz);
+      ramp.rotation.z = ang;
+      g.add(ramp);
+    } else {
+      const deck = box(w, 0.55, d, p.color || '#ff9ebb', 420 + i);
+      deck.position.set(cx, p.y - 0.27, cz);
+      g.add(deck);
+      // Support pillar down to ground
+      const pillar = box(0.65, p.y, 0.65, '#fbf7ec', 440 + i);
+      pillar.position.set(cx, p.y / 2, p.maxZ - 0.45);
+      g.add(pillar);
+    }
+  });
+
+  // Grand hotel climb entrance sign at the bottom of Ramp 1 (x=15, z=-34)
+  const arrowSign = badgeSprite('⬆️ LÊN SÂN THƯỢNG', { bg: '#ffe14d', size: 1.7, fontSize: 30 });
+  arrowSign.position.set(15.5, 3.2, -33.5);
+  g.add(arrowSign);
 
   return g;
 }
