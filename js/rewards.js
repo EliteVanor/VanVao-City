@@ -54,22 +54,41 @@ export class RewardPopup {
     $('reward-layer').hidden = false;
     $('reward-ok').focus();
     this.hooks.onOpen?.();
-    const [img, snd] = await Promise.all([getBlob(reward.imageKey), getBlob(reward.soundKey)]);
-    if (img) {
-      const url = URL.createObjectURL(img);
-      this.urls.push(url);
+    const [img, vid, snd] = await Promise.all([
+      getBlob(reward.imageKey),
+      getBlob(reward.videoKey),
+      getBlob(reward.soundKey),
+    ]);
+    if (!this.open) return;
+    const videoUrl = vid ? URL.createObjectURL(vid) : reward.videoSrc;
+    const imageUrl = img ? URL.createObjectURL(img) : reward.imageSrc;
+    if (vid) this.urls.push(videoUrl);
+    if (img) this.urls.push(imageUrl);
+    if (videoUrl) {
+      const el = document.createElement('video');
+      el.src = videoUrl;
+      el.controls = true;
+      el.playsInline = true;
+      el.autoplay = true;
+      el.loop = true;
+      el.setAttribute('aria-label', reward.title);
+      media.replaceChildren(el);
+      el.play().catch(() => {});
+    } else if (imageUrl) {
       const el = document.createElement('img');
-      el.src = url;
+      el.src = imageUrl;
       el.alt = reward.title;
       media.replaceChildren(el);
     }
     if (snd) audio.playBlob(reward.soundKey, snd);
-    else audio.play('airhorn');
+    else if (!videoUrl) audio.play('airhorn');
   }
 
   close() {
     if (!this.open) return;
     this.open = false;
+    $('reward-media').querySelectorAll('video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); });
+    $('reward-media').replaceChildren();
     $('reward-layer').hidden = true;
     this.urls.forEach((u) => URL.revokeObjectURL(u));
     this.urls = [];
@@ -104,12 +123,12 @@ export class RewardEditor {
     this.thumbs = [];
     $('add-reward').addEventListener('click', () => {
       const top = this.rewards.at(-1)?.score || 0;
-      this.rewards.push({ id: `r${Date.now().toString(36)}`, score: top + 500, repeatEvery: 0, emoji: '🎁', title: 'Phần thưởng mới', message: 'Sửa tôi đi!', style: 'day', imageKey: null, soundKey: null });
+      this.rewards.push({ id: `r${Date.now().toString(36)}`, score: top + 500, repeatEvery: 0, emoji: '🎁', title: 'Phần thưởng mới', message: 'Sửa tôi đi!', style: 'day', imageSrc: null, videoSrc: null, imageKey: null, videoKey: null, soundKey: null });
       this.commit(true);
     });
     $('reset-rewards').addEventListener('click', () => {
       if (!confirm('Đưa tất cả phần thưởng về mặc định?')) return;
-      this.rewards.forEach((r) => { deleteBlob(r.imageKey); deleteBlob(r.soundKey); });
+      this.rewards.forEach((r) => { deleteBlob(r.imageKey); deleteBlob(r.videoKey); deleteBlob(r.soundKey); });
       this.rewards = normalizeRewards(DEFAULT_REWARDS);
       this.commit(true);
     });
@@ -172,12 +191,27 @@ export class RewardEditor {
       l.append(i);
       return l;
     };
-    if (r.imageKey) {
+    if (r.imageKey || r.imageSrc) {
       const img = document.createElement('img'); img.alt = 'Ảnh phần thưởng';
-      getBlob(r.imageKey).then((b) => { if (b) { const u = URL.createObjectURL(b); this.thumbs.push(u); img.src = u; } });
-      media.append(img, mkBtn('🗑️ Ảnh', () => { deleteBlob(r.imageKey); r.imageKey = null; this.commit(true); }));
+      if (r.imageKey) {
+        getBlob(r.imageKey).then((b) => { if (b) { const u = URL.createObjectURL(b); this.thumbs.push(u); img.src = u; } });
+      } else {
+        img.src = r.imageSrc;
+      }
+      media.append(img, mkBtn('🗑️ Ảnh', () => { deleteBlob(r.imageKey); r.imageKey = null; r.imageSrc = null; this.commit(true); }));
     } else {
-      media.append(mkUpload('🖼️ Thêm ảnh', 'image/*', async (f) => { r.imageKey = await putBlob(f); this.commit(true); }));
+      media.append(mkUpload('🖼️ Thêm ảnh', 'image/*', async (f) => { r.imageKey = await putBlob(f); r.imageSrc = null; this.commit(true); }));
+    }
+    if (r.videoKey || r.videoSrc) {
+      const vid = document.createElement('video'); vid.muted = true; vid.playsInline = true; vid.preload = 'metadata';
+      if (r.videoKey) {
+        getBlob(r.videoKey).then((b) => { if (b) { const u = URL.createObjectURL(b); this.thumbs.push(u); vid.src = u; } });
+      } else {
+        vid.src = r.videoSrc;
+      }
+      media.append(vid, mkBtn('🗑️ Video', () => { deleteBlob(r.videoKey); r.videoKey = null; r.videoSrc = null; this.commit(true); }));
+    } else {
+      media.append(mkUpload('🎬 Thêm video', 'video/*', async (f) => { r.videoKey = await putBlob(f); r.videoSrc = null; this.commit(true); }));
     }
     if (r.soundKey) {
       media.append(
@@ -188,7 +222,7 @@ export class RewardEditor {
       media.append(mkUpload('🔊 Thêm âm thanh', 'audio/*', async (f) => { r.soundKey = await putBlob(f); this.commit(true); }));
     }
     media.append(mkBtn('❌ Xóa phần thưởng', () => {
-      deleteBlob(r.imageKey); deleteBlob(r.soundKey);
+      deleteBlob(r.imageKey); deleteBlob(r.videoKey); deleteBlob(r.soundKey);
       this.rewards = this.rewards.filter((x) => x !== r);
       this.commit(true);
     }));
@@ -197,7 +231,7 @@ export class RewardEditor {
   }
 
   export() {
-    const data = this.rewards.map(({ imageKey, soundKey, ...rest }) => rest);
+    const data = this.rewards.map(({ imageKey, videoKey, soundKey, ...rest }) => rest);
     const blob = new Blob([JSON.stringify({ app: 'punch-face', rewards: data }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -210,7 +244,7 @@ export class RewardEditor {
     if (!file) return;
     try {
       const data = JSON.parse(await file.text());
-      const list = normalizeRewards(Array.isArray(data) ? data : data.rewards).map((r) => ({ ...r, imageKey: null, soundKey: null }));
+      const list = normalizeRewards(Array.isArray(data) ? data : data.rewards).map((r) => ({ ...r, imageKey: null, videoKey: null, soundKey: null }));
       if (!list.length) throw new Error('no rewards');
       this.rewards = list;
       this.commit(true);

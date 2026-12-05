@@ -119,6 +119,29 @@ test('default rewards are valid and use only the crayon styles', () => {
   const out = normalizeRewards(DEFAULT_REWARDS);
   assert.equal(out.length, DEFAULT_REWARDS.length);
   for (const r of DEFAULT_REWARDS) assert.ok(['day', 'night'].includes(r.style), r.id);
+
+  const at300 = out.find((r) => r.score === 300);
+  assert.equal(at300.title, '+1 Hắt sáng của meo');
+  assert.equal(at300.imageSrc, 'assets/hat-sang.png');
+
+  const at600 = out.find((r) => r.score === 600);
+  assert.equal(at600.title, '+1 Đèn của meo');
+  assert.equal(at600.imageSrc, 'assets/den-meo.png');
+
+  const at1000 = out.find((r) => r.score === 1000);
+  assert.equal(at1000.videoSrc, 'assets/prize-1000.mp4');
+});
+
+test('normalizeRewards preserves bundled media paths and videoKey', () => {
+  const [a, b] = normalizeRewards([
+    { id: 'img', score: 100, title: 'Img', imageSrc: 'assets/hat-sang.png' },
+    { id: 'vid', score: 200, title: 'Vid', videoSrc: 'assets/prize-1000.mp4', videoKey: 'b_123' },
+  ]);
+  assert.equal(a.imageSrc, 'assets/hat-sang.png');
+  assert.equal(a.videoSrc, null);
+  assert.equal(a.videoKey, null);
+  assert.equal(b.videoSrc, 'assets/prize-1000.mp4');
+  assert.equal(b.videoKey, 'b_123');
 });
 
 test('tools: the flip-flop is gone, the lamp is in, keys are 1-5 and unique', () => {

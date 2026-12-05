@@ -8,13 +8,15 @@
 //   title        top text
 //   message      bottom text
 //   style        'day' (crayon drawing on paper) | 'night' (scribbly night drawing)
-//   imageKey / soundKey are set by the in-game editor when you upload a picture or sound.
+//   imageSrc     optional bundled image path (e.g. 'assets/hat-sang.png')
+//   videoSrc     optional bundled video path (e.g. 'assets/prize-1000.mp4')
+//   imageKey / videoKey / soundKey are set by the in-game editor when you upload media.
 
 export const DEFAULT_REWARDS = [
   { id: 'warmup', score: 100, repeatEvery: 0, emoji: '🔥', title: 'Khởi động xong', message: 'Nó bắt đầu thấy đau rồi đó', style: 'day' },
-  { id: 'boba', score: 300, repeatEvery: 0, emoji: '🧋', title: 'Nó bao trà sữa', message: 'Size L, full topping, cấm cãi', style: 'day' },
-  { id: 'pho', score: 600, repeatEvery: 0, emoji: '🍜', title: 'Nó bao phở', message: 'Thêm bò viên, khỏi hỏi', style: 'night' },
-  { id: 'kem', score: 1000, repeatEvery: 0, emoji: '🍦', title: 'Kem cho cả nhóm', message: 'Nó trả tiền, mình chỉ việc ăn', style: 'day' },
+  { id: 'hat-sang', score: 300, repeatEvery: 0, emoji: '✨', title: '+1 Hắt sáng của meo', message: 'Hắt sáng xịn cho meo lên hình lung linh', style: 'day', imageSrc: 'assets/hat-sang.png' },
+  { id: 'den-meo', score: 600, repeatEvery: 0, emoji: '💡', title: '+1 Đèn của meo', message: 'Bật đèn sáng trưng, chụp ảnh hết nước chấm', style: 'night', imageSrc: 'assets/den-meo.png' },
+  { id: 'video-1000', score: 1000, repeatEvery: 0, emoji: '🎬', title: 'Video đặc biệt!', message: 'Quà đặc biệt mốc 1000 điểm dành cho bạn', style: 'day', videoSrc: 'assets/prize-1000.mp4' },
   { id: 'sep', score: 1500, repeatEvery: 0, emoji: '👑', title: 'Trùm cuối', message: 'Nó phải gọi bạn là Sếp cả ngày', style: 'night' },
   { id: 'every1k', score: 2000, repeatEvery: 1000, emoji: '🏆', title: 'Thêm một lần nữa', message: 'Cứ mỗi 1000 điểm, nó nợ bạn thêm một lần', style: 'day' },
 ];

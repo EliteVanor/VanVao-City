@@ -120,7 +120,10 @@ export function normalizeRewards(list) {
       emoji: String(r?.emoji ?? '').slice(0, 16),
       message: String(r?.message ?? '').slice(0, 240),
       style: REWARD_STYLES.includes(r?.style) ? r.style : 'day',
+      imageSrc: r?.imageSrc ? String(r.imageSrc) : null,
+      videoSrc: r?.videoSrc ? String(r.videoSrc) : null,
       imageKey: r?.imageKey ? String(r.imageKey) : null,
+      videoKey: r?.videoKey ? String(r.videoKey) : null,
       soundKey: r?.soundKey ? String(r.soundKey) : null,
     }))
     .sort((a, b) => a.score - b.score);

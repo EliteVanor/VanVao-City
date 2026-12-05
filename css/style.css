@@ -131,7 +131,8 @@ button, input, select { font: inherit; color: inherit; }
 @keyframes rewardIn { from { transform: scale(0.3) rotate(-20deg); opacity: 0; } }
 .reward-unlock { font-size: 20px; }
 .reward-media { display: grid; place-items: center; min-height: 140px; margin: 8px 0; font-size: 110px; line-height: 1.1; }
-.reward-media img { max-width: 100%; max-height: 220px; border: 3px solid var(--ink); border-radius: var(--wobble); }
+.reward-media img, .reward-media video { max-width: 100%; max-height: 240px; border: 3px solid var(--ink); border-radius: var(--wobble); background: #fff; }
+.reward-media video { width: 100%; background: #1a1816; }
 .reward-title { margin: 4px 0; font-size: 38px; font-weight: 400; line-height: 1.1; }
 .reward-message { margin: 0 0 16px; font-size: 20px; }
 .reward-card .big-btn { margin: 0 auto; }
@@ -150,7 +151,8 @@ button, input, select { font: inherit; color: inherit; }
 .reward-row .wide { grid-column: 1 / -1; }
 .reward-row .style-field { grid-column: span 2; }
 .reward-row .media { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.reward-row .media img { width: 44px; height: 44px; object-fit: cover; border: 2px solid var(--ink); border-radius: 8px; }
+.reward-row .media img, .reward-row .media video { width: 44px; height: 44px; object-fit: cover; border: 2px solid var(--ink); border-radius: 8px; background: #fff; }
+.reward-row .media video { background: #1a1816; }
 .reward-row .media .btn { min-height: 38px; padding: 4px 10px; font-size: 15px; box-shadow: 2px 2px 0 rgba(38, 34, 31, 0.85); }
 @media (max-width: 520px) { .reward-row { grid-template-columns: 1fr 1fr 70px; } .reward-row .title-field { grid-column: 1 / -1; } }
 .sound-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
