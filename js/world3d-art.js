@@ -294,10 +294,10 @@ export function buildPlayer3D(skin, faceCanvas, tone = '#f2c29b') {
     const fg = fc.getContext('2d');
     fg.fillStyle = tone;
     fg.fillRect(0, 0, 256, 256);
-    fg.drawImage(faceCanvas, 12, 6, 232, 244);
+    fg.drawImage(faceCanvas, 4, 2, 248, 252);
     fg.strokeStyle = INK_STR;
-    fg.lineWidth = 8;
-    fg.strokeRect(4, 4, 248, 248);
+    fg.lineWidth = 6;
+    fg.strokeRect(3, 3, 250, 250);
     const fTex = new THREE.CanvasTexture(fc);
     fTex.colorSpace = THREE.SRGBColorSpace;
     frontMat = new THREE.MeshBasicMaterial({ map: fTex });
@@ -305,12 +305,19 @@ export function buildPlayer3D(skin, faceCanvas, tone = '#f2c29b') {
 
   // BoxGeometry face order: +x, -x, +y, -y, +z (front), -z (back)
   const headMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(0.86, 0.96, 0.82),
+    new THREE.BoxGeometry(0.92, 1.02, 0.86),
     [sideMat, sideMat, hairMat, sideMat, frontMat, hairMat],
   );
   headMesh.castShadow = true;
   addInkOutline(headMesh);
   head.add(headMesh);
+
+  // Side ears so front/back head orientation is immediately clear
+  for (const sx of [-0.52, 0.52]) {
+    const ear = box(0.14, 0.28, 0.18, tone, sx > 0 ? 43 : 44);
+    ear.position.set(sx, 0, 0.04);
+    head.add(ear);
+  }
   body.add(head);
 
   return { root, body, head, armL, armR, legL, legR };

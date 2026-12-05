@@ -11,7 +11,7 @@ import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, buildCar3D, buildNpc3D, buildPalmTree,
   buildUmbrella, buildPrize3D, buildBuilding3D, buildFountain3D,
-} from './world3d-art.js';
+} from './world3d-art.js?v=8';
 import * as audio from './audio.js';
 
 // Predefined road-loop waypoints for AI traffic cars (following right-hand lane centers)
@@ -61,7 +61,7 @@ export class World3D {
     this.tone = '#f2c29b';
     this.skin = null;
 
-    this.player = { x: 0, y: 0, z: 14, vy: 0, yaw: Math.PI, moving: false, speed: 0 };
+    this.player = { x: 0, y: 0, z: 14, vy: 0, yaw: 0.2, moving: false, speed: 0 };
     this.inCar = null;
     this.wanted = { stars: 0, timer: 0 };
     this.prizes = [];
