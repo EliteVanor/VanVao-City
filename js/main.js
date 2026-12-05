@@ -6,7 +6,7 @@ import { loadJSON, saveJSON } from './storage.js';
 import { loadFriendFace } from './face.js';
 import { SKINS, SKIN_ORDER, layout } from './bodies.js';
 import { BACKGROUNDS, BG_ORDER } from './backgrounds.js';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=7';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=10';
 import { Entrance } from './entrance.js';
 import { setBoil } from './crayon.js';
 import { loadRewards, RewardPopup } from './rewards.js?v=7';
@@ -209,7 +209,7 @@ Object.values(TOOLS).forEach((t) => {
   b.type = 'button';
   b.className = 'tool';
   b.dataset.tool = t.id;
-  b.setAttribute('aria-pressed', String(t.id === 'punch'));
+  b.setAttribute('aria-pressed', String(t.id === 'grab'));
   b.setAttribute('aria-label', `${t.name} (phím ${t.key})`);
   b.append(toolIcon(t.id));
   b.addEventListener('click', () => { selectTool(t.id); audio.unlockAudio(); });
