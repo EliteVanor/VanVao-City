@@ -225,7 +225,7 @@ export class Game {
     this.hooks = hooks;
     this.engine = Engine.create({ gravity: { x: 0, y: 1.1 } });
     this.parts = null;
-    this.tool = 'punch';
+    this.tool = 'grab';
     this.fx = [];
     this.anims = [];
     this.shake = 0;

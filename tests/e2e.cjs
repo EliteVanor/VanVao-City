@@ -32,6 +32,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.click('#enter-btn', { force: true }); // the button gently pulses
   await page.waitForSelector('#screen-game.active');
   await page.waitForTimeout(800);
+  assert.equal(await page.getAttribute('.tool[data-tool="grab"]', 'aria-pressed'), 'true', 'hand (grab) is selected by default');
+  assert.equal(await page.evaluate(() => window.__punchFace.game.tool), 'grab', 'game.tool starts as grab');
+  await page.click('.tool[data-tool="punch"]');
 
   await page.evaluate(() => {
     const { game } = window.__punchFace;
