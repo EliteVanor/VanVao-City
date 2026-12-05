@@ -15,4 +15,6 @@ Static browser game, no build step. Serve with `npm start`, open http://localhos
 
 - Shipping: the owner gave standing approval to push, open the PR and merge it right away once the work is done and verified (tests, e2e, screenshots). Merge with `merge_method=rebase` so commits keep the EliteVanor noreply author.
 
+- Auto-continue & subagent efficiency: when resuming after a token/quota limit reset or compaction, immediately inspect git/board/scratch state and continue remaining work automatically without pausing; reuse workers across sequential steps, batch Playwright checks into scratch scripts, and switch to an available model if quota is hit.
+
 When compacting, keep the list of modified files, the test commands and open decisions.

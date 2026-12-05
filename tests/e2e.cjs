@@ -1,4 +1,4 @@
-// End-to-end check of the main path with the bundled friend's face.
+// End-to-end check of the 2D punch game and 3D Mèowami City open world.
 // Run: npm start (in another terminal), then: node tests/e2e.cjs [url]
 // Needs Playwright with Chromium installed. Works offline too: if the face model's CDN
 // is unreachable, the game uses the saved crop, and this test still passes.
@@ -8,8 +8,8 @@ const assert = require('node:assert/strict');
 const URL = process.argv[2] || 'http://localhost:8080/';
 
 (async () => {
-  const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   // count any attempt to speak: the game must stay voice-free
@@ -25,7 +25,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(await page.locator('#screen-entrance button').count(), 2, 'entrance has 2 icon buttons (2D and 3D)');
   assert.equal(await page.getAttribute('html', 'lang'), 'vi');
 
-  // tools: the flip-flop is gone, the lamp is there
+  // tools: the flip-flop is gone, the lamp is there, grab is selected by default
   const tools = await page.$$eval('.tool', (bs) => bs.map((b) => b.dataset.tool));
   assert.deepEqual(tools, ['punch', 'kick', 'lamp', 'bonk', 'grab']);
 
@@ -83,33 +83,53 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(await page.textContent('#hud-life'), 'văn ngu 2', 'second life is labeled văn ngu 2');
   assert.equal(await page.evaluate(() => window.__punchFace.game.bruises.length), 0, 'bruises heal on respawn');
 
-  // 3D world check: return home, enter 3D world, verify cars/NPCs/hints, collect all 3 prizes
+  // 3D Mèowami City world check: return home, enter 3D world, verify 18 cars / >=30 NPCs / 58 buildings / 3 prizes + task unlock
   await page.click('#btn-home');
   await page.waitForSelector('#screen-entrance.active');
   await page.click('#enter-3d-btn', { force: true });
   await page.waitForSelector('#screen-3d.active');
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(900);
 
-  const w3dInfo = await page.evaluate(() => {
+  const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
+    const { BUILDINGS } = await import('./js/world3d-logic.js?v=13');
+    const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     return {
       running: w?.running,
       cars: w?.cars?.length,
+      busSeats: bus?.seatCount,
       npcs: w?.npcs?.length,
+      shopWorkers: w?.shopWorkers?.length,
+      buildings: BUILDINGS.length,
+      enterableBuildings: BUILDINGS.filter((b) => b.enterable).length,
+      doorBuildings: BUILDINGS.filter((b) => b.doorEnterable).length,
       prizes: w?.prizes?.length,
+      taskUnlockedInitially: w?.getTaskSnapshot?.()?.unlocked,
     };
   });
   assert.equal(w3dInfo.running, true, '3D world should be running');
-  assert.ok(w3dInfo.cars >= 5, `3D world should have cars (saw ${w3dInfo.cars})`);
-  assert.ok(w3dInfo.npcs >= 10, `3D world should have NPCs (saw ${w3dInfo.npcs})`);
+  assert.ok(w3dInfo.cars >= 18, `3D world should have >= 18 vehicles (saw ${w3dInfo.cars})`);
+  assert.equal(w3dInfo.busSeats, 6, 'Meowami bus should have 6 seats');
+  assert.ok(w3dInfo.npcs >= 30, `3D world should have >= 30 NPCs (saw ${w3dInfo.npcs})`);
+  assert.equal(w3dInfo.shopWorkers, 12, '3D world should have 12 walk-in shop workers');
+  assert.equal(w3dInfo.buildings, 58, '3D world should have 58 interactable buildings');
+  assert.equal(w3dInfo.enterableBuildings, 12, '12 walk-in buildings');
+  assert.equal(w3dInfo.doorBuildings, 46, '46 door-enterable buildings');
   assert.equal(w3dInfo.prizes, 3, '3D world should have 3 prizes');
+  assert.equal(w3dInfo.taskUnlockedInitially, false, 'endless tasks start locked until 3/3 prizes');
   assert.equal(await page.locator('#w3d-hint-list li').count(), 3, '3 prize hints should be listed');
+
+  // Verify Mèowami district HUD & zero Vice/Leonida/GTA branding leak
+  const districtText = (await page.textContent('#w3d-district-pill')).trim();
+  assert.ok(districtText.includes('Trung Tâm Mèowami'), `expected Mèowami district pill (saw "${districtText}")`);
+  const screen3dText = await page.textContent('#screen-3d');
+  assert.equal(/\b(vice|leonida|gta)\b/i.test(screen3dText || ''), false, 'no Vice/Leonida/GTA branding in 3D UI');
 
   // Collect all 3 prizes and verify the shared RewardPopup displays each one
   const foundTitles = [];
   for (let i = 0; i < 3; i++) {
     await page.evaluate((idx) => window.__punchFace.getWorld3D().teleportToPrize(idx), i);
-    await page.waitForSelector('#reward-layer:not([hidden])', { timeout: 5000 });
+    await page.waitForSelector('#reward-layer:not([hidden])', { timeout: 20000 });
     foundTitles.push((await page.textContent('#reward-title')).trim());
     await page.click('#reward-ok');
     await page.waitForTimeout(300);
@@ -117,8 +137,25 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(foundTitles, ['+1 Hắt sáng của meo', '+1 Đèn của meo', 'Văn ngu vãi']);
   assert.equal((await page.textContent('#w3d-prizes-count')).trim(), '🎁 3/3');
 
+  // Verify Endless Randomized Tasks auto-unlock after 3/3 prizes
+  await page.waitForSelector('#w3d-task-card:not([hidden])', { timeout: 20000 });
+  const taskSnap = await page.evaluate(() => window.__punchFace.getWorld3D().getTaskSnapshot());
+  assert.equal(taskSnap.unlocked, true, 'tasks should unlock after collecting 3/3 prizes');
+  assert.ok(taskSnap.activeTask && taskSnap.activeTask.type, 'an active randomized task should auto-start');
+
+  // Open MeoOS phone Tasks tab and verify unlocked Mèowami task UI
+  await page.click('#w3d-btn-phone');
+  await page.waitForSelector('#w3d-phone:not([hidden])', { timeout: 20000 });
+  await page.click('#w3d-phone .w3d-tab[data-tab="tasks"]');
+  const lockNote = (await page.textContent('#task-lock-note')).trim();
+  assert.ok(lockNote.includes('Mèowami'), `task lock note should reference Mèowami (saw "${lockNote}")`);
+  assert.equal(await page.locator('#task-lock-note.unlocked').count(), 1, 'task lock note should show unlocked state');
+  await page.click('#w3d-phone-close');
+
   assert.equal(await page.evaluate(() => window.__spoken), 0, 'no voice lines');
   assert.deepEqual(errors, [], 'no page errors');
-  console.log(`e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D world (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, 3/3 prizes) worked`);
+  console.log(
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+  );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

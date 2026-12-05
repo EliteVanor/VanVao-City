@@ -1,8 +1,8 @@
 // Zero-server P2P WebRTC co-op multiplayer for the 3D Crayon World using vendored PeerJS.
 // Star topology: Host opens peer ID `vanngu-3d-<CODE>`, friends join via code or ?room=<CODE> link.
-// Syncs players, outfits, vehicles, passenger seats, emotes, time-of-day, and shared co-op 3-prize unlocks!
+// Syncs players, outfits, accessories, interiors, multi-seat vehicles, confetti, tasks, emotes, time-of-day, and shared 3-prize unlocks!
 
-import { normalizeRoomCode, generateRoomCode } from './world3d-logic.js?v=12';
+import { normalizeRoomCode, generateRoomCode } from './world3d-logic.js?v=13';
 
 const PEER_PREFIX = 'vanngu-3d-';
 let peerJsPromise = null;
@@ -23,7 +23,8 @@ function loadPeerJS() {
 
 export class WorldMultiplayer {
   constructor(hooks = {}) {
-    this.hooks = hooks; // { onStatus, onRemoteState, onPeerLeft, onPrizeUnlock, onEmote, onWorldSync, getLocalSnapshot }
+    // { onStatus, onRoster, onRemoteState, onPeerLeft, onPrizeUnlock, onEmote, onWorldSync, onConfetti, onRemoteTask, getLocalSnapshot }
+    this.hooks = hooks;
     this.peer = null;
     this.isHost = false;
     this.roomCode = '';
@@ -179,11 +180,25 @@ export class WorldMultiplayer {
     if (msg.t === 'state') {
       const pid = msg.id || fromId;
       if (pid === this.myId) return;
+      const cleanState = {
+        ...msg,
+        id: pid,
+        inCarId: msg.inCarId ?? null,
+        seatIndex: Number.isInteger(msg.seatIndex) ? msg.seatIndex : (msg.seatIndex ?? null),
+        interiorId: msg.interiorId ?? null,
+        accessory: msg.accessory || 'none',
+        carX: msg.carX ?? null,
+        carY: msg.carY ?? null,
+        carZ: msg.carZ ?? null,
+        carYaw: msg.carYaw ?? null,
+        carSpeed: msg.carSpeed ?? 0,
+        carColor: msg.carColor ?? null,
+      };
       const isNew = !this.peers.has(pid);
-      this.peers.set(pid, { ...msg, id: pid });
-      this.hooks.onRemoteState?.(pid, msg);
+      this.peers.set(pid, cleanState);
+      this.hooks.onRemoteState?.(pid, cleanState);
       if (isNew) this.hooks.onRoster?.(this.getPlayerList());
-      if (this.isHost) this._broadcast(msg, fromId);
+      if (this.isHost) this._broadcast(cleanState, fromId);
       return;
     }
 
@@ -206,6 +221,24 @@ export class WorldMultiplayer {
       return;
     }
 
+    if (msg.t === 'confetti') {
+      const pid = msg.id || fromId;
+      if (pid && pid === this.myId) return;
+      const packet = { ...msg, id: pid };
+      this.hooks.onConfetti?.(packet);
+      if (this.isHost) this._broadcast(packet, fromId);
+      return;
+    }
+
+    if (msg.t === 'task') {
+      const pid = msg.id || fromId;
+      if (pid && pid === this.myId) return;
+      const packet = { ...msg, id: pid, by: msg.by || 'Bạn chơi' };
+      this.hooks.onRemoteTask?.(packet);
+      if (this.isHost) this._broadcast(packet, fromId);
+      return;
+    }
+
     if (msg.t === 'world') {
       this.hooks.onWorldSync?.(msg);
     }
@@ -221,7 +254,7 @@ export class WorldMultiplayer {
   }
 
   /** Broadcast local player state at ~18 Hz (and host world sync at ~4 Hz). */
-  tick(dt, localState, hostWorld = null) {
+  tick(dt, localState = {}, hostWorld = null) {
     if (!this.connected) return;
     this.sendTimer += dt;
     if (this.sendTimer >= 0.055) {
@@ -231,6 +264,16 @@ export class WorldMultiplayer {
         id: this.myId,
         name: this.myName,
         isHost: this.isHost,
+        inCarId: null,
+        seatIndex: null,
+        interiorId: null,
+        accessory: 'none',
+        carX: null,
+        carY: null,
+        carZ: null,
+        carYaw: null,
+        carSpeed: 0,
+        carColor: null,
         ...localState,
       });
     }
@@ -251,6 +294,16 @@ export class WorldMultiplayer {
   sendEmote(text) {
     if (!this.connected) return;
     this._broadcast({ t: 'emote', id: this.myId, text });
+  }
+
+  sendConfetti(pos = {}) {
+    if (!this.connected) return;
+    this._broadcast({ t: 'confetti', id: this.myId, ...pos });
+  }
+
+  broadcastTaskDone(summary) {
+    if (!this.connected) return;
+    this._broadcast({ t: 'task', id: this.myId, by: this.myName, summary });
   }
 
   leave() {
