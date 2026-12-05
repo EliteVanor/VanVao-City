@@ -19,10 +19,10 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   });
   await page.goto(URL);
 
-  // entrance: no words on screen, one button, animals drawing
+  // entrance: no words on screen, two icon buttons (2D play & 3D world), animals drawing
   const entranceText = (await page.textContent('#screen-entrance')).trim();
   assert.equal(entranceText, '', `entrance shows no words (saw "${entranceText}")`);
-  assert.equal(await page.locator('#screen-entrance button').count(), 1, 'entrance has exactly one button');
+  assert.equal(await page.locator('#screen-entrance button').count(), 2, 'entrance has 2 icon buttons (2D and 3D)');
   assert.equal(await page.getAttribute('html', 'lang'), 'vi');
 
   // tools: the flip-flop is gone, the lamp is there
@@ -80,8 +80,42 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(await page.textContent('#hud-life'), 'văn ngu 2', 'second life is labeled văn ngu 2');
   assert.equal(await page.evaluate(() => window.__punchFace.game.bruises.length), 0, 'bruises heal on respawn');
 
+  // 3D world check: return home, enter 3D world, verify cars/NPCs/hints, collect all 3 prizes
+  await page.click('#btn-home');
+  await page.waitForSelector('#screen-entrance.active');
+  await page.click('#enter-3d-btn', { force: true });
+  await page.waitForSelector('#screen-3d.active');
+  await page.waitForTimeout(800);
+
+  const w3dInfo = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    return {
+      running: w?.running,
+      cars: w?.cars?.length,
+      npcs: w?.npcs?.length,
+      prizes: w?.prizes?.length,
+    };
+  });
+  assert.equal(w3dInfo.running, true, '3D world should be running');
+  assert.ok(w3dInfo.cars >= 5, `3D world should have cars (saw ${w3dInfo.cars})`);
+  assert.ok(w3dInfo.npcs >= 10, `3D world should have NPCs (saw ${w3dInfo.npcs})`);
+  assert.equal(w3dInfo.prizes, 3, '3D world should have 3 prizes');
+  assert.equal(await page.locator('#w3d-hint-list li').count(), 3, '3 prize hints should be listed');
+
+  // Collect all 3 prizes and verify the shared RewardPopup displays each one
+  const foundTitles = [];
+  for (let i = 0; i < 3; i++) {
+    await page.evaluate((idx) => window.__punchFace.getWorld3D().teleportToPrize(idx), i);
+    await page.waitForSelector('#reward-layer:not([hidden])', { timeout: 5000 });
+    foundTitles.push((await page.textContent('#reward-title')).trim());
+    await page.click('#reward-ok');
+    await page.waitForTimeout(300);
+  }
+  assert.deepEqual(foundTitles, ['+1 Hắt sáng của meo', '+1 Đèn của meo', 'Văn ngu vãi']);
+  assert.equal((await page.textContent('#w3d-prizes-count')).trim(), '🎁 3/3');
+
   assert.equal(await page.evaluate(() => window.__spoken), 0, 'no voice lines');
   assert.deepEqual(errors, [], 'no page errors');
-  console.log(`e2e ok: score ${back.score}, ${popups} reward popups, K.O. + respawn as văn ngu 2 worked`);
+  console.log(`e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D world (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, 3/3 prizes) worked`);
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

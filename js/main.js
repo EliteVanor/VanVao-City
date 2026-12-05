@@ -6,10 +6,10 @@ import { loadJSON, saveJSON } from './storage.js';
 import { loadFriendFace } from './face.js';
 import { SKINS, SKIN_ORDER, layout } from './bodies.js';
 import { BACKGROUNDS, BG_ORDER } from './backgrounds.js';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=6';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=7';
 import { Entrance } from './entrance.js';
 import { setBoil } from './crayon.js';
-import { loadRewards, RewardPopup } from './rewards.js?v=6';
+import { loadRewards, RewardPopup } from './rewards.js?v=7';
 import * as audio from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -24,10 +24,22 @@ const fontsReady = document.fonts.load('40px Pangolin', 'Bốp văn ngu').catch(
 // The face loads (and is detected) in the background while the animals dance.
 const friend = loadFriendFace().catch((err) => { console.error(err); return null; });
 
+let world3d = null;
+
 // ---------- screens ----------
 function show(name) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === `screen-${name}`));
-  if (name === 'game') { entrance.stop(); } else { game.stop(); entrance.start(); }
+  if (name === 'game') {
+    entrance.stop();
+    world3d?.stop();
+  } else if (name === '3d') {
+    entrance.stop();
+    game.stop();
+  } else {
+    game.stop();
+    world3d?.stop();
+    entrance.start();
+  }
 }
 
 let toastTimer;
@@ -80,6 +92,45 @@ $('enter-btn').addEventListener('click', async () => {
   audio.startBgm();
 });
 $('btn-home').addEventListener('click', () => show('entrance'));
+
+let started3d = false;
+$('enter-3d-btn').addEventListener('click', async () => {
+  audio.unlockAudio();
+  const btn = $('enter-3d-btn');
+  btn.setAttribute('aria-busy', 'true');
+  try {
+    const [f, mod] = await Promise.all([friend, import('./world3d.js?v=7'), fontsReady]);
+    btn.removeAttribute('aria-busy');
+    if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
+    show('3d');
+    if (!started3d) {
+      started3d = true;
+      world3d = new mod.World3D($('world3d-canvas'), $('world3d-minimap'), {
+        onHud: (h) => update3dHud(h),
+        onPrize: (m) => popup.push(m),
+        onToast: (msg) => toast(msg),
+      });
+      world3d.setup({
+        face: f.face,
+        tone: f.tone,
+        skin: SKINS[settings.skin],
+        rewards: loadRewards(),
+      });
+      wire3dTouchControls();
+    } else {
+      world3d.setSkin(SKINS[settings.skin]);
+    }
+    world3d.start();
+    audio.play('boing');
+    audio.startBgm();
+    toast('🌴 Chào mừng đến Thành phố Văn Ngu 3D! Đi tìm 3 phần thưởng nhé!');
+  } catch (err) {
+    console.error(err);
+    btn.removeAttribute('aria-busy');
+    toast('Không mở được thế giới 3D 😵');
+  }
+});
+$('w3d-btn-home').addEventListener('click', () => show('entrance'));
 
 // ---------- 2. game ----------
 const popup = new RewardPopup();
@@ -203,12 +254,13 @@ function radioGroup(container, items, current, onPick, build) {
   }));
 }
 
-$('btn-wardrobe').addEventListener('click', async () => {
+async function openWardrobe() {
   const f = await friend;
   if (!f) return;
   radioGroup($('skin-grid'), SKIN_ORDER.map((id) => SKINS[id]), settings.skin, (id) => {
     settings.skin = id; saveSettings(); audio.play('pop');
     game.setLook({ skin: SKINS[id] });
+    world3d?.setSkin(SKINS[id]);
   }, (skin) => {
     const card = document.createElement('div');
     card.className = 'skin-card';
@@ -230,23 +282,126 @@ $('btn-wardrobe').addEventListener('click', async () => {
     return chip;
   });
   $('wardrobe').showModal();
+}
+$('btn-wardrobe').addEventListener('click', openWardrobe);
+$('w3d-btn-wardrobe').addEventListener('click', openWardrobe);
+
+// ---------- 3. 3D world HUD & touch controls ----------
+let allFoundNotified = false;
+function update3dHud(h) {
+  $('w3d-prizes-count').textContent = `🎁 ${h.collected}/${h.total}`;
+  $('w3d-wanted').textContent = h.wanted > 0 ? '⭐'.repeat(h.wanted) : '';
+
+  const carBadge = $('w3d-car-badge');
+  if (h.inCar) {
+    carBadge.hidden = false;
+    carBadge.textContent = `🚗 ${h.inCar} • ${h.speedKmh} km/h`;
+  } else {
+    carBadge.hidden = true;
+  }
+
+  const prompt = $('w3d-prompt');
+  if (h.inCar) {
+    prompt.hidden = false;
+    prompt.textContent = '🚶 Bấm F để xuống xe • H: Bấm còi';
+  } else if (h.nearCar) {
+    prompt.hidden = false;
+    prompt.textContent = `🚗 Bấm F để lái ${h.nearCar}`;
+  } else {
+    prompt.hidden = true;
+  }
+
+  const list = $('w3d-hint-list');
+  list.replaceChildren(...h.hints.map((item) => {
+    const li = document.createElement('li');
+    if (item.collected) li.className = 'done';
+    const text = document.createElement('span');
+    text.textContent = item.collected
+      ? `✅ ${item.title}`
+      : `${item.emoji} ${item.hint}`;
+    const dist = document.createElement('span');
+    dist.className = 'w3d-hint-dist';
+    dist.textContent = item.collected ? 'Đã nhận' : `${item.arrow} ${item.dist}m`;
+    li.append(text, dist);
+    return li;
+  }));
+
+  if (h.total > 0 && h.collected === h.total && !allFoundNotified) {
+    allFoundNotified = true;
+    toast('🎉 Đỉnh quá! Đã tìm đủ cả 3 phần thưởng trong Thành phố Văn Ngu 3D!');
+  }
+}
+
+$('w3d-btn-hints').addEventListener('click', () => {
+  const box = $('w3d-hints');
+  const nextHidden = !box.hidden;
+  box.hidden = nextHidden;
+  $('w3d-btn-hints').setAttribute('aria-pressed', String(!nextHidden));
 });
+
+function wire3dTouchControls() {
+  const joy = $('w3d-joy');
+  const knob = $('w3d-joy-knob');
+  let activeId = null;
+  const maxR = 34;
+
+  const updateJoy = (e) => {
+    const r = joy.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2);
+    const dy = e.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy);
+    const clamped = Math.min(d, maxR);
+    const nx = d > 0 ? (dx / d) * clamped : 0;
+    const ny = d > 0 ? (dy / d) * clamped : 0;
+    knob.style.transform = `translate(${nx}px, ${ny}px)`;
+    world3d?.setTouchMove(nx / maxR, ny / maxR);
+  };
+
+  joy.addEventListener('pointerdown', (e) => {
+    activeId = e.pointerId;
+    joy.setPointerCapture(activeId);
+    updateJoy(e);
+  });
+  joy.addEventListener('pointermove', (e) => {
+    if (e.pointerId === activeId) updateJoy(e);
+  });
+  const resetJoy = (e) => {
+    if (e.pointerId !== activeId) return;
+    activeId = null;
+    knob.style.transform = '';
+    world3d?.setTouchMove(0, 0);
+  };
+  joy.addEventListener('pointerup', resetJoy);
+  joy.addEventListener('pointercancel', resetJoy);
+
+  $('w3d-touch-car').addEventListener('click', () => world3d?.toggleVehicle());
+  $('w3d-touch-honk').addEventListener('click', () => world3d?.honk());
+  const jumpBtn = $('w3d-touch-jump');
+  jumpBtn.addEventListener('pointerdown', () => world3d?.setTouchJump(true));
+  jumpBtn.addEventListener('pointerup', () => world3d?.setTouchJump(false));
+  jumpBtn.addEventListener('pointercancel', () => world3d?.setTouchJump(false));
+}
 
 // ---------- buttons + dialogs ----------
 function syncSoundBtn() {
-  const b = $('btn-sound');
-  b.textContent = settings.sound ? '🔊' : '🔇';
-  b.setAttribute('aria-label', settings.sound ? 'Tắt âm thanh' : 'Bật âm thanh');
+  for (const id of ['btn-sound', 'w3d-btn-sound']) {
+    const b = $(id);
+    if (!b) continue;
+    b.textContent = settings.sound ? '🔊' : '🔇';
+    b.setAttribute('aria-label', settings.sound ? 'Tắt âm thanh' : 'Bật âm thanh');
+  }
 }
 syncSoundBtn();
-$('btn-sound').addEventListener('click', () => {
+function toggleSound() {
   settings.sound = !settings.sound;
   audio.setSoundEnabled(settings.sound);
   saveSettings();
   syncSoundBtn();
-});
+}
+$('btn-sound').addEventListener('click', toggleSound);
+$('w3d-btn-sound').addEventListener('click', toggleSound);
 document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
 
 // For debugging and automated tests.
-window.__punchFace = { game, popup, settings, friend, entrance };
+window.__punchFace = { game, popup, settings, friend, entrance, getWorld3D: () => world3d };

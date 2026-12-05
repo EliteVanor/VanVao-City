@@ -175,6 +175,27 @@ const SFX = {
   },
   pop() { tone({ f0: 500, f1: 1400, dur: 0.08, vol: 0.4 }); },
   poof() { hiss({ dur: 0.5, vol: 0.5, type: 'lowpass', freq: 2000, freq1: 200 }); },
+  // 3D world SFX
+  honk() {
+    tone({ type: 'sawtooth', f0: 392, f1: 390, dur: 0.18, vol: 0.22 });
+    tone({ type: 'sawtooth', f0: 494, f1: 492, dur: 0.18, vol: 0.22 });
+    tone({ type: 'sawtooth', f0: 392, f1: 390, dur: 0.26, vol: 0.22, t: 0.22 });
+    tone({ type: 'sawtooth', f0: 494, f1: 492, dur: 0.26, vol: 0.22, t: 0.22 });
+  },
+  door() {
+    tone({ f0: 210, f1: 85, dur: 0.11, vol: 0.55 });
+    hiss({ dur: 0.07, vol: 0.35, type: 'lowpass', freq: 900, t: 0.02 });
+  },
+  jump() { tone({ f0: 240, f1: 560, dur: 0.16, vol: 0.35 }); },
+  pickup() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      tone({ type: 'triangle', f0: f, dur: 0.22, vol: 0.35, t: i * 0.075 });
+    });
+  },
+  siren() {
+    tone({ type: 'triangle', f0: 620, f1: 940, dur: 0.32, vol: 0.22 });
+    tone({ type: 'triangle', f0: 940, f1: 620, dur: 0.32, vol: 0.22, t: 0.32 });
+  },
 };
 
 export function play(name) {
