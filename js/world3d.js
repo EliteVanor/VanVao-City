@@ -17,14 +17,15 @@ import {
   getVehicleSeats, assignVehicleSeat, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
   stepWanted, addWantedStar, lerpAngle, getTimeOfDayPalette, spendCash, earnCash,
-} from './world3d-logic.js?v=13';
+  pickNpcFaceVariant,
+} from './world3d-logic.js?v=14';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=13';
+} from './world3d-tasks.js?v=14';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
-  buildPlayer3D, setPlayerAccessory3D, repaintVehicle3D, buildVehicle3D, buildNpc3D,
+  buildPlayer3D, setPlayerAccessory3D, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
   buildPalmTree, buildUmbrella, buildPrize3D, buildBuilding3D, buildInteriorRoom3D,
   buildHotelClimb3D, buildFountain3D, buildFerrisWheel3D, buildRollerCoaster3D,
   buildObservatory3D, buildSuspensionBridge3D, buildLanternGarland3D, buildStadium3D,
@@ -33,8 +34,8 @@ import {
   buildCruiseShip3D, buildPortCrane3D, buildMeowamiSign3D, buildBoardwalkProps3D,
   buildTrafficLight3D, buildStreetBench3D, buildHydrant3D, buildShopWorker3D,
   buildCheckpointRing3D, buildBriefcase3D, buildConfettiBurst3D,
-} from './world3d-art.js?v=13';
-import { WorldMultiplayer } from './world3d-mp.js?v=13';
+} from './world3d-art.js?v=14';
+import { WorldMultiplayer } from './world3d-mp.js?v=14';
 import * as audio from './audio.js';
 
 const TRAFFIC_LOOPS = {
@@ -218,6 +219,7 @@ export class World3D {
     this.taskVisualGroup = new THREE.Group();
     this.exteriorGroup.add(this.taskVisualGroup);
 
+    preloadNpcFaces();
     this._buildSky();
     this._buildCity();
     this._buildTraffic();
@@ -794,13 +796,16 @@ export class World3D {
     this.npcs = NPC_SPOTS.map(([x, z], i) => {
       const palette = NPC_PALETTE[i % NPC_PALETTE.length];
       const [shirt, pants, hat] = palette;
-      const mesh = buildNpc3D(shirt, pants, hat, i * 17 + 5);
+      const faceVariant = pickNpcFaceVariant(i);
+      const mesh = buildNpc3D(shirt, pants, hat, i * 17 + 5, { faceVariant });
       mesh.root.position.set(x, 0, z);
       this.exteriorGroup.add(mesh.root);
       return {
         index: i,
         name: NPC_NAMES[i % NPC_NAMES.length],
         palette,
+        faceVariant,
+        faceId: faceVariant.id,
         x, z, y: 0, vy: 0,
         homeX: x, homeZ: z,
         yaw: (i * 1.7) % (Math.PI * 2),
@@ -1318,7 +1323,9 @@ export class World3D {
       npc.seatedCarId = car.id;
       npc.mesh.root.visible = false;
 
-      const pMesh = buildNpc3D(npc.palette[0], npc.palette[1], npc.palette[2], npc.index * 17 + 5);
+      const pMesh = buildNpc3D(npc.palette[0], npc.palette[1], npc.palette[2], npc.index * 17 + 5, {
+        faceVariant: npc.faceVariant,
+      });
       pMesh.root.scale.set(0.84, 0.84, 0.84);
       const pos = getSeatWorldPos(car, res.seatIndex);
       pMesh.root.position.set(pos.x, pos.y, pos.z);
@@ -1604,7 +1611,9 @@ export class World3D {
       this.taskVisualGroup.add(briefcase);
       this._taskAnimators.push(briefcase);
     } else if (t.type === 'taxi' && t.stage === 'pickup' && t.pickup) {
-      const vip = buildNpc3D('#ff4fd8', '#26221f', '#ffe14d', 99);
+      const vip = buildNpc3D('#ff4fd8', '#26221f', '#ffe14d', 99, {
+        faceVariant: pickNpcFaceVariant(t.id || 99),
+      });
       vip.root.position.set(t.pickup.x, t.pickup.y || 0, t.pickup.z);
       const vipTag = badgeSprite('🙋 VIP', { bg: '#ff9ebb', size: 1.25, fontSize: 34 });
       vipTag.position.set(0, 3.15, 0);
@@ -2246,7 +2255,9 @@ export class World3D {
             const vipRes = assignVehicleSeat(this.inCar.seatsState, 'taxi-vip', false);
             if (vipRes.ok) {
               this.inCar.seatsState = vipRes.seatsState;
-              const vipMesh = buildNpc3D('#ff4fd8', '#26221f', '#ffe14d', 99);
+              const vipMesh = buildNpc3D('#ff4fd8', '#26221f', '#ffe14d', 99, {
+                faceVariant: pickNpcFaceVariant(curTask.id || 99),
+              });
               vipMesh.root.scale.set(0.84, 0.84, 0.84);
               const sPos = getSeatWorldPos(this.inCar, vipRes.seatIndex);
               vipMesh.root.position.set(sPos.x, sPos.y, sPos.z);

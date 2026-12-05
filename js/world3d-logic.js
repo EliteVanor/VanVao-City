@@ -1703,3 +1703,36 @@ export function generateRoomCode(rand = Math.random) {
   for (let i = 0; i < 4; i++) code += ROOM_CHARS[Math.floor(rand() * ROOM_CHARS.length)];
   return code;
 }
+
+/** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
+export const NPC_FACE_VARIANTS = [
+  { id: 'default', src: null, tone: '#ffd6b0' },
+  { id: 'npc-1', src: 'assets/npc-faces/npc-1.jpg', tone: '#c7896f' },
+  { id: 'npc-2', src: 'assets/npc-faces/npc-2.jpg', tone: '#cc8961' },
+  { id: 'npc-3', src: 'assets/npc-faces/npc-3.jpg', tone: '#c39086' },
+  { id: 'npc-4', src: 'assets/npc-faces/npc-4.jpg', tone: '#ba7b62' },
+  { id: 'npc-5', src: 'assets/npc-faces/npc-5.jpg', tone: '#c88a6d' },
+  { id: 'npc-6', src: 'assets/npc-faces/npc-6.jpg', tone: '#b5755a' },
+  { id: 'npc-7', src: 'assets/npc-faces/npc-7.jpg', tone: '#cf9085' },
+];
+
+export function pickNpcFaceVariant(key = 0) {
+  const len = NPC_FACE_VARIANTS.length;
+  if (key && typeof key === 'object' && typeof key.id === 'string') {
+    const found = NPC_FACE_VARIANTS.find((v) => v.id === key.id);
+    if (found) return found;
+    if ('src' in key) return key;
+  }
+  if (typeof key === 'string') {
+    let h = 7;
+    for (let i = 0; i < key.length; i++) {
+      h = (Math.imul(h, 31) + key.charCodeAt(i)) >>> 0;
+    }
+    return NPC_FACE_VARIANTS[h % len];
+  }
+  if (typeof key === 'number' && Number.isFinite(key)) {
+    return NPC_FACE_VARIANTS[((Math.trunc(key) % len) + len) % len];
+  }
+  return NPC_FACE_VARIANTS[0];
+}
+

@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   WORLD, DISTRICTS, BUILDINGS, SHOPS, BUILDING_INTERACTIONS,
   HOTEL_PLATFORMS, STUNT_RAMPS, PRIZE_SPOTS, VEHICLE_SPECS, PLAYER_RULES,
@@ -10,6 +13,7 @@ import {
   createWorldPrizes, checkPrizePickup, getPrizeHints, compassArrow,
   stepWanted, addWantedStar, getTimeOfDayPalette,
   normalizeRoomCode, generateRoomCode, isWaterPoint, spendCash, earnCash,
+  NPC_FACE_VARIANTS, pickNpcFaceVariant,
 } from '../js/world3d-logic.js';
 import { TASK_TYPES, generateRandomTask } from '../js/world3d-tasks.js';
 import { DEFAULT_REWARDS } from '../js/defaults.js';
@@ -455,6 +459,7 @@ test('zero GTA / Vice / Leonida branding leaks in world data and generated tasks
   scanStrings(BUILDING_INTERACTIONS, 'BUILDING_INTERACTIONS');
   scanStrings(VEHICLE_SPECS, 'VEHICLE_SPECS');
   scanStrings(PRIZE_SPOTS, 'PRIZE_SPOTS');
+  scanStrings(NPC_FACE_VARIANTS, 'NPC_FACE_VARIANTS');
 
   for (const type of TASK_TYPES) {
     for (let i = 0; i < 5; i++) {
@@ -465,3 +470,44 @@ test('zero GTA / Vice / Leonida branding leaks in world data and generated tasks
 
   assert.deepEqual(leaks, [], `found branding leaks: ${leaks.join('; ')}`);
 });
+
+// === 7. NPC FACE VARIANTS ===
+
+test('NPC_FACE_VARIANTS lists default smiley plus 7 existing photo assets with valid tones', () => {
+  assert.equal(NPC_FACE_VARIANTS.length, 8);
+  assert.deepEqual(NPC_FACE_VARIANTS[0], { id: 'default', src: null, tone: '#ffd6b0' });
+
+  const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  for (let i = 1; i <= 7; i++) {
+    const v = NPC_FACE_VARIANTS[i];
+    assert.equal(v.id, `npc-${i}`);
+    assert.equal(v.src, `assets/npc-faces/npc-${i}.jpg`);
+    assert.match(v.tone, /^#[0-9a-f]{6}$/i);
+    const fullPath = path.join(rootDir, v.src);
+    assert.equal(fs.existsSync(fullPath), true, `missing NPC face file: ${v.src}`);
+    assert.ok(fs.statSync(fullPath).size > 0, `empty NPC face file: ${v.src}`);
+  }
+});
+
+test('pickNpcFaceVariant distributes evenly over 0..39 and handles negative, string, object, and invalid keys', () => {
+  const counts = new Map();
+  for (let i = 0; i < 40; i++) {
+    const v = pickNpcFaceVariant(i);
+    counts.set(v.id, (counts.get(v.id) || 0) + 1);
+  }
+  assert.equal(counts.size, 8);
+  for (const v of NPC_FACE_VARIANTS) {
+    assert.equal(counts.get(v.id), 5, `expected 5 occurrences of ${v.id} over 40 NPCs`);
+  }
+
+  assert.equal(pickNpcFaceVariant(-1).id, 'npc-7');
+  assert.equal(pickNpcFaceVariant(-8).id, 'default');
+  assert.equal(pickNpcFaceVariant('taxi-task-42').id, pickNpcFaceVariant('taxi-task-42').id);
+  assert.equal(pickNpcFaceVariant(NPC_FACE_VARIANTS[3]).id, 'npc-3');
+  const custom = { id: 'custom-npc', src: 'assets/npc-faces/npc-1.jpg', tone: '#c7896f' };
+  assert.equal(pickNpcFaceVariant(custom), custom);
+  assert.equal(pickNpcFaceVariant(undefined).id, 'default');
+  assert.equal(pickNpcFaceVariant(Number.NaN).id, 'default');
+  assert.equal(pickNpcFaceVariant(null).id, 'default');
+});
+
