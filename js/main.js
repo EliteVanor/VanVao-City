@@ -94,12 +94,19 @@ $('enter-btn').addEventListener('click', async () => {
 $('btn-home').addEventListener('click', () => show('entrance'));
 
 let started3d = false;
+let logic3dMod = null;
 async function launch3dWorld(autoRoom = '') {
   audio.unlockAudio();
   const btn = $('enter-3d-btn');
   btn.setAttribute('aria-busy', 'true');
   try {
-    const [f, mod] = await Promise.all([friend, import('./world3d.js?v=12'), fontsReady]);
+    const [f, mod, lmod] = await Promise.all([
+      friend,
+      import('./world3d.js?v=13'),
+      import('./world3d-logic.js?v=13'),
+      fontsReady,
+    ]);
+    logic3dMod = lmod;
     btn.removeAttribute('aria-busy');
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
@@ -109,7 +116,9 @@ async function launch3dWorld(autoRoom = '') {
         onHud: (h) => update3dHud(h),
         onPrize: (m) => popup.push(m),
         onToast: (msg) => toast(msg),
-        onOpenShop: (shop) => openShopModal(shop),
+        onOpenShop: (interaction) => openShopModal(interaction),
+        onCloseShop: () => { const d = $('w3d-shop'); if (d?.open) d.close(); },
+        onDoorFade: (on) => $('w3d-door-fade')?.classList.toggle('active', !!on),
         onMpStatus: (msg) => { $('mp-status').textContent = msg; },
         onMpRoster: (list) => renderMpRoster(list),
       });
@@ -136,11 +145,12 @@ async function launch3dWorld(autoRoom = '') {
       $('mp-code-input').value = autoRoom;
       $('w3d-phone').hidden = false;
       world3d.mp.joinRoom(autoRoom).then(() => {
+        $('mp-copy').hidden = false;
         $('mp-leave').hidden = false;
         toast(`🔗 Đã vào phòng Co-Op ${autoRoom}!`);
       }).catch(() => toast(`Không tìm thấy phòng ${autoRoom} 😵`));
     } else {
-      toast('🌴 Chào mừng đến Leonida 3D! Bấm 📱 để chơi Co-Op hoặc tìm 3 phần thưởng!');
+      toast('🌴 Chào mừng đến Thành Phố Mèowami! Bấm 📱 mở MeoOS hoặc tìm 3 phần thưởng!');
     }
   } catch (err) {
     console.error(err);
@@ -151,6 +161,10 @@ async function launch3dWorld(autoRoom = '') {
 $('enter-3d-btn').addEventListener('click', () => launch3dWorld());
 $('w3d-btn-home').addEventListener('click', () => {
   $('w3d-phone').hidden = true;
+  world3d?.setFullMapCanvas?.(null);
+  const shopDlg = $('w3d-shop');
+  if (shopDlg?.open) shopDlg.close();
+  $('w3d-door-fade')?.classList.remove('active');
   show('entrance');
 });
 
@@ -314,14 +328,22 @@ async function openWardrobe() {
 $('btn-wardrobe').addEventListener('click', openWardrobe);
 $('w3d-btn-wardrobe').addEventListener('click', openWardrobe);
 
-// ---------- 3. 3D world HUD, Crayon Smartphone & Mobile Controls ----------
-const LEONIDA_FEED = [
-  { user: '@chim_beo', time: '2 phút trước', text: 'Vừa thấy Văn ngu mặc váy ba lê phóng Siêu xe Hồng ngoài Ocean Beach 😂🏖️', likes: 42 },
-  { user: '@ducanh_beomup', time: '7 phút trước', text: 'Ra đầm lầy Grassrivers phía Tây Nam đi thuyền quạt đuổi cá sấu cuốn vãi 🐊💨', likes: 69 },
-  { user: '@khachsan_meo', time: '15 phút trước', text: 'Quà 3 ở trên sân thượng Khách Sạn Meo chỉ mở khi bạn đã gom đủ 2 quà trước nha 🏨✨', likes: 108 },
-  { user: '@van_ngu_official', time: '23 phút trước', text: 'Bay Trực Thăng Vice ngắm vòng đu quay lúc Hoàng Hôn + Đêm Neon đẹp xỉu 🚁🌆', likes: 88 },
-  { user: '@mim_dak', time: '35 phút trước', text: 'Bấm 📱 tạo phòng Co-Op rồi gửi link cho bạn vào săn 3 phần thưởng chung siêu vui! 👥', likes: 54 },
+// ---------- 3. 3D world HUD, Crayon Smartphone (MeoOS) & Mobile Controls ----------
+const MEOGRAM_FEED = [
+  { user: '@chim_beo', time: '2 phút trước', text: 'Ra Bến Tàu Giải Trí leo Tàu Lượn Meo lúc hoàng hôn phê chữ ê kéo dài luôn 🎢🌅', likes: 56 },
+  { user: '@pho_beo_official', time: '6 phút trước', text: 'Phố Đêm Đèn Lồng lên đèn lung linh rồi nè! Ghé làm tô phở nóng xong quẩy karaoke đê 🏮🍜', likes: 74 },
+  { user: '@van_ngu_official', time: '14 phút trước', text: 'Vừa lái Xe Buýt Mèowami 6 chỗ chở cả hội bạn lẫn mấy bác NPC dạo quanh phố siêu vui 🚌💨', likes: 92 },
+  { user: '@anh_thien_van', time: '21 phút trước', text: 'Lên Đồi Hoàng Hôn ngắm kính thiên văn ở Đài Thiên Văn Meo nhìn thấy cả Đảo Đôi Mèo Con luôn 🔭✨', likes: 118 },
+  { user: '@mim_dak', time: '33 phút trước', text: 'Phóng mô tô qua cầu treo hồng vàng sang Đảo Đôi Mèo Con săn 3 quà rồi mở MeoOS cày nhiệm vụ nè 🏝️🎯', likes: 85 },
 ];
+
+const SHOP_SPECIAL_LABELS = {
+  clearWanted: '🚓 Báo cáo xóa sạch sao truy nã (Miễn phí)',
+  healRest: '💖 Nghỉ ngơi hồi sức & Chạy nhanh 20s',
+  megaCash: '💼 Ca làm thêm VIP (+💵 80)',
+  paint: '🎨 Phun sơn neon ngẫu nhiên cho xe (Miễn phí)',
+  accessory: '🎭 Thử phụ kiện ngẫu nhiên (Miễn phí)',
+};
 
 function renderMpRoster(list) {
   const ul = $('mp-roster');
@@ -339,23 +361,107 @@ function renderMpRoster(list) {
   }
 }
 
+function renderTasksPane(tasks, hud = {}) {
+  const lockNote = $('task-lock-note');
+  const startBtn = $('task-btn-start');
+  const skipBtn = $('task-btn-skip');
+  const rankEl = $('task-rank');
+  const completedEl = $('task-completed');
+  const streakEl = $('task-streak');
+  const summaryEl = $('task-active-summary');
+  const milestonesEl = $('task-milestones');
+
+  const tState = tasks || {
+    unlocked: false,
+    completedCount: 0,
+    streak: 0,
+    mult: 1,
+    rank: { badge: '🖍️', title: 'Tân Binh Mèowami' },
+    unlockedAccessories: [],
+    activeTask: null,
+  };
+
+  const unlocked = !!tState.unlocked;
+  if (lockNote) {
+    lockNote.textContent = unlocked
+      ? '🔓 Đã mở khóa Nhiệm Vụ Bất Tận Mèowami!'
+      : `🔒 Tìm đủ 3 phần thưởng chính (${hud.collected ?? 0}/${hud.total ?? 3}) để mở khóa chuỗi Nhiệm Vụ Mèowami!`;
+    lockNote.classList.toggle('unlocked', unlocked);
+  }
+  if (startBtn) startBtn.disabled = !unlocked;
+  if (skipBtn) skipBtn.hidden = !(unlocked && tState.activeTask);
+
+  const rank = tState.rank || { badge: '🖍️', title: 'Tân Binh Mèowami' };
+  if (rankEl) rankEl.textContent = `${rank.badge} ${rank.title}`;
+  if (completedEl) completedEl.textContent = String(tState.completedCount ?? 0);
+  if (streakEl) streakEl.textContent = `${tState.streak ?? 0} (x${tState.mult ?? 1})`;
+
+  const unlockedSet = new Set(tState.unlockedAccessories || []);
+  const completed = tState.completedCount || 0;
+  milestonesEl?.querySelectorAll('[data-accessory]').forEach((el) => {
+    const acc = el.dataset.accessory;
+    const at = Number(el.dataset.at) || 0;
+    const earned = unlockedSet.has(acc) || completed >= at;
+    el.classList.toggle('unlocked', earned);
+    el.classList.toggle('active', earned);
+    const reqEl = el.querySelector('.task-ms-req');
+    if (reqEl) reqEl.textContent = earned ? '✅ Đã mở' : `${at} NV`;
+  });
+
+  if (summaryEl) {
+    if (!unlocked) {
+      summaryEl.textContent = 'Tìm đủ 3 phần thưởng 🎁 trước để mở khóa chuỗi Nhiệm Vụ Thành Phố Mèowami!';
+    } else if (tState.activeTask) {
+      const t = tState.activeTask;
+      const arrow = tState.activeTargetArrow || '🎯';
+      const dist = tState.activeTargetDist ?? 0;
+      summaryEl.textContent = `${t.emoji || '🎯'} ${t.title}: ${t.description} (📍 ${t.target?.landmark || 'Mèowami'} • ${arrow} ${dist}m • ⏳ ${Math.max(0, Math.ceil(t.timeLeft ?? 0))}s)`;
+    } else {
+      summaryEl.textContent = 'Chưa có nhiệm vụ nào. Bấm "🎲 Nhận nhiệm vụ ngẫu nhiên" để bắt đầu!';
+    }
+  }
+}
+
 let allFoundNotified = false;
 let currentNearShop = null;
+let currentNearDoor = null;
+let inInteriorRoom = false;
+
 function update3dHud(h) {
   currentNearShop = h.nearShop || null;
+  currentNearDoor = h.nearDoor || null;
+  inInteriorRoom = !!h.activeInterior;
+
   $('w3d-prizes-count').textContent = `🎁 ${h.collected}/${h.total}`;
   $('w3d-cash-pill').textContent = `💵 ${h.cash ?? 500}`;
   $('w3d-time-pill').textContent = h.timeLabel || '☀️ Ngày';
+  const districtPill = $('w3d-district-pill');
+  if (districtPill) {
+    districtPill.textContent = h.district ? `${h.district.icon} ${h.district.name}` : '📍 Mèowami';
+  }
+  const mpPill = $('w3d-mp-pill');
+  if (mpPill && typeof h.peersCount === 'number') {
+    if (h.peersCount > 0) {
+      mpPill.hidden = false;
+      mpPill.textContent = `👥 ${h.peersCount + 1}`;
+    } else if (!world3d?.mp?.connected) {
+      mpPill.hidden = true;
+    }
+  }
   $('w3d-wanted').textContent = h.wanted > 0 ? '⭐'.repeat(h.wanted) : '';
+
+  const isPassenger = !!(h.ridingPeer || h.ridingCar);
+  const onFoot = !h.inCar && !isPassenger;
 
   const carBadge = $('w3d-car-badge');
   if (h.inCar) {
     const icon = h.vehicleKind === 'plane' ? '✈️' : h.vehicleKind === 'heli' ? '🚁' : h.vehicleKind === 'boat' ? '🚤' : h.vehicleKind === 'bike' ? '🏍️' : '🚗';
+    const seatInfo = (h.seatCount || 0) > 1 ? ` (${1 + (h.passengerCount || 0)}/${h.seatCount} chỗ)` : '';
     carBadge.hidden = false;
-    carBadge.textContent = `${icon} ${h.inCar} • ${h.speedKmh} km/h`;
-  } else if (h.ridingPeer) {
+    carBadge.textContent = `${icon} ${h.inCar}${seatInfo} • ${h.speedKmh} km/h`;
+  } else if (isPassenger) {
     carBadge.hidden = false;
-    carBadge.textContent = `🪑 Ngồi nhờ: ${h.ridingPeer}`;
+    carBadge.textContent = `🪑 Ngồi nhờ: ${h.ridingPeer || h.ridingCar || 'Xe bạn'}`;
   } else {
     carBadge.hidden = true;
   }
@@ -364,35 +470,65 @@ function update3dHud(h) {
   const touchEl = $('w3d-touch');
   const nextMode = (h.vehicleKind === 'heli' || h.vehicleKind === 'plane') ? 'heli' : h.inCar ? 'drive' : 'foot';
   if (touchEl.dataset.mode !== nextMode) touchEl.dataset.mode = nextMode;
-  $('w3d-touch-car').textContent = (h.inCar || h.ridingPeer) ? '🚪' : '🚗';
-  $('w3d-touch-pass').hidden = !h.nearPeerCar || !!h.inCar || !!h.ridingPeer;
-  $('w3d-touch-shop').hidden = !h.nearShop || !!h.inCar || !!h.ridingPeer;
+  $('w3d-touch-car').textContent = (h.inCar || isPassenger) ? '🚪' : '🚗';
+  $('w3d-touch-pass').hidden = !((onFoot && h.nearPeerCar) || (h.inCar && h.nearNpcForRide));
+  $('w3d-touch-shop').hidden = !(onFoot && h.nearShop);
+  const doorBtn = $('w3d-touch-door');
+  if (doorBtn) doorBtn.hidden = !(onFoot && (h.nearDoor || h.activeInterior));
 
   const isTouch = window.matchMedia?.('(pointer: coarse), (max-width: 760px)').matches;
   const prompt = $('w3d-prompt');
-  if (h.ridingPeer) {
+  if (isPassenger) {
+    const rideLabel = h.ridingPeer || h.ridingCar || 'Xe bạn';
     prompt.hidden = false;
-    prompt.textContent = isTouch ? `🪑 Ngồi nhờ ${h.ridingPeer} • Chạm 🚪 để xuống` : `🪑 Đang ngồi xe của ${h.ridingPeer} • Bấm F để xuống`;
+    prompt.textContent = isTouch
+      ? `🪑 Ngồi nhờ ${rideLabel} • Chạm 🚪 để xuống`
+      : `🪑 Đang ngồi xe của ${rideLabel} • Bấm F để xuống`;
   } else if (h.inCar) {
-    prompt.hidden = isTouch;
-    prompt.textContent = (h.vehicleKind === 'heli' || h.vehicleKind === 'plane')
-      ? '✈️ Space: Bay lên • Shift: Hạ xuống • F: Xuống'
-      : '🚶 Bấm F để xuống xe • H: Bấm còi';
+    if (h.nearNpcForRide) {
+      const npcName = typeof h.nearNpcForRide === 'string' ? h.nearNpcForRide : (h.nearNpcForRide.name || 'bạn');
+      prompt.hidden = false;
+      prompt.textContent = isTouch
+        ? `🪑 Chạm 🪑 để mời ${npcName} lên xe! • 🚪: Xuống`
+        : `🪑 Bấm G để mời ${npcName} lên xe! • F: Xuống`;
+    } else {
+      prompt.hidden = isTouch;
+      prompt.textContent = (h.vehicleKind === 'heli' || h.vehicleKind === 'plane')
+        ? '✈️ Space: Bay lên • Shift: Hạ xuống • F: Xuống'
+        : '🚶 Bấm F để xuống xe • H: Bấm còi';
+    }
+  } else if (h.nearInteriorExit) {
+    prompt.hidden = false;
+    prompt.textContent = isTouch
+      ? '🚪 Chạm 🚪 hoặc đi vào thảm xanh để ra phố'
+      : '🚪 Bấm F hoặc đi vào thảm xanh để ra phố';
+  } else if (h.nearDoor) {
+    const doorLabel = h.nearDoor.label || h.nearDoor.name || 'Tòa nhà';
+    prompt.hidden = false;
+    prompt.textContent = isTouch
+      ? `🚪 Chạm 🚪 để vào ${doorLabel}`
+      : `🚪 Bấm F để vào ${doorLabel}`;
   } else if (h.nearShop) {
     prompt.hidden = false;
-    prompt.textContent = isTouch ? `🛍️ Chạm 🛍️ để vào ${h.nearShop.name}` : `🛍️ Bấm F để nói chuyện với ${h.nearShop.workerName}`;
+    prompt.textContent = isTouch
+      ? `🛍️ Chạm 🛍️ để gặp ${h.nearShop.workerName}`
+      : `🛍️ Bấm F để nói chuyện với ${h.nearShop.workerName}`;
   } else if (h.nearPeerCar) {
     prompt.hidden = false;
-    prompt.textContent = isTouch ? `🪑 Chạm 🪑 để ngồi nhờ xe ${h.nearPeerCar}` : `🪑 Bấm G để ngồi nhờ xe ${h.nearPeerCar}`;
+    prompt.textContent = isTouch
+      ? `🪑 Chạm 🪑 để ngồi nhờ xe ${h.nearPeerCar}`
+      : `🪑 Bấm G để ngồi nhờ xe ${h.nearPeerCar}`;
   } else if (h.nearCar) {
     prompt.hidden = false;
-    prompt.textContent = isTouch ? `🚗 Chạm 🚗 để lái ${h.nearCar}` : `🚗 Bấm F để lái ${h.nearCar}`;
+    prompt.textContent = isTouch
+      ? `🚗 Chạm 🚗 để lái ${h.nearCar}`
+      : `🚗 Bấm F để lái ${h.nearCar}`;
   } else {
     prompt.hidden = true;
   }
 
   const list = $('w3d-hint-list');
-  list.replaceChildren(...h.hints.map((item) => {
+  list.replaceChildren(...(h.hints || []).map((item) => {
     const li = document.createElement('li');
     if (item.collected) li.className = 'done';
     const text = document.createElement('span');
@@ -406,21 +542,66 @@ function update3dHud(h) {
     return li;
   }));
 
+  // Active task HUD card
+  const taskCard = $('w3d-task-card');
+  const activeTask = h.tasks?.activeTask;
+  if (taskCard) {
+    if (activeTask) {
+      taskCard.hidden = false;
+      $('w3d-task-title').textContent = `${activeTask.emoji || '🎯'} ${activeTask.title}`;
+      $('w3d-task-meta').textContent = `🔥 x${h.tasks.mult ?? 1} • ⏳ ${Math.max(0, Math.ceil(activeTask.timeLeft ?? 0))}s • +💵 ${activeTask.baseReward ?? 0}`;
+      $('w3d-task-desc').textContent = activeTask.description || '';
+      const arrow = h.tasks.activeTargetArrow || '🎯';
+      const dist = h.tasks.activeTargetDist ?? 0;
+      $('w3d-task-target').textContent = `📍 ${activeTask.target?.landmark || 'Mèowami'} • ${arrow} ${dist}m`;
+    } else {
+      taskCard.hidden = true;
+    }
+  }
+
+  renderTasksPane(h.tasks, h);
+
   if (h.total > 0 && h.collected === h.total && !allFoundNotified) {
     allFoundNotified = true;
-    toast('🎉 Đỉnh quá! Đã tìm đủ cả 3 phần thưởng trong Leonida 3D!');
+    toast('🎉 Đỉnh quá! Đã tìm đủ 3 phần thưởng Mèowami & mở khóa Nhiệm Vụ Bất Tận!');
   }
 }
 
-function openShopModal(shop) {
-  if (!shop || !world3d) return;
-  $('shop-title').textContent = shop.name;
-  $('shop-worker-quote').textContent = `🧑 ${shop.workerName}: "${shop.workerQuote}"`;
+function openShopModal(interaction) {
+  if (!interaction || !world3d) return;
+  const targetId = interaction.buildingId || interaction.id;
+  $('shop-title').textContent = interaction.name;
+
+  const distTag = $('shop-district-tag');
+  if (distTag) {
+    let districtText = '';
+    if (interaction.district) {
+      if (typeof interaction.district === 'object') {
+        districtText = `${interaction.district.icon || '📍'} ${interaction.district.name || ''}`.trim();
+      } else {
+        const dObj = logic3dMod?.DISTRICTS?.find((d) => d.id === interaction.district);
+        districtText = dObj ? `${dObj.icon} ${dObj.name}` : String(interaction.district);
+      }
+    } else if (logic3dMod?.BUILDINGS && logic3dMod?.DISTRICTS) {
+      const b = logic3dMod.BUILDINGS.find((x) => x.id === targetId);
+      const dObj = b ? logic3dMod.DISTRICTS.find((d) => d.id === b.district) : null;
+      if (dObj) districtText = `${dObj.icon} ${dObj.name}`;
+    }
+    if (districtText) {
+      distTag.hidden = false;
+      distTag.textContent = districtText;
+    } else {
+      distTag.hidden = true;
+    }
+  }
+
+  $('shop-worker-quote').textContent = `🧑 ${interaction.workerName}: "${interaction.workerQuote}"`;
   const syncBal = () => { $('shop-balance').textContent = `Ví của bạn: 💵 ${world3d.cash}`; };
   syncBal();
 
+  const items = Array.isArray(interaction.items) ? interaction.items : [];
   const itemsEl = $('shop-items');
-  itemsEl.replaceChildren(...shop.items.map((item) => {
+  itemsEl.replaceChildren(...items.map((item) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn shop-item-btn';
@@ -431,18 +612,33 @@ function openShopModal(shop) {
     priceSpan.textContent = item.price > 0 ? `💵 ${item.price}` : 'Miễn phí';
     b.append(nameSpan, priceSpan);
     b.addEventListener('click', () => {
-      if (world3d.buyShopItem(shop.id, item.id)) syncBal();
+      if (world3d.buyShopItem(targetId, item.id)) syncBal();
     });
     return b;
   }));
 
+  const specialBtn = $('shop-special-btn');
+  if (specialBtn) {
+    if (interaction.specialAction) {
+      specialBtn.hidden = false;
+      specialBtn.textContent = SHOP_SPECIAL_LABELS[interaction.specialAction] || `✨ ${interaction.specialAction}`;
+      specialBtn.onclick = () => {
+        if (world3d.runBuildingSpecial?.(targetId)) syncBal();
+      };
+    } else {
+      specialBtn.hidden = true;
+      specialBtn.onclick = null;
+    }
+  }
+
   const helpBtn = $('shop-help-btn');
-  helpBtn.textContent = shop.helpLabel;
+  helpBtn.textContent = interaction.helpLabel || `💼 Phụ việc (+💵 ${interaction.helpReward || 50})`;
   helpBtn.onclick = () => {
-    if (world3d.helpShopWorker(shop.id)) syncBal();
+    if (world3d.helpShopWorker(targetId)) syncBal();
   };
 
-  $('w3d-shop').showModal();
+  const dlg = $('w3d-shop');
+  if (!dlg.open) dlg.showModal();
 }
 
 $('w3d-btn-hints').addEventListener('click', () => {
@@ -538,14 +734,32 @@ function wire3dPhone() {
     });
   });
 
-  // LeonidaGram Social Feed
+  // MeoOS Tasks controls & HUD task skip
+  $('task-btn-start')?.addEventListener('click', () => {
+    world3d?.startRandomTask?.();
+    audio.play('pop');
+  });
+  $('task-btn-skip')?.addEventListener('click', () => {
+    world3d?.skipTask?.();
+    audio.play('pop');
+  });
+  $('w3d-task-skip')?.addEventListener('click', () => {
+    world3d?.skipTask?.();
+    audio.play('pop');
+  });
+
+  // MeoGram Social Feed
   const feedEl = $('w3d-feed-list');
-  feedEl.replaceChildren(...LEONIDA_FEED.map((post) => {
+  feedEl.replaceChildren(...MEOGRAM_FEED.map((post) => {
     const card = document.createElement('article');
     card.className = 'feed-card';
     const head = document.createElement('div');
     head.className = 'feed-head';
-    head.innerHTML = `<strong>${post.user}</strong><span>${post.time}</span>`;
+    const userEl = document.createElement('strong');
+    userEl.textContent = post.user;
+    const timeEl = document.createElement('span');
+    timeEl.textContent = post.time;
+    head.append(userEl, timeEl);
     const body = document.createElement('p');
     body.className = 'feed-body';
     body.textContent = post.text;
@@ -566,11 +780,17 @@ function wire3dPhone() {
     return card;
   }));
 
-  // Radio switcher
+  // Meo FM Radio switcher (pop | meo | chill | off)
+  const syncRadioBtns = (station) => {
+    $('w3d-radio-btns').querySelectorAll('[data-radio]').forEach((x) => {
+      x.classList.toggle('active', x.dataset.radio === station);
+    });
+  };
+  syncRadioBtns(audio.getRadioStation?.() || 'pop');
   $('w3d-radio-btns').querySelectorAll('[data-radio]').forEach((b) => {
     b.addEventListener('click', () => {
-      $('w3d-radio-btns').querySelectorAll('[data-radio]').forEach((x) => x.classList.toggle('active', x === b));
       audio.setRadioStation(b.dataset.radio);
+      syncRadioBtns(audio.getRadioStation?.() || b.dataset.radio);
       audio.play('pop');
     });
   });
@@ -625,11 +845,16 @@ function wire3dTouchControls() {
   joy.addEventListener('pointerup', resetJoy);
   joy.addEventListener('pointercancel', resetJoy);
 
-  // On-foot buttons
+  // On-foot & context action buttons
   $('w3d-touch-shop').addEventListener('click', () => { if (currentNearShop) openShopModal(currentNearShop); });
+  $('w3d-touch-door')?.addEventListener('click', () => {
+    if (inInteriorRoom) world3d?.exitDoorBuilding?.();
+    else if (currentNearDoor) world3d?.enterDoorBuilding?.(currentNearDoor);
+  });
   $('w3d-touch-car').addEventListener('click', () => world3d?.toggleVehicle());
   $('w3d-touch-pass').addEventListener('click', () => world3d?.togglePassenger());
   $('w3d-touch-honk').addEventListener('click', () => world3d?.honk());
+  $('w3d-touch-confetti')?.addEventListener('click', () => world3d?.fireConfetti?.());
   let sprinting = false;
   $('w3d-touch-sprint').addEventListener('click', () => {
     sprinting = !sprinting;

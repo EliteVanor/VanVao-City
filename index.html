@@ -7,9 +7,9 @@
   <meta name="description" content="Trò chơi đấm mặt bạn thân, vẽ bằng bút sáp.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖍️</text></svg>">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=12">
+  <link rel="stylesheet" href="css/style.css?v=13">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=12"></script>
+  <script type="module" src="js/main.js?v=13"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -56,15 +56,17 @@
     <nav id="toolbar" class="toolbar" aria-label="Vũ khí"></nav>
   </section>
 
-  <!-- 3. 3D Crayon Leonida Open World (GTA 6 + Co-Op Multiplayer) -->
+  <!-- 3. 3D Crayon Mèowami Open World (Mèowami City + Co-Op Multiplayer) -->
   <section id="screen-3d" class="screen" aria-label="Thế giới 3D">
     <canvas id="world3d-canvas"></canvas>
+    <div id="w3d-door-fade" class="w3d-door-fade" aria-hidden="true"></div>
 
     <div class="w3d-top-left">
       <div class="w3d-status-row">
         <div class="w3d-badge" id="w3d-prizes-count" aria-label="Phần thưởng đã tìm">🎁 0/3</div>
         <div class="w3d-pill w3d-cash" id="w3d-cash-pill" aria-label="Tiền bút sáp">💵 500</div>
         <div class="w3d-pill" id="w3d-time-pill" aria-label="Thời gian">☀️ Ngày</div>
+        <div class="w3d-pill w3d-district" id="w3d-district-pill" aria-label="Khu vực">📍 Trung Tâm</div>
         <div class="w3d-pill" id="w3d-mp-pill" hidden aria-label="Bạn chơi">👥 1</div>
         <div class="w3d-wanted" id="w3d-wanted" aria-label="Truy nã"></div>
       </div>
@@ -72,10 +74,21 @@
         <div class="w3d-hints-head">🗺️ Gợi ý 3 phần thưởng</div>
         <ul id="w3d-hint-list"></ul>
       </div>
+      <div class="w3d-task-card" id="w3d-task-card" hidden aria-label="Nhiệm vụ hiện tại">
+        <div class="w3d-task-head">
+          <span id="w3d-task-title" class="w3d-task-title">🎯 Nhiệm vụ</span>
+          <span id="w3d-task-meta" class="w3d-task-meta">⏱️ 60s</span>
+        </div>
+        <div id="w3d-task-desc" class="w3d-task-desc"></div>
+        <div class="w3d-task-foot">
+          <span id="w3d-task-target" class="w3d-task-target"></span>
+          <button id="w3d-task-skip" class="w3d-task-skip" type="button" aria-label="Hủy nhiệm vụ">❌ Hủy</button>
+        </div>
+      </div>
     </div>
 
     <div class="w3d-corner">
-      <button id="w3d-btn-phone" class="icon-btn w3d-phone-btn" type="button" aria-label="Mở điện thoại GTA (Phím P)">📱</button>
+      <button id="w3d-btn-phone" class="icon-btn w3d-phone-btn" type="button" aria-label="Mở điện thoại MeoOS (Phím P)">📱</button>
       <button id="w3d-btn-hints" class="icon-btn" type="button" aria-label="Ẩn hoặc hiện gợi ý" aria-pressed="true">🗺️</button>
       <button id="w3d-btn-sound" class="icon-btn" type="button" aria-label="Bật âm thanh">🔊</button>
       <button id="w3d-btn-wardrobe" class="icon-btn" type="button" aria-label="Đổi đồ">👕</button>
@@ -89,17 +102,18 @@
 
     <div class="w3d-bottom-center">
       <div class="w3d-prompt" id="w3d-prompt" hidden></div>
-      <div class="w3d-controls-tip">WASD: Đi/Lái • Shift: Chạy/Hạ • Space: Nhảy/Bay lên • F: Lên/Xuống xe • H: Còi • P: Điện thoại</div>
+      <div class="w3d-controls-tip">WASD: Đi/Lái • Shift: Chạy/Hạ • Space: Nhảy/Bay • F: Xe/Cửa/Quán • G: Mời/Ghế phụ • C: Pháo giấy • P: MeoOS</div>
     </div>
 
-    <!-- GTA 6 Crayon Smartphone Drawer -->
-    <aside id="w3d-phone" class="w3d-phone" hidden aria-label="Điện thoại Leonida">
+    <!-- Mèowami Crayon Smartphone Drawer -->
+    <aside id="w3d-phone" class="w3d-phone" hidden aria-label="Điện thoại Mèowami">
       <div class="w3d-phone-bar">
-        <span>📱 Leonida OS</span>
+        <span>📱 MeoOS</span>
         <button id="w3d-phone-close" class="icon-btn small-icon" type="button" aria-label="Đóng điện thoại">✖️</button>
       </div>
       <div class="w3d-phone-tabs" role="tablist">
         <button class="w3d-tab active" data-tab="coop" role="tab" aria-selected="true" type="button">👥 Co-Op</button>
+        <button class="w3d-tab" data-tab="tasks" role="tab" aria-selected="false" type="button">🎯 Nhiệm vụ</button>
         <button class="w3d-tab" data-tab="feed" role="tab" aria-selected="false" type="button">📸 Feed</button>
         <button class="w3d-tab" data-tab="radio" role="tab" aria-selected="false" type="button">📻 Đài</button>
         <button class="w3d-tab" data-tab="map" role="tab" aria-selected="false" type="button">🗺️ Map</button>
@@ -132,17 +146,49 @@
           </div>
         </div>
 
-        <!-- Tab 2: LeonidaGram Social Feed -->
-        <div class="w3d-pane" data-pane="feed">
-          <div id="w3d-feed-list" class="w3d-feed-list"></div>
+        <!-- Tab 2: Mèowami City Tasks & Milestones -->
+        <div class="w3d-pane" data-pane="tasks">
+          <div id="task-lock-note" class="task-lock-note">🔒 Tìm đủ 3/3 phần thưởng để mở khóa Nhiệm Vụ Thành Phố Mèowami!</div>
+          <div id="task-stats" class="task-stats task-panel">
+            <div class="task-stat-row">
+              <span>Hạng hiện tại</span>
+              <strong id="task-rank" class="task-rank-badge">🖍️ Tân Binh Mèowami</strong>
+            </div>
+            <div class="task-stat-grid">
+              <div class="task-stat-box"><span>Hoàn thành</span><strong id="task-completed">0</strong></div>
+              <div class="task-stat-box"><span>Chuỗi 🔥</span><strong id="task-streak">0</strong></div>
+            </div>
+          </div>
+          <div id="task-milestones" class="task-milestones task-panel">
+            <div class="task-panel-title">🎁 Quà mốc nhiệm vụ</div>
+            <div class="task-milestone-item" data-accessory="halo" data-at="3"><span>😇 Vòng Hào Quang</span><span class="task-ms-req">3 NV</span></div>
+            <div class="task-milestone-item" data-accessory="jetpack" data-at="6"><span>🚀 Ba Lô Tên Lửa</span><span class="task-ms-req">6 NV</span></div>
+            <div class="task-milestone-item" data-accessory="cat_ears" data-at="10"><span>🐱 Tai Mèo Neon</span><span class="task-ms-req">10 NV</span></div>
+          </div>
+          <div id="task-active-box" class="task-active-box task-panel">
+            <div id="task-active-summary" class="task-active-summary">Chưa có nhiệm vụ nào. Bấm nút dưới để bắt đầu!</div>
+            <div class="mp-row">
+              <button id="task-btn-start" class="btn primary-btn" type="button">🎲 Nhận nhiệm vụ ngẫu nhiên</button>
+              <button id="task-btn-skip" class="btn" type="button" hidden>⏭️ Đổi nhiệm vụ</button>
+            </div>
+          </div>
         </div>
 
-        <!-- Tab 3: Radio & Sky Time-of-Day -->
+        <!-- Tab 3: MeoGram Social Feed -->
+        <div class="w3d-pane" data-pane="feed">
+          <div class="mp-emote-title">📸 MeoGram</div>
+          <div id="meogram-list" class="meogram-list">
+            <div id="w3d-feed-list" class="w3d-feed-list"></div>
+          </div>
+        </div>
+
+        <!-- Tab 4: Radio & Sky Time-of-Day -->
         <div class="w3d-pane" data-pane="radio">
-          <div class="mp-emote-title">📻 Đài phát thanh Vice</div>
+          <div class="mp-emote-title">📻 Đài Meo FM</div>
           <div class="mp-row" id="w3d-radio-btns">
             <button class="chip-sm active" data-radio="pop" type="button">🖍️ Bút Sáp Pop</button>
-            <button class="chip-sm" data-radio="vice" type="button">🌆 Vice Synth 80s</button>
+            <button class="chip-sm" data-radio="meo" type="button">🌆 Meo FM 80s</button>
+            <button class="chip-sm" data-radio="chill" type="button">🌴 Mèo Chill Đảo</button>
             <button class="chip-sm" data-radio="off" type="button">🔇 Tắt nhạc</button>
           </div>
           <div class="mp-emote-title">🌤️ Thời gian trong ngày</div>
@@ -154,10 +200,10 @@
           </div>
         </div>
 
-        <!-- Tab 4: Full Leonida Map -->
+        <!-- Tab 5: Full Mèowami Map -->
         <div class="w3d-pane" data-pane="map">
           <canvas id="w3d-full-map" width="260" height="260"></canvas>
-          <div class="mp-map-legend">🔴 Bạn • 🔵 Bạn chơi • 🟡 Quà • 🌴 Đảo Keys (Đông) • 🐊 Đầm Lầy (Tây Nam)</div>
+          <div class="mp-map-legend">🔴 Bạn • 🔵 Bạn chơi • 🟡 Quà • 🎯 Nhiệm vụ • 🎡 Bến giải trí • 🐊 Đầm lầy</div>
         </div>
       </div>
     </aside>
@@ -176,9 +222,11 @@
       <div class="w3d-touch-right">
         <div class="w3d-touch-row">
           <button id="w3d-touch-shop" class="touch-btn small-touch shop-touch" type="button" hidden aria-label="Mở cửa hàng">🛍️</button>
+          <button id="w3d-touch-door" class="touch-btn small-touch door-touch" type="button" hidden aria-label="Vào hoặc ra cửa">🚪</button>
           <button id="w3d-touch-pass" class="touch-btn small-touch" type="button" hidden aria-label="Ngồi nhờ xe bạn">🪑</button>
           <button id="w3d-touch-car" class="touch-btn small-touch" type="button" aria-label="Lên hoặc xuống xe">🚗</button>
           <button id="w3d-touch-honk" class="touch-btn small-touch only-veh" type="button" aria-label="Bấm còi">📯</button>
+          <button id="w3d-touch-confetti" class="touch-btn small-touch only-veh" type="button" aria-label="Bắn pháo giấy">🎉</button>
           <button id="w3d-touch-sprint" class="touch-btn small-touch only-foot" type="button" aria-pressed="false" aria-label="Chạy nhanh">⚡</button>
         </div>
         <div class="w3d-touch-row only-foot">
@@ -196,16 +244,18 @@
     </div>
   </section>
 
-  <!-- 3D Shop Modal (enterable shops + NPC workers + Crayon Cash) -->
+  <!-- 3D Shop & Building Modal (12 walk-in shops + 46 door-enterable buildings + NPC workers + Crayon Cash) -->
   <dialog id="w3d-shop" class="sheet small" aria-labelledby="shop-title">
     <header class="bar">
       <h2 id="shop-title">🛍️ Cửa hàng</h2>
       <form method="dialog"><button class="icon-btn" data-close aria-label="Đóng">✖️</button></form>
     </header>
     <div class="sheet-body shop-body">
+      <div id="shop-district-tag" class="shop-district-tag" hidden></div>
       <div id="shop-worker-quote" class="shop-quote"></div>
       <div id="shop-balance" class="shop-balance"></div>
       <div id="shop-items" class="shop-items"></div>
+      <button id="shop-special-btn" class="big-btn shop-special-btn" type="button" hidden></button>
       <button id="shop-help-btn" class="big-btn primary" type="button"></button>
     </div>
   </dialog>
