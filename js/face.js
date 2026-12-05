@@ -11,9 +11,8 @@ const LANDMARKS_URL = new URL('../assets/friend-landmarks.json', import.meta.url
 export const FACE_W = 400;
 export const FACE_H = 492;
 const FACE_ASPECT = FACE_H / FACE_W;
-const FILL = 0.8; // how much of the game head his face outline covers
-/** The ears canvas is this much of the face width wider on each side. */
-export const EAR_PAD = 0.2;
+/** The hair-and-ears canvas reaches this far past the face canvas: per side, and on top. */
+export const OUTSIDE_PAD = { x: 0.2, top: 0.3 };
 
 // Hand-measured on assets/friend.jpg, used only if the landmarks file cannot load.
 const FALLBACK = { cx: 0.508, cy: 0.49, rx: 0.276 };
@@ -41,7 +40,8 @@ export async function loadFriendFace() {
     const prep = prepareFace(img, points);
     const [r, g, b] = sampleSkin(prep).map(Math.round);
     const tone = `rgb(${r},${g},${b})`;
-    const { face, ears } = renderHeadWithEars(prep, FACE_W, FACE_H, { fill: FILL, padX: EAR_PAD * FACE_W, behind: tone });
+    // his face outline sits exactly on the head outline; hair and ears poke out
+    const { face, outside: ears } = renderHeadWithEars(prep, FACE_W, FACE_H, { fill: 1, padX: OUTSIDE_PAD.x * FACE_W, padTop: OUTSIDE_PAD.top * FACE_H, behind: tone });
     return { face, ears, tone, prep, source: 'landmarks' };
   } catch (err) {
     console.warn('Landmark fit unavailable, using the plain crop', err);

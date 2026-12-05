@@ -10,6 +10,8 @@ Static browser game, no build step. Serve with `npm start`, open http://localhos
 - The game UI is Vietnamese. The entrance has no words: keep it that way.
 - Everything is drawn with the helpers in `js/crayon.js` (Path2D + `crayon()`). New shapes should use them.
 - The face is `assets/friend.jpg` with precomputed landmarks in `assets/friend-landmarks.json` (no model at runtime). Regenerate them with `node tools/landmarks.cjs <model.task>` if the photo changes.
-- `js/morph.js` warps the face onto each head along a Delaunay mesh and recolors skin to fur on the animals. Hair, eyes, mouth and glasses stay natural. The game head is ONE warp (`renderHeadWithEars`) that stretches sideways past the face outline so his real ears poke out of the head. Never draw a second copy of the ears: each ear must exist once. Animals keep only their animal ears.
+- `js/morph.js` warps the face onto each head along a Delaunay mesh and recolors skin to fur on the animals. Hair, eyes, mouth and glasses stay natural. The game head is ONE warp (`renderHeadWithEars`): his face fills the head oval edge to edge (hairline on the top, since MediaPipe's outline stops below it), and his hair and ears poke out around it. Never draw a second copy of the ears: each ear must exist once. Animals keep only their animal ears.
+
+- Shipping: the owner gave standing approval to push, open the PR and merge it right away once the work is done and verified (tests, e2e, screenshots). Merge with `merge_method=rebase` so commits keep the EliteVanor noreply author.
 
 When compacting, keep the list of modified files, the test commands and open decisions.
