@@ -2,7 +2,7 @@
 // (tools/landmarks.cjs -> assets/friend-landmarks.json), so no model loads at runtime.
 // js/morph.js fits the face to each head along those landmarks.
 
-import { prepareFace, renderHead, sampleSkin } from './morph.js';
+import { prepareFace, renderHead, renderHeadWithEars, sampleSkin } from './morph.js';
 
 export const FRIEND_URL = new URL('../assets/friend.jpg', import.meta.url).href;
 const LANDMARKS_URL = new URL('../assets/friend-landmarks.json', import.meta.url).href;
@@ -11,6 +11,9 @@ const LANDMARKS_URL = new URL('../assets/friend-landmarks.json', import.meta.url
 export const FACE_W = 400;
 export const FACE_H = 492;
 const FACE_ASPECT = FACE_H / FACE_W;
+const FILL = 0.8; // how much of the game head his face outline covers
+/** The ears canvas is this much of the face width wider on each side. */
+export const EAR_PAD = 0.2;
 
 // Hand-measured on assets/friend.jpg, used only if the landmarks file cannot load.
 const FALLBACK = { cx: 0.508, cy: 0.49, rx: 0.276 };
@@ -38,13 +41,13 @@ export async function loadFriendFace() {
     const prep = prepareFace(img, points);
     const [r, g, b] = sampleSkin(prep).map(Math.round);
     const tone = `rgb(${r},${g},${b})`;
-    const face = renderHead(prep, FACE_W, FACE_H, { fill: 0.8, behind: tone });
-    return { face, tone, prep, source: 'landmarks' };
+    const { face, ears } = renderHeadWithEars(prep, FACE_W, FACE_H, { fill: FILL, padX: EAR_PAD * FACE_W, behind: tone });
+    return { face, ears, tone, prep, source: 'landmarks' };
   } catch (err) {
     console.warn('Landmark fit unavailable, using the plain crop', err);
     const W = img.naturalWidth, H = img.naturalHeight, e = FALLBACK;
     const face = cutFace(img, { cx: e.cx * W, cy: e.cy * H, rx: e.rx * W, ry: e.rx * W * FACE_ASPECT });
-    return { face, tone: skinTone(face), prep: null, source: 'fallback' };
+    return { face, ears: null, tone: skinTone(face), prep: null, source: 'fallback' };
   }
 }
 
