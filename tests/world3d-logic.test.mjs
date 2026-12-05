@@ -8,11 +8,11 @@ import {
 } from '../js/world3d-logic.js';
 import { DEFAULT_REWARDS } from '../js/defaults.js';
 
-test('all 3 prize spots are outside every building collider and inside playable world', () => {
+test('all 3 prize spots are reachable at their elevation and inside playable world', () => {
   assert.equal(PRIZE_SPOTS.length, 3);
   for (const spot of PRIZE_SPOTS) {
-    const col = resolveBuildingCollisions(spot.x, spot.z, 1.0, BUILDINGS);
-    assert.equal(col.hit, false, `prize spot ${spot.spotId} should not collide with any building`);
+    const col = resolveBuildingCollisions(spot.x, spot.z, 1.0, BUILDINGS, spot.y || 0);
+    assert.equal(col.hit, false, `prize spot ${spot.spotId} should not collide at y=${spot.y || 0}`);
     assert.ok(Math.hypot(col.x - spot.x, col.z - spot.z) < 0.01, `prize spot ${spot.spotId} should be reachable without clamping`);
   }
 });
@@ -115,4 +115,29 @@ test('wanted stars increment up to max and decay over time', () => {
   assert.equal(w.stars, 3);
   w = stepWanted(w, PLAYER_RULES.wantedDecaySec + 0.1);
   assert.equal(w.stars, 2);
+});
+
+test('Quà 3 is locked until Quà 1 and Quà 2 are collected, and requires rooftop height', () => {
+  const prizes = createWorldPrizes(DEFAULT_REWARDS);
+  // Cannot collect Quà 3 first even on the rooftop
+  assert.equal(checkPrizePickup(28, -41, prizes, PLAYER_RULES.prizePickupRadius, 22), null);
+  assert.equal(getPrizeHints(0, 0, prizes)[2].locked, true);
+
+  // Collect Quà 1 & Quà 2
+  assert.equal(checkPrizePickup(100, 0, prizes, PLAYER_RULES.prizePickupRadius, 0)?.reward.id, 'hat-sang');
+  assert.equal(checkPrizePickup(28, 28, prizes, PLAYER_RULES.prizePickupRadius, 0)?.reward.id, 'den-meo');
+  assert.equal(getPrizeHints(0, 0, prizes)[2].locked, false);
+
+  // Cannot collect Quà 3 from ground level (y=0) — must climb up to the hotel rooftop (y=22)
+  assert.equal(checkPrizePickup(28, -41, prizes, PLAYER_RULES.prizePickupRadius, 0), null);
+  assert.equal(checkPrizePickup(28, -41, prizes, PLAYER_RULES.prizePickupRadius, 22)?.reward.id, 'video-1000');
+});
+
+test('player can climb Khách Sạn Meo ramps and stand on the rooftop', () => {
+  // Walk onto Ramp 1 at x=22, z=-34 -> mid-ramp height ~3.25m
+  const p = stepPlayer({ x: 22, y: 3.0, z: -34, vy: 0, yaw: 0 }, { forward: 0, right: 0, cameraYaw: 0 }, 0.05);
+  assert.ok(p.y > 3.0 && p.y < 3.6, `expected mid-ramp elevation, got y=${p.y}`);
+  // Standing on the hotel rooftop (y=22) is supported
+  const roof = stepPlayer({ x: 28, y: 22, z: -41, vy: 0, yaw: 0 }, { forward: 0, right: 0, cameraYaw: 0 }, 0.05);
+  assert.equal(roof.y, 22);
 });
