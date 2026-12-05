@@ -3,7 +3,7 @@
 
 import { crayon, blob, scribbleLine, setBoil, INK } from './crayon.js';
 import { paintDay, sun } from './backgrounds.js';
-import { drawFittedFace } from './face.js';
+import { animalHead } from './face.js';
 import * as audio from './audio.js';
 
 const ANIMALS = [
@@ -28,7 +28,12 @@ export class Entrance {
     canvas.addEventListener('pointerdown', (e) => this.tap(e));
   }
 
-  setFace(face, tone) { this.face = face; this.tone = tone; if (!this.running) this.draw(performance.now()); }
+  /** Render each animal's head once: his face fitted to the head, skin recolored to the fur. */
+  setFace(face, tone, prep) {
+    this.heads = ANIMALS.map((a) => (prep ? animalHead(prep, 240, 278, a.color) : null));
+    this.face = face; this.tone = tone;
+    if (!this.running) this.draw(performance.now());
+  }
 
   resize() {
     const r = this.canvas.getBoundingClientRect();
@@ -99,7 +104,7 @@ export class Entrance {
     this.slots().forEach((a, i) => {
       const jt = t - this.jumps[i];
       const jump = jt >= 0 && jt < 0.6 ? Math.sin((jt / 0.6) * Math.PI) * this.s * 1.1 : 0;
-      drawAnimal(g, a, a.x, a.y - jump, this.s, this.running ? t + i * 0.37 : 0, this.face);
+      drawAnimal(g, a, a.x, a.y - jump, this.s, this.running ? t + i * 0.37 : 0, this.heads?.[i]);
     });
   }
 }
@@ -108,7 +113,7 @@ export class Entrance {
  * Draw one dancing animal standing at (x, y) with size unit s.
  * Each kind has its own move: pig wiggles, cat spins, frog jumps, dog sways, duck waddles.
  */
-export function drawAnimal(g, a, x, y, s, t, face) {
+export function drawAnimal(g, a, x, y, s, t, head) {
   const beat = t * Math.PI * 2 * 1.1; // about 130 bpm
   let hop = 0, tilt = 0, flip = 1, armL = 0.6, armR = 0.6, legSpread = 0.25, squash = 1;
   switch (a.kind) {
@@ -184,28 +189,21 @@ export function drawAnimal(g, a, x, y, s, t, face) {
     g.fillStyle = INK; g.beginPath(); g.arc(sd * hr * 0.55, headY - hry * 0.9, s * 0.035, 0, Math.PI * 2); g.fill();
   }
 
-  // the head: friend's face fitted into the animal's head, edge blending into its fur
+  // the head: his face fitted along its landmarks and recolored to the fur (rendered once in morph.js)
   g.save();
   g.translate(0, headY);
-  crayon(g, blob(0, 0, hr * 1.05, hry * 1.05, 760, 0.04), a.color, { lw: 0, id: 760 });
-  if (face) drawFittedFace(g, face, hr, hry, a.color);
-  crayon(g, blob(0, 0, hr, hry, 761, 0.04), null, { lw, id: 761 });
-
-  // features drawn over the face, crayon on top of the photo
-  if (a.kind === 'pig') {
-    crayon(g, blob(0, hry * 0.18, hr * 0.28, hry * 0.17, 770), '#f7a8c4', { lw: lw * 0.8, id: 770 });
-    g.fillStyle = a.dark;
-    for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * hr * 0.1, hry * 0.18, hr * 0.05, hry * 0.07, 0, 0, Math.PI * 2); g.fill(); }
+  const headPath = blob(0, 0, hr, hry, 761, 0.04);
+  if (head) {
+    g.save(); g.clip(headPath);
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(head, -hr * 1.04, -hry * 1.04, hr * 2.08, hry * 2.08);
+    g.restore();
+  } else {
+    crayon(g, headPath, a.color, { lw: 0, id: 760 });
   }
+  crayon(g, headPath, null, { lw, id: 761 });
   if (a.kind === 'cat') {
-    for (const sd of [-1, 1]) for (const k of [-1, 0, 1]) scribbleLine(g, [[sd * hr * 0.25, hry * 0.2], [sd * hr * 0.95, hry * (0.12 + k * 0.12)]], { lw: lw * 0.5, color: INK, id: 780 + sd * 3 + k });
-  }
-  if (a.kind === 'dog') crayon(g, blob(0, hry * 0.12, hr * 0.13, hry * 0.09, 790), INK, { lw: 0, id: 790 });
-  if (a.kind === 'duck') {
-    const beak = new Path2D();
-    beak.ellipse(0, hry * 0.38, hr * 0.42, hry * 0.13, 0, 0, Math.PI * 2);
-    crayon(g, beak, '#ff9f2e', { lw: lw * 0.8, id: 795 });
-    scribbleLine(g, [[-hr * 0.38, hry * 0.38], [hr * 0.38, hry * 0.38]], { lw: lw * 0.5, color: '#c46a00', id: 796 });
+    for (const sd of [-1, 1]) for (const k of [-1, 0, 1]) scribbleLine(g, [[sd * hr * 0.45, hry * 0.3], [sd * hr * 1.15, hry * (0.22 + k * 0.12)]], { lw: lw * 0.5, color: INK, id: 780 + sd * 3 + k });
   }
   g.restore();
   g.restore();

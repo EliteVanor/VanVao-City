@@ -86,6 +86,7 @@ function drawHead(g, spec, o) {
   skin.ellipse(0, 0, fw / 2 - 1, fh / 2 - 1, 0, 0, Math.PI * 2);
   g.fillStyle = o.tone || '#f2c29b';
   g.fill(skin);
+  g.imageSmoothingQuality = 'high';
   g.drawImage(o.face, -fw / 2, -fh / 2, fw, fh);
   if (o.hitFlash > 0) {
     g.fillStyle = `rgba(255,40,40,${o.hitFlash * 0.35})`;
