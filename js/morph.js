@@ -93,14 +93,17 @@ export function meshPoints(landmarks, w, h) {
  * Light morph: move every point radially so the face outline lands on an ellipse
  * (rx * fill, ry * fill) centred at (ox, oy). Proportions inside the face are kept.
  */
-export function fitToEllipse(points, landmarkCount, { ox, oy, rx, ry, fill = 0.9, earStretch = 1 }) {
+export function fitToEllipse(points, landmarkCount, { ox, oy, rx, ry, fill = 0.9, earStretch = 1, forehead = 1 }) {
   const { cx, cy, radiusAt } = ovalProfile(points.slice(0, landmarkCount));
   return points.map(([x, y]) => {
     const dx = x - cx, dy = y - cy, a = Math.atan2(dy, dx);
     const ro = radiusAt(a) || 1;
     const ex = Math.cos(a), ey = Math.sin(a);
     const re = 1 / Math.sqrt((ex * ex) / (rx * rx) + (ey * ey) / (ry * ry)); // ellipse radius at angle a
-    const k = (re * fill) / ro;
+    // MediaPipe's outline stops below the hairline. forehead = hairline radius / outline radius at
+    // the top: the fit shrinks toward the top so the hairline, not the outline, meets the head.
+    const up = Math.max(0, -ey) ** 2;
+    const k = (re * fill) / (ro * (1 + (forehead - 1) * up));
     const r = Math.hypot(dx, dy);
     // earStretch > 1 stretches what lies beyond the face outline sideways (the ears), so they
     // reach past the head. It fades out toward the top and bottom, so hair and chin keep their shape.
@@ -240,19 +243,20 @@ export function renderHead(prep, W, H, { fill = 0.84, fur = null, behind = null 
 const EAR_SIDES = [[234, 93], [454, 323]]; // face edge at ear height and just below, left and right
 
 /**
- * The game head: ONE warp of the whole head (face, hair, ears), split in two canvases so the
- * bruise code can keep working on a plain W x H face:
- * - face: the part inside the head ellipse (W x H), his skin tone behind keyed-out spots.
- * - ears: the part of his ears that reaches past the ellipse, W + 2*padX wide, H tall, with an
- *   ink outline baked in. Draw it centered behind the head.
- * Each ear exists once: its root is in the face canvas, the rest in the ears canvas.
+ * The game head: ONE warp of the whole head, with his face outline exactly on the head ellipse.
+ * Split in two canvases so the bruise code keeps working on a plain W x H face:
+ * - face: inside the head ellipse (W x H). His face fills it edge to edge.
+ * - outside: what reaches past the ellipse, his hair on top and his ears, with an ink outline
+ *   baked in. It is W + 2*padX wide and H + padTop tall: draw it centered on the head,
+ *   padX wider on each side and padTop higher.
+ * Nothing is drawn twice: each pixel of the warped head lands in exactly one of the two.
  */
-export function renderHeadWithEars(prep, W, H, { fill = 0.8, padX = W * 0.2, earStretch = 2.6, behind = null, ink = '#26221f', lw = W * 0.03 } = {}) {
-  const CW = Math.round(W + padX * 2), px = (CW - W) / 2;
-  const ox = CW / 2, oy = H * 0.53, rx = W / 2, ry = H / 2;
-  const dst = fitToEllipse(prep.points, prep.landmarkCount, { ox, oy, rx, ry, fill, earStretch });
+export function renderHeadWithEars(prep, W, H, { fill = 1, padX = W * 0.2, padTop = H * 0.3, earStretch = 1.3, forehead = 1.13, band = 1.2, behind = null, ink = '#26221f', lw = W * 0.03 } = {}) {
+  const CW = Math.round(W + padX * 2), CH = Math.round(H + padTop), px = (CW - W) / 2, py = CH - H;
+  const ox = CW / 2, cy = py + H / 2, oy = py + H * 0.53, rx = W / 2, ry = H / 2;
+  const dst = fitToEllipse(prep.points, prep.landmarkCount, { ox, oy, rx, ry, fill, earStretch, forehead });
   const layer = document.createElement('canvas');
-  layer.width = CW; layer.height = H;
+  layer.width = CW; layer.height = CH;
   const lg = layer.getContext('2d');
   lg.imageSmoothingQuality = 'high';
   warpTriangles(lg, prep.src, prep.points, dst, prep.tris);
@@ -265,44 +269,50 @@ export function renderHeadWithEars(prep, W, H, { fill = 0.8, padX = W * 0.2, ear
   head.ellipse(W / 2, H / 2, rx - 1, ry - 1, 0, 0, Math.PI * 2);
   fg.save(); fg.clip(head);
   if (behind) { fg.fillStyle = behind; fg.fill(head); }
-  fg.drawImage(layer, -px, 0);
+  fg.drawImage(layer, -px, -py);
   fg.restore();
 
-  // ears: beside the face at ear height, outside the ellipse (a hair inside, to tuck under the outline)
+  // outside: hair and ears in a short band around the head, down to the ear lobes (not the neck)
   const faceH = dst[152][1] - dst[10][1];
+  const neckY = Math.max(...EAR_SIDES.map(([edge, low]) => Math.max(dst[low][1], dst[edge][1]))) + faceH * 0.14;
+  const out = document.createElement('canvas');
+  out.width = CW; out.height = CH;
+  const og = out.getContext('2d', { willReadFrequently: true });
   const mask = document.createElement('canvas');
-  mask.width = CW; mask.height = H;
+  mask.width = CW; mask.height = CH;
   const mg = mask.getContext('2d');
-  for (const [edge, low] of EAR_SIDES) {
-    const y0 = dst[edge][1] - faceH * 0.02; // below the sideburn hair
-    const y1 = Math.max(dst[low][1], dst[edge][1]) + faceH * 0.25; // stop above the neck
-    mg.fillRect(dst[edge][0] < ox ? 0 : ox, y0, CW / 2, y1 - y0);
-  }
+  mg.beginPath(); mg.rect(0, 0, CW, neckY); mg.clip();
+  mg.beginPath(); mg.ellipse(ox, cy, rx * (band + 0.14), ry * band, 0, 0, Math.PI * 2); mg.fill(); // short cap, not a wig; wider at the sides for the ears
   mg.globalCompositeOperation = 'destination-out';
-  mg.beginPath(); mg.ellipse(ox, H / 2, rx * 0.96, ry * 0.96, 0, 0, Math.PI * 2); mg.fill();
-  const earLayer = document.createElement('canvas');
-  earLayer.width = CW; earLayer.height = H;
-  const el = earLayer.getContext('2d', { willReadFrequently: true });
-  el.drawImage(layer, 0, 0);
-  el.globalCompositeOperation = 'destination-in';
-  el.drawImage(mask, 0, 0);
-  try { // drop faint keyed leftovers so the outline follows the ear, not the backdrop haze
-    const img = el.getImageData(0, 0, CW, H), d = img.data;
-    for (let i = 3; i < d.length; i += 4) d[i] = d[i] < 110 ? 0 : 255;
-    el.putImageData(img, 0, 0);
+  mg.beginPath(); mg.ellipse(ox, cy, rx * 0.97, ry * 0.97, 0, 0, Math.PI * 2); mg.fill(); // tuck under the outline
+  og.drawImage(layer, 0, 0);
+  og.globalCompositeOperation = 'destination-in';
+  og.drawImage(mask, 0, 0);
+  og.globalCompositeOperation = 'source-over';
+  try { // drop faint keyed leftovers so the outline follows hair and ears, not the backdrop haze
+    const img = og.getImageData(0, 0, CW, CH), d = img.data;
+    const earTop = Math.min(...EAR_SIDES.map(([edge]) => dst[edge][1])) - faceH * 0.02;
+    for (let i = 0; i < d.length; i += 4) {
+      // red fringe from the backdrop on the hair edge (above the ears only: lit ear skin is red too)
+      const red = d[i] - Math.max(d[i + 1], d[i + 2]);
+      const fringe = (i / 4 / CW) < earTop ? red > 85 : red > 140;
+      d[i + 3] = d[i + 3] < 110 || fringe ? 0 : 255;
+      if (red > 40 && d[i] < 85) d[i] = Math.max(d[i + 1], d[i + 2]) + 10; // near-black reddish hair edge -> hair (ears are brighter)
+    }
+    og.putImageData(img, 0, 0);
   } catch { /* tainted: keep */ }
-  const ears = document.createElement('canvas');
-  ears.width = CW; ears.height = H;
-  const eg = ears.getContext('2d');
+  const outside = document.createElement('canvas');
+  outside.width = CW; outside.height = CH;
+  const eg = outside.getContext('2d');
   const sil = document.createElement('canvas');
-  sil.width = CW; sil.height = H;
+  sil.width = CW; sil.height = CH;
   const sg = sil.getContext('2d');
-  sg.drawImage(earLayer, 0, 0);
+  sg.drawImage(out, 0, 0);
   sg.globalCompositeOperation = 'source-in';
-  sg.fillStyle = ink; sg.fillRect(0, 0, CW, H);
+  sg.fillStyle = ink; sg.fillRect(0, 0, CW, CH);
   for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) eg.drawImage(sil, Math.cos(a) * lw, Math.sin(a) * lw);
-  eg.drawImage(earLayer, 0, 0);
-  return { face, ears };
+  eg.drawImage(out, 0, 0);
+  return { face, outside };
 }
 
 /** Turn skin into fur color while keeping light and shadow. Eyes, mouth, glasses, hair are kept. */

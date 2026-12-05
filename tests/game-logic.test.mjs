@@ -243,3 +243,19 @@ test('morph: the ear stretch keeps the face outline and the hair, and pushes the
   assert.ok(d(ears[side]) > d(plain[side]) * 1.3, 'ears move further out');
   assert.ok(Math.abs(d(ears[top]) - d(plain[top])) < 0.5, 'hair on top keeps its place');
 });
+
+test('morph: the forehead option pulls only the top of the face in, so the hairline meets the head', async () => {
+  const { meshPoints, fitToEllipse, FACE_OVAL } = await import('../js/morph.js');
+  const lm = Array.from({ length: 478 }, (_, i) => {
+    const a = (i / 478) * Math.PI * 2;
+    return [0.5 + Math.cos(a) * 0.2, 0.5 + Math.sin(a) * 0.25];
+  });
+  const pts = meshPoints(lm, 100, 100);
+  const box = { ox: 50, oy: 50, rx: 40, ry: 50, fill: 1 };
+  const plain = fitToEllipse(pts, lm.length, box);
+  const fit = fitToEllipse(pts, lm.length, { ...box, forehead: 1.13 });
+  const top = FACE_OVAL.reduce((a, i) => (pts[i][1] < pts[a][1] ? i : a));
+  const low = FACE_OVAL.reduce((a, i) => (pts[i][1] > pts[a][1] ? i : a));
+  assert.ok(Math.abs(fit[top][1] - 50) < Math.abs(plain[top][1] - 50) * 0.92, 'top of the outline moves in');
+  assert.ok(Math.abs(fit[low][1] - plain[low][1]) < 0.5, 'chin stays on the head edge');
+});

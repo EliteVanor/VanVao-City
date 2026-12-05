@@ -29,7 +29,7 @@ The game is in Vietnamese and drawn like a kid's crayon picture.
 
 The friend's photo is `assets/friend.jpg`. Its 478 face landmarks were found once with MediaPipe Face Landmarker and saved in `assets/friend-landmarks.json`, so the game loads no model. `js/morph.js` builds a triangle mesh on those landmarks and warps the photo so his face outline fits each head shape (a light morph, no caricature). Hair stays; only the red backdrop is cut out.
 
-On the ragdoll his face keeps its real skin, and his real ears poke out of the head with a crayon outline. On the animals his skin is recolored to the fur color with its light and shadow kept, while his eyes, mouth, glasses and hair stay natural.
+On the ragdoll his face fills the head edge to edge with its real skin, and his hair and ears poke out around the head with a crayon outline. On the animals his skin is recolored to the fur color with its light and shadow kept, while his eyes, mouth, glasses and hair stay natural.
 
 To use a different person, replace `assets/friend.jpg`, start the server and regenerate the landmarks (needs Playwright and the `face_landmarker.task` model from MediaPipe):
 

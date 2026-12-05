@@ -3,7 +3,7 @@
 import { TOOLS, createState, applyHit, impactDamage, respawn as respawnState, crossedMilestones } from './game-logic.js';
 import { layout, drawPart, drawHeadBack, drawHeadFront, drawTorsoBack, drawWings } from './bodies.js';
 import { paintBackground } from './backgrounds.js';
-import { FACE_W, FACE_H, EAR_PAD } from './face.js';
+import { FACE_W, FACE_H, OUTSIDE_PAD } from './face.js';
 import { crayon, blob, wobRect, starPath, setBoil, handText, wob, INK } from './crayon.js';
 import { addBruise, bruiseColor, renderBruisedFace } from './bruises.js';
 import * as audio from './audio.js';
@@ -83,9 +83,9 @@ function drawHead(g, spec, o) {
   const sq = o.squish || { sx: 1, sy: 1 };
   g.save();
   g.scale(sq.sx, sq.sy);
-  if (o.ears) { // his real ears poke out of the head (drawn first, so the head outline covers the seam)
-    const ew = fw * (1 + EAR_PAD * 2);
-    g.drawImage(o.ears, -ew / 2, -fh / 2, ew, fh);
+  if (o.ears) { // his hair and ears poke out of the head (drawn first, so the head outline covers the seam)
+    const ew = fw * (1 + OUTSIDE_PAD.x * 2), eh = fh * (1 + OUTSIDE_PAD.top);
+    g.drawImage(o.ears, -ew / 2, fh / 2 - eh, ew, eh);
   }
   const skin = new Path2D();
   skin.ellipse(0, 0, fw / 2 - 1, fh / 2 - 1, 0, 0, Math.PI * 2);
