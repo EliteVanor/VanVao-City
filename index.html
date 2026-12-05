@@ -7,9 +7,9 @@
   <meta name="description" content="Trò chơi đấm mặt bạn thân, vẽ bằng bút sáp.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖍️</text></svg>">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=11">
+  <link rel="stylesheet" href="css/style.css?v=12">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=11"></script>
+  <script type="module" src="js/main.js?v=12"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -63,6 +63,7 @@
     <div class="w3d-top-left">
       <div class="w3d-status-row">
         <div class="w3d-badge" id="w3d-prizes-count" aria-label="Phần thưởng đã tìm">🎁 0/3</div>
+        <div class="w3d-pill w3d-cash" id="w3d-cash-pill" aria-label="Tiền bút sáp">💵 500</div>
         <div class="w3d-pill" id="w3d-time-pill" aria-label="Thời gian">☀️ Ngày</div>
         <div class="w3d-pill" id="w3d-mp-pill" hidden aria-label="Bạn chơi">👥 1</div>
         <div class="w3d-wanted" id="w3d-wanted" aria-label="Truy nã"></div>
@@ -174,6 +175,7 @@
       <!-- Right controls -->
       <div class="w3d-touch-right">
         <div class="w3d-touch-row">
+          <button id="w3d-touch-shop" class="touch-btn small-touch shop-touch" type="button" hidden aria-label="Mở cửa hàng">🛍️</button>
           <button id="w3d-touch-pass" class="touch-btn small-touch" type="button" hidden aria-label="Ngồi nhờ xe bạn">🪑</button>
           <button id="w3d-touch-car" class="touch-btn small-touch" type="button" aria-label="Lên hoặc xuống xe">🚗</button>
           <button id="w3d-touch-honk" class="touch-btn small-touch only-veh" type="button" aria-label="Bấm còi">📯</button>
@@ -193,6 +195,20 @@
       </div>
     </div>
   </section>
+
+  <!-- 3D Shop Modal (enterable shops + NPC workers + Crayon Cash) -->
+  <dialog id="w3d-shop" class="sheet small" aria-labelledby="shop-title">
+    <header class="bar">
+      <h2 id="shop-title">🛍️ Cửa hàng</h2>
+      <form method="dialog"><button class="icon-btn" data-close aria-label="Đóng">✖️</button></form>
+    </header>
+    <div class="sheet-body shop-body">
+      <div id="shop-worker-quote" class="shop-quote"></div>
+      <div id="shop-balance" class="shop-balance"></div>
+      <div id="shop-items" class="shop-items"></div>
+      <button id="shop-help-btn" class="big-btn primary" type="button"></button>
+    </div>
+  </dialog>
 
   <!-- Reward popup -->
   <div id="reward-layer" class="reward-layer" hidden>

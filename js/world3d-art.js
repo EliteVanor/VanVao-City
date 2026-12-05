@@ -327,9 +327,63 @@ export function buildPlayer3D(skin, faceCanvas, tone = '#f2c29b') {
     ear.position.set(sx, 0, 0.04);
     head.add(ear);
   }
+  const accessorySlot = new THREE.Group();
+  head.add(accessorySlot);
   body.add(head);
 
-  return { root, body, head, armL, armR, legL, legR };
+  return { root, body, head, armL, armR, legL, legR, accessorySlot };
+}
+
+/** Attach a wearable 3D crayon accessory (shades, crown, cowboy, shark, or none) to a player's head! */
+export function setPlayerAccessory3D(playerMesh, type = 'none') {
+  if (!playerMesh?.accessorySlot) return;
+  const slot = playerMesh.accessorySlot;
+  while (slot.children.length) slot.remove(slot.children[0]);
+  if (!type || type === 'none') return;
+
+  if (type === 'shades') {
+    const bridge = box(0.96, 0.22, 0.12, '#26221f', 801);
+    bridge.position.set(0, 0.14, 0.45);
+    const lensL = box(0.36, 0.2, 0.14, '#4df5ff', 802);
+    lensL.position.set(-0.24, 0.14, 0.46);
+    const lensR = box(0.36, 0.2, 0.14, '#ff4fd8', 803);
+    lensR.position.set(0.24, 0.14, 0.46);
+    slot.add(bridge, lensL, lensR);
+  } else if (type === 'crown') {
+    const band = cyl(0.46, 0.44, 0.22, 8, '#ffd84a', 810);
+    band.position.y = 0.62;
+    slot.add(band);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 4), crayonMat('#ffe14d', 811 + i));
+      tip.position.set(Math.cos(a) * 0.36, 0.85, Math.sin(a) * 0.36);
+      addInkOutline(tip, 35);
+      slot.add(tip);
+    }
+  } else if (type === 'cowboy') {
+    const brim = cyl(0.88, 0.88, 0.1, 12, '#c98a4b', 820);
+    brim.position.y = 0.56;
+    const top = cyl(0.42, 0.52, 0.46, 10, '#a86b32', 821);
+    top.position.y = 0.82;
+    const strap = cyl(0.53, 0.53, 0.1, 10, '#e5322d', 822);
+    strap.position.y = 0.64;
+    slot.add(brim, top, strap);
+  } else if (type === 'shark') {
+    const cap = box(1.0, 0.32, 0.94, '#5fa8e8', 830);
+    cap.position.y = 0.62;
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.72, 4), crayonMat('#4a90d9', 831));
+    fin.position.set(0, 1.05, -0.05);
+    fin.rotation.x = -0.25;
+    addInkOutline(fin, 35);
+    slot.add(cap, fin);
+  }
+}
+
+/** Repaint a vehicle's primary body meshes live (for Gara Độ Xe + Co-Op sync!). */
+export function repaintVehicle3D(vehicleMesh, colorHex) {
+  if (!vehicleMesh?.paintTargets?.length || !colorHex) return;
+  const mat = crayonMat(colorHex, Math.floor(Math.random() * 50) + 1);
+  for (const m of vehicleMesh.paintTargets) m.material = mat;
 }
 
 /**
@@ -348,6 +402,7 @@ export function buildCar3D(spec) {
   const lower = box(wid, bodyH, len, spec.color, spec.id.length * 13);
   lower.position.y = 0.45 + bodyH / 2;
   chassis.add(lower);
+  const paintTargets = [lower];
 
   // Side racing stripe
   const stripe = box(wid + 0.04, 0.18, len - 0.1, spec.accent, spec.id.length * 19);
@@ -421,7 +476,7 @@ export function buildCar3D(spec) {
     wheels.push(w);
   }
 
-  return { root, chassis, wheels, sirenL, sirenR };
+  return { root, chassis, wheels, sirenL, sirenR, paintTargets };
 }
 
 /**
@@ -651,20 +706,90 @@ export function buildBuilding3D(b, index, nightGlowList = null) {
   const facadeMat = new THREE.MeshToonMaterial({ map: facadeTex });
   const roofMat = crayonMat(b.accent, index * 19 + 3);
 
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(b.w, b.h, b.d),
-    [facadeMat, facadeMat, roofMat, roofMat, facadeMat, facadeMat],
-  );
-  mesh.position.y = b.h / 2;
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  addInkOutline(mesh);
-  g.add(mesh);
+  if (b.enterable) {
+    // Ground floor (y = 0..5.4): true hollow walk-in room with open south doorway!
+    const roomH = 5.4;
+    const t = 0.65;
+    const doorW = b.doorW || 4.4;
+    const sideW = Math.max(0.8, (b.w - doorW) / 2);
+
+    // Warm interior floor
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(b.w - 0.6, b.d - 0.6),
+      new THREE.MeshToonMaterial({ map: crayonTexture(b.floorColor || '#fff7ec', index + 11, { border: false, repeat: 4 }) }),
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = 0.17;
+    floor.receiveShadow = true;
+    g.add(floor);
+
+    // Back (North), West, East, and South-Left / South-Right walls
+    const backWall = box(b.w, roomH, t, b.color, index * 13 + 1);
+    backWall.position.set(0, roomH / 2, -b.d / 2 + t / 2);
+    const westWall = box(t, roomH, b.d, b.color, index * 13 + 2);
+    westWall.position.set(-b.w / 2 + t / 2, roomH / 2, 0);
+    const eastWall = box(t, roomH, b.d, b.color, index * 13 + 3);
+    eastWall.position.set(b.w / 2 - t / 2, roomH / 2, 0);
+    const frontL = box(sideW, roomH, t, b.color, index * 13 + 4);
+    frontL.position.set(-b.w / 2 + sideW / 2, roomH / 2, b.d / 2 - t / 2);
+    const frontR = box(sideW, roomH, t, b.color, index * 13 + 5);
+    frontR.position.set(b.w / 2 - sideW / 2, roomH / 2, b.d / 2 - t / 2);
+    const lintel = box(doorW + 0.2, 1.3, t, b.accent, index * 13 + 6);
+    lintel.position.set(0, roomH - 0.65, b.d / 2 - t / 2);
+    g.add(backWall, westWall, eastWall, frontL, frontR, lintel);
+
+    // Shop Counter & Interior Furnishings!
+    const counter = box(Math.min(b.w * 0.56, 7.2), 1.25, 1.4, b.accent, index * 17 + 2);
+    counter.position.set(0, 0.72, -b.d * 0.12);
+    g.add(counter);
+
+    // Colorful display shelves / tables inside
+    for (const sx of [-b.w * 0.32, b.w * 0.32]) {
+      const shelf = box(1.8, 2.2, 1.2, '#ffe14d', index * 19 + (sx > 0 ? 1 : 2));
+      shelf.position.set(sx, 1.2, -b.d * 0.34);
+      g.add(shelf);
+    }
+
+    // Glowing welcome mat + "🚪 VÀO" badge above doorway
+    const matGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(doorW - 0.4, 1.8),
+      new THREE.MeshBasicMaterial({ color: '#ffe14d', transparent: true, opacity: 0.75 }),
+    );
+    matGlow.rotation.x = -Math.PI / 2;
+    matGlow.position.set(0, 0.19, b.d / 2 + 0.4);
+    g.add(matGlow);
+
+    const openTag = badgeSprite('🚪 VÀO', { bg: '#ffe14d', size: 1.15, fontSize: 38 });
+    openTag.position.set(0, 4.9, b.d / 2 + 0.6);
+    g.add(openTag);
+
+    // Upper floors stacked cleanly above the open ground floor (y = 5.4..b.h)
+    const upperH = Math.max(2, b.h - roomH);
+    const upper = new THREE.Mesh(
+      new THREE.BoxGeometry(b.w, upperH, b.d),
+      [facadeMat, facadeMat, roofMat, roofMat, facadeMat, facadeMat],
+    );
+    upper.position.y = roomH + upperH / 2;
+    upper.castShadow = true;
+    upper.receiveShadow = true;
+    addInkOutline(upper);
+    g.add(upper);
+  } else {
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(b.w, b.h, b.d),
+      [facadeMat, facadeMat, roofMat, roofMat, facadeMat, facadeMat],
+    );
+    mesh.position.y = b.h / 2;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    addInkOutline(mesh);
+    g.add(mesh);
+  }
 
   // Storefront striped awning on front face
   if (b.style !== 'house' && b.id !== 'hotel-meo') {
     const awning = box(Math.min(b.w * 0.72, 10), 0.45, 2.0, b.accent, index * 31 + 1);
-    awning.position.set(0, 3.6, b.d / 2 + 0.9);
+    awning.position.set(0, b.enterable ? 5.2 : 3.6, b.d / 2 + 0.9);
     awning.rotation.x = 0.22;
     g.add(awning);
   }
@@ -767,6 +892,7 @@ export function buildVehicle3D(spec) {
   if (spec.kind === 'bike') return buildBike3D(spec);
   if (spec.kind === 'boat') return buildBoat3D(spec);
   if (spec.kind === 'heli') return buildHeli3D(spec);
+  if (spec.kind === 'plane') return buildPlane3D(spec);
   return buildCar3D(spec);
 }
 
@@ -1041,4 +1167,247 @@ export function buildSkyDome3D() {
   const stars = new THREE.Points(starGeo, starMat);
 
   return { dome, stars, starMat, updateGradient };
+}
+
+/** Flyable Crayon Airplane (Máy Bay Leonida) for VCI Airport! */
+function buildPlane3D(spec) {
+  const root = new THREE.Group();
+  const chassis = new THREE.Group();
+  root.add(chassis);
+
+  const fuselage = box(1.9, 1.6, 6.2, spec.color, 710);
+  fuselage.position.set(0, 1.4, 0);
+  const paintTargets = [fuselage];
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(1.05, 1.8, 6), crayonMat(spec.accent, 711));
+  nose.rotation.x = Math.PI / 2;
+  nose.position.set(0, 1.4, 3.9);
+  addInkOutline(nose, 35);
+  const wing = box(10.5, 0.24, 2.2, spec.accent, 712);
+  wing.position.set(0, 1.45, 0.6);
+  const tailWing = box(4.0, 0.2, 1.2, spec.accent, 713);
+  tailWing.position.set(0, 1.75, -2.6);
+  const tailFin = box(0.24, 1.9, 1.3, spec.accent, 714);
+  tailFin.position.set(0, 2.55, -2.5);
+  const cockpit = box(1.5, 0.85, 2.1, '#bfe9ff', 715);
+  cockpit.position.set(0, 2.35, 0.9);
+  chassis.add(fuselage, nose, wing, tailWing, tailFin, cockpit);
+
+  // Spinning front propeller
+  const rotor = box(2.5, 0.22, 0.14, '#26221f', 716);
+  rotor.position.set(0, 1.4, 4.85);
+  chassis.add(rotor);
+
+  // Landing wheels
+  const wheels = [];
+  const wGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.24, 10);
+  wGeo.rotateZ(Math.PI / 2);
+  const wMat = crayonMat('#2b2726', 717);
+  for (const [wx, wz] of [[-1.3, 1.2], [1.3, 1.2], [0, -2.3]]) {
+    const w = new THREE.Mesh(wGeo, wMat);
+    w.position.set(wx, 0.4, wz);
+    addInkOutline(w, 35);
+    root.add(w);
+    wheels.push(w);
+  }
+  return { root, chassis, wheels, rotor, paintTargets };
+}
+
+/** Massive Multi-Deck Vice City Crayon Cruise Ship ("DU THUYỀN MEO") docked at Vice City Port! */
+export function buildCruiseShip3D(nightGlowList = null) {
+  const g = new THREE.Group();
+  const hull = box(16, 6, 44, '#fbf7ec', 730);
+  hull.position.y = 3.0;
+  const waterline = box(16.4, 1.6, 44.4, '#ff5d73', 731);
+  waterline.position.y = 0.8;
+  const deck1 = box(14.5, 4.2, 36, '#fff8ee', 732);
+  deck1.position.set(0, 8.1, -1);
+  const deck2 = box(12.2, 3.6, 26, '#ffe8f3', 733);
+  deck2.position.set(0, 12.0, -2);
+  const bridge = box(10.5, 2.8, 9, '#bfe9ff', 734);
+  bridge.position.set(0, 15.2, 7);
+  const funnel = cyl(2.0, 2.5, 6.2, 10, '#ff7eb6', 735);
+  funnel.position.set(0, 16.5, -5);
+  const funnelBand = cyl(2.2, 2.3, 1.2, 10, '#ffe14d', 736);
+  funnelBand.position.set(0, 18.2, -5);
+  // Rooftop pool on cruise deck
+  const pool = box(5.5, 0.3, 8.0, '#4df5ff', 737);
+  pool.position.set(0, 13.9, -11);
+
+  // Glowing night deck strip
+  const glowMat = new THREE.MeshBasicMaterial({ color: '#ffe14d', transparent: true, opacity: 0.4 });
+  const glowStrip = new THREE.Mesh(new THREE.BoxGeometry(15.2, 0.5, 37), glowMat);
+  glowStrip.position.set(0, 10.2, -1);
+  if (nightGlowList) nightGlowList.push(glowMat);
+
+  const shipSign = badgeSprite('🚢 DU THUYỀN MEO', { bg: '#ffe14d', size: 3.4, fontSize: 40 });
+  shipSign.position.set(0, 22, 0);
+
+  g.add(hull, waterline, deck1, deck2, bridge, funnel, funnelBand, pool, glowStrip, shipSign);
+  return g;
+}
+
+/** Vice City Port Shipping Containers & Yellow Harbor Crane! */
+export function buildPortCrane3D() {
+  const g = new THREE.Group();
+  const colors = ['#ff5d73', '#4da6ff', '#ffe14d', '#7ce8c8', '#b892ff'];
+  for (let i = 0; i < 5; i++) {
+    const c = box(4.2, 3.2, 9.5, colors[i], 750 + i);
+    c.position.set(-8 + (i % 3) * 5.2, 1.6 + Math.floor(i / 3) * 3.25, -4);
+    g.add(c);
+  }
+  // Tall yellow port crane
+  for (const sx of [-3, 3]) {
+    const leg = box(0.9, 18, 0.9, '#ffd84a', 760);
+    leg.position.set(10 + sx, 9, 4);
+    g.add(leg);
+  }
+  const boom = box(16, 1.2, 1.4, '#ffd84a', 761);
+  boom.position.set(14, 18, 4);
+  g.add(boom);
+  return g;
+}
+
+/** Giant Hollywood-style "VICE CITY" Hilltop Sign overlooking VCI Airport & Skyline! */
+export function buildViceCitySign3D(nightGlowList = null) {
+  const g = new THREE.Group();
+  const hillMat = new THREE.MeshToonMaterial({ map: crayonTexture('#78c858', 770, { border: false }) });
+  const hill = new THREE.Mesh(new THREE.CylinderGeometry(20, 26, 9, 10), hillMat);
+  hill.position.y = 4.5;
+  addInkOutline(hill, 35);
+  g.add(hill);
+
+  const boardTex = signTexture('★ VICE CITY LEONIDA ★', '#ff7eb6', '#fffdf5');
+  const boardMat = new THREE.MeshBasicMaterial({ map: boardTex });
+  const sideM = crayonMat('#ffe14d', 771);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(36, 7.5, 1.2), [sideM, sideM, sideM, sideM, boardMat, boardMat]);
+  board.position.set(0, 13.5, 0);
+  addInkOutline(board);
+
+  const neonMat = new THREE.MeshBasicMaterial({ color: '#4df5ff', transparent: true, opacity: 0.4 });
+  const neonTrim = new THREE.Mesh(new THREE.BoxGeometry(36.8, 0.6, 1.6), neonMat);
+  neonTrim.position.set(0, 17.5, 0);
+  if (nightGlowList) nightGlowList.push(neonMat);
+
+  for (const sx of [-13, 0, 13]) {
+    const post = box(0.9, 6, 0.9, '#fbf7ec', 772);
+    post.position.set(sx, 8.5, 0);
+    g.add(post);
+  }
+  g.add(board, neonTrim);
+  return g;
+}
+
+/** Ocean Beach Boardwalk Upgrade: Outdoor Beach Gym, Basketball Court, Food Stall & Neon Arches! */
+export function buildBoardwalkProps3D(nightGlowList = null) {
+  const g = new THREE.Group();
+
+  // 1. Beach Basketball Court at (73, 0, -24)
+  const court = new THREE.Mesh(new THREE.BoxGeometry(12, 0.18, 18), crayonMat('#ff944d', 780));
+  court.position.set(73, 0.12, -24);
+  addInkOutline(court);
+  g.add(court);
+  for (const sz of [-32, -16]) {
+    const pole = cyl(0.16, 0.18, 4.4, 6, '#3a3538', 781);
+    pole.position.set(73, 2.2, sz);
+    const board = box(2.4, 1.5, 0.16, '#fbf7ec', 782);
+    board.position.set(73, 4.2, sz + (sz < -24 ? 0.5 : -0.5));
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.08, 6, 12), new THREE.MeshBasicMaterial({ color: '#e5322d' }));
+    hoop.rotation.x = Math.PI / 2;
+    hoop.position.set(73, 3.7, sz + (sz < -24 ? 0.95 : -0.95));
+    g.add(pole, board, hoop);
+  }
+
+  // 2. Outdoor Beach Gym at (74, 0, 14)
+  const gymMat = new THREE.Mesh(new THREE.BoxGeometry(10, 0.16, 10), crayonMat('#7ce8c8', 785));
+  gymMat.position.set(74, 0.11, 14);
+  g.add(gymMat);
+  for (const sx of [71, 77]) {
+    const p = cyl(0.14, 0.14, 3.2, 6, '#3a3538', 786);
+    p.position.set(sx, 1.6, 11);
+    g.add(p);
+  }
+  const pullBar = box(6.2, 0.18, 0.18, '#ffe14d', 787);
+  pullBar.position.set(74, 3.1, 11);
+  const bench = box(1.2, 0.7, 3.0, '#ff5d73', 788);
+  bench.position.set(74, 0.45, 16);
+  const barbell = cyl(0.08, 0.08, 3.2, 6, '#dcd8cf', 789);
+  barbell.rotation.z = Math.PI / 2;
+  barbell.position.set(74, 1.25, 15.2);
+  g.add(pullBar, bench, barbell);
+
+  // 3. Glowing Neon Boardwalk Arches along X = 67
+  for (const az of [-36, -6, 22]) {
+    const pL = box(0.55, 5.2, 0.55, '#ff7eb6', 790);
+    pL.position.set(66.5, 2.6, az - 2.6);
+    const pR = box(0.55, 5.2, 0.55, '#ff7eb6', 791);
+    pR.position.set(66.5, 2.6, az + 2.6);
+    const topMat = new THREE.MeshBasicMaterial({ color: '#4df5ff', transparent: true, opacity: 0.45 });
+    const top = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.6, 5.8), topMat);
+    top.position.set(66.5, 5.3, az);
+    if (nightGlowList) nightGlowList.push(topMat);
+    g.add(pL, pR, top);
+  }
+
+  return g;
+}
+
+/** Working Intersection Traffic Light with cycling Red/Yellow/Green lamps! */
+export function buildTrafficLight3D() {
+  const g = new THREE.Group();
+  const pole = cyl(0.16, 0.2, 6.0, 6, '#3a3538', 840);
+  pole.position.y = 3.0;
+  const housing = box(0.68, 1.85, 0.68, '#26221f', 841);
+  housing.position.y = 5.4;
+  const red = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff3344' }));
+  red.position.set(0, 5.9, 0.34);
+  const yellow = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffe14d' }));
+  yellow.position.set(0, 5.4, 0.34);
+  const green = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: '#44ff66' }));
+  green.position.set(0, 4.9, 0.34);
+  g.add(pole, housing, red, yellow, green);
+  return { group: g, red, yellow, green };
+}
+
+/** Street-level props: Park Bench, Fire Hydrant, Flowerbed! */
+export function buildStreetBench3D(seed = 1) {
+  const g = new THREE.Group();
+  const seat = box(2.4, 0.22, 0.8, '#d49a6a', seed);
+  seat.position.y = 0.62;
+  const back = box(2.4, 0.72, 0.18, '#d49a6a', seed + 1);
+  back.position.set(0, 1.05, -0.32);
+  for (const sx of [-0.95, 0.95]) {
+    const leg = box(0.18, 0.6, 0.7, '#3a3538', seed + 2);
+    leg.position.set(sx, 0.3, 0);
+    g.add(leg);
+  }
+  g.add(seat, back);
+  return g;
+}
+
+export function buildHydrant3D(seed = 1) {
+  const g = new THREE.Group();
+  const body = cyl(0.22, 0.26, 0.85, 8, '#e5322d', seed);
+  body.position.y = 0.42;
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), crayonMat('#ffe14d', seed + 1));
+  cap.position.y = 0.86;
+  g.add(body, cap);
+  return g;
+}
+
+/** Build an animated NPC Shop Worker standing behind the shop counter with a name badge! */
+export function buildShopWorker3D(shop, index) {
+  const uniforms = [
+    ['#ff7eb6', '#26221f', '#ffe14d'],
+    ['#8fd3ff', '#3a2a20', '#ffb36b'],
+    ['#4da6ff', '#26221f', '#ff5d73'],
+    ['#ffb36b', '#2c3e8f', '#ff7eb6'],
+    ['#ff4fd8', '#26221f', '#ffe14d'],
+  ];
+  const [shirt, pants, hat] = uniforms[index % uniforms.length];
+  const npc = buildNpc3D(shirt, pants, hat, 900 + index * 13);
+  npc.root.position.set(shop.workerPos.x, 0.18, shop.workerPos.z);
+  const tag = badgeSprite(shop.workerName, { bg: '#ffe14d', size: 1.25, fontSize: 28 });
+  tag.position.set(0, 3.05, 0);
+  npc.root.add(tag);
+  return npc;
 }
