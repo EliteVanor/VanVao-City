@@ -6,10 +6,10 @@ import { loadJSON, saveJSON } from './storage.js';
 import { loadFriendFace } from './face.js';
 import { SKINS, SKIN_ORDER, layout } from './bodies.js';
 import { BACKGROUNDS, BG_ORDER } from './backgrounds.js';
-import { Game, drawCharacter, drawToolIcon } from './game.js';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=6';
 import { Entrance } from './entrance.js';
 import { setBoil } from './crayon.js';
-import { loadRewards, RewardPopup } from './rewards.js';
+import { loadRewards, RewardPopup } from './rewards.js?v=6';
 import * as audio from './audio.js';
 
 const $ = (id) => document.getElementById(id);

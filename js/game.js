@@ -5,7 +5,7 @@ import { layout, drawPart, drawHeadBack, drawHeadFront, drawTorsoBack, drawWings
 import { paintBackground } from './backgrounds.js';
 import { FACE_W, FACE_H, OUTSIDE_PAD } from './face.js';
 import { crayon, blob, wobRect, starPath, setBoil, handText, wob, INK } from './crayon.js';
-import { addBruise, bruiseColor, bulgeFace, colorBruises } from './bruises.js';
+import { addBruise, bruiseColor, bulgeFace, colorBruises } from './bruises.js?v=6';
 import * as audio from './audio.js';
 
 const { Engine, Bodies, Body, Composite, Constraint, Events, Query } = window.Matter;
@@ -269,11 +269,20 @@ export class Game {
   setLook({ skin, background }) {
     if (skin) this.skin = skin;
     if (background) this.background = background;
-    const keep = { bruises: this.bruises, partBruises: this.partBruises, bandaids: this.bandaids, bumps: this.bumps, damageTaken: this.damageTaken };
+    const keep = {
+      bruises: this.bruises,
+      partBruises: this.partBruises,
+      bandaids: this.bandaids,
+      bumps: this.bumps,
+      damageTaken: this.damageTaken,
+      face: this.face,
+      bulgedFace: this.bulgedFace,
+      faceRenderedAt: this.faceRenderedAt,
+    };
     this.resize(true);
     if (this.mode === 'alive') {
       Object.assign(this, keep);
-      if (this.bruises.length) this.refreshFace(performance.now(), true);
+      if (this.bruises.length && this.face === this.baseFace) this.refreshFace(performance.now(), true);
     }
   }
 
