@@ -3,26 +3,34 @@
 // Đảo Đôi Mèo Con + Cầu Treo, Cảng Mèowami + Du Thuyền Meo, Sân Bay Meo Air + Bảng Hiệu Đồi,
 // Đầm Lầy Cá Sấu Xanh, Đồi Hoàng Hôn + Đài Thiên Văn, Phố Đêm Đèn Lồng, Khu Đại Học + Sân Vận Động,
 // Sân Đua & Công Viên Nhào Lộn, Phố Sắc Màu Bút Sáp, Trung Tâm Mèowami),
-// 58 interactable buildings (12 walk-in shops + 46 door-enterable 3D interior rooms),
-// 18 multi-seat vehicles (2–6 seats with co-op friends & street NPC passengers + confetti),
-// endless post-3-prize randomized Mèowami tasks, Day/Sunset/Night cycle, and full P2P Co-Op multiplayer!
+// 180 interactable buildings (12 walk-in shops + 168 door-enterable 3D rooms across 14 interior themes),
+// 92 lively street NPCs, 18 multi-seat vehicles with Nitro & Drift physics, Crayon Toy Wheel,
+// Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
 import { SKINS } from './bodies.js';
 import { loadJSON, saveJSON } from './storage.js';
 import {
-  WORLD, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, VEHICLE_SPECS, PLAYER_RULES,
-  getDistrictAt, stepPlayer, stepVehicle, findNearestCar, findInteriorBuilding,
+  WORLD, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
+  INTERIOR_THEMES, STREET_NPC_NAMES,
+  getDistrictAt, getGroundHeight, isWaterPoint, resolveBuildingCollisions,
+  stepPlayer, stepVehicle, findNearestCar, findInteriorBuilding,
   findNearestShop, findNearestDoorBuilding, getBuildingInteraction,
   getVehicleSeats, assignVehicleSeat, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
   stepWanted, addWantedStar, lerpAngle, getTimeOfDayPalette, spendCash, earnCash,
   pickNpcFaceVariant,
-} from './world3d-logic.js?v=14';
+} from './world3d-logic.js?v=15';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=14';
+} from './world3d-tasks.js?v=15';
+import {
+  TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
+  createStuntState, stepStuntJump,
+  STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
+  PHOTO_FILTERS, createPhotoPost,
+} from './world3d-events.js?v=15';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -34,15 +42,37 @@ import {
   buildCruiseShip3D, buildPortCrane3D, buildMeowamiSign3D, buildBoardwalkProps3D,
   buildTrafficLight3D, buildStreetBench3D, buildHydrant3D, buildShopWorker3D,
   buildCheckpointRing3D, buildBriefcase3D, buildConfettiBurst3D,
-} from './world3d-art.js?v=14';
-import { WorldMultiplayer } from './world3d-mp.js?v=14';
+  buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
+  buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
+  buildHoverSkate3D,
+} from './world3d-art.js?v=15';
+import { WorldMultiplayer } from './world3d-mp.js?v=15';
 import * as audio from './audio.js';
 
 const TRAFFIC_LOOPS = {
   outerCW: [[115.5, 115.5], [3.5, 115.5], [3.5, -115.5], [115.5, -115.5]],
   outerCCW: [[-108.5, -108.5], [108.5, -108.5], [108.5, 108.5], [-108.5, 108.5]],
   innerCW: [[-3.5, -108.5], [108.5, -108.5], [108.5, 3.5], [-3.5, 3.5]],
+  beachLoop: [[171.5, -108.5], [115.5, -108.5], [115.5, 108.5], [171.5, 108.5]],
+  westLoop: [[-220.5, 3.5], [-115.5, 3.5], [-115.5, -108.5], [-220.5, -108.5]],
+  southLoop: [[-3.5, 108.5], [-108.5, 108.5], [-108.5, -3.5], [-3.5, -3.5]],
+  hotelLoop: [[108.5, 3.5], [108.5, -108.5], [3.5, -108.5], [3.5, 3.5]],
 };
+
+// Extra road vehicles among the 18 VEHICLE_SPECS assigned to cruise cleanly (total 10 autonomous cruisers, 8 parked!)
+const EXTRA_AI_ROUTES = {
+  'meowami-bus': { loop: 'outerCW', entryPt: null },
+  'purple-buggy': { loop: 'beachLoop', entryPt: null },
+  'hills-jeep': { loop: 'westLoop', entryPt: [-220.5, 0] },
+  'garage-gt': { loop: 'southLoop', entryPt: [-3.5, 52] },
+  'pink-limo': { loop: 'hotelLoop', entryPt: [56, 3.5] },
+};
+
+const INTERSECTIONS = [
+  [0, 0], [112, 0], [-112, 0], [0, -112], [0, 112],
+  [112, -112], [112, 112], [-112, -112], [168, 0], [-224, 0],
+  [168, -112], [168, 112], [0, 224], [112, 224],
+];
 
 const NPC_PALETTE = [
   ['#ff7eb6', '#3d5a80', '#ffe14d'],
@@ -70,31 +100,68 @@ const NPC_LINES = [
   'Khách sạn Meo có quà trên nóc!',
 ];
 
-const NPC_NAMES = [
-  'Bạn Mèo Cam', 'Bé Na', 'Anh Tèo', 'Chị Bảy', 'Cậu Út', 'Cô Tư',
-  'Sinh Viên Mèo', 'Khách Du Lịch', 'Cư Dân Bút Sáp', 'Bạn Phố Đêm',
-];
+const STEER_MODES = ['arrows', 'wheel', 'stick'];
+const CAMERA_MODES = ['normal', 'wide', 'lookback'];
+const PUFF_GEO = new THREE.SphereGeometry(0.32, 6, 5);
 
-const NPC_SPOTS = [
-  // Trung Tâm Mèowami
-  [12, 12], [12, 32], [12, 62], [46, 22], [46, 62], [68, -14], [96, -14], [58, -56], [98, -56],
-  // Bãi Biển Mèo Vàng
-  [182, -48], [186, -8], [190, 12], [188, 50], [160, -10], [160, 48],
-  // Bến Tàu Giải Trí
-  [210, -126], [238, -126], [262, -126],
-  // Đảo Đôi Mèo Con
-  [266, -12], [312, -12], [298, 35], [286, 60], [316, 98],
-  // Cảng Mèowami
-  [210, 192], [246, 158], [284, 174],
-  // Sân Bay Meo Air
-  [-10, -234], [48, -234],
-  // Phố Đêm Đèn Lồng
-  [-52, -162], [-14, -162], [20, -162], [60, -140],
-  // Khu Đại Học & Sân Vận Động
-  [-24, 152], [-24, 192], [32, 150], [82, 150],
-  // Sân Đua & Đồi Hoàng Hôn & Phố Sắc Màu
-  [-234, -148], [-152, -138], [-252, -42], [-252, 42],
-];
+/** Check whether a world (x, z) point is free of roads, water, all 180 buildings, doorways, and landmarks. */
+function isWorldSpotClear(x, z, {
+  margin = 2.4,
+  avoidRoads = true,
+  avoidDoors = true,
+  placed = null,
+  minPlacedGap = 4.5,
+} = {}) {
+  if (x < WORLD.minX + 6 || x > WORLD.oceanMaxX - 10 || z < WORLD.minZ + 6 || z > WORLD.maxZ - 6) return false;
+  if (isWaterPoint(x, z)) return false;
+
+  if (avoidRoads) {
+    for (const rx of WORLD.roadsX) {
+      const zMin = rx === 168 ? -276 : -232;
+      const zMax = rx === -224 ? 120 : rx === 168 ? 232 : 296;
+      if (z >= zMin - 2 && z <= zMax + 2 && Math.abs(x - rx) < 8.4 + margin) return false;
+    }
+    for (const rz of WORLD.roadsZ) {
+      const xMin = rz === 224 ? -120 : -300;
+      if (x >= xMin - 2 && x <= 178 && Math.abs(z - rz) < 8.4 + margin) return false;
+    }
+  }
+
+  // Spawn clearing, Fountain, Observatory Hill, Runway, Stadium, Boardwalk Props, Amusement Rides, Port Cranes, Helipad
+  if (Math.hypot(x - 0, z - 14) < 9.0) return false;
+  if (Math.hypot(x - 56, z - 56) < 11.5) return false;
+  if (Math.hypot(x + 252, z + 88) < 22.0) return false;
+  if (Math.hypot(x - 186, z - 70) < 9.5) return false;
+  if (Math.hypot(x - 282, z - 182) < 13.0 || Math.hypot(x - 222, z - 206) < 13.0) return false;
+  if (x >= -188 && x <= 118 && z >= -295 && z <= -248) return false; // Runway
+  if (x >= 34 && x <= 78 && z >= 162 && z <= 198) return false; // Stadium at (56, 180)
+  if (x >= 286 && x <= 314 && z >= 14 && z <= 56) return false; // Suspension Bridge
+  if (x >= 177 && x <= 196 && z >= -44 && z <= 24) return false; // Boardwalk court & gym
+  if (x >= 208 && x <= 288 && z >= -128 && z <= -96) return false; // Roller Coaster + Ferris Wheel
+  if (Math.hypot(x - 194, z - 42) < 5.5 || Math.hypot(x - 194, z + 56) < 5.5) return false; // Lifeguard towers
+
+  for (const p of PLATFORMS) {
+    if (x >= p.minX - (margin + 1.5) && x <= p.maxX + (margin + 1.5) && z >= p.minZ - (margin + 1.5) && z <= p.maxZ + (margin + 1.5)) {
+      return false;
+    }
+  }
+
+  const col = resolveBuildingCollisions(x, z, margin, BUILDINGS, 0, { solidEnterable: true });
+  if (col.hit) return false;
+
+  if (avoidDoors) {
+    for (const b of BUILDINGS) {
+      if (Math.abs(x - b.x) < 3.4 && z >= b.z + b.d / 2 - 0.5 && z <= b.z + b.d / 2 + 4.4) return false;
+    }
+  }
+
+  if (placed) {
+    for (const [px, pz] of placed) {
+      if (Math.hypot(x - px, z - pz) < minPlacedGap) return false;
+    }
+  }
+  return true;
+}
 
 export class World3D {
   constructor(canvas, minimapCanvas, callbacks = {}) {
@@ -118,7 +185,7 @@ export class World3D {
     this.helpCooldowns = new Map();
     this.specialCooldowns = new Map();
 
-    this.player = { x: 0, y: 0, z: 14, vy: 0, yaw: 0.2, moving: false, speed: 0 };
+    this.player = { x: 0, y: 0, z: 14, vy: 0, yaw: 0.2, moving: false, speed: 0, grounded: true };
     this.inCar = null;
     this.lastDrivenCar = null;
     this.ridingCar = null;
@@ -140,12 +207,27 @@ export class World3D {
     this.npcs = [];
     this.shopWorkers = [];
     this.trafficLights = [];
+    this.trafficCycle = { ns: 'green', ew: 'red' };
+    this.buildingLodItems = [];
+    this._lodTick = 0;
     this.clouds = [];
     this.seagulls = [];
     this.nightGlowList = [];
     this.nightPuddles = [];
     this.confettiBursts = [];
+    this.activeBalloons = [];
+    this.splashBursts = [];
+    this.activeBoomboxes = [];
+    this.vfxPuffs = [];
+    this.hoverSkateMesh = null;
     this.remotePlayers = new Map();
+
+    // Toys, Stunts, Street Events & Photo Mode state
+    this.toyState = createToyState('confetti');
+    this.stuntState = createStuntState();
+    this.streetEventState = createStreetEventState();
+    this.streetEventMesh = null;
+    this._streetEventTimer = 36;
 
     this.taskState = createTaskState(loadJSON('w3d-tasks', null));
     this._lastTaskType = null;
@@ -157,20 +239,31 @@ export class World3D {
     this.timeMode = 'auto';
     this.timePhase = 0.14;
     this.lastSkyKey = '';
+    this.nightFactor = 0;
 
+    this.baseFov = 58;
+    this.cameraMode = 'normal';
     this.cameraYaw = 0;
     this.cameraPitch = 0.34;
+    this.photoMode = false;
+    this.photoOrbitDist = 9.5;
     this.dragging = false;
     this.dragPointerId = null;
     this.lastPointer = { x: 0, y: 0 };
 
+    const savedSteer = loadJSON('w3d-steer-mode', 'arrows');
+    this.steerMode = STEER_MODES.includes(savedSteer) ? savedSteer : 'arrows';
+
     this.keys = new Set();
     this.touchMove = { x: 0, y: 0 };
-    this.touchDrive = { steer: 0, throttle: 0, climb: 0 };
+    this.touchDrive = { steer: 0, throttle: 0, climb: 0, nitro: false, drift: false };
     this.touchSprint = false;
     this.touchJump = false;
     this.hudTick = 0;
     this.sirenCooldown = 0;
+    this._nitroSfxCd = 0;
+    this._driftSfxCd = 0;
+    this._puffSpawnCd = 0;
 
     this._initScene();
     this._initMultiplayer();
@@ -219,12 +312,16 @@ export class World3D {
     this.taskVisualGroup = new THREE.Group();
     this.exteriorGroup.add(this.taskVisualGroup);
 
+    this.streetEventGroup = new THREE.Group();
+    this.exteriorGroup.add(this.streetEventGroup);
+
     preloadNpcFaces();
     this._buildSky();
     this._buildCity();
     this._buildTraffic();
     this._buildNpcs();
     this._applyTimeOfDay(true);
+    this._updateBuildingLod(true);
   }
 
   _initMultiplayer() {
@@ -243,6 +340,7 @@ export class World3D {
         };
         this.fireConfetti(pos, false);
       },
+      onToy: (pkt) => this._handleRemoteToy(pkt),
       onRemoteTask: (pkt) => {
         const who = pkt?.by || 'Bạn chơi';
         const summary = pkt?.summary || 'Nhiệm vụ Mèowami';
@@ -522,11 +620,20 @@ export class World3D {
     stadium.position.set(56, 0, 180);
     ext.add(stadium);
 
-    // 10. Expanded City Road Grid + Sidewalks + Instanced Dashes & Crosswalks + Traffic Lights + Night Puddles!
+    // 10. Expanded City Road Grid + Raised Sidewalk Curbs + Instanced Dashes & Crosswalks + Dual-Axis Traffic Lights!
     const roadMat = new THREE.MeshToonMaterial({ map: crayonTexture('#58555c', 4, { border: false, repeat: 28 }) });
     const dashMat = new THREE.MeshBasicMaterial({ color: '#ffe14d' });
     const sidewalkMat = new THREE.MeshToonMaterial({ map: crayonTexture('#ece6d8', 5, { border: false, repeat: 12 }) });
+    const curbMat = new THREE.MeshToonMaterial({ map: crayonTexture('#fff7e8', 6, { border: false, repeat: 4 }) });
     const swGeo = new THREE.BoxGeometry(92, 0.14, 92);
+
+    const curbSpecs = [];
+    const pushBlockCurb = (cx, cz, bw, bd) => {
+      curbSpecs.push([cx, 0.1, cz - bd / 2 + 0.55, bw, 0.2, 1.1]);
+      curbSpecs.push([cx, 0.1, cz + bd / 2 - 0.55, bw, 0.2, 1.1]);
+      curbSpecs.push([cx - bw / 2 + 0.55, 0.1, cz, 1.1, 0.2, bd - 2.2]);
+      curbSpecs.push([cx + bw / 2 - 0.55, 0.1, cz, 1.1, 0.2, bd - 2.2]);
+    };
 
     for (const bx of [-168, -56, 56]) {
       for (const bz of [-168, -56, 56, 168]) {
@@ -536,14 +643,32 @@ export class World3D {
         sw.position.set(bx, 0.07, bz);
         sw.receiveShadow = true;
         ext.add(sw);
+        pushBlockCurb(bx, bz, 92, 92);
       }
     }
     const swEastGeo = new THREE.BoxGeometry(36, 0.14, 92);
-    for (const bz of [-56, 56]) {
+    for (const bz of [-168, -56, 56, 168]) {
       const swEast = new THREE.Mesh(swEastGeo, sidewalkMat);
       swEast.position.set(140, 0.07, bz);
       swEast.receiveShadow = true;
       ext.add(swEast);
+      pushBlockCurb(140, bz, 36, 92);
+    }
+
+    // Instanced raised pastel crayon curb strips along block edges (1 draw call!)
+    if (curbSpecs.length) {
+      const curbGeo = new THREE.BoxGeometry(1, 1, 1);
+      const curbInst = new THREE.InstancedMesh(curbGeo, curbMat, curbSpecs.length);
+      const dummy = new THREE.Object3D();
+      curbSpecs.forEach(([x, y, z, w, h, d], i) => {
+        dummy.position.set(x, y, z);
+        dummy.scale.set(w, h, d);
+        dummy.updateMatrix();
+        curbInst.setMatrixAt(i, dummy.matrix);
+      });
+      curbInst.instanceMatrix.needsUpdate = true;
+      curbInst.receiveShadow = true;
+      ext.add(curbInst);
     }
 
     const dashQuads = [];
@@ -584,20 +709,24 @@ export class World3D {
       }
     }
 
-    // White Crosswalks + Working Traffic Lights at Major Intersections!
-    const intersections = [
-      [0, 0], [112, 0], [-112, 0], [0, -112], [0, 112],
-      [112, -112], [112, 112], [-112, -112], [168, 0], [-224, 0],
-    ];
-    for (const [ix, iz] of intersections) {
+    // White Crosswalks + Synced Dual-Axis Traffic Lights at Major Intersections!
+    for (const [ix, iz] of INTERSECTIONS) {
       for (let k = -4; k <= 4; k += 2) {
         whiteQuads.push([ix + k, 0.075, iz + 9.0, 1.1, 3.0]);
         whiteQuads.push([ix + 9.0, 0.075, iz + k, 3.0, 1.1]);
       }
-      const tl = buildTrafficLight3D();
-      tl.group.position.set(ix + 9.2, 0, iz - 9.2);
-      ext.add(tl.group);
-      this.trafficLights.push(tl);
+      const tlNS = buildTrafficLight3D();
+      tlNS.group.position.set(ix + 9.2, 0, iz - 9.2);
+      tlNS.axis = 'ns';
+      ext.add(tlNS.group);
+      this.trafficLights.push(tlNS);
+
+      const tlEW = buildTrafficLight3D();
+      tlEW.group.position.set(ix - 9.2, 0, iz + 9.2);
+      tlEW.group.rotation.y = Math.PI / 2;
+      tlEW.axis = 'ew';
+      ext.add(tlEW.group);
+      this.trafficLights.push(tlEW);
     }
 
     const addInstancedQuads = (quads, mat) => {
@@ -623,7 +752,8 @@ export class World3D {
     const puddleCoords = [
       [4, -14, '#ff4fd8'], [-4, 18, '#4df5ff'], [108, -32, '#ff4fd8'],
       [116, 12, '#4df5ff'], [-108, -16, '#ffe14d'], [4, -152, '#ff4fd8'],
-      [164, -16, '#4df5ff'], [4, 152, '#7cff6b'],
+      [164, -16, '#4df5ff'], [4, 152, '#7cff6b'], [-112, 64, '#ff4fd8'],
+      [56, -112, '#4df5ff'],
     ];
     for (const [px, pz, col] of puddleCoords) {
       const pMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.08 });
@@ -645,7 +775,7 @@ export class World3D {
       ext.add(garland);
     }
 
-    // 11. VIP Pink Carpet, Central Park Fountain at (56, 56), All 58 Buildings + 12 Walk-In Shop Workers + Hotel Climb!
+    // 11. VIP Pink Carpet, Central Park Fountain, ALL 180 Layered Buildings (with Distance LOD) + Shop Workers + Hotel Climb!
     const carpet = new THREE.Mesh(new THREE.PlaneGeometry(18, 16), crayonMat('#ff8fc8', 77));
     carpet.rotation.x = -Math.PI / 2;
     carpet.position.set(28, 0.16, -26);
@@ -653,8 +783,13 @@ export class World3D {
 
     ext.add(buildFountain3D(56, 56));
 
+    this.buildingLodItems = [];
     BUILDINGS.forEach((b, i) => {
-      ext.add(buildBuilding3D(b, i, this.nightGlowList));
+      const mesh = buildBuilding3D(b, i, this.nightGlowList);
+      ext.add(mesh);
+      if (mesh.userData?.detailGroup) {
+        this.buildingLodItems.push({ x: b.x, z: b.z, detailGroup: mesh.userData.detailGroup });
+      }
     });
     ext.add(buildHotelClimb3D(HOTEL_PLATFORMS));
 
@@ -679,35 +814,133 @@ export class World3D {
     hpad.position.set(186, 0, 70);
     ext.add(hpad);
 
-    // 13. Street Lamps, Park Benches, Fire Hydrants, Palms, Flamingos & Beach Umbrellas!
+    // 13. Street Vibrancy Props (Collision-Verified Against ALL 180 Buildings & Roads!):
+    //     18+ Street-Food Kiosks, 24+ Café Patios, Street Lamps, Benches, Hydrants, Palm Clusters, Flamingos & Umbrellas!
+    const placedProps = [];
+
+    // 13a. Street-Food / Boba Kiosks (target 18+ across avenues, night market, boardwalk, park, campus, pier, islands)
+    const kioskCandidates = [
+      [13, -46, Math.PI / 2], [13, 46, Math.PI / 2], [-13, -46, -Math.PI / 2], [-13, 46, -Math.PI / 2],
+      [99, -46, -Math.PI / 2], [99, 46, -Math.PI / 2], [125, -46, Math.PI / 2], [125, 46, Math.PI / 2],
+      [13, -158, Math.PI / 2], [-13, -158, -Math.PI / 2], [56, -126, 0], [-56, -126, 0],
+      [13, 158, Math.PI / 2], [-13, 158, -Math.PI / 2], [99, 158, -Math.PI / 2], [125, 158, Math.PI / 2],
+      [182, -62, -Math.PI / 2], [182, 46, -Math.PI / 2], [218, -142, 0], [268, -142, 0],
+      [272, -32, 0], [318, 66, Math.PI], [230, 166, 0], [-126, -46, -Math.PI / 2],
+      [-126, 46, -Math.PI / 2], [-98, -46, Math.PI / 2], [-98, 46, Math.PI / 2], [-238, -28, -Math.PI / 2],
+      [38, 40, 0.7], [74, 40, -0.7], [38, 72, 2.4], [74, 72, -2.4],
+      [-56, -98, 0], [56, -98, 0], [-56, 98, Math.PI], [56, 98, Math.PI],
+    ];
+    let kioskCount = 0;
+    for (const [kx, kz, rot] of kioskCandidates) {
+      if (kioskCount >= 18) break;
+      if (!isWorldSpotClear(kx, kz, { margin: 2.4, placed: placedProps, minPlacedGap: 8.0 })) continue;
+      const kiosk = buildFoodKiosk3D(kioskCount + 1, this.nightGlowList);
+      kiosk.position.set(kx, 0, kz);
+      kiosk.rotation.y = rot;
+      ext.add(kiosk);
+      placedProps.push([kx, kz]);
+      kioskCount++;
+    }
+    // Avenue-edge fallback sweep if needed to guarantee >= 18 kiosks
+    if (kioskCount < 18) {
+      for (const rx of [-112, 0, 112]) {
+        for (const side of [-12.2, 12.2]) {
+          for (let z = -196; z <= 196 && kioskCount < 18; z += 28) {
+            const kx = rx + side;
+            if (!isWorldSpotClear(kx, z, { margin: 2.4, placed: placedProps, minPlacedGap: 10.0 })) continue;
+            const kiosk = buildFoodKiosk3D(kioskCount + 1, this.nightGlowList);
+            kiosk.position.set(kx, 0, z);
+            kiosk.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+            ext.add(kiosk);
+            placedProps.push([kx, z]);
+            kioskCount++;
+          }
+        }
+      }
+    }
+
+    // 13b. Outdoor Sidewalk Café Patio Sets (target 24+ across plazas, parks, boardwalk, night market, campus, islands)
+    this._patioSpots = [];
+    const patioCandidates = [
+      [40, 50], [72, 50], [40, 62], [72, 62], [56, 40], [56, 72],
+      [182, -74], [182, -48], [182, 32], [182, 56], [190, -14], [190, 26],
+      [212, -138], [244, -138], [276, -138],
+      [268, -16], [286, -16], [316, -14], [284, 72], [312, 72], [296, 98],
+      [226, 174], [254, 168],
+      [14, -74], [-14, -74], [14, 74], [-14, 74], [98, -74], [126, -74], [98, 74], [126, 74],
+      [14, -142], [-14, -142], [14, -184], [-14, -184], [44, -126], [-44, -126],
+      [14, 142], [-14, 142], [14, 184], [-14, 184], [98, 142], [126, 142],
+      [-98, -74], [-126, -74], [-98, 74], [-126, 74], [-238, 28], [-238, -42],
+    ];
+    let patioCount = 0;
+    for (const [px, pz] of patioCandidates) {
+      if (patioCount >= 24) break;
+      if (!isWorldSpotClear(px, pz, { margin: 2.0, placed: placedProps, minPlacedGap: 5.2 })) continue;
+      const patio = buildCafePatio3D(patioCount + 1);
+      patio.position.set(px, 0, pz);
+      patio.rotation.y = (patioCount * 0.8) % (Math.PI * 2);
+      ext.add(patio);
+      placedProps.push([px, pz]);
+      this._patioSpots.push([px, pz]);
+      patioCount++;
+    }
+    if (patioCount < 24) {
+      for (const rz of [-112, 0, 112]) {
+        for (const side of [-12.0, 12.0]) {
+          for (let x = -196; x <= 152 && patioCount < 24; x += 24) {
+            const pz = rz + side;
+            if (!isWorldSpotClear(x, pz, { margin: 2.0, placed: placedProps, minPlacedGap: 6.5 })) continue;
+            const patio = buildCafePatio3D(patioCount + 1);
+            patio.position.set(x, 0, pz);
+            ext.add(patio);
+            placedProps.push([x, pz]);
+            this._patioSpots.push([x, pz]);
+            patioCount++;
+          }
+        }
+      }
+    }
+
+    // 13c. Street Lamps, Park Benches, Fire Hydrants, Palms, Flamingos & Beach Umbrellas (all collision-checked!)
     const lampSpots = [
-      [9, -56], [-9, -56], [9, 56], [-9, 56],
-      [103, -56], [121, -56], [103, 56], [121, 56],
-      [159, -40], [159, 40], [9, -168], [-9, -168],
-      [9, 168], [-9, 168], [-121, -56], [-121, 56],
+      [9.2, -56], [-9.2, -56], [9.2, 56], [-9.2, 56],
+      [102.8, -56], [121.2, -56], [102.8, 56], [121.2, 56],
+      [158.8, -40], [158.8, 40], [9.2, -168], [-9.2, -168],
+      [9.2, 168], [-9.2, 168], [-121.2, -56], [-121.2, 56],
+      [-102.8, -56], [-102.8, 56], [9.2, -26], [-9.2, 26],
+      [102.8, -168], [102.8, 168], [158.8, -156], [158.8, 156],
     ];
     for (const [lx, lz] of lampSpots) {
+      if (!isWorldSpotClear(lx, lz, { margin: 0.7, avoidRoads: false, avoidDoors: true })) continue;
       const lamp = buildStreetLamp3D(this.nightGlowList);
       lamp.position.set(lx, 0, lz);
       if (lx > 0) lamp.rotation.y = Math.PI;
       ext.add(lamp);
     }
 
-    for (const [bx, bz, rot] of [
+    const benchCoords = [
       [44, 44, 0.8], [68, 44, -0.8], [44, 68, 2.3], [68, 68, -2.3],
       [178, -28, -Math.PI / 2], [178, 30, -Math.PI / 2], [290, -10, 0.4], [296, 68, -0.4],
-    ]) {
+      [11, -28, Math.PI / 2], [-11, 28, -Math.PI / 2], [101, 28, -Math.PI / 2], [123, -28, Math.PI / 2],
+      [11, -138, Math.PI / 2], [-11, 138, -Math.PI / 2],
+    ];
+    for (const [bx, bz, rot] of benchCoords) {
+      if (!isWorldSpotClear(bx, bz, { margin: 1.2, avoidRoads: false, placed: placedProps, minPlacedGap: 3.0 })) continue;
       const bench = buildStreetBench3D(Math.abs(bx) + Math.abs(bz));
       bench.position.set(bx, 0, bz);
       bench.rotation.y = rot;
       ext.add(bench);
+      placedProps.push([bx, bz]);
     }
 
-    for (const [hx, hz] of [
+    const hydrantCoords = [
       [9.5, -18], [-9.5, 18], [102.5, -18], [-102.5, 18],
       [9.5, 86], [158.5, -24], [9.5, -134], [-9.5, 134],
-    ]) {
-      const hyd = buildHydrant3D(Math.abs(hx));
+      [-121.5, -18], [121.5, 18], [9.5, 194], [-9.5, -194],
+    ];
+    for (const [hx, hz] of hydrantCoords) {
+      if (!isWorldSpotClear(hx, hz, { margin: 0.6, avoidRoads: false, avoidDoors: true })) continue;
+      const hyd = buildHydrant3D(Math.abs(hx) + Math.abs(hz));
       hyd.position.set(hx, 0, hz);
       ext.add(hyd);
     }
@@ -715,21 +948,29 @@ export class World3D {
     const palmCoords = [
       // Bãi Biển Mèo Vàng Promenade
       [176, -84], [176, -52], [176, -18], [176, 18], [176, 52], [176, 84],
-      [194, -84], [194, -22], [194, 88],
+      [194, -84], [194, -22], [194, 88], [178, -96], [178, 96],
       // Đảo Đôi Mèo Con (North & South)
       [256, -46], [284, -48], [340, -46], [260, 8], [336, 8],
-      [264, 58], [340, 58], [266, 108], [340, 108],
+      [264, 58], [340, 58], [266, 108], [340, 108], [330, -24], [332, 84],
       // Đầm Lầy Cá Sấu Xanh
       [-136, 138], [-192, 134], [-224, 154], [-146, 224], [-244, 210],
-      // Công Viên Bút Sáp & Thành Phố
+      // Công Viên Bút Sáp & Đại Lộ Thành Phố
       [34, 34], [78, 34], [34, 78], [78, 78],
       [12, -40], [44, -40], [-14, 14], [-100, -14], [-242, -52], [-242, 52],
+      [101, -96], [101, 96], [-101, -96], [-101, 96], [11, -96], [-11, 96],
+      [123, -96], [123, 96], [11, 126], [-11, -126], [101, 126], [101, -126],
     ];
     palmCoords.forEach(([px, pz], i) => {
+      // Swamp palms intentionally sit in marshland, so only reject building/road/door overlaps for non-swamp
+      const inSwamp = px < -120 && pz > 120;
+      if (!inSwamp && !isWorldSpotClear(px, pz, { margin: 1.4, avoidRoads: true, avoidDoors: true, placed: placedProps, minPlacedGap: 3.4 })) {
+        return;
+      }
       const palm = buildPalmTree(i * 7 + 3, 6.8 + (i % 3) * 1.1);
       palm.position.set(px, 0, pz);
       palm.rotation.y = i * 1.3;
       ext.add(palm);
+      placedProps.push([px, pz]);
     });
 
     for (const [fx, fz, rot] of [
@@ -753,15 +994,19 @@ export class World3D {
 
   _buildTraffic() {
     this.cars = VEHICLE_SPECS.map((spec) => {
-      const mesh = buildVehicle3D(spec);
+      const mesh = buildVehicle3D(spec, this.nightGlowList);
       mesh.root.position.set(spec.x, spec.y || 0, spec.z);
       mesh.root.rotation.y = spec.yaw;
       this.exteriorGroup.add(mesh.root);
 
+      const extraRoute = EXTRA_AI_ROUTES[spec.id] || null;
+      const loopName = spec.loop || extraRoute?.loop || null;
+      const aiActive = Boolean((!spec.parked && loopName) || extraRoute);
+
       const seats = getVehicleSeats(spec);
       let waypointIdx = 0;
-      if (!spec.parked && spec.loop && TRAFFIC_LOOPS[spec.loop]) {
-        const pts = TRAFFIC_LOOPS[spec.loop];
+      if (aiActive && loopName && TRAFFIC_LOOPS[loopName]) {
+        const pts = TRAFFIC_LOOPS[loopName];
         const fx = Math.sin(spec.yaw || 0);
         const fz = Math.cos(spec.yaw || 0);
         let bestScore = -Infinity;
@@ -776,11 +1021,19 @@ export class World3D {
 
       return {
         ...spec,
+        loop: loopName,
+        entryPt: extraRoute?.entryPt ? [...extraRoute.entryPt] : null,
         y: spec.y || 0,
+        vy: 0,
+        grounded: true,
         speed: 0,
+        nitro: 100,
+        boosting: false,
+        drifting: false,
+        braking: false,
         mesh,
         waypointIdx,
-        ai: !spec.parked,
+        ai: aiActive,
         seats,
         seatCount: seats.length,
         seatsState: new Array(seats.length).fill(null),
@@ -793,7 +1046,83 @@ export class World3D {
   }
 
   _buildNpcs() {
-    this.npcs = NPC_SPOTS.map(([x, z], i) => {
+    const TARGET_NPCS = 92;
+    const placed = [];
+    const specs = [];
+
+    const tryAddNpc = (x, z, role = 'walker') => {
+      if (specs.length >= TARGET_NPCS) return false;
+      if (!isWorldSpotClear(x, z, { margin: 1.0, avoidRoads: true, avoidDoors: false, placed, minPlacedGap: 3.4 })) {
+        return false;
+      }
+      placed.push([x, z]);
+      specs.push({ x, z, role });
+      return true;
+    };
+
+    // 1. Café & Plaza Sitters (near placed patio sets & park fountain)
+    for (const [px, pz] of (this._patioSpots || []).slice(0, 14)) {
+      tryAddNpc(px + 1.4, pz + 0.6, 'sitter');
+    }
+
+    // 2. Night-Market, Pier & Plaza Dancers
+    const dancerSpots = [
+      [48, 56], [64, 56], [56, 46], [56, 66], // Trung Tâm Park Plaza
+      [14, -152], [-14, -152], [44, -156], [-44, -156], [56, -142], // Phố Đêm Đèn Lồng
+      [216, -134], [244, -134], [272, -134], // Bến Tàu Giải Trí
+      [296, -14], [304, 80], // Đảo Đôi Mèo Con
+    ];
+    for (const [x, z] of dancerSpots) tryAddNpc(x, z, 'dancer');
+
+    // 3. Beachgoers & Boardwalk Strollers (Bãi Biển Mèo Vàng + Đảo Đôi Mèo Con)
+    const beachSpots = [
+      [182, -80], [186, -60], [190, -38], [186, -14], [192, 6], [186, 28], [192, 48], [184, 78], [188, 98],
+      [256, -24], [272, -6], [312, -26], [326, 4], [276, 62], [294, 88], [324, 92], [334, 68],
+    ];
+    for (const [x, z] of beachSpots) tryAddNpc(x, z, 'beachgoer');
+
+    // 4. Curated District Sidewalk Crowds across ALL 12 Districts
+    const districtWalkers = [
+      // Trung Tâm Mèowami
+      [12, 16], [12, 34], [12, 62], [44, 24], [68, 24], [98, 24], [98, -24], [62, -24], [30, -14], [12, -62],
+      // Phố Sắc Màu Bút Sáp
+      [-14, 18], [-14, 56], [-14, -24], [-14, -64], [-56, 16], [-56, -16], [-98, 22], [-98, -22], [-126, 22], [-126, -22], [-168, 16], [-168, -16],
+      // Phố Đêm Đèn Lồng
+      [-14, -126], [14, -126], [-14, -176], [14, -176], [98, -126], [98, -176], [-98, -126], [-98, -176],
+      // Khu Đại Học & Sân Vận Động
+      [-14, 126], [14, 126], [-14, 168], [14, 168], [-56, 126], [30, 146], [84, 146], [98, 126], [98, 182], [14, 206], [-14, 206],
+      // Sân Bay Meo Air
+      [-14, -236], [14, -236], [56, -236], [-56, -236], [98, -236],
+      // Sân Đua & Công Viên Nhào Lộn
+      [-126, -132], [-148, -132], [-196, -132], [-238, -144], [-238, -176],
+      // Đồi Hoàng Hôn
+      [-238, -24], [-238, 24], [-238, 64], [-268, -24], [-268, 36], [-284, 0],
+      // Cảng Mèowami
+      [212, 164], [244, 160], [268, 164], [244, 198], [212, 186],
+      // Đầm Lầy Cá Sấu Xanh (on wooden swamp decks!)
+      [-164, 152], [-168, 192], [-266, 168],
+      // Bến Tàu Giải Trí
+      [208, -136], [232, -136], [258, -136],
+    ];
+    for (const [x, z] of districtWalkers) tryAddNpc(x, z, 'walker');
+
+    // 5. Systematic sidewalk crowd fill along busy avenues until exactly 92 NPCs are placed!
+    for (const rx of [0, 112, -112, 168, -224]) {
+      for (const side of [-10.8, 10.8]) {
+        for (let z = -204; z <= 204 && specs.length < TARGET_NPCS; z += 18) {
+          tryAddNpc(rx + side, z, 'walker');
+        }
+      }
+    }
+    for (const rz of [0, -112, 112]) {
+      for (const side of [-10.8, 10.8]) {
+        for (let x = -210; x <= 156 && specs.length < TARGET_NPCS; x += 18) {
+          tryAddNpc(x, rz + side, 'walker');
+        }
+      }
+    }
+
+    this.npcs = specs.map(({ x, z, role }, i) => {
       const palette = NPC_PALETTE[i % NPC_PALETTE.length];
       const [shirt, pants, hat] = palette;
       const faceVariant = pickNpcFaceVariant(i);
@@ -802,14 +1131,15 @@ export class World3D {
       this.exteriorGroup.add(mesh.root);
       return {
         index: i,
-        name: NPC_NAMES[i % NPC_NAMES.length],
+        name: STREET_NPC_NAMES[i % STREET_NPC_NAMES.length],
+        role,
         palette,
         faceVariant,
         faceId: faceVariant.id,
         x, z, y: 0, vy: 0,
         homeX: x, homeZ: z,
         yaw: (i * 1.7) % (Math.PI * 2),
-        speed: 2.2 + (i % 3) * 0.6,
+        speed: role === 'sitter' || role === 'dancer' ? 0 : (role === 'beachgoer' ? 1.8 : 2.2 + (i % 3) * 0.55),
         walkPhase: i * 1.1,
         turnTimer: 2 + (i % 4),
         mesh,
@@ -1154,8 +1484,9 @@ export class World3D {
       if (!this.running) return;
       if (e.target.closest('input, textarea, dialog')) return;
       const k = e.key.toLowerCase();
+      if (this.photoMode) return;
       this.keys.add(k);
-      if (k === 'f' || k === 'e') {
+      if (k === 'f') {
         e.preventDefault();
         if (this.activeDoorBuilding && this.interiorState) {
           const npcPos = this.interiorState.npcPos || { x: 0, z: -2.0 };
@@ -1192,7 +1523,10 @@ export class World3D {
         this.honk();
       } else if (k === 'c') {
         e.preventDefault();
-        this.fireConfetti();
+        this.cycleCameraMode();
+      } else if ((k === 'e' || k === 'r') && !e.defaultPrevented) {
+        e.preventDefault();
+        this.useActiveToy();
       }
     };
     this._onKeyUp = (e) => this.keys.delete(e.key.toLowerCase());
@@ -1212,7 +1546,9 @@ export class World3D {
       const dy = e.clientY - this.lastPointer.y;
       this.lastPointer = { x: e.clientX, y: e.clientY };
       this.cameraYaw -= dx * 0.0065;
-      this.cameraPitch = Math.max(0.14, Math.min(0.88, this.cameraPitch + dy * 0.0045));
+      const minPitch = this.photoMode ? -0.15 : 0.14;
+      const maxPitch = this.photoMode ? 1.25 : 0.88;
+      this.cameraPitch = Math.max(minPitch, Math.min(maxPitch, this.cameraPitch + dy * 0.0045));
     });
     const endDrag = (e) => {
       if (e.pointerId === this.dragPointerId) {
@@ -1223,6 +1559,12 @@ export class World3D {
     window.addEventListener('pointerup', endDrag);
     window.addEventListener('pointercancel', endDrag);
 
+    this.canvas.addEventListener('wheel', (e) => {
+      if (!this.running || !this.photoMode) return;
+      e.preventDefault();
+      this.photoOrbitDist = Math.max(3.5, Math.min(34, this.photoOrbitDist + Math.sign(e.deltaY) * 1.1));
+    }, { passive: false });
+
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(this.canvas);
   }
@@ -1231,6 +1573,318 @@ export class World3D {
   setTouchDrive(patch) { Object.assign(this.touchDrive, patch); }
   setTouchSprint(on) { this.touchSprint = on; }
   setTouchJump(on) { this.touchJump = on; }
+
+  setSteerMode(mode) {
+    if (!STEER_MODES.includes(mode)) return this.steerMode;
+    this.steerMode = mode;
+    saveJSON('w3d-steer-mode', mode);
+    this._emitHud();
+    return this.steerMode;
+  }
+
+  cycleSteerMode() {
+    const idx = STEER_MODES.indexOf(this.steerMode);
+    const next = STEER_MODES[(idx + 1) % STEER_MODES.length];
+    return this.setSteerMode(next);
+  }
+
+  cycleCameraMode() {
+    const idx = CAMERA_MODES.indexOf(this.cameraMode);
+    this.cameraMode = CAMERA_MODES[(idx + 1) % CAMERA_MODES.length];
+    const labels = { normal: '🎥 Góc nhìn chuẩn', wide: '🎥 Góc nhìn rộng', lookback: '🎥 Góc nhìn phía trước' };
+    this.cb.onToast?.(labels[this.cameraMode]);
+    this._emitHud();
+    return this.cameraMode;
+  }
+
+  /** Return live Mèowami City density & architecture summary stats. */
+  getCityStats() {
+    return {
+      buildings: BUILDINGS.length,
+      enterable: BUILDINGS.filter((b) => b.enterable).length,
+      doorEnterable: BUILDINGS.filter((b) => b.doorEnterable).length,
+      npcs: this.npcs.length,
+      cars: this.cars.length,
+      interiorThemes: INTERIOR_THEMES.length,
+    };
+  }
+
+  _updateBuildingLod(force = false) {
+    if (!this.buildingLodItems?.length) return;
+    if (this.activeDoorBuilding && !force) return;
+    const cx = this.camera?.position?.x ?? this.player.x;
+    const cz = this.camera?.position?.z ?? this.player.z;
+    const lodSq = 150 * 150;
+    for (const item of this.buildingLodItems) {
+      const dx = item.x - cx;
+      const dz = item.z - cz;
+      item.detailGroup.visible = (dx * dx + dz * dz) < lodSq;
+    }
+  }
+
+  /** Spawn a lightweight short-lived crayon smoke/spark puff (drift smoke or nitro sparks). */
+  _spawnPuff(x, y, z, { color = '#fff7e8', vx = 0, vy = 1.6, vz = 0, scale = 1.0, life = 0.5 } = {}) {
+    if (this.vfxPuffs.length >= 36) {
+      const old = this.vfxPuffs.shift();
+      this.exteriorGroup.remove(old.mesh);
+    }
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.72, depthWrite: false });
+    const mesh = new THREE.Mesh(PUFF_GEO, mat);
+    mesh.position.set(x, y, z);
+    mesh.scale.setScalar(scale);
+    this.exteriorGroup.add(mesh);
+    this.vfxPuffs.push({ mesh, mat, vx, vy, vz, age: 0, maxLife: life, baseScale: scale });
+  }
+
+  // === CRAYON TOY WHEEL ===
+
+  selectToy(toyId) {
+    this.toyState = selectToy(this.toyState, toyId);
+    this._emitHud();
+    return getToyItem(this.toyState.activeId);
+  }
+
+  useActiveToy() {
+    if (this.photoMode) return { ok: false, reason: 'photoMode' };
+    const res = triggerToy(this.toyState, this.elapsed);
+    if (!res.ok) {
+      this.cb.onToast?.(`⏳ Chờ ${res.remaining}s nữa để dùng ${res.toy.icon} ${res.toy.name}!`);
+      return res;
+    }
+    this.toyState = res.state;
+    const origin = {
+      x: this.player.x,
+      y: this.player.y || 0,
+      z: this.player.z,
+    };
+    const yaw = this.inCar ? this.inCar.yaw : this.player.yaw;
+    this._executeToyEffect(res.toy.id, origin, yaw, true);
+    this.mp?.sendToy?.(res.toy.id, origin.x, origin.z, { y: origin.y, yaw });
+    this._emitHud();
+    return res;
+  }
+
+  _executeToyEffect(toyId, origin, yaw = 0, isLocal = true) {
+    const targetGroup = this.activeDoorBuilding ? this.interiorGroup : this.exteriorGroup;
+
+    if (toyId === 'confetti') {
+      this.fireConfetti({ x: origin.x, y: (origin.y || 0) + 1.2, z: origin.z }, false);
+      return;
+    }
+
+    if (toyId === 'balloon') {
+      const col = Math.random() > 0.5 ? '#4df5ff' : '#ff7eb6';
+      const mesh = buildWaterBalloon3D(col);
+      mesh.position.set(origin.x + Math.sin(yaw) * 0.9, (origin.y || 0) + 1.6, origin.z + Math.cos(yaw) * 0.9);
+      targetGroup.add(mesh);
+      this.activeBalloons.push({
+        mesh,
+        parent: targetGroup,
+        vx: Math.sin(yaw) * 18,
+        vy: 7.0,
+        vz: Math.cos(yaw) * 18,
+        age: 0,
+        inInterior: !!this.activeDoorBuilding,
+      });
+      audio.play('pop');
+      return;
+    }
+
+    if (toyId === 'boombox') {
+      const bx = origin.x + Math.sin(yaw) * 2.1;
+      const bz = origin.z + Math.cos(yaw) * 2.1;
+      const by = origin.y || 0;
+      const mesh = buildBoombox3D(this.nightGlowList);
+      mesh.position.set(bx, by, bz);
+      mesh.rotation.y = yaw + Math.PI;
+      targetGroup.add(mesh);
+      this.activeBoomboxes.push({ mesh, parent: targetGroup, x: bx, z: bz, life: 12.0, pulseCd: 1.6 });
+      audio.play('boombox');
+      if (isLocal) {
+        this._showLocalBubble('📻 Lên nhạc Mèowami!');
+        this.cb.onToast?.('📻 Đã đặt Loa Nhảy Phố (12s) — Cư dân xung quanh sẽ nhảy cùng bạn!');
+      }
+      return;
+    }
+
+    if (toyId === 'skate') {
+      if (isLocal) {
+        this._syncHoverSkateMesh();
+        audio.play('nitro');
+        this._showLocalBubble('🛹 Ván Turbo x1.65!');
+        this.cb.onToast?.('🛹 Kích hoạt Ván Turbo Bay trong 8 giây!');
+      } else {
+        audio.play('pop');
+      }
+    }
+  }
+
+  _handleRemoteToy(pkt) {
+    if (!pkt?.toyId) return;
+    const origin = { x: pkt.x ?? 0, y: pkt.y ?? 0, z: pkt.z ?? 0 };
+    this._executeToyEffect(pkt.toyId, origin, pkt.yaw ?? 0, false);
+  }
+
+  _syncHoverSkateMesh() {
+    if (!this.playerMesh) return;
+    const shouldShow = Boolean(this.toyState?.skateActive && !this.inCar && !this.ridingCar && !this.ridingPeerId);
+    if (shouldShow) {
+      if (!this.hoverSkateMesh) {
+        this.hoverSkateMesh = buildHoverSkate3D(this.nightGlowList);
+      }
+      if (this.hoverSkateMesh.parent !== this.playerMesh.root) {
+        this.playerMesh.root.add(this.hoverSkateMesh);
+      }
+      this.hoverSkateMesh.visible = true;
+    } else if (this.hoverSkateMesh) {
+      this.hoverSkateMesh.visible = false;
+    }
+  }
+
+  // === DYNAMIC RANDOM STREET EVENTS ===
+
+  _clearStreetEventMesh() {
+    while (this.streetEventGroup.children.length) {
+      this.streetEventGroup.remove(this.streetEventGroup.children[0]);
+    }
+    this.streetEventMesh = null;
+  }
+
+  triggerStreetEvent(type = null) {
+    this._clearStreetEventMesh();
+    const refPos = this.activeDoorBuilding && this.exteriorReturnPos ? this.exteriorReturnPos : this.player;
+    const preferredType = STREET_EVENT_TYPES.includes(type) ? type : null;
+    const evt = spawnStreetEvent(refPos, { preferredType, lastType: this.streetEventState.lastType });
+    this.streetEventState.activeEvent = evt;
+    this.streetEventState.lastType = evt.type;
+    this._streetEventTimer = 50;
+
+    let mesh = null;
+    if (evt.type === 'food_truck') mesh = buildFoodTruck3D(this.nightGlowList);
+    else if (evt.type === 'golden_cat') mesh = buildGoldenCat3D();
+    else mesh = buildDanceRing3D(this.nightGlowList);
+
+    mesh.position.set(evt.x, evt.y || 0, evt.z);
+    this.streetEventGroup.add(mesh);
+    this.streetEventMesh = mesh;
+
+    audio.play('event');
+    this.cb.onToast?.(`${evt.emoji} ${evt.title} tại ${evt.landmark}!`);
+    this.cb.onStreetEvent?.({ status: 'spawned', event: evt });
+    this._emitHud();
+    return evt;
+  }
+
+  // === MEOGRAM PHOTO MODE ===
+
+  enterPhotoMode() {
+    this.photoMode = true;
+    this.keys.clear();
+    this.touchMove.x = 0;
+    this.touchMove.y = 0;
+    this.touchDrive.throttle = 0;
+    this.touchDrive.steer = 0;
+    this.touchDrive.nitro = false;
+    this.touchDrive.drift = false;
+    this.photoOrbitDist = this.activeDoorBuilding ? 5.2 : (this.inCar ? 13.5 : 8.8);
+    this._emitHud();
+    return true;
+  }
+
+  exitPhotoMode() {
+    this.photoMode = false;
+    this.cameraPitch = Math.max(0.14, Math.min(0.88, this.cameraPitch));
+    this._emitHud();
+    return true;
+  }
+
+  capturePhoto(filter = 'none') {
+    const safeFilter = PHOTO_FILTERS.includes(filter) ? filter : 'none';
+    this.renderer.render(this.scene, this.camera);
+
+    const outW = 640;
+    const outH = 360;
+    const off = document.createElement('canvas');
+    off.width = outW;
+    off.height = outH;
+    const g = off.getContext('2d');
+
+    // Draw WebGL canvas covering 640x360 cleanly
+    const sw = this.canvas.width || outW;
+    const sh = this.canvas.height || outH;
+    const srcAspect = sw / Math.max(1, sh);
+    const dstAspect = outW / outH;
+    let sx = 0, sy = 0, sWidth = sw, sHeight = sh;
+    if (srcAspect > dstAspect) {
+      sWidth = sh * dstAspect;
+      sx = (sw - sWidth) / 2;
+    } else {
+      sHeight = sw / dstAspect;
+      sy = (sh - sHeight) / 2;
+    }
+
+    if (safeFilter === 'sunset') {
+      g.filter = 'saturate(1.28) contrast(1.06) sepia(0.22)';
+    } else if (safeFilter === 'neon') {
+      g.filter = 'saturate(1.55) contrast(1.18) hue-rotate(-10deg)';
+    } else if (safeFilter === 'retro') {
+      g.filter = 'sepia(0.45) contrast(1.08) brightness(0.96)';
+    }
+    try {
+      g.drawImage(this.canvas, sx, sy, sWidth, sHeight, 0, 0, outW, outH);
+    } catch {
+      g.fillStyle = '#9cd8ff';
+      g.fillRect(0, 0, outW, outH);
+    }
+    g.filter = 'none';
+
+    if (safeFilter === 'sunset') {
+      const grd = g.createLinearGradient(0, 0, 0, outH);
+      grd.addColorStop(0, 'rgba(255,126,182,0.18)');
+      grd.addColorStop(1, 'rgba(255,190,77,0.22)');
+      g.fillStyle = grd;
+      g.fillRect(0, 0, outW, outH);
+    } else if (safeFilter === 'neon') {
+      const grd = g.createLinearGradient(0, 0, outW, outH);
+      grd.addColorStop(0, 'rgba(255,79,216,0.18)');
+      grd.addColorStop(1, 'rgba(77,245,255,0.2)');
+      g.fillStyle = grd;
+      g.fillRect(0, 0, outW, outH);
+    } else if (safeFilter === 'retro') {
+      g.fillStyle = 'rgba(255,244,214,0.12)';
+      g.fillRect(0, 0, outW, outH);
+    }
+
+    // Crisp crayon border + Mèowami photo stamp
+    g.strokeStyle = '#26221f';
+    g.lineWidth = 8;
+    g.strokeRect(4, 4, outW - 8, outH - 8);
+    g.fillStyle = 'rgba(255,253,245,0.88)';
+    g.fillRect(outW - 178, outH - 38, 166, 26);
+    g.strokeStyle = '#26221f';
+    g.lineWidth = 2.5;
+    g.strokeRect(outW - 178, outH - 38, 166, 26);
+    g.fillStyle = '#26221f';
+    g.font = "bold 14px Pangolin, 'Comic Sans MS', cursive";
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('📸 MÈOWAMI 3D ★', outW - 95, outH - 25);
+
+    const imageDataUrl = off.toDataURL('image/jpeg', 0.84);
+    audio.play('shutter');
+
+    const district = this.activeDoorBuilding
+      ? getDistrictAt(this.activeDoorBuilding.x, this.activeDoorBuilding.z)
+      : getDistrictAt(this.player.x, this.player.z);
+    const timeLabel = getTimeOfDayPalette(this.timePhase).label;
+
+    return createPhotoPost({
+      districtName: district?.name || 'Trung Tâm Mèowami',
+      filter: safeFilter,
+      imageDataUrl,
+      timeLabel,
+    });
+  }
 
   toggleVehicle() {
     if (this.activeDoorBuilding) return;
@@ -1701,7 +2355,13 @@ export class World3D {
           const tspeed = st.carSpeed ?? 0;
           car.remoteDriverId = id;
           car.ai = false;
-          car.remoteTarget = { x: tx, y: ty, z: tz, yaw: tyaw, speed: tspeed };
+          car.remoteTarget = {
+            x: tx, y: ty, z: tz, yaw: tyaw, speed: tspeed,
+            boosting: !!st.boosting,
+            drifting: !!st.drifting,
+          };
+          car.boosting = !!st.boosting;
+          car.drifting = !!st.drifting;
           if (firstBind || Math.hypot(tx - car.x, tz - car.z) > 15) {
             car.x = tx;
             car.y = ty;
@@ -1719,6 +2379,8 @@ export class World3D {
         } else if (car.remoteDriverId === id && rp.seatIndex !== 0) {
           car.remoteDriverId = null;
           car.remoteTarget = null;
+          car.boosting = false;
+          car.drifting = false;
         }
       }
     }
@@ -1747,6 +2409,8 @@ export class World3D {
         if (car.remoteDriverId === id) {
           car.remoteDriverId = null;
           car.remoteTarget = null;
+          car.boosting = false;
+          car.drifting = false;
         }
       }
     }
@@ -1780,6 +2444,7 @@ export class World3D {
     this.player.z = p.z;
     this.player.y = p.y || 0;
     this.player.vy = 0;
+    this._updateBuildingLod(true);
   }
 
   resize() {
@@ -1787,7 +2452,8 @@ export class World3D {
     if (!r.width || !r.height) return;
     this.renderer.setSize(r.width, r.height, false);
     const aspect = r.width / r.height;
-    this.camera.fov = aspect < 0.78 ? 68 : 58;
+    this.baseFov = aspect < 0.78 ? 68 : 58;
+    this.camera.fov = this.baseFov;
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
   }
@@ -1815,6 +2481,9 @@ export class World3D {
   }
 
   _readInput() {
+    if (this.photoMode) {
+      return { forward: 0, right: 0, climb: 0, sprint: false, jump: false, nitro: false, drift: false };
+    }
     const up = this.keys.has('w') || this.keys.has('arrowup');
     const down = this.keys.has('s') || this.keys.has('arrowdown');
     const left = this.keys.has('a') || this.keys.has('arrowleft');
@@ -1822,17 +2491,25 @@ export class World3D {
     const forward = (up ? 1 : 0) - (down ? 1 : 0) - this.touchMove.y + this.touchDrive.throttle;
     const strafe = (right ? 1 : 0) - (left ? 1 : 0) + this.touchMove.x + this.touchDrive.steer;
     const climb = (this.keys.has(' ') ? 1 : 0) - (this.keys.has('shift') ? 1 : 0) + this.touchDrive.climb;
+    const isAir = Boolean(this.inCar && (this.inCar.kind === 'heli' || this.inCar.kind === 'plane'));
+    const nitro = isAir
+      ? (this.keys.has('n') || !!this.touchDrive.nitro)
+      : (this.keys.has('shift') || this.keys.has('n') || !!this.touchDrive.nitro);
+    const drift = isAir ? false : (this.keys.has(' ') || !!this.touchDrive.drift);
     return {
       forward: Math.max(-1, Math.min(1, forward)),
       right: Math.max(-1, Math.min(1, strafe)),
       climb: Math.max(-1, Math.min(1, climb)),
       sprint: this.keys.has('shift') || this.touchSprint,
       jump: this.keys.has(' ') || this.touchJump,
+      nitro,
+      drift,
     };
   }
 
   _applyTimeOfDay(force = false) {
     const pal = getTimeOfDayPalette(this.timePhase);
+    this.nightFactor = pal.nightFactor || 0;
     const key = `${pal.mode}|${pal.skyTop}|${pal.skyHorizon}`;
     if (!force && key === this.lastSkyKey) return;
     this.lastSkyKey = key;
@@ -1861,21 +2538,33 @@ export class World3D {
     if (this.buffs.speed > 0) this.buffs.speed = Math.max(0, this.buffs.speed - dt);
     if (this.buffs.jump > 0) this.buffs.jump = Math.max(0, this.buffs.jump - dt);
     if (this._taxiFootWarnCooldown > 0) this._taxiFootWarnCooldown = Math.max(0, this._taxiFootWarnCooldown - dt);
+    if (this._nitroSfxCd > 0) this._nitroSfxCd = Math.max(0, this._nitroSfxCd - dt);
+    if (this._driftSfxCd > 0) this._driftSfxCd = Math.max(0, this._driftSfxCd - dt);
+    if (this._puffSpawnCd > 0) this._puffSpawnCd = Math.max(0, this._puffSpawnCd - dt);
+
+    // Step Toy Wheel cooldowns & active durations (Hover-Skate / Boombox)
+    this.toyState = stepToyState(this.toyState, dt);
+    this._syncHoverSkateMesh();
+    if (this.hoverSkateMesh?.visible) {
+      this.hoverSkateMesh.update?.(this.elapsed);
+    }
 
     if (this.timeMode === 'auto') {
       this.timePhase = (this.timePhase + dt / 150) % 1;
       this._applyTimeOfDay(false);
     }
 
-    // 1. Player (Door Interior Room, Passenger Seat, Driven Vehicle, or Exterior Foot)
-    if (this.activeDoorBuilding && this.interiorState) {
+    // 1. Player (Photo Mode Paused, Door Interior Room, Passenger Seat, Driven Vehicle, or Exterior Foot)
+    if (this.photoMode) {
+      // Freeze local walking/driving cleanly while allowing full free 360° camera orbit!
+    } else if (this.activeDoorBuilding && this.interiorState) {
       const next = stepPlayer(this.player, {
         forward: inp.forward,
         right: inp.right,
         sprint: inp.sprint,
         jump: inp.jump,
         cameraYaw: this.cameraYaw,
-        speedMul: this.buffs.speed > 0 ? 1.35 : 1,
+        speedMul: (this.buffs.speed > 0 ? 1.35 : 1) * (this.toyState.skateActive ? 1.35 : 1),
         jumpMul: this.buffs.jump > 0 ? 1.3 : 1,
       }, dt, [], []);
       if (next.jumped) audio.play('jump');
@@ -1889,12 +2578,14 @@ export class World3D {
         this.playerMesh.root.position.set(this.player.x, this.player.y, this.player.z);
         this.playerMesh.root.rotation.y = this.player.yaw;
         this.playerMesh.root.scale.set(1, 1, 1);
-        const swing = this.player.moving ? Math.sin(this.elapsed * 11) * 0.65 : 0;
+        const swing = this.player.moving && !this.toyState.skateActive ? Math.sin(this.elapsed * 11) * 0.65 : 0;
         this.playerMesh.legL.rotation.x = swing;
         this.playerMesh.legR.rotation.x = -swing;
         this.playerMesh.armL.rotation.x = -swing * 0.8;
         this.playerMesh.armR.rotation.x = swing * 0.8;
-        this.playerMesh.body.position.y = this.player.moving ? Math.abs(Math.sin(this.elapsed * 10)) * 0.06 : 0;
+        this.playerMesh.body.position.y = this.toyState.skateActive
+          ? 0.24 + Math.sin(this.elapsed * 9) * 0.06
+          : (this.player.moving ? Math.abs(Math.sin(this.elapsed * 10)) * 0.06 : 0);
       }
 
       if (this.interiorState.worker) {
@@ -1916,7 +2607,8 @@ export class World3D {
       this.ridingPeerId = car.remoteDriverId || null;
 
       if (!this.dragging && (Math.abs(car.speed) > 1.5 || car.kind === 'heli' || car.kind === 'plane')) {
-        this.cameraYaw = lerpAngle(this.cameraYaw, car.yaw + Math.PI, Math.min(1, dt * 3.2));
+        const targetYaw = this.cameraMode === 'lookback' ? car.yaw : car.yaw + Math.PI;
+        this.cameraYaw = lerpAngle(this.cameraYaw, targetYaw, Math.min(1, dt * 3.2));
       }
 
       if (this.playerMesh) {
@@ -1945,15 +2637,85 @@ export class World3D {
       }
     } else if (this.inCar) {
       const car = this.inCar;
+      const isGroundCar = car.kind !== 'heli' && car.kind !== 'plane' && car.kind !== 'boat';
       const next = stepVehicle(car, {
         throttle: inp.forward,
         steer: -inp.right,
-        handbrake: inp.jump,
-        boost: inp.sprint,
+        nitro: inp.nitro,
+        drift: inp.drift,
+        handbrake: false,
+        boost: inp.nitro,
         climb: inp.climb,
       }, dt);
       Object.assign(car, next);
+      car.braking = inp.forward < -0.15 || car.drifting;
       if (next.hitWall) audio.play('thud');
+
+      // Smooth ramp climbing & airborne arc physics for ground vehicles on STUNT_RAMPS!
+      if (isGroundCar) {
+        const floorY = getGroundHeight(car.x, car.y || 0, car.z, PLATFORMS);
+        const prevY = car.y || 0;
+        let vy = car.vy || 0;
+        if (floorY > prevY + 0.02) {
+          const climbRate = (floorY - prevY) / Math.max(dt, 0.016);
+          car.y = floorY;
+          vy = Math.min(18, Math.max(vy, climbRate * 0.94));
+          car.grounded = true;
+        } else if (prevY > floorY + 0.08 || vy > 0.25) {
+          vy -= 23 * dt;
+          car.y = prevY + vy * dt;
+          if (car.y <= floorY) {
+            car.y = floorY;
+            vy = 0;
+            car.grounded = true;
+          } else {
+            car.grounded = false;
+          }
+        } else {
+          car.y = floorY;
+          vy = 0;
+          car.grounded = true;
+        }
+        car.vy = vy;
+        car.mesh.chassis.rotation.x = car.grounded ? 0 : Math.max(-0.35, Math.min(0.35, -vy * 0.024));
+      }
+
+      // Nitro & Drift audio + speed sparks / tire smoke VFX!
+      if (car.boosting) {
+        if (this._nitroSfxCd <= 0) {
+          audio.play('nitro');
+          this._nitroSfxCd = 0.48;
+        }
+        if (this._puffSpawnCd <= 0) {
+          const bx = car.x - Math.sin(car.yaw) * 2.5 + (Math.random() - 0.5) * 0.8;
+          const bz = car.z - Math.cos(car.yaw) * 2.5 + (Math.random() - 0.5) * 0.8;
+          this._spawnPuff(bx, (car.y || 0) + 0.55, bz, {
+            color: Math.random() > 0.45 ? '#4df5ff' : '#ff944d',
+            vy: 0.7,
+            scale: 0.72,
+            life: 0.3,
+          });
+          this._puffSpawnCd = 0.06;
+        }
+      } else if (car.drifting) {
+        if (this._driftSfxCd <= 0) {
+          audio.play('drift');
+          this._driftSfxCd = 0.36;
+        }
+        if (this._puffSpawnCd <= 0) {
+          for (const side of [-0.85, 0.85]) {
+            const rx = car.x - Math.sin(car.yaw) * 1.9 + Math.cos(car.yaw) * side;
+            const rz = car.z - Math.cos(car.yaw) * 1.9 - Math.sin(car.yaw) * side;
+            this._spawnPuff(rx, (car.y || 0) + 0.28, rz, {
+              color: '#fff8ec',
+              vy: 1.3,
+              scale: 1.05,
+              life: 0.45,
+            });
+          }
+          this._puffSpawnCd = 0.07;
+        }
+      }
 
       const pos = getSeatWorldPos(car, 0);
       const bob = car.kind === 'boat' ? Math.sin(this.elapsed * 3.2 + car.x) * 0.14 : 0;
@@ -1963,8 +2725,8 @@ export class World3D {
       this.player.yaw = pos.yaw;
 
       if (!this.dragging && (Math.abs(car.speed) > 1.5 || car.kind === 'heli' || car.kind === 'plane')) {
-        const behindYaw = car.yaw + Math.PI;
-        this.cameraYaw = lerpAngle(this.cameraYaw, behindYaw, Math.min(1, dt * 3.2));
+        const targetYaw = this.cameraMode === 'lookback' ? car.yaw : car.yaw + Math.PI;
+        this.cameraYaw = lerpAngle(this.cameraYaw, targetYaw, Math.min(1, dt * 3.5));
       }
 
       if (this.playerMesh) {
@@ -1980,28 +2742,52 @@ export class World3D {
         car.mesh.chassis.rotation.z = inp.right * 0.28 * Math.min(1, Math.abs(car.speed) / 10);
       }
     } else {
+      const skateMul = this.toyState.skateActive ? 1.65 : 1;
+      const buffMul = this.buffs.speed > 0 ? 1.5 : 1;
       const next = stepPlayer(this.player, {
         forward: inp.forward,
         right: inp.right,
         sprint: inp.sprint,
         jump: inp.jump,
         cameraYaw: this.cameraYaw,
-        speedMul: this.buffs.speed > 0 ? 1.5 : 1,
-        jumpMul: this.buffs.jump > 0 ? 1.5 : 1,
+        speedMul: buffMul * skateMul,
+        jumpMul: (this.buffs.jump > 0 ? 1.5 : 1) * (this.toyState.skateActive ? 1.18 : 1),
       }, dt);
       if (next.jumped) audio.play('jump');
+      const floorY = getGroundHeight(next.x, next.y, next.z, PLATFORMS);
+      next.grounded = next.y <= floorY + 0.18 && (next.vy || 0) <= 0.1;
       this.player = next;
 
       if (this.playerMesh) {
         this.playerMesh.root.position.set(this.player.x, this.player.y, this.player.z);
         this.playerMesh.root.rotation.y = this.player.yaw;
         this.playerMesh.root.scale.set(1, 1, 1);
-        const swing = this.player.moving ? Math.sin(this.elapsed * (inp.sprint || this.buffs.speed > 0 ? 16 : 10)) * 0.7 : 0;
-        this.playerMesh.legL.rotation.x = swing;
-        this.playerMesh.legR.rotation.x = -swing;
-        this.playerMesh.armL.rotation.x = -swing * 0.8;
-        this.playerMesh.armR.rotation.x = swing * 0.8;
-        this.playerMesh.body.position.y = this.player.moving ? Math.abs(Math.sin(this.elapsed * 10)) * 0.08 : 0;
+        const onSkate = this.toyState.skateActive;
+        const swing = this.player.moving && !onSkate
+          ? Math.sin(this.elapsed * (inp.sprint || this.buffs.speed > 0 ? 16 : 10)) * 0.7
+          : 0;
+        this.playerMesh.legL.rotation.x = onSkate ? -0.18 : swing;
+        this.playerMesh.legR.rotation.x = onSkate ? 0.18 : -swing;
+        this.playerMesh.armL.rotation.x = onSkate ? -0.35 : -swing * 0.8;
+        this.playerMesh.armR.rotation.x = onSkate ? -0.35 : swing * 0.8;
+        this.playerMesh.body.position.y = onSkate
+          ? 0.24 + Math.sin(this.elapsed * 9) * 0.08
+          : (this.player.moving ? Math.abs(Math.sin(this.elapsed * 10)) * 0.08 : 0);
+      }
+    }
+
+    // 1b. Stunt Jump Detector (runs for both ground vehicles & on-foot / hover-skate!)
+    if (!this.activeDoorBuilding && !this.photoMode && !this.ridingCar && !this.ridingPeerId) {
+      const stuntEntity = this.inCar || this.player;
+      const stuntRes = stepStuntJump(this.stuntState, stuntEntity, dt, PLATFORMS);
+      if (stuntRes.completed) {
+        this.cash = earnCash(this.cash, stuntRes.reward);
+        saveJSON('w3d-cash', this.cash);
+        audio.play('stunt');
+        this.fireConfetti();
+        this.cb.onStuntJump?.(stuntRes);
+        this.cb.onToast?.(`${stuntRes.title} (${stuntRes.distance}m • +💵 ${stuntRes.reward})`);
+        this._emitHud();
       }
     }
 
@@ -2013,7 +2799,28 @@ export class World3D {
       }
     }
 
-    // 2. AI Traffic, Remote-Driven Co-Op Vehicles, Multi-Seat NPC Passengers & Visuals
+    // 1c. Synced 8-Second Intersection Traffic Light Cycle (N-S vs E-W!)
+    const cycleT = this.elapsed % 16;
+    let nsLight = 'green';
+    let ewLight = 'red';
+    if (cycleT < 6.2) { nsLight = 'green'; ewLight = 'red'; }
+    else if (cycleT < 8.0) { nsLight = 'yellow'; ewLight = 'red'; }
+    else if (cycleT < 14.2) { nsLight = 'red'; ewLight = 'green'; }
+    else { nsLight = 'red'; ewLight = 'yellow'; }
+    this.trafficCycle = { ns: nsLight, ew: ewLight };
+
+    for (const tl of this.trafficLights) {
+      const state = tl.axis === 'ew' ? ewLight : nsLight;
+      const lights = tl.group?.userData?.lights || tl.lights;
+      if (lights) {
+        lights.redMat.color.setHex(state === 'red' ? 0xff2244 : 0x3b1118);
+        lights.yellowMat.color.setHex(state === 'yellow' ? 0xffe14d : 0x3b3511);
+        lights.greenMat.color.setHex(state === 'green' ? 0x44ff66 : 0x113b1a);
+      }
+    }
+
+    // 2. AI Traffic (10 Cruisers Obeying Red Lights & Pedestrians), Co-Op Cars, Nitro/Lights VFX & Passengers
+    const headlightsBright = this.nightFactor > 0.18;
     for (const car of this.cars) {
       if (car.remoteDriverId && car.remoteTarget) {
         const t = Math.min(1, dt * 12);
@@ -2022,22 +2829,106 @@ export class World3D {
         car.z += (car.remoteTarget.z - car.z) * t;
         car.yaw = lerpAngle(car.yaw, car.remoteTarget.yaw, t);
         car.speed = car.remoteTarget.speed || 0;
+        car.boosting = !!car.remoteTarget.boosting;
+        car.drifting = !!car.remoteTarget.drifting;
+        car.braking = car.drifting;
       } else if (car.ai && car.loop && TRAFFIC_LOOPS[car.loop]) {
         const pts = TRAFFIC_LOOPS[car.loop];
-        let [tx, tz] = pts[car.waypointIdx];
         const chasing = !this.activeDoorBuilding && car.police && this.wanted.stars > 0;
-        if (chasing) { tx = this.player.x; tz = this.player.z; }
+        let tx, tz;
+        if (chasing) {
+          tx = this.player.x; tz = this.player.z;
+        } else if (car.entryPt) {
+          [tx, tz] = car.entryPt;
+          if (Math.hypot(tx - car.x, tz - car.z) < 4.5) car.entryPt = null;
+        } else {
+          [tx, tz] = pts[car.waypointIdx];
+        }
         const dx = tx - car.x;
         const dz = tz - car.z;
         const dist = Math.hypot(dx, dz);
-        if (!chasing && dist < 5.5) car.waypointIdx = (car.waypointIdx + 1) % pts.length;
-        const blocked = !chasing && !this.activeDoorBuilding && Math.hypot(this.player.x - car.x, this.player.z - car.z) < 7.5;
+        if (!chasing && !car.entryPt && dist < 5.5) {
+          car.waypointIdx = (car.waypointIdx + 1) % pts.length;
+        }
+
+        // Check obstacles ahead: player, nearby cars, or RED traffic light at approaching intersection!
+        const fx = Math.sin(car.yaw);
+        const fz = Math.cos(car.yaw);
+        let shouldBrake = false;
+        if (!chasing && !this.activeDoorBuilding) {
+          const pdx = this.player.x - car.x;
+          const pdz = this.player.z - car.z;
+          const pDist = Math.hypot(pdx, pdz);
+          if (pDist < 7.8 && (pdx * fx + pdz * fz) > -1.0) shouldBrake = true;
+
+          // Red-light obedience at major intersections
+          if (!shouldBrake) {
+            const movingNS = Math.abs(fz) >= Math.abs(fx);
+            const myLight = movingNS ? nsLight : ewLight;
+            if (myLight === 'red') {
+              for (const [ix, iz] of INTERSECTIONS) {
+                const idx = ix - car.x;
+                const idz = iz - car.z;
+                const ahead = idx * fx + idz * fz;
+                const side = Math.abs(idx * fz - idz * fx);
+                if (ahead > 9.0 && ahead < 18.5 && side < 7.0) {
+                  shouldBrake = true;
+                  break;
+                }
+              }
+            }
+          }
+
+          // Maintain safe gap behind other road vehicles
+          if (!shouldBrake) {
+            for (const other of this.cars) {
+              if (other === car || other.kind === 'heli' || other.kind === 'plane' || other.kind === 'boat') continue;
+              const odx = other.x - car.x;
+              const odz = other.z - car.z;
+              const od = Math.hypot(odx, odz);
+              if (od < 9.5 && (odx * fx + odz * fz) > 2.2) {
+                shouldBrake = true;
+                break;
+              }
+            }
+          }
+        }
+
+        car.braking = shouldBrake;
+        car.boosting = false;
+        car.drifting = false;
         car.yaw = lerpAngle(car.yaw, Math.atan2(dx, dz), Math.min(1, dt * (chasing ? 3.5 : 4.2)));
-        car.speed += ((blocked ? 0 : (chasing ? 15 : 10.5)) - car.speed) * Math.min(1, dt * 4);
+        const targetSpd = shouldBrake ? 0 : (chasing ? 15 : (car.bus ? 9.2 : 11.2));
+        car.speed += (targetSpd - car.speed) * Math.min(1, dt * (shouldBrake ? 7 : 3.8));
         const next = stepVehicle(car, { throttle: 0, steer: 0 }, dt);
         car.x = next.x;
         car.z = next.z;
         if (next.hitWall) car.speed *= 0.3;
+      } else if (car !== this.inCar) {
+        car.boosting = false;
+        car.drifting = false;
+        car.braking = false;
+      }
+
+      // Apply Vehicle Nitro Flames, Headlights (Night/Sunset), & Taillights (Brake/Drift)!
+      const ud = car.mesh.userData;
+      if (ud?.nitroFlames) {
+        ud.nitroFlames.visible = !!car.boosting;
+        if (car.boosting) {
+          ud.nitroFlames.scale.set(
+            0.92 + Math.sin(this.elapsed * 32) * 0.14,
+            0.92 + Math.cos(this.elapsed * 28) * 0.14,
+            0.85 + Math.sin(this.elapsed * 42) * 0.38,
+          );
+        }
+      }
+      if (ud?.headlights?.length) {
+        const hlHex = headlightsBright ? 0xfff8b0 : 0xe8e0b5;
+        ud.headlights[0].material.color.setHex(hlHex);
+      }
+      if (ud?.taillights?.length) {
+        const tlHex = (car.braking || car.drifting) ? 0xff1128 : (headlightsBright ? 0xc82233 : 0x7a1a22);
+        ud.taillights[0].material.color.setHex(tlHex);
       }
 
       const bob = car.kind === 'boat' ? Math.sin(this.elapsed * 3.2 + car.x) * 0.14 : 0;
@@ -2087,26 +2978,56 @@ export class World3D {
       }
     }
 
-    // 3. Living NPCs & Shop Workers waving gently
+    // 3. 92 Crowded Living NPCs (4 Roles + Boombox Dance Attraction + 140m LOD Optimization!) & Shop Workers
+    const camX = this.camera.position.x;
+    const camZ = this.camera.position.z;
+    const npcLodSq = 140 * 140;
+
     for (const sw of this.shopWorkers) {
       sw.mesh.armR.rotation.x = -0.5 + Math.sin(this.elapsed * 3.5 + sw.shop.x) * 0.35;
     }
     for (const npc of this.npcs) {
       if (npc.seatedCarId) continue;
-      npc.turnTimer -= dt;
-      if (npc.turnTimer <= 0) {
-        const backAng = Math.atan2(npc.homeX - npc.x, npc.homeZ - npc.z);
-        const distHome = Math.hypot(npc.homeX - npc.x, npc.homeZ - npc.z);
-        npc.yaw = distHome > 10 ? backAng : npc.yaw + (Math.random() - 0.5) * 2.2;
-        npc.turnTimer = 2.2 + Math.random() * 2.5;
+
+      const dCamSq = (npc.x - camX) * (npc.x - camX) + (npc.z - camZ) * (npc.z - camZ);
+      if (dCamSq > npcLodSq) continue;
+
+      // Check if an active Boombox toy is nearby (<= 16m): turn toward boombox & dance!
+      let nearBoombox = null;
+      for (const bb of this.activeBoomboxes) {
+        if (Math.hypot(bb.x - npc.x, bb.z - npc.z) <= 16) {
+          nearBoombox = bb;
+          break;
+        }
       }
-      npc.x += Math.sin(npc.yaw) * npc.speed * dt;
-      npc.z += Math.cos(npc.yaw) * npc.speed * dt;
+
+      if (nearBoombox) {
+        npc.yaw = lerpAngle(npc.yaw, Math.atan2(nearBoombox.x - npc.x, nearBoombox.z - npc.z), Math.min(1, dt * 6));
+      } else if (npc.role === 'walker' || npc.role === 'beachgoer') {
+        npc.turnTimer -= dt;
+        if (npc.turnTimer <= 0) {
+          const backAng = Math.atan2(npc.homeX - npc.x, npc.homeZ - npc.z);
+          const distHome = Math.hypot(npc.homeX - npc.x, npc.homeZ - npc.z);
+          npc.yaw = distHome > 9.5 ? backAng : npc.yaw + (Math.random() - 0.5) * 2.2;
+          npc.turnTimer = 2.2 + Math.random() * 2.5;
+        }
+        const nx = npc.x + Math.sin(npc.yaw) * npc.speed * dt;
+        const nz = npc.z + Math.cos(npc.yaw) * npc.speed * dt;
+        const col = resolveBuildingCollisions(nx, nz, 0.75, BUILDINGS, 0, { solidEnterable: true });
+        if (col.hit) {
+          npc.yaw += Math.PI * 0.75;
+        } else {
+          npc.x = col.x;
+          npc.z = col.z;
+        }
+      }
+
       if (npc.y > 0 || npc.vy > 0) {
         npc.vy -= 22 * dt;
         npc.y = Math.max(0, npc.y + npc.vy * dt);
         if (npc.y === 0) npc.vy = 0;
       }
+
       if (!this.activeDoorBuilding) {
         const pd = Math.hypot(npc.x - this.player.x, npc.z - this.player.z);
         const bumpR = this.inCar ? 2.8 : 1.4;
@@ -2121,6 +3042,7 @@ export class World3D {
           if (this.inCar && Math.abs(this.inCar.speed) > 8) this._triggerWanted();
         }
       }
+
       if (npc.bubble) {
         npc.bubbleTimer -= dt;
         if (npc.bubbleTimer <= 0) {
@@ -2128,14 +3050,34 @@ export class World3D {
           npc.bubble = null;
         }
       }
-      npc.walkPhase += dt * 7;
-      const s = Math.sin(npc.walkPhase) * 0.55;
-      npc.mesh.root.position.set(npc.x, npc.y, npc.z);
-      npc.mesh.root.rotation.y = npc.yaw;
-      npc.mesh.legL.rotation.x = s;
-      npc.mesh.legR.rotation.x = -s;
-      npc.mesh.armL.rotation.x = -s * 0.7;
-      npc.mesh.armR.rotation.x = s * 0.7;
+
+      npc.walkPhase += dt * (nearBoombox || npc.role === 'dancer' ? 11 : 7);
+      if (nearBoombox || npc.role === 'dancer') {
+        const bounce = Math.abs(Math.sin(npc.walkPhase)) * 0.26;
+        const wave = Math.sin(npc.walkPhase * 1.2) * 0.9;
+        npc.mesh.root.position.set(npc.x, npc.y + bounce, npc.z);
+        npc.mesh.root.rotation.y = npc.yaw + Math.sin(npc.walkPhase * 0.5) * 0.25;
+        npc.mesh.legL.rotation.x = wave * 0.35;
+        npc.mesh.legR.rotation.x = -wave * 0.35;
+        npc.mesh.armL.rotation.x = -2.2 + wave * 0.5;
+        npc.mesh.armR.rotation.x = -2.2 - wave * 0.5;
+      } else if (npc.role === 'sitter') {
+        const sway = Math.sin(npc.walkPhase * 0.45) * 0.25;
+        npc.mesh.root.position.set(npc.x, npc.y, npc.z);
+        npc.mesh.root.rotation.y = npc.yaw;
+        npc.mesh.legL.rotation.x = -0.9;
+        npc.mesh.legR.rotation.x = -0.9;
+        npc.mesh.armL.rotation.x = -0.35 + sway;
+        npc.mesh.armR.rotation.x = -0.35 - sway;
+      } else {
+        const s = Math.sin(npc.walkPhase) * 0.55;
+        npc.mesh.root.position.set(npc.x, npc.y, npc.z);
+        npc.mesh.root.rotation.y = npc.yaw;
+        npc.mesh.legL.rotation.x = s;
+        npc.mesh.legR.rotation.x = -s;
+        npc.mesh.armL.rotation.x = -s * 0.7;
+        npc.mesh.armR.rotation.x = s * 0.7;
+      }
     }
 
     // 4. Interpolate Remote Co-Op Friends (seated neatly inside any seat 0..5!)
@@ -2317,7 +3259,51 @@ export class World3D {
       this._taxiVipNpc.armL.rotation.x = -2.4 - Math.sin(this.elapsed * 6) * 0.4;
     }
 
-    // 7. Confetti Burst Particle Updates
+    // 6b. Dynamic Random Street Events (auto-spawn ~50s, update mesh, complete/expire!)
+    if (!this.streetEventState.activeEvent) {
+      if (!this.activeDoorBuilding && !this.photoMode) {
+        this._streetEventTimer -= dt;
+        if (this._streetEventTimer <= 0) {
+          this.triggerStreetEvent();
+        }
+      }
+    } else {
+      if (this.streetEventMesh) this.streetEventMesh.update?.(this.elapsed);
+      if (!this.activeDoorBuilding) {
+        const evRes = stepStreetEvent(this.streetEventState.activeEvent, {
+          px: this.player.x,
+          pz: this.player.z,
+          boomboxActive: this.toyState.boomboxActive || this.activeBoomboxes.length > 0,
+          confetti: this.confettiBursts.length > 0,
+        }, dt);
+
+        if (evRes.completed) {
+          this.streetEventState.activeEvent = null;
+          this.streetEventState.completedCount = (this.streetEventState.completedCount || 0) + 1;
+          this._clearStreetEventMesh();
+          this._streetEventTimer = 50;
+          this.cash = earnCash(this.cash, evRes.rewardCash);
+          saveJSON('w3d-cash', this.cash);
+          audio.play('event');
+          audio.play('stunt');
+          this.fireConfetti();
+          this.cb.onToast?.(evRes.message);
+          this.cb.onStreetEvent?.(evRes);
+          this._emitHud();
+        } else if (evRes.expired) {
+          this.streetEventState.activeEvent = null;
+          this._clearStreetEventMesh();
+          this._streetEventTimer = 50;
+          this.cb.onToast?.(evRes.message);
+          this.cb.onStreetEvent?.(evRes);
+          this._emitHud();
+        } else {
+          this.streetEventState.activeEvent = evRes.event;
+        }
+      }
+    }
+
+    // 7. Toy Projectiles (Water Balloons, Splash Bursts, Boomboxes), Confetti & Drift/Nitro Puffs
     for (let i = this.confettiBursts.length - 1; i >= 0; i--) {
       const item = this.confettiBursts[i];
       item.burst.update(dt);
@@ -2325,6 +3311,78 @@ export class World3D {
       if (item.life <= 0) {
         this.scene.remove(item.burst);
         this.confettiBursts.splice(i, 1);
+      }
+    }
+
+    for (let i = this.activeBalloons.length - 1; i >= 0; i--) {
+      const b = this.activeBalloons[i];
+      b.age += dt;
+      b.vy -= 20 * dt;
+      b.mesh.position.x += b.vx * dt;
+      b.mesh.position.y += b.vy * dt;
+      b.mesh.position.z += b.vz * dt;
+      b.mesh.rotation.x += dt * 7;
+      if (b.mesh.position.y <= 0.25 || b.age > 2.4) {
+        const sx = b.mesh.position.x;
+        const sz = b.mesh.position.z;
+        b.parent.remove(b.mesh);
+        this.activeBalloons.splice(i, 1);
+
+        const splash = buildSplashBurst3D();
+        splash.reset();
+        splash.position.set(sx, 0.08, sz);
+        b.parent.add(splash);
+        this.splashBursts.push({ splash, parent: b.parent });
+        audio.play('splash');
+
+        if (!b.inInterior) {
+          for (const npc of this.npcs) {
+            if (npc.seatedCarId) continue;
+            if (Math.hypot(npc.x - sx, npc.z - sz) <= 7.5) {
+              npc.vy = 7.2;
+              this._showNpcBubble(npc, '💧 Ướt mát quá!');
+            }
+          }
+        }
+      }
+    }
+
+    for (let i = this.splashBursts.length - 1; i >= 0; i--) {
+      const s = this.splashBursts[i];
+      if (!s.splash.update(dt)) {
+        s.parent.remove(s.splash);
+        this.splashBursts.splice(i, 1);
+      }
+    }
+
+    for (let i = this.activeBoomboxes.length - 1; i >= 0; i--) {
+      const bb = this.activeBoomboxes[i];
+      bb.life -= dt;
+      bb.pulseCd -= dt;
+      bb.mesh.update?.(this.elapsed);
+      if (bb.pulseCd <= 0 && bb.life > 0.5) {
+        bb.pulseCd = 2.4;
+        if (Math.hypot(bb.x - this.player.x, bb.z - this.player.z) < 24) audio.play('boombox');
+      }
+      if (bb.life <= 0) {
+        bb.parent.remove(bb.mesh);
+        this.activeBoomboxes.splice(i, 1);
+      }
+    }
+
+    for (let i = this.vfxPuffs.length - 1; i >= 0; i--) {
+      const p = this.vfxPuffs[i];
+      p.age += dt;
+      const frac = Math.min(1, p.age / p.maxLife);
+      p.mesh.position.x += p.vx * dt;
+      p.mesh.position.y += p.vy * dt;
+      p.mesh.position.z += p.vz * dt;
+      p.mesh.scale.setScalar(p.baseScale * (1 + frac * 1.4));
+      p.mat.opacity = 0.72 * (1 - frac);
+      if (p.age >= p.maxLife) {
+        this.exteriorGroup.remove(p.mesh);
+        p.mat.dispose();
+        this.vfxPuffs.splice(i, 1);
       }
     }
 
@@ -2339,13 +3397,6 @@ export class World3D {
     if (this.shoreFoam) this.shoreFoam.position.x = 205 + Math.sin(this.elapsed * 2.3) * 0.85;
     if (this.cruiseShip) this.cruiseShip.position.y = 0.1 + Math.sin(this.elapsed * 1.4) * 0.18;
 
-    const tlPhase = Math.floor(this.elapsed / 4) % 3;
-    for (const tl of this.trafficLights) {
-      tl.red.material.color.setHex(tlPhase === 0 ? 0xff2244 : 0x3b1118);
-      tl.yellow.material.color.setHex(tlPhase === 1 ? 0xffe14d : 0x3b3511);
-      tl.green.material.color.setHex(tlPhase === 2 ? 0x44ff66 : 0x113b1a);
-    }
-
     for (const c of this.clouds) {
       c.position.x += dt * 1.2;
       if (c.position.x > 400) c.position.x = -360;
@@ -2359,7 +3410,7 @@ export class World3D {
       g.wingR.rotation.z = -flap;
     }
 
-    // 9. Co-Op Network Tick (multi-seat, interiors, accessories, driven vehicle state)
+    // 9. Co-Op Network Tick (multi-seat, interiors, accessories, driven vehicle state + Nitro/Drift flags!)
     const activeVeh = this.inCar || this.ridingCar;
     const mySeatIndex = this.inCar ? 0 : (this.ridingCar ? this.ridingSeatIndex : null);
     this.mp.tick(dt, {
@@ -2379,24 +3430,54 @@ export class World3D {
       carYaw: this.inCar ? this.inCar.yaw : null,
       carSpeed: this.inCar ? this.inCar.speed : 0,
       carColor: this.inCar?.customColor || null,
+      boosting: Boolean(this.inCar?.boosting),
+      drifting: Boolean(this.inCar?.drifting),
     }, { timePhase: this.timePhase });
 
-    // 10. Third-Person Mèowami Camera Follow + Shadow Tracking
+    // 10. Third-Person Mèowami Camera Follow (Normal / Wide / Lookback / Free Photo Orbit) + Nitro FOV Kick + LOD!
     const indoors = !!this.activeDoorBuilding || (!this.inCar && !this.ridingCar && !!findInteriorBuilding(this.player.x, this.player.z, this.player.y));
     const camVeh = this.inCar || this.ridingCar;
-    const camDist = indoors ? 5.4 : camVeh ? (camVeh.kind === 'heli' || camVeh.kind === 'plane' ? 18 : 13.5) : 9.0;
+    let camDist;
+    if (this.photoMode) {
+      camDist = this.photoOrbitDist;
+    } else if (indoors) {
+      camDist = 5.4;
+    } else if (camVeh) {
+      const baseVehDist = camVeh.kind === 'heli' || camVeh.kind === 'plane' ? 18 : 13.5;
+      camDist = this.cameraMode === 'wide' ? baseVehDist * 1.32 : baseVehDist;
+    } else {
+      camDist = this.cameraMode === 'wide' ? 12.2 : 9.0;
+    }
+
     const camTargetY = (indoors ? 1.9 : camVeh ? 2.2 : 2.3) + (this.player.y || 0);
-    const pitch = indoors ? Math.min(this.cameraPitch, 0.32) : this.cameraPitch;
+    const pitch = this.photoMode
+      ? this.cameraPitch
+      : (indoors ? Math.min(this.cameraPitch, 0.32) : (this.cameraMode === 'wide' ? Math.min(0.88, this.cameraPitch + 0.08) : this.cameraPitch));
+
     let desiredX = this.player.x + Math.sin(this.cameraYaw) * Math.cos(pitch) * camDist;
-    let desiredY = camTargetY + Math.sin(pitch) * camDist;
+    let desiredY = Math.max(0.8, camTargetY + Math.sin(pitch) * camDist);
     let desiredZ = this.player.z + Math.cos(this.cameraYaw) * Math.cos(pitch) * camDist;
     if (this.activeDoorBuilding) {
       desiredX = Math.max(-7.0, Math.min(7.0, desiredX));
       desiredY = Math.max(1.4, Math.min(5.0, desiredY));
       desiredZ = Math.max(-6.0, Math.min(6.1, desiredZ));
     }
-    this.camera.position.lerp(new THREE.Vector3(desiredX, desiredY, desiredZ), Math.min(1, dt * 8));
+    this.camera.position.lerp(new THREE.Vector3(desiredX, desiredY, desiredZ), Math.min(1, dt * (this.photoMode ? 12 : 8)));
     this.camera.lookAt(this.player.x, camTargetY, this.player.z);
+
+    // Smooth Nitro FOV kick (baseFov -> baseFov + 8 during boost!)
+    const targetFov = this.inCar?.boosting ? this.baseFov + 8 : (this.cameraMode === 'wide' ? this.baseFov + 4 : this.baseFov);
+    if (Math.abs(this.camera.fov - targetFov) > 0.08) {
+      this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 6);
+      this.camera.updateProjectionMatrix();
+    }
+
+    // Distance LOD toggle for all 180 buildings (throttled ~5 Hz)
+    this._lodTick += dt;
+    if (this._lodTick >= 0.18) {
+      this._lodTick = 0;
+      this._updateBuildingLod(false);
+    }
 
     // Keep shadow frustum snapped cleanly around the player across the 705m city
     const sx = Math.round(this.player.x / 8) * 8;
@@ -2479,6 +3560,24 @@ export class World3D {
       ? getDistrictAt(this.activeDoorBuilding.x, this.activeDoorBuilding.z)
       : getDistrictAt(this.player.x, this.player.z);
 
+    const activeEvt = this.streetEventState?.activeEvent || null;
+    const streetEvent = activeEvt
+      ? {
+          id: activeEvt.id,
+          type: activeEvt.type,
+          title: activeEvt.title,
+          icon: activeEvt.emoji,
+          landmark: activeEvt.landmark,
+          distance: Math.round(Math.hypot(activeEvt.x - refPos.x, activeEvt.z - refPos.z)),
+          arrow: compassArrow(activeEvt.x - refPos.x, activeEvt.z - refPos.z),
+          timeLeft: Math.max(0, activeEvt.timeLeft),
+          progress: Math.min(1, (activeEvt.progress || 0) / (activeEvt.targetProgress || 1)),
+        }
+      : null;
+
+    const activeToyId = this.toyState?.activeId || 'confetti';
+    const activeToyObj = getToyItem(activeToyId);
+
     this.cb.onHud?.({
       collected: this.prizes.filter((p) => p.collected).length,
       total: this.prizes.length,
@@ -2500,6 +3599,16 @@ export class World3D {
       passengerCount,
       seatCount,
       speedKmh: activeVeh ? Math.round(Math.abs(activeVeh.speed) * 3.6) : 0,
+      nitro: Math.round(this.inCar ? (this.inCar.nitro ?? 100) : 100),
+      boosting: Boolean(this.inCar?.boosting),
+      drifting: Boolean(this.inCar?.drifting),
+      activeToy: activeToyId,
+      activeToyIcon: activeToyObj.icon,
+      toyCooldown: Number((this.toyState?.cooldowns?.[activeToyId] || 0).toFixed(1)),
+      steerMode: this.steerMode,
+      photoMode: this.photoMode,
+      cameraMode: this.cameraMode,
+      streetEvent,
       timeLabel: getTimeOfDayPalette(this.timePhase).label,
       district,
       peersCount: this.remotePlayers.size,
@@ -2508,17 +3617,18 @@ export class World3D {
     });
   }
 
-  _drawMap(targetCanvas) {
-    if (!targetCanvas) return;
-    const g = targetCanvas.getContext('2d');
-    if (!g) return;
-    const W = targetCanvas.width;
-    const H = targetCanvas.height;
+  _getStaticMapBase(W, H) {
+    if (!this._mapBaseCache) this._mapBaseCache = new Map();
+    const key = `${W}x${H}`;
+    if (this._mapBaseCache.has(key)) return this._mapBaseCache.get(key);
+
+    const base = document.createElement('canvas');
+    base.width = W;
+    base.height = H;
+    const g = base.getContext('2d');
     const scale = W / 720; // fits -320..385 X and -310..310 Z
     const mx = (wx) => (wx + 325) * scale;
     const mz = (wz) => (wz + 315) * scale;
-
-    g.clearRect(0, 0, W, H);
 
     // Ocean base
     g.fillStyle = '#56ccf2';
@@ -2588,16 +3698,33 @@ export class World3D {
       g.fillRect(mx(xMin), mz(rz - 8), (176 - xMin) * scale, 16 * scale);
     }
 
-    // All 58 Buildings (walk-in enterable highlighted in gold!)
+    // All 180 Buildings (walk-in enterable highlighted in gold!)
     for (const b of BUILDINGS) {
       g.fillStyle = b.color;
       g.strokeStyle = b.enterable ? '#ffe14d' : '#26221f';
-      g.lineWidth = b.enterable ? 1.8 : 0.85;
+      g.lineWidth = b.enterable ? 1.6 : 0.7;
       const x = mx(b.x - b.w / 2);
       const z = mz(b.z - b.d / 2);
       g.fillRect(x, z, b.w * scale, b.d * scale);
       g.strokeRect(x, z, b.w * scale, b.d * scale);
     }
+
+    this._mapBaseCache.set(key, base);
+    return base;
+  }
+
+  _drawMap(targetCanvas) {
+    if (!targetCanvas) return;
+    const g = targetCanvas.getContext('2d');
+    if (!g) return;
+    const W = targetCanvas.width;
+    const H = targetCanvas.height;
+    const scale = W / 720;
+    const mx = (wx) => (wx + 325) * scale;
+    const mz = (wz) => (wz + 315) * scale;
+
+    g.clearRect(0, 0, W, H);
+    g.drawImage(this._getStaticMapBase(W, H), 0, 0);
 
     // 18 Vehicles
     g.strokeStyle = '#26221f';
@@ -2631,6 +3758,21 @@ export class World3D {
       g.strokeStyle = '#26221f';
       g.lineWidth = 1.4;
       g.stroke();
+    }
+
+    // Active Dynamic Street Event (Pulsing Gold/Pink Marker!)
+    const activeEvt = this.streetEventState?.activeEvent;
+    if (activeEvt) {
+      const ePulse = 5.0 + Math.sin(this.elapsed * 9) * 1.8;
+      g.strokeStyle = '#ff4fd8';
+      g.lineWidth = 2.0;
+      g.beginPath();
+      g.arc(mx(activeEvt.x), mz(activeEvt.z), ePulse, 0, Math.PI * 2);
+      g.stroke();
+      g.fillStyle = '#ffe14d';
+      g.beginPath();
+      g.arc(mx(activeEvt.x), mz(activeEvt.z), 2.6, 0, Math.PI * 2);
+      g.fill();
     }
 
     // Active Task Target (Pulsing Cyan Marker!)

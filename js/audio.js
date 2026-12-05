@@ -214,6 +214,68 @@ const SFX = {
       tone({ type: 'sine', f0: f, f1: f * 1.06, dur: 0.14, vol: 0.18, t: 0.05 + i * 0.055 });
     });
   },
+  // Energetic rising synth whoosh + warm sub hum for Nitro boost
+  nitro() {
+    hiss({ dur: 0.42, vol: 0.42, type: 'bandpass', freq: 340, freq1: 3600, q: 2.2, attack: 0.02 });
+    tone({ type: 'sine', f0: 78, f1: 138, dur: 0.44, vol: 0.56, attack: 0.025 });
+    tone({ type: 'sawtooth', f0: 150, f1: 680, dur: 0.38, vol: 0.2, attack: 0.02, vibrato: 18, vibratoRate: 24 });
+    tone({ type: 'triangle', f0: 520, f1: 1180, dur: 0.24, vol: 0.15, t: 0.06, attack: 0.015 });
+  },
+  // Playful short filtered tire-chirp for vehicle drift
+  drift() {
+    hiss({ dur: 0.17, vol: 0.34, type: 'bandpass', freq: 1850, freq1: 2850, q: 6.5, attack: 0.008 });
+    tone({ type: 'triangle', f0: 880, f1: 1340, dur: 0.11, vol: 0.18, attack: 0.006, vibrato: 42, vibratoRate: 36 });
+    tone({ type: 'sine', f0: 1260, f1: 760, dur: 0.09, vol: 0.12, t: 0.085, attack: 0.004 });
+  },
+  // Bubbly water-balloon pop + splashing water noise
+  splash() {
+    tone({ type: 'sine', f0: 360, f1: 1020, dur: 0.055, vol: 0.46, attack: 0.002 });
+    hiss({ dur: 0.28, vol: 0.5, type: 'bandpass', freq: 2500, freq1: 620, q: 1.4, t: 0.018, attack: 0.004 });
+    [520, 740, 640, 960, 1180].forEach((f, i) => {
+      tone({ type: 'sine', f0: f, f1: f * 1.42, dur: 0.075, vol: 0.2, t: 0.035 + i * 0.04, attack: 0.004 });
+    });
+  },
+  // Crisp two-stage mechanical camera shutter click
+  shutter() {
+    hiss({ dur: 0.024, vol: 0.55, type: 'highpass', freq: 3400, attack: 0.001 });
+    tone({ type: 'triangle', f0: 1850, f1: 420, dur: 0.024, vol: 0.34, attack: 0.001 });
+    hiss({ dur: 0.03, vol: 0.48, type: 'bandpass', freq: 2600, q: 2.2, t: 0.068, attack: 0.001 });
+    tone({ type: 'triangle', f0: 980, f1: 260, dur: 0.032, vol: 0.32, t: 0.068, attack: 0.001 });
+  },
+  // Joyful ascending C-major-9th arpeggio chime for Stunt Jumps
+  stunt() {
+    const notes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
+    notes.forEach((f, i) => {
+      const t = i * 0.062;
+      const isLast = i === notes.length - 1;
+      tone({ type: 'triangle', f0: f, dur: isLast ? 0.52 : 0.24, vol: isLast ? 0.34 : 0.28, t });
+      tone({ type: 'sine', f0: f * 2, dur: isLast ? 0.38 : 0.14, vol: 0.09, t });
+    });
+  },
+  // Attention-grabbing bright twin-bell chime for Street Events
+  event() {
+    [783.99, 1046.5].forEach((f, i) => {
+      const t = i * 0.16;
+      tone({ type: 'sine', f0: f, dur: 0.55, vol: 0.34, t, attack: 0.003 });
+      tone({ type: 'triangle', f0: f * 2, dur: 0.34, vol: 0.14, t, attack: 0.002 });
+      tone({ type: 'sine', f0: f * 3, dur: 0.18, vol: 0.06, t, attack: 0.002 });
+    });
+  },
+  // Funky bouncy 4-note bass/synth groove hit for Boombox toy
+  boombox() {
+    tone({ type: 'sine', f0: 138, f1: 44, dur: 0.12, vol: 0.55, t: 0 });
+    tone({ type: 'sine', f0: 132, f1: 44, dur: 0.12, vol: 0.5, t: 0.24 });
+    [130.81, 155.56, 174.61, 196.0].forEach((f, i) => {
+      const t = i * 0.115;
+      tone({ type: 'sawtooth', f0: f, f1: f * 1.02, dur: 0.11, vol: 0.2, t, attack: 0.004 });
+      tone({ type: 'triangle', f0: f * 2, dur: 0.1, vol: 0.18, t, attack: 0.004 });
+    });
+    hiss({ dur: 0.04, vol: 0.16, type: 'highpass', freq: 6200, t: 0.115 });
+    hiss({ dur: 0.05, vol: 0.18, type: 'highpass', freq: 6200, t: 0.345 });
+    [392.0, 466.16, 587.33].forEach((f) => {
+      tone({ type: 'triangle', f0: f, dur: 0.22, vol: 0.15, t: 0.345, attack: 0.006 });
+    });
+  },
 };
 
 export function play(name) {

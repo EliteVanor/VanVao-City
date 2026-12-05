@@ -5,6 +5,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   WORLD, DISTRICTS, BUILDINGS, SHOPS, BUILDING_INTERACTIONS,
+  INTERIOR_THEMES, ARCH_TYPES, STREET_NPC_NAMES,
+  FORBIDDEN_NPC_PREFIXES, FORBIDDEN_NPC_PREFIX_REGEX, hasForbiddenNpcPrefix,
+  SPATIAL_CELL_SIZE,
   HOTEL_PLATFORMS, STUNT_RAMPS, PRIZE_SPOTS, VEHICLE_SPECS, PLAYER_RULES,
   getDistrictAt, getBuildingInteraction, findNearestDoorBuilding,
   clampToWorld, resolveBuildingCollisions, findInteriorBuilding, findNearestShop,
@@ -16,6 +19,7 @@ import {
   NPC_FACE_VARIANTS, pickNpcFaceVariant,
 } from '../js/world3d-logic.js';
 import { TASK_TYPES, generateRandomTask } from '../js/world3d-tasks.js';
+import { TOY_ITEMS, STREET_EVENT_TYPES, STREET_EVENT_SPOTS, spawnStreetEvent } from '../js/world3d-events.js';
 import { DEFAULT_REWARDS } from '../js/defaults.js';
 
 // === 1. MAP EXPANSION & 12 DISTRICTS ===
@@ -49,7 +53,7 @@ test('getDistrictAt resolves all 12 Mèowami districts cleanly and falls back to
 
 // === 2. WATER & CLAMPING ===
 
-test('land regions cover pier, North/South Islands, Suspension Bridge, Amusement Pier, and Port Pier', () => {
+test('land regions cover pier, North/South Islands, Suspension Bridge, Amusement Pier, Port Pier, and Swamp Decks', () => {
   const landSpots = [
     ['mainland center', 0, 0],
     ['wooden pier', 226, 0],
@@ -58,6 +62,9 @@ test('land regions cover pier, North/South Islands, Suspension Bridge, Amusement
     ['South Island', 300, 85],
     ['Amusement Pier', 245, -128],
     ['Port Pier', 245, 180],
+    ['Swamp Outpost Deck', -166, 148],
+    ['Swamp Boathouse Deck', -166, 190],
+    ['Moss Cabin Deck', -268, 166],
   ];
   for (const [label, x, z] of landSpots) {
     assert.equal(isWaterPoint(x, z), false, `${label} (${x}, ${z}) should be land`);
@@ -81,53 +88,151 @@ test('world clamping pushes off-shore coordinates onto shore and detects open wa
   assert.equal(waterWalk.x, 380);
 
   assert.equal(isWaterPoint(215, 35), true);
-  assert.equal(isWaterPoint(-200, 200), true); // Đầm Lầy Cá Sấu Xanh
+  assert.equal(isWaterPoint(-200, 200), true); // Đầm Lầy Cá Sấu Xanh (nước mở)
   assert.equal(isWaterPoint(0, 0), false);
 });
 
-// === 3. 58/58 INTERACTABLE BUILDINGS & GEOMETRY INVARIANTS ===
+// === 3. 180/180 INTERACTABLE BUILDINGS, 14 THEMES, ARCH METADATA & GEOMETRY INVARIANTS ===
 
-test('all 58 buildings are cleanly partitioned into 12 enterable and 46 doorEnterable', () => {
-  assert.equal(BUILDINGS.length, 58);
+test('all 180 buildings (>= 3x previous 58) are cleanly partitioned into 12 enterable and 168 doorEnterable', () => {
+  assert.equal(BUILDINGS.length, 180);
+  assert.ok(BUILDINGS.length >= 176, `expected >= 176 buildings, got ${BUILDINGS.length}`);
   assert.equal(SHOPS.length, 12);
   const enterable = BUILDINGS.filter((b) => b.enterable);
   const doorEnterable = BUILDINGS.filter((b) => b.doorEnterable);
   assert.equal(enterable.length, 12);
-  assert.equal(doorEnterable.length, 46);
+  assert.equal(doorEnterable.length, 168);
   assert.equal(BUILDINGS.filter((b) => b.enterable && b.doorEnterable).length, 0);
   assert.equal(BUILDINGS.every((b) => b.enterable || b.doorEnterable), true);
+
+  const uniqueIds = new Set(BUILDINGS.map((b) => b.id));
+  assert.equal(uniqueIds.size, BUILDINGS.length, 'all 180 building IDs must be unique');
+
+  for (const shop of SHOPS) {
+    assert.ok(enterable.some((b) => b.id === shop.id), `missing enterable building for shop ${shop.id}`);
+  }
 });
 
-test('zero overlaps between any building and any road (roadsX/roadsZ ± 8.0m) or between two buildings (minGap >= 2.5m)', () => {
+test('all 14 INTERIOR_THEMES and all 8 ARCH_TYPES are represented with rich urban metadata across 180 buildings', () => {
+  assert.equal(INTERIOR_THEMES.length, 14);
+  for (const requiredTheme of [
+    'cafe', 'shop', 'home', 'office', 'arcade', 'civic', 'beach', 'observatory',
+    'bakery', 'gym', 'cinema', 'studio', 'rooftop_lounge', 'clinic',
+  ]) {
+    assert.ok(INTERIOR_THEMES.includes(requiredTheme), `missing theme ${requiredTheme}`);
+  }
+
+  assert.equal(ARCH_TYPES.length, 8);
+  const themeCounts = Object.fromEntries(INTERIOR_THEMES.map((t) => [t, 0]));
+  const archCounts = Object.fromEntries(ARCH_TYPES.map((a) => [a, 0]));
+  const validRoofs = new Set(['pool', 'helipad', 'billboard', 'ac_units', 'water_tower', 'garden', 'neon_crown', null]);
+  let muralCount = 0;
+
   for (const b of BUILDINGS) {
+    assert.ok(b.roomTheme in themeCounts, `invalid roomTheme ${b.roomTheme} on ${b.id}`);
+    themeCounts[b.roomTheme] += 1;
+    assert.ok(b.arch in archCounts, `invalid arch ${b.arch} on ${b.id}`);
+    archCounts[b.arch] += 1;
+    assert.equal(typeof b.hasBalcony, 'boolean', `${b.id} missing boolean hasBalcony`);
+    assert.equal(typeof b.hasPatio, 'boolean', `${b.id} missing boolean hasPatio`);
+    assert.ok(validRoofs.has(b.roofFeature), `${b.id} invalid roofFeature ${b.roofFeature}`);
+    if (b.muralSeed > 0) muralCount += 1;
+  }
+
+  for (const [theme, count] of Object.entries(themeCounts)) {
+    assert.ok(count >= 2, `interior theme ${theme} must be used by multiple buildings (got ${count})`);
+  }
+  for (const [arch, count] of Object.entries(archCounts)) {
+    assert.ok(count >= 4, `arch type ${arch} should be well-represented (got ${count})`);
+  }
+  assert.ok(muralCount >= 25, `expected >= 25 buildings with crayon murals, got ${muralCount}`);
+  assert.equal(BUILDINGS.find((b) => b.id === 'hotel-meo')?.roofFeature, null, 'hotel-meo rooftop stays clear for Prize 3');
+});
+
+test('zero overlaps between any of the 180 buildings and roads, other buildings, reserved landmarks, or water', () => {
+  const aabbOverlap = (aMinX, aMaxX, aMinZ, aMaxZ, bMinX, bMaxX, bMinZ, bMaxZ) =>
+    aMaxX > bMinX && aMinX < bMaxX && aMaxZ > bMinZ && aMinZ < bMaxZ;
+  const circleOverlapAABB = (cx, cz, r, minX, maxX, minZ, maxZ) => {
+    const nx = Math.max(minX, Math.min(cx, maxX));
+    const nz = Math.max(minZ, Math.min(cz, maxZ));
+    return Math.hypot(cx - nx, cz - nz) < r;
+  };
+
+  for (let i = 0; i < BUILDINGS.length; i++) {
+    const b = BUILDINGS[i];
     const minX = b.x - b.w / 2;
     const maxX = b.x + b.w / 2;
     const minZ = b.z - b.d / 2;
     const maxZ = b.z + b.d / 2;
+    const doorX = b.x;
+    const doorZ = b.z + b.d / 2 + 1.6;
+
+    assert.equal(getDistrictAt(b.x, b.z).id, b.district, `district mismatch on ${b.id}`);
+
     for (const rx of WORLD.roadsX) {
-      const overlapsX = maxX > rx - 8.0 && minX < rx + 8.0;
-      assert.equal(overlapsX, false, `building ${b.id} overlaps roadsX=${rx} ± 8.0m`);
+      assert.equal(maxX > rx - 8.0 && minX < rx + 8.0, false, `building ${b.id} overlaps roadsX=${rx} ± 8.0m`);
     }
     for (const rz of WORLD.roadsZ) {
-      const overlapsZ = maxZ > rz - 8.0 && minZ < rz + 8.0;
-      assert.equal(overlapsZ, false, `building ${b.id} overlaps roadsZ=${rz} ± 8.0m`);
+      assert.equal(maxZ > rz - 8.0 && minZ < rz + 8.0, false, `building ${b.id} overlaps roadsZ=${rz} ± 8.0m`);
+      assert.equal(doorZ > rz - 8.0 && doorZ < rz + 8.0, false, `building ${b.id} south door overlaps roadsZ=${rz} ± 8.0m`);
     }
-  }
 
-  for (let i = 0; i < BUILDINGS.length; i++) {
+    for (const [px, pz] of [[minX, minZ], [maxX, minZ], [minX, maxZ], [maxX, maxZ], [b.x, b.z], [doorX, doorZ]]) {
+      assert.equal(isWaterPoint(px, pz), false, `building ${b.id} touches water at (${px}, ${pz})`);
+      const clamped = clampToWorld(px, pz, 0.2);
+      assert.ok(Math.hypot(clamped.x - px, clamped.z - pz) < 0.5, `building ${b.id} out of world bounds at (${px}, ${pz})`);
+    }
+
+    assert.equal(circleOverlapAABB(56, 56, 15, minX, maxX, minZ, maxZ), false, `${b.id} overlaps park fountain`);
+    assert.equal(circleOverlapAABB(0, 14, 10, minX, maxX, minZ, maxZ), false, `${b.id} overlaps spawn clearing`);
+    assert.equal(aabbOverlap(minX, maxX, minZ, maxZ, 30, 82, 158, 202), false, `${b.id} overlaps stadium`);
+    assert.equal(aabbOverlap(minX, maxX, minZ, maxZ, 286, 314, 14, 56), false, `${b.id} overlaps suspension bridge`);
+    assert.equal(aabbOverlap(minX, maxX, minZ, maxZ, 178, 200, -92, 92), false, `${b.id} overlaps boardwalk props`);
+    assert.equal(aabbOverlap(minX, maxX, minZ, maxZ, -175, 105, -294, -250), false, `${b.id} overlaps airport runway`);
+
+    if (b.id !== 'hotel-meo') {
+      for (const p of HOTEL_PLATFORMS) {
+        assert.equal(
+          aabbOverlap(minX, maxX, minZ, maxZ, p.minX - 2, p.maxX + 2, p.minZ - 2, p.maxZ + 2),
+          false,
+          `${b.id} overlaps hotel platform ${p.id}`,
+        );
+      }
+    }
+    for (const ramp of STUNT_RAMPS) {
+      assert.equal(
+        aabbOverlap(minX, maxX, minZ, maxZ, ramp.minX - 3, ramp.maxX + 3, ramp.minZ - 3, ramp.maxZ + 3),
+        false,
+        `${b.id} overlaps stunt ramp ${ramp.id}`,
+      );
+    }
+
     for (let j = i + 1; j < BUILDINGS.length; j++) {
-      const a = BUILDINGS[i];
-      const b = BUILDINGS[j];
-      const gapX = Math.max(0, Math.abs(a.x - b.x) - (a.w + b.w) / 2);
-      const gapZ = Math.max(0, Math.abs(a.z - b.z) - (a.d + b.d) / 2);
+      const o = BUILDINGS[j];
+      const gapX = Math.max(0, Math.abs(b.x - o.x) - (b.w + o.w) / 2);
+      const gapZ = Math.max(0, Math.abs(b.z - o.z) - (b.d + o.d) / 2);
       const gap = Math.hypot(gapX, gapZ);
-      assert.ok(gap >= 2.5, `buildings ${a.id} and ${b.id} too close (gap=${gap.toFixed(2)}m < 2.5m)`);
+      assert.ok(gap >= 2.5, `buildings ${b.id} and ${o.id} too close (gap=${gap.toFixed(2)}m < 2.5m)`);
+      assert.equal(
+        Math.abs(b.x - o.x) < (b.w + o.w) / 2 + 2.2 && Math.abs(b.z - o.z) < (b.d + o.d) / 2 + 2.2,
+        false,
+        `buildings ${b.id} and ${o.id} fail 2.2m separation box`,
+      );
+    }
+
+    for (let j = 0; j < BUILDINGS.length; j++) {
+      if (i === j) continue;
+      const o = BUILDINGS[j];
+      const doorBlocked =
+        doorX >= o.x - o.w / 2 - 1.0 && doorX <= o.x + o.w / 2 + 1.0 &&
+        doorZ >= o.z - o.d / 2 - 1.0 && doorZ <= o.z + o.d / 2 + 1.0;
+      assert.equal(doorBlocked, false, `south door of ${b.id} blocked by ${o.id}`);
     }
   }
 });
 
-test('getBuildingInteraction returns valid interaction metadata for all 58 buildings', () => {
-  assert.equal(BUILDING_INTERACTIONS.length, 58);
+test('getBuildingInteraction returns valid interaction metadata for all 180 buildings', () => {
+  assert.equal(BUILDING_INTERACTIONS.length, 180);
   for (const b of BUILDINGS) {
     const inter = getBuildingInteraction(b.id);
     assert.ok(inter, `missing interaction for ${b.id}`);
@@ -137,10 +242,71 @@ test('getBuildingInteraction returns valid interaction metadata for all 58 build
     assert.ok(inter.workerQuote.trim().length > 0, `empty workerQuote for ${b.id}`);
     assert.ok(Array.isArray(inter.items) && inter.items.length > 0, `missing items for ${b.id}`);
     assert.ok(typeof inter.helpReward === 'number' && inter.helpReward > 0, `invalid helpReward for ${b.id}`);
-    assert.equal(typeof inter.roomTheme, 'string');
-    assert.ok(inter.roomTheme.trim().length > 0, `empty roomTheme for ${b.id}`);
+    assert.ok(INTERIOR_THEMES.includes(inter.roomTheme), `invalid roomTheme ${inter.roomTheme} for ${b.id}`);
   }
   assert.equal(getBuildingInteraction('non-existent-id'), null);
+});
+
+// === 4. PURE PREFIX-FREE NPC & WORKER NAMES ===
+
+test('all 12 SHOPS, 180 BUILDING_INTERACTIONS, and >= 40 STREET_NPC_NAMES use pure names with zero kinship/title prefixes', () => {
+  assert.ok(STREET_NPC_NAMES.length >= 40, `expected >= 40 STREET_NPC_NAMES, got ${STREET_NPC_NAMES.length}`);
+  assert.ok(Array.isArray(FORBIDDEN_NPC_PREFIXES) && FORBIDDEN_NPC_PREFIXES.length >= 30);
+  assert.ok(FORBIDDEN_NPC_PREFIX_REGEX instanceof RegExp);
+
+  // Sanity-check detector itself on known bad vs clean names
+  assert.equal(hasForbiddenNpcPrefix('Chú Bảy'), true);
+  assert.equal(hasForbiddenNpcPrefix('Cô Mai Thợ Bánh'), true);
+  assert.equal(hasForbiddenNpcPrefix('Giám Đốc Meo Vàng'), true);
+  assert.equal(hasForbiddenNpcPrefix('Thư Ký Bảo Ngọc'), true);
+  assert.equal(hasForbiddenNpcPrefix('Anh Đạt Barista'), true);
+  assert.equal(hasForbiddenNpcPrefix('Bảy'), false);
+  assert.equal(hasForbiddenNpcPrefix('Đức Anh'), false);
+  assert.equal(hasForbiddenNpcPrefix('Mèo Cam'), false);
+
+  for (const name of STREET_NPC_NAMES) {
+    assert.equal(hasForbiddenNpcPrefix(name), false, `STREET_NPC_NAMES contains forbidden prefix/title: "${name}"`);
+  }
+  for (const shop of SHOPS) {
+    assert.equal(hasForbiddenNpcPrefix(shop.workerName), false, `SHOP ${shop.id} has forbidden prefix/title: "${shop.workerName}"`);
+  }
+  for (const inter of BUILDING_INTERACTIONS) {
+    assert.equal(hasForbiddenNpcPrefix(inter.workerName), false, `INTERACTION ${inter.id} has forbidden prefix/title: "${inter.workerName}"`);
+  }
+});
+
+// === 5. SPATIAL HASH GRID & COLLISION / DOOR / INTERIOR LOOKUPS ===
+
+test('spatial hash grid (40m) produces identical results to linear scan across centers, doors, and 1500 random map points', () => {
+  assert.equal(SPATIAL_CELL_SIZE, 40);
+  const linearBuildings = [...BUILDINGS];
+  let seed = 987654321;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  const samplePoints = [];
+  for (const b of BUILDINGS) {
+    samplePoints.push([b.x, b.z], [b.x, b.z + b.d / 2 + 1.4], [b.x + b.w / 2 - 0.1, b.z]);
+  }
+  for (let i = 0; i < 1500; i++) {
+    samplePoints.push([-320 + rand() * 680, -310 + rand() * 620]);
+  }
+
+  for (const [x, z] of samplePoints) {
+    const fastCol = resolveBuildingCollisions(x, z, 0.72, BUILDINGS, 0);
+    const slowCol = resolveBuildingCollisions(x, z, 0.72, linearBuildings, 0);
+    assert.ok(Math.abs(fastCol.x - slowCol.x) < 1e-9 && Math.abs(fastCol.z - slowCol.z) < 1e-9 && fastCol.hit === slowCol.hit);
+
+    const fastDoor = findNearestDoorBuilding(x, z, 0, BUILDINGS);
+    const slowDoor = findNearestDoorBuilding(x, z, 0, linearBuildings);
+    assert.equal(fastDoor?.id || null, slowDoor?.id || null);
+
+    const fastInt = findInteriorBuilding(x, z, 0, BUILDINGS);
+    const slowInt = findInteriorBuilding(x, z, 0, linearBuildings);
+    assert.equal(fastInt?.id || null, slowInt?.id || null);
+  }
 });
 
 test('findNearestDoorBuilding detects doorEnterable south doors and ignores enterable buildings', () => {
@@ -173,7 +339,7 @@ test('enterable shops allow walking straight through south doorway into interior
   assert.equal(shop?.id, 'meo-boba');
 });
 
-// === 4. PRIZES, PLATFORMS, PLAYER MOVEMENT & HELPERS ===
+// === 6. PRIZES, PLATFORMS, PLAYER MOVEMENT & HELPERS ===
 
 test('all 3 prize spots are reachable at their elevation and inside playable world', () => {
   assert.equal(PRIZE_SPOTS.length, 3);
@@ -284,7 +450,7 @@ test('crayon cash wallet spends safely and earns rewards', () => {
   assert.equal(earnCash(380, 50), 430);
 });
 
-// === 5. MULTI-SEAT VEHICLES (18 VEHICLES) & VEHICLE PHYSICS ===
+// === 7. MULTI-SEAT VEHICLES (18 VEHICLES), NITRO & DRIFT PHYSICS ===
 
 test('VEHICLE_SPECS defines 18 multi-seat vehicles with exact seat capacities', () => {
   assert.equal(VEHICLE_SPECS.length, 18);
@@ -323,23 +489,21 @@ test('assignVehicleSeat assigns driver and passenger seats, preserves seated IDs
   const d = assignVehicleSeat(initial, 'p-driver', true);
   assert.equal(d.ok, true);
   assert.equal(d.seatIndex, 0);
-  assert.deepEqual(initial, [null, null, null, null]); // pure, no mutation
+  assert.deepEqual(initial, [null, null, null, null]);
 
-  // Already seated occupant keeps exact seat even if preferDriver changes
   const dup = assignVehicleSeat(d.seatsState, 'p-driver', false);
   assert.equal(dup.ok, true);
   assert.equal(dup.seatIndex, 0);
 
-  // Non-driver takes first open passenger seat (1..N-1)
   const p1 = assignVehicleSeat([null, null, null], 'guest-1', false);
   assert.equal(p1.ok, true);
   assert.equal(p1.seatIndex, 1);
 
-  const p2 = assignVehicleSeat(p1.seatsState, 'guest-2', true); // seat 0 open -> takes 0
+  const p2 = assignVehicleSeat(p1.seatsState, 'guest-2', true);
   assert.equal(p2.ok, true);
   assert.equal(p2.seatIndex, 0);
 
-  const p3 = assignVehicleSeat(p2.seatsState, 'guest-3', true); // seat 0 taken -> takes seat 2
+  const p3 = assignVehicleSeat(p2.seatsState, 'guest-3', true);
   assert.equal(p3.ok, true);
   assert.equal(p3.seatIndex, 2);
 
@@ -369,7 +533,6 @@ test('getSeatWorldPos rotates seat offsets by car.yaw matching stepVehicle forwa
     assert.equal(s0.yaw, yaw);
     assert.equal(s0.y, car.y + bus.seats[0].y);
 
-    // Forward projection along stepVehicle direction (sin(yaw), cos(yaw)) must equal local seat z
     const fwdX = Math.sin(yaw);
     const fwdZ = Math.cos(yaw);
     const proj0 = (s0.x - car.x) * fwdX + (s0.z - car.z) * fwdZ;
@@ -391,7 +554,6 @@ test('findNearestBoardableCar finds cars with open passenger seats even with rem
 
   assert.equal(findNearestCar(7, 8, cars), null);
   assert.equal(findNearestBoardableCar(7, 8, cars)?.id, 'pink-sports');
-  // Full car cannot be boarded even when standing right next to it
   assert.equal(findNearestBoardableCar(20, 20, cars), null);
 });
 
@@ -410,6 +572,9 @@ test('stepVehicle accelerates, steers, brakes, supports boats, helicopter, and a
   assert.ok(car.speed > 5, 'car should accelerate');
   assert.ok(car.yaw > 0, 'left steer increases yaw');
   assert.ok(car.z > 0, 'car moves along facing direction');
+  assert.equal(car.boosting, false);
+  assert.equal(car.drifting, false);
+  assert.equal(car.nitro, 100);
 
   const speedBefore = car.speed;
   car = stepVehicle(car, { throttle: 0, steer: 0, handbrake: true, boost: false }, 0.05, []);
@@ -435,9 +600,48 @@ test('stepVehicle accelerates, steers, brakes, supports boats, helicopter, and a
   assert.ok(plane.x > -100, 'airplane should fly east down the runway');
 });
 
-// === 6. ZERO GTA 6 / VICE / LEONIDA BRANDING LEAK ===
+test('stepVehicle Nitro boosts past normal maxSpeed, drains nitro, and recharges passively when released', () => {
+  let car = { kind: 'car', x: 0, z: 0, yaw: 0, speed: 28, maxSpeed: 30, accel: 25, turnSpeed: 2.5, nitro: 100 };
+  for (let i = 0; i < 12; i++) {
+    car = stepVehicle(car, { throttle: 1, steer: 0, nitro: true }, 0.05, []);
+    assert.equal(car.boosting, true);
+  }
+  assert.ok(car.speed > 30, `nitro must push speed above normal maxSpeed 30 (got ${car.speed})`);
+  assert.ok(car.speed <= 30 * 1.45 + 1e-6, 'nitro speed capped at 1.45x maxSpeed');
+  assert.ok(car.nitro < 90 && car.nitro > 80, `nitro drains at 28/s (got ${car.nitro})`);
 
-test('zero GTA / Vice / Leonida branding leaks in world data and generated tasks', () => {
+  const afterBoostNitro = car.nitro;
+  car = stepVehicle(car, { throttle: 0, steer: 0, nitro: false }, 0.05, []);
+  assert.equal(car.boosting, false);
+  assert.ok(car.nitro > afterBoostNitro, 'nitro recharges passively when released');
+
+  const emptyCar = stepVehicle({ kind: 'car', x: 0, z: 0, yaw: 0, speed: 20, maxSpeed: 30, accel: 25, nitro: 0.5 }, { throttle: 1, nitro: true }, 0.05, []);
+  assert.equal(emptyCar.boosting, false, 'nitro <= 1 cannot boost');
+});
+
+test('stepVehicle Drift sharpens ground turn rate, sets drifting, recharges nitro faster, and ignores aircraft/boats/slow cars', () => {
+  const base = { kind: 'car', x: 0, z: 0, yaw: 0, speed: 18, maxSpeed: 30, accel: 25, turnSpeed: 2.5, nitro: 40 };
+  const driftingCar = stepVehicle(base, { throttle: 1, steer: 1, drift: true }, 0.05, []);
+  const normalCar = stepVehicle(base, { throttle: 1, steer: 1, drift: false }, 0.05, []);
+
+  assert.equal(driftingCar.drifting, true);
+  assert.equal(normalCar.drifting, false);
+  assert.ok(driftingCar.yaw > normalCar.yaw * 1.6, 'drift multiplies turn rate by 1.65x');
+  assert.ok(driftingCar.nitro > normalCar.nitro, 'drift recharges nitro faster (+24/s vs +12/s)');
+
+  const slowCar = stepVehicle({ ...base, speed: 4 }, { throttle: 1, steer: 1, drift: true }, 0.05, []);
+  assert.equal(slowCar.drifting, false, 'drift requires |speed| > 6');
+
+  const boat = stepVehicle({ ...base, kind: 'boat' }, { throttle: 1, steer: 1, drift: true }, 0.05, []);
+  assert.equal(boat.drifting, false, 'boats do not ground-drift');
+
+  const heli = stepVehicle({ ...base, kind: 'heli', y: 10 }, { throttle: 1, steer: 1, drift: true }, 0.05, []);
+  assert.equal(heli.drifting, false, 'helicopters do not ground-drift');
+});
+
+// === 8. ZERO GTA / VICE / LEONIDA BRANDING LEAK ===
+
+test('zero GTA / Vice / Leonida branding leaks across all 180 buildings, NPCs, tasks, toys, and street events', () => {
   const leakPattern = /\b(vice|leonida|gta)\b/i;
   const leaks = [];
 
@@ -460,11 +664,22 @@ test('zero GTA / Vice / Leonida branding leaks in world data and generated tasks
   scanStrings(VEHICLE_SPECS, 'VEHICLE_SPECS');
   scanStrings(PRIZE_SPOTS, 'PRIZE_SPOTS');
   scanStrings(NPC_FACE_VARIANTS, 'NPC_FACE_VARIANTS');
+  scanStrings(STREET_NPC_NAMES, 'STREET_NPC_NAMES');
+  scanStrings(TOY_ITEMS, 'TOY_ITEMS');
+  scanStrings(STREET_EVENT_TYPES, 'STREET_EVENT_TYPES');
+  scanStrings(STREET_EVENT_SPOTS, 'STREET_EVENT_SPOTS');
 
   for (const type of TASK_TYPES) {
     for (let i = 0; i < 5; i++) {
       const task = generateRandomTask({ x: 0, z: 14 }, { preferredType: type, rand: () => (i * 0.17 + 0.07) % 1 });
       scanStrings(task, `task.${type}[${i}]`);
+    }
+  }
+
+  for (const type of STREET_EVENT_TYPES) {
+    for (let i = 0; i < 4; i++) {
+      const ev = spawnStreetEvent({ x: 0, z: 14 }, { preferredType: type, rand: () => (i * 0.21 + 0.05) % 1 });
+      scanStrings(ev, `streetEvent.${type}[${i}]`);
     }
   }
 
