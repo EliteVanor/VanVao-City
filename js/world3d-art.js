@@ -114,6 +114,24 @@ export function buildingFacadeTexture(color, accent, style = 'deco', seed = 7) {
     }
   }
 
+  // Wynwood kid-crayon graffiti murals on the lower facade!
+  if (style === 'graffiti') {
+    const colors = ['#ff4fd8', '#ffe14d', '#4df5ff', '#7cff6b', '#ff5d73'];
+    for (let k = 0; k < 7; k++) {
+      g.fillStyle = colors[(k + seed) % colors.length];
+      g.globalAlpha = 0.72;
+      g.beginPath();
+      g.arc(36 + rand() * 184, 150 + rand() * 72, 12 + rand() * 20, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    g.strokeStyle = INK_STR;
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(26, 206); g.lineTo(68, 178); g.lineTo(106, 210); g.lineTo(156, 174); g.lineTo(222, 208);
+    g.stroke();
+  }
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   texCache.set(key, tex);
@@ -623,9 +641,9 @@ export function buildPrize3D(prize) {
 }
 
 /**
- * Build a colorful kid-crayon building from a BUILDINGS spec.
+ * Build a colorful kid-crayon building with awnings, rooftop details, and neon trims that glow at night!
  */
-export function buildBuilding3D(b, index) {
+export function buildBuilding3D(b, index, nightGlowList = null) {
   const g = new THREE.Group();
   g.position.set(b.x, 0, b.z);
 
@@ -643,7 +661,24 @@ export function buildBuilding3D(b, index) {
   addInkOutline(mesh);
   g.add(mesh);
 
-  // Cute pitched roof for kid-drawn houses
+  // Storefront striped awning on front face
+  if (b.style !== 'house' && b.id !== 'hotel-meo') {
+    const awning = box(Math.min(b.w * 0.72, 10), 0.45, 2.0, b.accent, index * 31 + 1);
+    awning.position.set(0, 3.6, b.d / 2 + 0.9);
+    awning.rotation.x = 0.22;
+    g.add(awning);
+  }
+
+  // Glowing Vice City neon trim strips around building roof edge (lights up at Sunset & Night!)
+  if (b.neon) {
+    const nMat = new THREE.MeshBasicMaterial({ color: b.neon, transparent: true, opacity: 0.3 });
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.3, 0.42, b.d + 0.3), nMat);
+    strip.position.y = b.h - 0.35;
+    g.add(strip);
+    if (nightGlowList) nightGlowList.push(nMat);
+  }
+
+  // Cute pitched roof for kid-drawn houses; rooftop billboards & AC details for city towers
   if (b.style === 'house') {
     const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(b.w, b.d) * 0.76, 4.5, 4), crayonMat(b.accent, index * 29));
     roof.position.y = b.h + 2.25;
@@ -651,18 +686,24 @@ export function buildBuilding3D(b, index) {
     roof.castShadow = true;
     addInkOutline(roof, 30);
     g.add(roof);
-  } else if (b.label) {
-    // Vice City neon-crayon rooftop billboard!
-    const signW = Math.min(b.w * 0.92, 14);
-    const signH = 2.8;
-    const signGeo = new THREE.BoxGeometry(signW, signH, 0.5);
-    const sTex = signTexture(b.label, b.accent, INK_STR);
-    const sMat = new THREE.MeshBasicMaterial({ map: sTex });
-    const sideM = crayonMat(b.accent, index + 40);
-    const sign = new THREE.Mesh(signGeo, [sideM, sideM, sideM, sideM, sMat, sMat]);
-    sign.position.set(0, b.h + signH / 2 + 0.3, b.d / 2 - 0.6);
-    addInkOutline(sign);
-    g.add(sign);
+  } else {
+    if (b.label) {
+      const signW = Math.min(b.w * 0.92, 14);
+      const signH = 2.8;
+      const signGeo = new THREE.BoxGeometry(signW, signH, 0.5);
+      const sTex = signTexture(b.label, b.accent, INK_STR);
+      const sMat = new THREE.MeshBasicMaterial({ map: sTex });
+      const sideM = crayonMat(b.accent, index + 40);
+      const sign = new THREE.Mesh(signGeo, [sideM, sideM, sideM, sideM, sMat, sMat]);
+      sign.position.set(0, b.h + signH / 2 + 0.3, b.d / 2 - 0.6);
+      addInkOutline(sign);
+      g.add(sign);
+    }
+    if (b.id !== 'hotel-meo') {
+      const ac = box(2.4, 1.3, 2.0, '#dcd8cf', index * 37);
+      ac.position.set(-b.w * 0.25, b.h + 0.65, -b.d * 0.15);
+      g.add(ac);
+    }
   }
 
   return g;
@@ -674,7 +715,7 @@ export function buildBuilding3D(b, index) {
 export function buildHotelClimb3D(platforms) {
   const g = new THREE.Group();
   platforms.forEach((p, i) => {
-    if (p.id === 'hotel-rooftop') return; // Building mesh already forms the rooftop
+    if (p.id === 'hotel-rooftop') return;
     const w = p.maxX - p.minX;
     const d = p.maxZ - p.minZ;
     const cx = (p.minX + p.maxX) / 2;
@@ -692,14 +733,12 @@ export function buildHotelClimb3D(platforms) {
       const deck = box(w, 0.55, d, p.color || '#ff9ebb', 420 + i);
       deck.position.set(cx, p.y - 0.27, cz);
       g.add(deck);
-      // Support pillar down to ground
       const pillar = box(0.65, p.y, 0.65, '#fbf7ec', 440 + i);
       pillar.position.set(cx, p.y / 2, p.maxZ - 0.45);
       g.add(pillar);
     }
   });
 
-  // Grand hotel climb entrance sign at the bottom of Ramp 1 (x=15, z=-34)
   const arrowSign = badgeSprite('⬆️ LÊN SÂN THƯỢNG', { bg: '#ffe14d', size: 1.7, fontSize: 30 });
   arrowSign.position.set(15.5, 3.2, -33.5);
   g.add(arrowSign);
@@ -719,4 +758,287 @@ export function buildFountain3D() {
   pool.position.y = 0.42;
   g.add(rim, pool);
   return g;
+}
+
+/**
+ * Multi-modal GTA 6 vehicle dispatcher: cars, neon motorcycle, speedboat, swamp airboat, and helicopter!
+ */
+export function buildVehicle3D(spec) {
+  if (spec.kind === 'bike') return buildBike3D(spec);
+  if (spec.kind === 'boat') return buildBoat3D(spec);
+  if (spec.kind === 'heli') return buildHeli3D(spec);
+  return buildCar3D(spec);
+}
+
+function buildBike3D(spec) {
+  const root = new THREE.Group();
+  const chassis = new THREE.Group();
+  root.add(chassis);
+
+  const frame = box(0.62, 0.62, 2.3, spec.color, 501);
+  frame.position.y = 0.75;
+  const fairing = box(0.7, 0.45, 0.75, spec.accent, 502);
+  fairing.position.set(0, 1.05, 0.78);
+  const handle = box(1.05, 0.12, 0.14, '#26221f', 503);
+  handle.position.set(0, 1.32, 0.62);
+  const hl = box(0.32, 0.24, 0.14, '#fff59d', 504);
+  hl.position.set(0, 1.05, 1.18);
+  chassis.add(frame, fairing, handle, hl);
+
+  const wheels = [];
+  const wGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.26, 12);
+  wGeo.rotateZ(Math.PI / 2);
+  const wMat = crayonMat('#2b2726', 505);
+  for (const wz of [0.95, -0.95]) {
+    const w = new THREE.Mesh(wGeo, wMat);
+    w.position.set(0, 0.46, wz);
+    addInkOutline(w, 35);
+    root.add(w);
+    wheels.push(w);
+  }
+  return { root, chassis, wheels };
+}
+
+function buildBoat3D(spec) {
+  const root = new THREE.Group();
+  const chassis = new THREE.Group();
+  root.add(chassis);
+
+  const hull = box(2.4, 0.75, 4.8, spec.color, 520);
+  hull.position.y = 0.35;
+  const deck = box(2.1, 0.25, 3.8, spec.accent, 521);
+  deck.position.set(0, 0.78, -0.2);
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(1.5, 1.6, 4), crayonMat(spec.color, 522));
+  bow.rotation.x = Math.PI / 2;
+  bow.rotation.y = Math.PI / 4;
+  bow.position.set(0, 0.42, 3.0);
+  addInkOutline(bow, 35);
+  chassis.add(hull, deck, bow);
+
+  let rotor = null;
+  if (spec.airboat) {
+    // Everglades swamp airboat giant rear fan!
+    const cage = cyl(1.05, 1.05, 0.35, 12, '#332e2c', 523);
+    cage.rotation.x = Math.PI / 2;
+    cage.position.set(0, 1.85, -1.9);
+    rotor = box(1.75, 0.22, 0.12, '#ffe14d', 524);
+    rotor.position.set(0, 1.85, -1.9);
+    chassis.add(cage, rotor);
+  } else {
+    const ws = box(1.85, 0.55, 0.16, '#bfe9ff', 525);
+    ws.position.set(0, 1.15, 0.8);
+    ws.rotation.x = -0.4;
+    chassis.add(ws);
+  }
+  return { root, chassis, wheels: [], rotor };
+}
+
+function buildHeli3D(spec) {
+  const root = new THREE.Group();
+  const chassis = new THREE.Group();
+  root.add(chassis);
+
+  const cabin = box(2.3, 1.65, 3.8, spec.color, 540);
+  cabin.position.set(0, 1.5, 0.3);
+  const glass = box(2.1, 1.0, 1.5, '#bfe9ff', 541);
+  glass.position.set(0, 1.7, 1.65);
+  const tail = box(0.6, 0.65, 3.8, spec.accent, 542);
+  tail.position.set(0, 1.75, -3.2);
+  const fin = box(0.24, 1.5, 0.9, spec.color, 543);
+  fin.position.set(0, 2.25, -4.9);
+  chassis.add(cabin, glass, tail, fin);
+
+  // Landing skids
+  for (const sx of [-1.15, 1.15]) {
+    const skid = box(0.2, 0.18, 3.6, '#332e2c', 544);
+    skid.position.set(sx, 0.12, 0.3);
+    const strutF = box(0.16, 0.75, 0.16, '#332e2c', 545);
+    strutF.position.set(sx, 0.5, 1.1);
+    const strutB = box(0.16, 0.75, 0.16, '#332e2c', 546);
+    strutB.position.set(sx, 0.5, -0.6);
+    chassis.add(skid, strutF, strutB);
+  }
+
+  // Spinning main rotor + tail rotor
+  const mast = cyl(0.14, 0.16, 0.7, 8, '#332e2c', 547);
+  mast.position.set(0, 2.6, 0.2);
+  const rotor = new THREE.Group();
+  rotor.position.set(0, 2.95, 0.2);
+  const b1 = box(7.4, 0.1, 0.36, '#26221f', 548);
+  const b2 = box(0.36, 0.1, 7.4, '#26221f', 549);
+  rotor.add(b1, b2);
+  chassis.add(mast, rotor);
+
+  return { root, chassis, wheels: [], rotor };
+}
+
+/**
+ * Giant Vice City Crayon Ferris Wheel overlooking Ocean Beach!
+ */
+export function buildFerrisWheel3D(nightGlowList = null) {
+  const g = new THREE.Group();
+  // Support A-frame legs
+  for (const sx of [-5.2, 5.2]) {
+    const leg1 = box(0.9, 24, 0.9, '#fbf7ec', 601);
+    leg1.position.set(sx, 11, -2.5);
+    leg1.rotation.x = 0.18;
+    const leg2 = box(0.9, 24, 0.9, '#fbf7ec', 602);
+    leg2.position.set(sx, 11, 2.5);
+    leg2.rotation.x = -0.18;
+    g.add(leg1, leg2);
+  }
+
+  const wheel = new THREE.Group();
+  wheel.position.set(0, 22, 0);
+  const rimMat = new THREE.MeshBasicMaterial({ color: '#ff4fd8' });
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(15, 0.45, 8, 24), rimMat);
+  wheel.add(rim);
+  if (nightGlowList) nightGlowList.push(rimMat);
+
+  const podColors = ['#ffe14d', '#4df5ff', '#ff7eb6', '#7cff6b', '#ffb36b', '#b892ff'];
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const spoke = box(0.28, 30, 0.28, '#fbf7ec', 610 + i);
+    spoke.rotation.z = a;
+    wheel.add(spoke);
+
+    const pod = box(2.1, 2.1, 2.4, podColors[i % podColors.length], 630 + i);
+    pod.position.set(Math.cos(a) * 15, Math.sin(a) * 15, 0);
+    wheel.add(pod);
+  }
+
+  g.add(wheel);
+  return { group: g, wheel };
+}
+
+/** Classic Ocean Beach Lifeguard Tower on stilts. */
+export function buildLifeguardTower3D() {
+  const g = new THREE.Group();
+  for (const [sx, sz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) {
+    const post = box(0.32, 3.6, 0.32, '#d49a6a', 650);
+    post.position.set(sx, 1.8, sz);
+    g.add(post);
+  }
+  const hut = box(3.8, 2.6, 3.8, '#4df5ff', 651);
+  hut.position.y = 4.9;
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(3.2, 1.6, 4), crayonMat('#ff5d73', 652));
+  roof.position.y = 7.0;
+  roof.rotation.y = Math.PI / 4;
+  addInkOutline(roof, 30);
+  g.add(hut, roof);
+  return g;
+}
+
+/** Crayon Street Lamp whose lantern glows warmly at Sunset & Night! */
+export function buildStreetLamp3D(nightGlowList = null) {
+  const g = new THREE.Group();
+  const pole = cyl(0.14, 0.18, 6.2, 6, '#3a3538', 660);
+  pole.position.y = 3.1;
+  const arm = box(1.4, 0.18, 0.18, '#3a3538', 661);
+  arm.position.set(0.65, 6.1, 0);
+  const bulbMat = new THREE.MeshBasicMaterial({ color: '#fff3a1', transparent: true, opacity: 0.45 });
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6), bulbMat);
+  bulb.position.set(1.25, 5.85, 0);
+  if (nightGlowList) nightGlowList.push(bulbMat);
+  g.add(pole, arm, bulb);
+  return g;
+}
+
+/** Cute crayon alligator for the Grassrivers Everglades swamp! */
+export function buildAlligator3D(seed = 1) {
+  const g = new THREE.Group();
+  const body = box(1.1, 0.55, 3.2, '#4ea84e', seed);
+  body.position.y = 0.28;
+  const snout = box(0.85, 0.4, 1.4, '#5cc45c', seed + 1);
+  snout.position.set(0, 0.24, 2.1);
+  const tail = box(0.6, 0.35, 1.8, '#3d8f3d', seed + 2);
+  tail.position.set(0, 0.2, -2.3);
+  g.add(body, snout, tail);
+  return g;
+}
+
+/** Bright pink Vice City Flamingo! */
+export function buildFlamingo3D(seed = 1) {
+  const g = new THREE.Group();
+  const leg = cyl(0.05, 0.05, 1.1, 5, '#ff85b3', seed);
+  leg.position.y = 0.55;
+  const body = box(0.48, 0.42, 0.72, '#ff6fb5', seed + 1);
+  body.position.y = 1.25;
+  const neck = cyl(0.08, 0.1, 0.85, 6, '#ff6fb5', seed + 2);
+  neck.position.set(0, 1.72, 0.28);
+  const head = box(0.26, 0.24, 0.34, '#ff6fb5', seed + 3);
+  head.position.set(0, 2.15, 0.4);
+  g.add(leg, body, neck, head);
+  return g;
+}
+
+/** Animated seagull gliding over Ocean Beach! */
+export function buildSeagull3D() {
+  const g = new THREE.Group();
+  const body = box(0.28, 0.22, 0.75, '#fbf7ec', 680);
+  const wingL = box(0.95, 0.06, 0.34, '#fbf7ec', 681);
+  wingL.position.x = -0.52;
+  const wingR = box(0.95, 0.06, 0.34, '#fbf7ec', 682);
+  wingR.position.x = 0.52;
+  g.add(body, wingL, wingR);
+  return { group: g, wingL, wingR };
+}
+
+/** Painted Helipad at Ocean Beach for Trực Thăng Vice. */
+export function buildHelipad3D() {
+  const g = new THREE.Group();
+  const pad = cyl(6.2, 6.5, 0.24, 16, '#504e54', 690);
+  pad.position.y = 0.12;
+  const hBarL = box(0.7, 0.08, 4.4, '#ffe14d', 691);
+  hBarL.position.set(-1.5, 0.26, 0);
+  const hBarR = box(0.7, 0.08, 4.4, '#ffe14d', 692);
+  hBarR.position.set(1.5, 0.26, 0);
+  const hMid = box(3.0, 0.08, 0.7, '#ffe14d', 693);
+  hMid.position.set(0, 0.26, 0);
+  g.add(pad, hBarL, hBarR, hMid);
+  return g;
+}
+
+/**
+ * Dynamic painted sky gradient dome + starry night sky + crescent moon!
+ */
+export function buildSkyDome3D() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 16;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+
+  const updateGradient = (topHex, horizonHex) => {
+    const grad = ctx.createLinearGradient(0, 0, 0, 128);
+    grad.addColorStop(0, topHex);
+    grad.addColorStop(0.55, horizonHex);
+    grad.addColorStop(1, horizonHex);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 16, 128);
+    tex.needsUpdate = true;
+  };
+  updateGradient('#6bb8f5', '#c9ecff');
+
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(260, 20, 14),
+    new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }),
+  );
+
+  // Starfield points (fade in at Sunset & Night)
+  const starPos = [];
+  const rand = seededRand(777);
+  for (let i = 0; i < 240; i++) {
+    const theta = rand() * Math.PI * 2;
+    const phi = rand() * Math.PI * 0.42;
+    const r = 235;
+    starPos.push(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi) + 12, r * Math.sin(phi) * Math.sin(theta));
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+  const starMat = new THREE.PointsMaterial({ color: '#fff8c8', size: 2.6, transparent: true, opacity: 0, fog: false });
+  const stars = new THREE.Points(starGeo, starMat);
+
+  return { dome, stars, starMat, updateGradient };
 }

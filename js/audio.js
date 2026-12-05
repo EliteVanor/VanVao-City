@@ -312,19 +312,43 @@ function bgmDrum(at, isKick) {
   }
 }
 
+const VICE_MELODY = [
+  69, 0, 72, 76, 79, 0, 76, 72,   67, 0, 71, 74, 79, 0, 74, 71,
+  65, 0, 69, 72, 76, 0, 72, 69,   64, 0, 67, 71, 76, 0, 74, 71,
+  69, 72, 76, 0, 81, 0, 79, 76,   67, 71, 74, 0, 79, 0, 74, 71,
+  65, 0, 72, 76, 74, 0, 72, 69,   64, 0, 67, 71, 74, 0, 0, 0,
+];
+const VICE_BASS = [
+  45, 45, 57, 45, 45, 45, 57, 45, 43, 43, 55, 43, 43, 43, 55, 43,
+  41, 41, 53, 41, 41, 41, 53, 41, 40, 40, 52, 40, 40, 40, 52, 40,
+  45, 45, 57, 45, 45, 45, 57, 45, 43, 43, 55, 43, 43, 43, 55, 43,
+  41, 41, 53, 41, 41, 41, 53, 41, 40, 40, 52, 40, 43, 43, 55, 43,
+];
+
+let radioStation = 'pop'; // 'pop' | 'vice' | 'off'
+
+export function setRadioStation(station) {
+  radioStation = station;
+  syncBgm();
+}
+export function getRadioStation() { return radioStation; }
+
 function scheduleBgm() {
-  if (!ctx || ctx.state !== 'running' || !enabled || !bgmWanted || document.hidden) return;
+  if (!ctx || ctx.state !== 'running' || !enabled || !bgmWanted || radioStation === 'off' || document.hidden) return;
   if (bgmNextTime < ctx.currentTime) bgmNextTime = ctx.currentTime + 0.05;
+  const isVice = radioStation === 'vice';
+  const mel = isVice ? VICE_MELODY : MELODY;
+  const bas = isVice ? VICE_BASS : BASS;
   while (bgmNextTime < ctx.currentTime + 0.22) {
-    const s = bgmStep % MELODY.length;
+    const s = bgmStep % mel.length;
     const t = bgmNextTime;
-    const m = MELODY[s];
+    const m = mel[s];
     if (m) {
-      bgmNote(midi(m), t, BGM_STEP_SEC * 1.45, 0.22, 'triangle');
+      bgmNote(midi(m), t, BGM_STEP_SEC * 1.45, isVice ? 0.16 : 0.22, isVice ? 'sawtooth' : 'triangle');
       bgmNote(midi(m) * 2, t, BGM_STEP_SEC * 0.5, 0.05, 'sine');
     }
-    const b = BASS[s];
-    if (b) bgmNote(midi(b), t, BGM_STEP_SEC * 1.6, 0.24, 'sine');
+    const b = bas[s];
+    if (b) bgmNote(midi(b), t, BGM_STEP_SEC * (isVice ? 0.85 : 1.6), isVice ? 0.18 : 0.24, isVice ? 'triangle' : 'sine');
     if (s % 4 === 2) {
       const ch = CHORDS[Math.floor(s / 8)];
       for (const n of ch) bgmNote(midi(n), t, BGM_STEP_SEC * 0.9, 0.055, 'sine');
@@ -337,18 +361,18 @@ function scheduleBgm() {
 }
 
 function syncBgm() {
+  const active = enabled && bgmWanted && radioStation !== 'off' && !document.hidden;
   if (bgmGain && ctx) {
-    const target = enabled && bgmWanted && !bgmDucked && !document.hidden ? BGM_VOL : 0.0001;
+    const target = active && !bgmDucked ? BGM_VOL : 0.0001;
     bgmGain.gain.cancelScheduledValues(ctx.currentTime);
     bgmGain.gain.setTargetAtTime(target, ctx.currentTime, 0.06);
   }
-  const shouldRun = enabled && bgmWanted && !document.hidden;
-  if (shouldRun && !bgmTimer) {
+  if (active && !bgmTimer) {
     if (!ac()) return;
     bgmNextTime = ctx.currentTime + 0.05;
     scheduleBgm();
     bgmTimer = setInterval(scheduleBgm, 80);
-  } else if (!shouldRun && bgmTimer) {
+  } else if (!active && bgmTimer) {
     clearInterval(bgmTimer);
     bgmTimer = null;
   }
