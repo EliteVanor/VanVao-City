@@ -27,7 +27,7 @@ const friend = loadFriendFace().catch((err) => { console.error(err); return null
 // ---------- screens ----------
 function show(name) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === `screen-${name}`));
-  if (name === 'game') { entrance.stop(); } else { game.stop(); audio.stopBgm(); entrance.start(); }
+  if (name === 'game') { entrance.stop(); } else { game.stop(); entrance.start(); }
 }
 
 let toastTimer;
@@ -43,6 +43,17 @@ function toast(msg) {
 const entrance = new Entrance($('entrance-canvas'));
 entrance.start();
 Promise.all([friend, fontsReady]).then(([f]) => { if (f) entrance.setFace(f.face, f.tone, f.prep); });
+
+// Start BGM on the entrance screen; browsers that block autoplay unlock on the first tap or key.
+audio.startBgm();
+const unlockOnce = () => {
+  audio.unlockAudio();
+  audio.startBgm();
+  document.removeEventListener('pointerdown', unlockOnce, true);
+  document.removeEventListener('keydown', unlockOnce, true);
+};
+document.addEventListener('pointerdown', unlockOnce, true);
+document.addEventListener('keydown', unlockOnce, true);
 
 let started = false;
 $('enter-btn').addEventListener('click', async () => {

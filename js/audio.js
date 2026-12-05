@@ -28,13 +28,14 @@ function ac() {
     const comp = ctx.createDynamicsCompressor();
     master.connect(comp);
     comp.connect(ctx.destination);
+    ctx.addEventListener('statechange', syncBgm);
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   return ctx;
 }
 
 /** Call from a user gesture so mobile browsers allow audio. */
-export function unlockAudio() { ac(); }
+export function unlockAudio() { ac(); syncBgm(); }
 
 function noise() {
   if (!noiseBuf) {
@@ -291,7 +292,8 @@ function bgmDrum(at, isKick) {
 }
 
 function scheduleBgm() {
-  if (!ctx || !enabled || !bgmWanted || document.hidden) return;
+  if (!ctx || ctx.state !== 'running' || !enabled || !bgmWanted || document.hidden) return;
+  if (bgmNextTime < ctx.currentTime) bgmNextTime = ctx.currentTime + 0.05;
   while (bgmNextTime < ctx.currentTime + 0.22) {
     const s = bgmStep % MELODY.length;
     const t = bgmNextTime;
