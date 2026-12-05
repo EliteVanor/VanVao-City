@@ -151,26 +151,6 @@ button, input, select { font: inherit; color: inherit; }
 .reward-card.night::after { content: '★ ☆ ★'; position: absolute; left: 14px; top: 10px; font-size: 22px; color: #d4a800; letter-spacing: 6px; }
 .reward-card.night .reward-title { text-decoration: underline wavy #7d3c98 2px; text-underline-offset: 8px; }
 
-/* ---------- Reward editor ---------- */
-.reward-list { display: flex; flex-direction: column; gap: 12px; }
-.reward-row { display: grid; grid-template-columns: 90px 90px 70px 1fr; gap: 8px; padding: 10px; border: 3px solid var(--ink); border-radius: 16px 6px 18px 7px / 7px 18px 6px 16px; background: #fff; }
-.reward-row label { display: flex; flex-direction: column; font-size: 15px; gap: 2px; }
-.reward-row input, .reward-row select { min-height: 38px; padding: 4px 8px; border: 2px solid var(--ink); border-radius: 8px 3px 9px 4px; background: #fff; width: 100%; }
-.reward-row .wide { grid-column: 1 / -1; }
-.reward-row .style-field { grid-column: span 2; }
-.reward-row .media { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.reward-row .media img, .reward-row .media video { width: 44px; height: 44px; object-fit: cover; border: 2px solid var(--ink); border-radius: 8px; background: #fff; }
-.reward-row .media video { background: #1a1816; }
-.reward-row .media .btn { min-height: 38px; padding: 4px 10px; font-size: 15px; box-shadow: 2px 2px 0 rgba(38, 34, 31, 0.85); }
-@media (max-width: 520px) { .reward-row { grid-template-columns: 1fr 1fr 70px; } .reward-row .title-field { grid-column: 1 / -1; } }
-.sound-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
-.sound-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 2px solid var(--ink); border-radius: 10px 4px 12px 5px; background: #fff; }
-.sound-item span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.trophy-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.trophy-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 3px solid var(--ink); border-radius: var(--wobble); background: #fff; font-size: 18px; }
-.trophy-list .e { font-size: 30px; }
-.trophy-list .n { margin-left: auto; font-size: 22px; }
-
 .toast { position: fixed; left: 50%; bottom: 100px; z-index: 30; max-width: 90vw; padding: 10px 16px; border: 3px solid var(--ink); border-radius: var(--wobble); background: var(--paper); box-shadow: var(--shadow); font-size: 18px; transform: translate(-50%, 200px); transition: transform 0.25s ease-out; pointer-events: none; }
 .toast.show { transform: translate(-50%, 0); }
 

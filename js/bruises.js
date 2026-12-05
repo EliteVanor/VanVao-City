@@ -28,10 +28,10 @@ export function bruiseColor(ageMs) {
 }
 
 /**
- * Render the face with its bruises: swelling bulges first (pixel warp), then the bruise color.
- * Returns a new FACE_W x FACE_H canvas.
+ * Apply the swelling pixel bulge for the current bruises. Returns a new FACE_W x FACE_H canvas.
+ * Separated from colorBruises so color-aging ticks do not rerun the pixel warp.
  */
-export function renderBruisedFace(face, bruises, now) {
+export function bulgeFace(face, bruises) {
   const c = document.createElement('canvas');
   c.width = FACE_W; c.height = FACE_H;
   const g = c.getContext('2d', { willReadFrequently: true });
@@ -41,18 +41,22 @@ export function renderBruisedFace(face, bruises, now) {
     const src = g.getImageData(0, 0, FACE_W, FACE_H);
     const out = g.createImageData(FACE_W, FACE_H);
     const s = src.data, d = out.data;
-    const bulges = bruises.map((b) => ({
-      cx: (b.x + 0.5) * FACE_W, cy: (b.y + 0.5) * FACE_H,
-      r: FACE_W * (0.14 + b.level * 0.14), k: 0.25 + b.level * 0.45,
-    }));
+    const bulges = bruises.map((b) => {
+      const r = FACE_W * (0.14 + b.level * 0.14);
+      return {
+        cx: (b.x + 0.5) * FACE_W, cy: (b.y + 0.5) * FACE_H,
+        r, r2: r * r, k: 0.25 + b.level * 0.45,
+      };
+    });
     for (let y = 0; y < FACE_H; y++) {
       for (let x = 0; x < FACE_W; x++) {
         let sx = x, sy = y;
         for (const q of bulges) {
-          const dx = sx - q.cx, dy = sy - q.cy, dist = Math.hypot(dx, dy);
-          if (dist < q.r) {
+          const dx = sx - q.cx, dy = sy - q.cy;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < q.r2) {
             // inverse bulge: sample closer to the center, so the middle looks puffed up
-            const f = 1 - q.k * (1 - (dist / q.r) ** 2);
+            const f = 1 - q.k * (1 - d2 / q.r2);
             sx = q.cx + dx * f; sy = q.cy + dy * f;
           }
         }
@@ -64,6 +68,16 @@ export function renderBruisedFace(face, bruises, now) {
     }
     g.putImageData(out, 0, 0);
   } catch { /* tainted canvas: skip the swelling */ }
+  return c;
+}
+
+/** Paint bruise colors and puffy highlights onto a bulged face canvas. */
+export function colorBruises(bulged, maskFace, bruises, now) {
+  const c = document.createElement('canvas');
+  c.width = FACE_W; c.height = FACE_H;
+  const g = c.getContext('2d');
+  g.drawImage(bulged, 0, 0);
+  if (!bruises.length) return c;
   // bruise color, multiplied in so the skin texture still shows, plus a puffy highlight
   g.save();
   g.globalCompositeOperation = 'source-atop';
@@ -89,7 +103,15 @@ export function renderBruisedFace(face, bruises, now) {
   g.restore();
   // keep the soft oval edge of the original
   g.globalCompositeOperation = 'destination-in';
-  g.drawImage(face, 0, 0);
+  g.drawImage(maskFace, 0, 0);
   g.globalCompositeOperation = 'source-over';
   return c;
+}
+
+/**
+ * Render the face with its bruises: swelling bulges first (pixel warp), then the bruise color.
+ * Returns a new FACE_W x FACE_H canvas.
+ */
+export function renderBruisedFace(face, bruises, now) {
+  return colorBruises(bulgeFace(face, bruises), face, bruises, now);
 }

@@ -7,9 +7,9 @@
   <meta name="description" content="Trò chơi đấm mặt bạn thân, vẽ bằng bút sáp.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖍️</text></svg>">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=5">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=4"></script>
+  <script type="module" src="js/main.js?v=5"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, one button -->
@@ -64,50 +64,6 @@
       <h3 class="sub">Sân đấu</h3>
       <div id="bg-grid" class="chip-row" role="radiogroup" aria-label="Sân đấu"></div>
     </div>
-  </dialog>
-
-  <!-- Settings / reward editor -->
-  <dialog id="settings" class="sheet" aria-labelledby="settings-title">
-    <header class="bar">
-      <h2 id="settings-title">⚙️ Phần thưởng và cài đặt</h2>
-      <form method="dialog"><button class="icon-btn" data-close aria-label="Đóng">✖️</button></form>
-    </header>
-    <div class="sheet-body">
-      <section>
-        <h3 class="sub">Phần thưởng</h3>
-        <p class="hint">Mỗi khi điểm vượt qua mốc, phần thưởng sẽ hiện ra. "Lặp lại mỗi" cho nó hiện lại sau mỗi N điểm. Chơi lại từ 0 điểm để nhận lại tất cả.</p>
-        <div id="reward-list" class="reward-list"></div>
-        <div class="row">
-          <button id="add-reward" class="btn" type="button">➕ Thêm phần thưởng</button>
-          <button id="reset-rewards" class="btn ghost" type="button">↩️ Về mặc định</button>
-        </div>
-        <div class="row">
-          <button id="export-rewards" class="btn ghost" type="button">📤 Xuất file</button>
-          <label class="btn ghost" for="import-rewards">📥 Nhập file</label>
-          <input id="import-rewards" type="file" accept="application/json,.json" hidden>
-        </div>
-      </section>
-      <section>
-        <h3 class="sub">Trò chơi</h3>
-        <label class="field">Máu mỗi văn ngu <input id="set-maxhp" type="number" min="10" max="5000" step="10"></label>
-        <button id="reset-score" class="btn danger" type="button">🔁 Chơi lại từ 0 điểm</button>
-      </section>
-      <section>
-        <h3 class="sub">Âm thanh của bạn</h3>
-        <p class="hint">Tải lên âm thanh của riêng bạn. Thỉnh thoảng một cái sẽ phát ngẫu nhiên khi đánh trúng.</p>
-        <div id="hit-sounds" class="sound-list"></div>
-        <label class="btn" for="hit-sound-input">🎵 Thêm âm thanh</label>
-        <input id="hit-sound-input" type="file" accept="audio/*" multiple hidden>
-      </section>
-    </div>
-  </dialog>
-
-  <dialog id="trophies" class="sheet small" aria-labelledby="trophies-title">
-    <header class="bar">
-      <h2 id="trophies-title">🏆 Kệ cúp</h2>
-      <form method="dialog"><button class="icon-btn" data-close aria-label="Đóng">✖️</button></form>
-    </header>
-    <div class="sheet-body"><ul id="trophy-list" class="trophy-list"></ul></div>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

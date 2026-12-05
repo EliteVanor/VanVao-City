@@ -148,10 +148,15 @@ function polygon(g, pts, idx) {
   g.closePath();
 }
 
+let colorCtx = null;
 function parseColor(c) {
-  const k = document.createElement('canvas').getContext('2d');
-  k.fillStyle = c;
-  const v = k.fillStyle;
+  if (!colorCtx) {
+    const el = document.createElement('canvas');
+    el.width = el.height = 1;
+    colorCtx = el.getContext('2d');
+  }
+  colorCtx.fillStyle = c;
+  const v = colorCtx.fillStyle;
   if (v[0] === '#') return [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16));
   return v.match(/[\d.]+/g).slice(0, 3).map(Number);
 }

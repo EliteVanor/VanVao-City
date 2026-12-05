@@ -34,11 +34,12 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.waitForTimeout(800);
 
   await page.evaluate(() => {
-    const { editor } = window.__punchFace;
-    editor.rewards[0].score = 20;
-    editor.rewards[1].score = 40;
-    editor.rewards[1].repeatEvery = 40;
-    editor.commit();
+    const { game } = window.__punchFace;
+    const rewards = game.rewards.map((r) => ({ ...r }));
+    rewards[0].score = 20;
+    rewards[1].score = 40;
+    rewards[1].repeatEvery = 40;
+    game.setRewards(rewards);
   });
 
   const head = () => page.evaluate(() => window.__punchFace.game.partScreenPos('head'));

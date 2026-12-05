@@ -5,7 +5,7 @@ import { layout, drawPart, drawHeadBack, drawHeadFront, drawTorsoBack, drawWings
 import { paintBackground } from './backgrounds.js';
 import { FACE_W, FACE_H, OUTSIDE_PAD } from './face.js';
 import { crayon, blob, wobRect, starPath, setBoil, handText, wob, INK } from './crayon.js';
-import { addBruise, bruiseColor, renderBruisedFace } from './bruises.js';
+import { addBruise, bruiseColor, bulgeFace, colorBruises } from './bruises.js';
 import * as audio from './audio.js';
 
 const { Engine, Bodies, Body, Composite, Constraint, Events, Query } = window.Matter;
@@ -218,10 +218,6 @@ function drawBurst(g, r, fill, id) {
   crayon(g, p, fill, { lw: Math.max(2, r * 0.05), id });
 }
 
-function memeText(g, text, size, fill = INK) {
-  handText(g, text, size, fill);
-}
-
 export class Game {
   constructor(canvas, hooks = {}) {
     this.canvas = canvas;
@@ -275,7 +271,10 @@ export class Game {
     if (background) this.background = background;
     const keep = { bruises: this.bruises, partBruises: this.partBruises, bandaids: this.bandaids, bumps: this.bumps, damageTaken: this.damageTaken };
     this.resize(true);
-    if (this.mode === 'alive') Object.assign(this, keep);
+    if (this.mode === 'alive') {
+      Object.assign(this, keep);
+      if (this.bruises.length) this.refreshFace(performance.now(), true);
+    }
   }
 
   // ---------- bruises and swelling ----------
@@ -288,7 +287,7 @@ export class Game {
       const fw = 2.35 * this.u, fh = fw * (FACE_H / FACE_W);
       const x = clamp(lx / fw, -0.38, 0.38), y = clamp(ly / fh, -0.4, 0.4);
       this.bruises = addBruise(this.bruises, { x, y, power, now });
-      this.refreshFace(now);
+      this.refreshFace(now, true);
     } else {
       const list = this.partBruises[spec.name] || [];
       const x = clamp(lx / spec.w, -0.4, 0.4), y = clamp(ly / spec.h, -0.4, 0.4);
@@ -296,8 +295,9 @@ export class Game {
     }
   }
 
-  refreshFace(now) {
-    this.face = renderBruisedFace(this.baseFace, this.bruises, now);
+  refreshFace(now, rebulge = false) {
+    if (rebulge || !this.bulgedFace) this.bulgedFace = bulgeFace(this.baseFace, this.bruises);
+    this.face = colorBruises(this.bulgedFace, this.baseFace, this.bruises, now);
     this.faceRenderedAt = now;
   }
 
@@ -420,7 +420,7 @@ export class Game {
     this.damageTaken = 0;
     this.bruises = [];
     this.partBruises = {};
-    if (this.baseFace) this.face = this.baseFace;
+    if (this.baseFace) { this.face = this.baseFace; this.bulgedFace = this.baseFace; }
   }
 
   // ---------- loop ----------
@@ -485,8 +485,11 @@ export class Game {
     if (this.bruises.length && this.mode === 'alive' && now - (this.faceRenderedAt || 0) > 400 && this.bruises.some((b) => now - b.born < 2700)) this.refreshFace(now);
     if (this.grab) this.grab.c.pointA = { ...this.pointer };
     this.shake = Math.max(0, this.shake - dt * 40);
-    if (this.slowmoUntil && now > this.slowmoUntil) { this.engine.timing.timeScale = 1; this.slowmoUntil = 0; }
-    this.updateSequence(dt, now);
+    if (this.slowmoLeft > 0) {
+      this.slowmoLeft -= dt;
+      if (this.slowmoLeft <= 0) { this.engine.timing.timeScale = 1; this.slowmoLeft = 0; }
+    }
+    this.updateSequence(dt);
     for (const a of this.anims) {
       a.t += dt;
       if (!a.done && a.t >= a.dur) { a.done = true; a.onImpact?.(); }
@@ -503,14 +506,15 @@ export class Game {
   }
 
   // ---------- K.O. -> soul -> heaven ----------
-  startKO(now) {
+  startKO() {
     this.mode = 'ko';
-    this.seqStart = now;
+    this.seqTime = 0;
+    this.descentTime = 0;
     this.poseStrength = 0;
     this.poseResumeAt = 0;
     this.releaseGrab();
     this.engine.timing.timeScale = 0.35;
-    this.slowmoUntil = now + 700;
+    this.slowmoLeft = 0.7;
     this.shake = 22;
     audio.play('thud');
     this.greyFace = tinted(this.face, 'grey');
@@ -519,13 +523,14 @@ export class Game {
     this.hooks.onEvent?.('ko');
   }
 
-  updateSequence(dt, now) {
+  updateSequence(dt) {
     if (this.mode === 'alive') {
       if (this.halo > 0) this.halo = Math.max(0, this.halo - dt * 0.6);
       if (this.wings > 0) this.wings = Math.max(0, this.wings - dt * 1.5);
       return;
     }
-    const t = (now - this.seqStart) / 1000;
+    this.seqTime = (this.seqTime || 0) + dt;
+    const t = this.seqTime;
     if (this.mode === 'ko' && t > 1.9) {
       this.mode = 'soul';
       const h = this.parts.head.position;
@@ -549,14 +554,15 @@ export class Game {
       this.halo = 1;
       this.poseStrength = 1;
       audio.play('choir');
-      this.descentStart = now;
+      this.descentTime = 0;
     }
     if (this.mode === 'heaven') {
-      const d = (now - this.descentStart) / 1000;
+      this.descentTime = (this.descentTime || 0) + dt;
+      const d = this.descentTime;
       const dur = 3;
       this.beam = Math.min(1, d * 2) * (d > dur - 0.4 ? Math.max(0, 1 - (d - dur + 0.4) / 0.8) : 1);
       this.lift = this.H * 1.1 * (1 - easeOut(Math.min(1, d / dur)));
-      if (d > dur) this.finishRespawn(now);
+      if (d > dur) this.finishRespawn();
     } else if (this.beam > 0) {
       this.beam = Math.max(0, this.beam - dt * 2);
     }
@@ -679,7 +685,7 @@ export class Game {
     if (result.crit) {
       audio.play('boom');
       this.engine.timing.timeScale = 0.4;
-      this.slowmoUntil = now + 250;
+      this.slowmoLeft = 0.25;
       this.hooks.onEvent?.('crit');
     } else {
       audio.playCustomHit(0.4);
@@ -687,7 +693,7 @@ export class Game {
     if (result.combo >= 3) this.hooks.onEvent?.('combo', result.combo);
     this.emitState();
     for (const m of crossedMilestones(prev, state.score, this.rewards)) this.hooks.onMilestone?.(m);
-    if (result.ko) this.startKO(now);
+    if (result.ko) this.startKO();
   }
 
   startGrab(p) {
@@ -850,11 +856,11 @@ export class Game {
       g.scale(sc, sc);
       drawBurst(g, f.size, '#ffe14d', 100);
       drawBurst(g, f.size * 0.72, '#ff8a3d', 120);
-      memeText(g, f.text, f.size * 0.4, INK);
+      handText(g, f.text, f.size * 0.4, INK);
     } else if (f.type === 'text') {
       const sc = f.pop ? (t < 0.15 ? 0.3 + (t / 0.15) * 0.9 : 1.2 - Math.min(0.2, (t - 0.15) * 0.5)) : 1;
       g.scale(sc, sc);
-      memeText(g, f.text, f.size || 40, f.color || INK);
+      handText(g, f.text, f.size || 40, f.color || INK);
     } else if (f.type === 'emoji') {
       const r = f.size / 2;
       if (f.text === 'star') crayon(g, starPath(0, 0, r, 140), '#ffd84a', { lw: 2, id: 140 });

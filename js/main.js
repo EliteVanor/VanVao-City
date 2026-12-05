@@ -9,7 +9,7 @@ import { BACKGROUNDS, BG_ORDER } from './backgrounds.js';
 import { Game, drawCharacter, drawToolIcon } from './game.js';
 import { Entrance } from './entrance.js';
 import { setBoil } from './crayon.js';
-import { RewardPopup, RewardEditor, HitSounds } from './rewards.js';
+import { loadRewards, RewardPopup } from './rewards.js';
 import * as audio from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -72,7 +72,7 @@ $('enter-btn').addEventListener('click', async () => {
       skin: SKINS[settings.skin],
       background: settings.background,
       maxHp: settings.maxHp,
-      rewards: editor.rewards,
+      rewards: loadRewards(),
     });
   }
   game.start();
@@ -83,8 +83,6 @@ $('btn-home').addEventListener('click', () => show('entrance'));
 
 // ---------- 2. game ----------
 const popup = new RewardPopup();
-const editor = new RewardEditor({ onChange: (rewards) => { game.setRewards(rewards); updateNext(lastState); } });
-const hitSounds = new HitSounds();
 let lastState = null;
 let comboTimer;
 
@@ -126,7 +124,7 @@ function updateHud(s) {
 function updateNext(s) {
   if (!s) return;
   let best = null;
-  for (const r of editor.rewards) {
+  for (const r of game.rewards) {
     let at = r.score;
     if (s.score >= at) {
       if (!(r.repeatEvery > 0)) continue;
@@ -167,7 +165,7 @@ Object.values(TOOLS).forEach((t) => {
   toolbar.append(b);
 });
 document.addEventListener('keydown', (e) => {
-  if (!$('screen-game').classList.contains('active') || e.target.closest('input, dialog')) return;
+  if (!$('screen-game').classList.contains('active') || popup.open || e.target.closest('input, dialog')) return;
   const t = Object.values(TOOLS).find((x) => x.key === e.key);
   if (t) selectTool(t.id);
 });
@@ -249,17 +247,6 @@ $('btn-sound').addEventListener('click', () => {
 });
 document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
-$('set-maxhp').addEventListener('change', (e) => {
-  settings.maxHp = Math.min(5000, Math.max(10, Math.round(Number(e.target.value) || 360)));
-  e.target.value = settings.maxHp;
-  saveSettings();
-  if (game.state) game.setMaxHp(settings.maxHp);
-});
-$('reset-score').addEventListener('click', () => {
-  game.resetScore();
-  popup.resetTrophies();
-  toast('Về 0 điểm rồi. Phần thưởng lại chờ bạn 🎁');
-});
 
 // For debugging and automated tests.
-window.__punchFace = { game, popup, editor, settings, friend, entrance };
+window.__punchFace = { game, popup, settings, friend, entrance };
