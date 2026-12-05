@@ -1,7 +1,7 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
 import { TOOLS } from './game-logic.js';
-import { cleanSettings } from './defaults.js';
+import { cleanSettings, fromV2Settings } from './defaults.js';
 import { loadJSON, saveJSON } from './storage.js';
 import { loadFriendFace } from './face.js';
 import { SKINS, SKIN_ORDER, layout } from './bodies.js';
@@ -13,9 +13,10 @@ import { RewardPopup, RewardEditor, HitSounds } from './rewards.js';
 import * as audio from './audio.js';
 
 const $ = (id) => document.getElementById(id);
-// v2 keeps settings under a new key, so every life starts with the new 360 HP default.
-const settings = cleanSettings(loadJSON('settings-v2', null), { skins: SKIN_ORDER, backgrounds: BG_ORDER });
-const saveSettings = () => saveJSON('settings-v2', settings);
+// v3 key: ballet became the default outfit, so v2 settings are carried over without the outfit.
+const saved = loadJSON('settings-v3', null) ?? fromV2Settings(loadJSON('settings-v2', null));
+const settings = cleanSettings(saved, { skins: SKIN_ORDER, backgrounds: BG_ORDER });
+const saveSettings = () => saveJSON('settings-v3', settings);
 audio.setSoundEnabled(settings.sound);
 
 const fontsReady = document.fonts.load('40px Pangolin', 'Bốp văn ngu').catch(() => {});
