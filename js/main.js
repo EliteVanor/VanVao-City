@@ -102,8 +102,8 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=13'),
-      import('./world3d-logic.js?v=13'),
+      import('./world3d.js?v=14'),
+      import('./world3d-logic.js?v=14'),
       fontsReady,
     ]);
     logic3dMod = lmod;

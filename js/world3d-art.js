@@ -2,6 +2,7 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=14';
 
 export const INK_HEX = 0x26221f;
 const INK_STR = '#26221f';
@@ -11,6 +12,7 @@ const texCache = new Map();
 const matCache = new Map();
 const geoCache = new Map();
 const edgesCache = new WeakMap();
+const npcPhotoPromises = new Map();
 const INK_LINE_MAT = new THREE.LineBasicMaterial({ color: INK_HEX });
 
 function seededRand(seed) {
@@ -968,10 +970,90 @@ export function buildCar3D(spec) {
   return { root, chassis, wheels, sirenL, sirenR, paintTargets };
 }
 
+function drawDefaultNpcFace(g, size, faceBucket) {
+  g.save();
+  if (size !== 128) g.scale(size / 128, size / 128);
+  paintCrayonFill(g, 128, 128, '#ffd6b0', faceBucket + 6, { border: true, stripes: 30 });
+  g.fillStyle = INK_STR;
+  g.beginPath(); g.arc(44, 52, 7, 0, Math.PI * 2); g.arc(84, 52, 7, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = INK_STR; g.lineWidth = 6; g.lineCap = 'round';
+  g.beginPath(); g.arc(64, 68, 22, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+  g.fillStyle = 'rgba(255,110,140,0.45)';
+  g.beginPath(); g.arc(28, 70, 10, 0, Math.PI * 2); g.arc(100, 70, 10, 0, Math.PI * 2); g.fill();
+  g.restore();
+}
+
+function getNpcFaceMaterial(variant, seed = 1) {
+  if (!variant?.src) {
+    const faceBucket = propSeed(seed, 6);
+    const faceKey = `npcface|${faceBucket}`;
+    let faceTex = texCache.get(faceKey);
+    if (!faceTex) {
+      const fc = document.createElement('canvas');
+      fc.width = fc.height = 128;
+      drawDefaultNpcFace(fc.getContext('2d'), 128, faceBucket);
+      faceTex = new THREE.CanvasTexture(fc);
+      faceTex.colorSpace = THREE.SRGBColorSpace;
+      texCache.set(faceKey, faceTex);
+    }
+    const faceMatKey = `npcFaceMat|${faceBucket}`;
+    let faceMat = matCache.get(faceMatKey);
+    if (!faceMat) {
+      faceMat = new THREE.MeshBasicMaterial({ map: faceTex });
+      matCache.set(faceMatKey, faceMat);
+    }
+    return faceMat;
+  }
+
+  const texKey = `npcPhotoTex|${variant.id}`;
+  const matKey = `npcPhotoMat|${variant.id}`;
+  if (matCache.has(matKey)) return matCache.get(matKey);
+
+  const fc = document.createElement('canvas');
+  fc.width = fc.height = 256;
+  const g = fc.getContext('2d');
+  drawDefaultNpcFace(g, 256, propSeed(seed, 6));
+
+  const tex = new THREE.CanvasTexture(fc);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  texCache.set(texKey, tex);
+
+  const mat = new THREE.MeshBasicMaterial({ map: tex });
+  matCache.set(matKey, mat);
+
+  if (!npcPhotoPromises.has(variant.id)) {
+    const url = new URL(`../${variant.src}`, import.meta.url).href;
+    const promise = new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        g.clearRect(0, 0, 256, 256);
+        g.drawImage(img, 0, 0, 256, 256);
+        g.strokeStyle = INK_STR;
+        g.lineWidth = 6;
+        g.strokeRect(3, 3, 250, 250);
+        tex.needsUpdate = true;
+        resolve(true);
+      };
+      img.onerror = () => resolve(false);
+      img.src = url;
+    });
+    npcPhotoPromises.set(variant.id, promise);
+  }
+  return mat;
+}
+
+/** Preload all NPC friend photo textures into the shared cache. */
+export function preloadNpcFaces() {
+  NPC_FACE_VARIANTS.forEach((v, i) => {
+    if (v.src) getNpcFaceMaterial(v, i + 1);
+  });
+  return Promise.all(npcPhotoPromises.values());
+}
+
 /**
  * Build a cute kid-crayon NPC pedestrian.
  */
-export function buildNpc3D(shirtColor, pantsColor, hatColor, seed = 1) {
+export function buildNpc3D(shirtColor, pantsColor, hatColor, seed = 1, opts = {}) {
   const root = new THREE.Group();
   const s = propSeed(seed, 5);
   const legL = box(0.24, 0.68, 0.24, pantsColor, s);
@@ -987,34 +1069,15 @@ export function buildNpc3D(shirtColor, pantsColor, hatColor, seed = 1) {
   const armR = box(0.22, 0.68, 0.22, shirtColor, propSeed(seed + 4, 5));
   armR.position.set(0.5, 1.1, 0);
 
-  // Cute crayon smiley face texture (cached by bucket seed)
-  const faceBucket = propSeed(seed, 6);
-  const faceKey = `npcface|${faceBucket}`;
-  let faceTex = texCache.get(faceKey);
-  if (!faceTex) {
-    const fc = document.createElement('canvas');
-    fc.width = fc.height = 128;
-    const g = fc.getContext('2d');
-    paintCrayonFill(g, 128, 128, '#ffd6b0', faceBucket + 6, { border: true, stripes: 30 });
-    g.fillStyle = INK_STR;
-    g.beginPath(); g.arc(44, 52, 7, 0, Math.PI * 2); g.arc(84, 52, 7, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = INK_STR; g.lineWidth = 6; g.lineCap = 'round';
-    g.beginPath(); g.arc(64, 68, 22, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
-    g.fillStyle = 'rgba(255,110,140,0.45)';
-    g.beginPath(); g.arc(28, 70, 10, 0, Math.PI * 2); g.arc(100, 70, 10, 0, Math.PI * 2); g.fill();
-    faceTex = new THREE.CanvasTexture(fc);
-    faceTex.colorSpace = THREE.SRGBColorSpace;
-    texCache.set(faceKey, faceTex);
-  }
+  const variant = opts?.faceVariant !== undefined
+    ? pickNpcFaceVariant(opts.faceVariant)
+    : (opts?.faceIndex !== undefined ? pickNpcFaceVariant(opts.faceIndex) : pickNpcFaceVariant(seed));
+  const isPhoto = Boolean(variant?.src);
 
-  const skinMat = crayonMat('#ffd6b0', 1);
-  const hairMat = crayonMat(hatColor, propSeed(seed, 4));
-  const faceMatKey = `npcFaceMat|${faceBucket}`;
-  let faceMat = matCache.get(faceMatKey);
-  if (!faceMat) {
-    faceMat = new THREE.MeshBasicMaterial({ map: faceTex });
-    matCache.set(faceMatKey, faceMat);
-  }
+  const skinMat = crayonMat(isPhoto ? (variant.tone || '#f2c29b') : '#ffd6b0', 1);
+  const hairMat = isPhoto ? crayonMat('#2b2320', 2) : crayonMat(hatColor, propSeed(seed, 4));
+  const faceMat = getNpcFaceMaterial(variant, seed);
+
   const head = new THREE.Mesh(
     getBoxGeo(0.68, 0.68, 0.68),
     [skinMat, skinMat, hairMat, skinMat, faceMat, hairMat],
@@ -1026,8 +1089,9 @@ export function buildNpc3D(shirtColor, pantsColor, hatColor, seed = 1) {
   const hat = box(0.76, 0.2, 0.76, hatColor, propSeed(seed + 1, 4));
   hat.position.y = 2.26;
 
+  root.userData.faceId = variant.id;
   root.add(legL, legR, torso, armL, armR, head, hat);
-  return { root, legL, legR, armL, armR };
+  return { root, legL, legR, armL, armR, faceId: variant.id };
 }
 
 /**
@@ -2503,7 +2567,9 @@ export function buildShopWorker3D(shopOrName, index = 0) {
   const pos = isStr ? { x: 0, z: -2.5 } : (shopOrName?.workerPos || { x: 0, z: -2.5 });
   const py = isStr || !shopOrName?.workerPos ? 0 : 0.18;
 
-  const npc = buildNpc3D(shirt, pants, hat, propSeed(index + 1, 6));
+  const npc = buildNpc3D(shirt, pants, hat, propSeed(index + 1, 6), {
+    faceVariant: pickNpcFaceVariant(index),
+  });
   npc.root.position.set(pos.x, py, pos.z);
   const tag = badgeSprite(name, { bg: '#ffe14d', size: 1.25, fontSize: 28 });
   tag.position.set(0, 3.05, 0);

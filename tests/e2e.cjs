@@ -92,14 +92,16 @@ const URL = process.argv[2] || 'http://localhost:8080/';
 
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { BUILDINGS } = await import('./js/world3d-logic.js?v=13');
+    const { BUILDINGS } = await import('./js/world3d-logic.js?v=14');
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     return {
       running: w?.running,
       cars: w?.cars?.length,
       busSeats: bus?.seatCount,
       npcs: w?.npcs?.length,
+      npcFaceIds: [...new Set((w?.npcs || []).map((n) => n.faceId).filter(Boolean))].sort(),
       shopWorkers: w?.shopWorkers?.length,
+      workerFaceIds: [...new Set((w?.shopWorkers || []).map((sw) => sw.mesh?.faceId).filter(Boolean))].sort(),
       buildings: BUILDINGS.length,
       enterableBuildings: BUILDINGS.filter((b) => b.enterable).length,
       doorBuildings: BUILDINGS.filter((b) => b.doorEnterable).length,
@@ -111,7 +113,17 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.ok(w3dInfo.cars >= 18, `3D world should have >= 18 vehicles (saw ${w3dInfo.cars})`);
   assert.equal(w3dInfo.busSeats, 6, 'Meowami bus should have 6 seats');
   assert.ok(w3dInfo.npcs >= 30, `3D world should have >= 30 NPCs (saw ${w3dInfo.npcs})`);
+  assert.deepEqual(
+    w3dInfo.npcFaceIds,
+    ['default', 'npc-1', 'npc-2', 'npc-3', 'npc-4', 'npc-5', 'npc-6', 'npc-7'],
+    '3D street NPCs should include default face plus all 7 friend faces',
+  );
   assert.equal(w3dInfo.shopWorkers, 12, '3D world should have 12 walk-in shop workers');
+  assert.ok(w3dInfo.workerFaceIds.includes('default'), 'shop workers should include default face');
+  assert.ok(
+    w3dInfo.workerFaceIds.some((id) => id.startsWith('npc-')),
+    'shop workers should include friend photo faces',
+  );
   assert.equal(w3dInfo.buildings, 58, '3D world should have 58 interactable buildings');
   assert.equal(w3dInfo.enterableBuildings, 12, '12 walk-in buildings');
   assert.equal(w3dInfo.doorBuildings, 46, '46 door-enterable buildings');
