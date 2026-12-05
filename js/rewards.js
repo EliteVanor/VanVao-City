@@ -103,7 +103,9 @@ export class RewardPopup {
   renderTrophies() {
     const list = $('trophy-list');
     const items = [...this.trophies.values()].sort((a, b) => a.reward.score - b.reward.score);
-    $('trophy-count').textContent = String(items.reduce((n, t) => n + t.count, 0));
+    const badge = $('trophy-count');
+    if (badge) badge.textContent = String(items.reduce((n, t) => n + t.count, 0));
+    if (!list) return;
     if (!items.length) {
       list.innerHTML = '<li>Chưa có gì. Đi đấm đi! 👊</li>';
       return;

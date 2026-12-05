@@ -247,13 +247,6 @@ $('btn-sound').addEventListener('click', () => {
   saveSettings();
   syncSoundBtn();
 });
-$('btn-trophies').addEventListener('click', () => { popup.renderTrophies(); $('trophies').showModal(); });
-$('btn-settings').addEventListener('click', () => {
-  editor.render();
-  hitSounds.render();
-  $('set-maxhp').value = settings.maxHp;
-  $('settings').showModal();
-});
 document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
 $('set-maxhp').addEventListener('change', (e) => {

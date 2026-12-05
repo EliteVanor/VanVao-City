@@ -69,8 +69,6 @@ Hit higher scores to unlock special rewards:
 <br>
 
 - 👕 **Wardrobe:** Switch outfits anytime (**Múa ba lê**, **Học sinh**, **Khủng long**, **Lực sĩ chân gà**, **Quả chuối**) and flip between **☀️ Day** and **🌙 Night** arenas.
-- 🏆 **Trophy Shelf:** Check all the prizes you've unlocked so far.
-- ⚙️ **Customize Prizes & Sounds:** Add your own prize photos, videos, or funny hit sounds right inside the game!
 - 🔊 **Sound:** Toggle music & sound effects on or off.
 - 🏠 **Home:** Go back to the dancing animals anytime.
 
