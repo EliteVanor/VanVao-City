@@ -7,9 +7,9 @@
   <meta name="description" content="Trò chơi đấm mặt bạn thân, vẽ bằng bút sáp.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖍️</text></svg>">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="css/style.css?v=11">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=10"></script>
+  <script type="module" src="js/main.js?v=11"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -24,10 +24,8 @@
       </button>
       <button id="enter-3d-btn" class="enter-btn enter-3d-btn" type="button" aria-label="Vào thế giới 3D">
         <svg viewBox="0 0 100 100" aria-hidden="true">
-          <!-- Palm tree behind -->
           <path class="palm-trunk" d="M74 56 Q71 42 75 28" fill="none"/>
           <path class="palm-leaf" d="M75 28 Q64 22 57 28 M75 28 Q69 18 76 15 M75 28 Q85 21 91 27 M75 28 Q84 31 87 38" fill="none"/>
-          <!-- Crayon Vice City sports car -->
           <path class="car-body" d="M16 62 Q17 48 31 46 L42 36 Q55 34 66 44 L80 47 Q86 50 85 62 Z"/>
           <path class="car-glass" d="M36 46 L45 39 Q55 38 62 45 Z"/>
           <circle class="car-wheel" cx="31" cy="64" r="9"/>
@@ -58,13 +56,15 @@
     <nav id="toolbar" class="toolbar" aria-label="Vũ khí"></nav>
   </section>
 
-  <!-- 3. 3D Crayon Vice City World -->
+  <!-- 3. 3D Crayon Leonida Open World (GTA 6 + Co-Op Multiplayer) -->
   <section id="screen-3d" class="screen" aria-label="Thế giới 3D">
     <canvas id="world3d-canvas"></canvas>
 
     <div class="w3d-top-left">
       <div class="w3d-status-row">
         <div class="w3d-badge" id="w3d-prizes-count" aria-label="Phần thưởng đã tìm">🎁 0/3</div>
+        <div class="w3d-pill" id="w3d-time-pill" aria-label="Thời gian">☀️ Ngày</div>
+        <div class="w3d-pill" id="w3d-mp-pill" hidden aria-label="Bạn chơi">👥 1</div>
         <div class="w3d-wanted" id="w3d-wanted" aria-label="Truy nã"></div>
       </div>
       <div class="w3d-hints" id="w3d-hints" aria-label="Gợi ý tìm quà">
@@ -74,6 +74,7 @@
     </div>
 
     <div class="w3d-corner">
+      <button id="w3d-btn-phone" class="icon-btn w3d-phone-btn" type="button" aria-label="Mở điện thoại GTA (Phím P)">📱</button>
       <button id="w3d-btn-hints" class="icon-btn" type="button" aria-label="Ẩn hoặc hiện gợi ý" aria-pressed="true">🗺️</button>
       <button id="w3d-btn-sound" class="icon-btn" type="button" aria-label="Bật âm thanh">🔊</button>
       <button id="w3d-btn-wardrobe" class="icon-btn" type="button" aria-label="Đổi đồ">👕</button>
@@ -87,15 +88,108 @@
 
     <div class="w3d-bottom-center">
       <div class="w3d-prompt" id="w3d-prompt" hidden></div>
-      <div class="w3d-controls-tip">WASD: Đi/Lái • Shift: Chạy nhanh • F: Lên/Xuống xe • Space: Nhảy/Phanh • H: Còi • Kéo: Xoay cam</div>
+      <div class="w3d-controls-tip">WASD: Đi/Lái • Shift: Chạy/Hạ • Space: Nhảy/Bay lên • F: Lên/Xuống xe • H: Còi • P: Điện thoại</div>
     </div>
 
-    <div class="w3d-touch" aria-label="Điều khiển cảm ứng">
-      <div class="w3d-joy" id="w3d-joy"><div class="w3d-joy-knob" id="w3d-joy-knob"></div></div>
-      <div class="w3d-touch-btns">
-        <button id="w3d-touch-car" class="icon-btn" type="button" aria-label="Lên hoặc xuống xe">🚗</button>
-        <button id="w3d-touch-honk" class="icon-btn" type="button" aria-label="Bấm còi">📯</button>
-        <button id="w3d-touch-jump" class="icon-btn" type="button" aria-label="Nhảy hoặc phanh">⬆️</button>
+    <!-- GTA 6 Crayon Smartphone Drawer -->
+    <aside id="w3d-phone" class="w3d-phone" hidden aria-label="Điện thoại Leonida">
+      <div class="w3d-phone-bar">
+        <span>📱 Leonida OS</span>
+        <button id="w3d-phone-close" class="icon-btn small-icon" type="button" aria-label="Đóng điện thoại">✖️</button>
+      </div>
+      <div class="w3d-phone-tabs" role="tablist">
+        <button class="w3d-tab active" data-tab="coop" role="tab" aria-selected="true" type="button">👥 Co-Op</button>
+        <button class="w3d-tab" data-tab="feed" role="tab" aria-selected="false" type="button">📸 Feed</button>
+        <button class="w3d-tab" data-tab="radio" role="tab" aria-selected="false" type="button">📻 Đài</button>
+        <button class="w3d-tab" data-tab="map" role="tab" aria-selected="false" type="button">🗺️ Map</button>
+      </div>
+      <div class="w3d-phone-body">
+        <!-- Tab 1: Co-Op Multiplayer -->
+        <div class="w3d-pane active" data-pane="coop">
+          <div id="mp-status" class="mp-status">⚪ Chơi một mình (Chưa vào phòng)</div>
+          <label class="mp-label">Tên của bạn
+            <input id="mp-name" type="text" maxlength="16" placeholder="Văn ngu">
+          </label>
+          <div class="mp-row">
+            <button id="mp-create" class="btn primary-btn" type="button">✨ Tạo phòng</button>
+            <button id="mp-copy" class="btn" type="button" hidden>📋 Copy link</button>
+            <button id="mp-leave" class="btn danger" type="button" hidden>🚪 Rời</button>
+          </div>
+          <div class="mp-row">
+            <input id="mp-code-input" type="text" maxlength="6" placeholder="Mã phòng (vd: MEO4)">
+            <button id="mp-join" class="btn" type="button">🔗 Vào</button>
+          </div>
+          <ul id="mp-roster" class="mp-roster"></ul>
+          <div class="mp-emote-title">💬 Biểu cảm nhanh</div>
+          <div class="mp-emotes" id="mp-emotes">
+            <button class="chip-sm" data-emote="👋 Chào!" type="button">👋 Chào!</button>
+            <button class="chip-sm" data-emote="😂 Văn ngu!" type="button">😂 Văn ngu!</button>
+            <button class="chip-sm" data-emote="🚗 Lên xe!" type="button">🚗 Lên xe!</button>
+            <button class="chip-sm" data-emote="🏖️ Ra biển!" type="button">🏖️ Ra biển!</button>
+            <button class="chip-sm" data-emote="🏨 Lên nóc!" type="button">🏨 Lên nóc!</button>
+            <button class="chip-sm" data-emote="🎉 Đỉnh!" type="button">🎉 Đỉnh!</button>
+          </div>
+        </div>
+
+        <!-- Tab 2: LeonidaGram Social Feed -->
+        <div class="w3d-pane" data-pane="feed">
+          <div id="w3d-feed-list" class="w3d-feed-list"></div>
+        </div>
+
+        <!-- Tab 3: Radio & Sky Time-of-Day -->
+        <div class="w3d-pane" data-pane="radio">
+          <div class="mp-emote-title">📻 Đài phát thanh Vice</div>
+          <div class="mp-row" id="w3d-radio-btns">
+            <button class="chip-sm active" data-radio="pop" type="button">🖍️ Bút Sáp Pop</button>
+            <button class="chip-sm" data-radio="vice" type="button">🌆 Vice Synth 80s</button>
+            <button class="chip-sm" data-radio="off" type="button">🔇 Tắt nhạc</button>
+          </div>
+          <div class="mp-emote-title">🌤️ Thời gian trong ngày</div>
+          <div class="mp-row" id="w3d-time-btns">
+            <button class="chip-sm active" data-time="auto" type="button">🔄 Tự động</button>
+            <button class="chip-sm" data-time="day" type="button">☀️ Ngày</button>
+            <button class="chip-sm" data-time="sunset" type="button">🌅 Hoàng hôn</button>
+            <button class="chip-sm" data-time="night" type="button">🌃 Đêm Neon</button>
+          </div>
+        </div>
+
+        <!-- Tab 4: Full Leonida Map -->
+        <div class="w3d-pane" data-pane="map">
+          <canvas id="w3d-full-map" width="260" height="260"></canvas>
+          <div class="mp-map-legend">🔴 Bạn • 🔵 Bạn chơi • 🟡 Quà • 🌴 Đảo Keys (Đông) • 🐊 Đầm Lầy (Tây Nam)</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Smart Context-Switching Mobile Controls (data-mode: foot | drive | heli) -->
+    <div id="w3d-touch" class="w3d-touch" data-mode="foot" aria-label="Điều khiển cảm ứng">
+      <!-- Left controls -->
+      <div class="w3d-touch-left">
+        <div class="w3d-joy only-foot" id="w3d-joy"><div class="w3d-joy-knob" id="w3d-joy-knob"></div></div>
+        <div class="w3d-steer-pad only-veh">
+          <button id="w3d-steer-left" class="touch-btn steer-btn" type="button" aria-label="Rẽ trái">◀</button>
+          <button id="w3d-steer-right" class="touch-btn steer-btn" type="button" aria-label="Rẽ phải">▶</button>
+        </div>
+      </div>
+      <!-- Right controls -->
+      <div class="w3d-touch-right">
+        <div class="w3d-touch-row">
+          <button id="w3d-touch-pass" class="touch-btn small-touch" type="button" hidden aria-label="Ngồi nhờ xe bạn">🪑</button>
+          <button id="w3d-touch-car" class="touch-btn small-touch" type="button" aria-label="Lên hoặc xuống xe">🚗</button>
+          <button id="w3d-touch-honk" class="touch-btn small-touch only-veh" type="button" aria-label="Bấm còi">📯</button>
+          <button id="w3d-touch-sprint" class="touch-btn small-touch only-foot" type="button" aria-pressed="false" aria-label="Chạy nhanh">⚡</button>
+        </div>
+        <div class="w3d-touch-row only-foot">
+          <button id="w3d-touch-jump" class="touch-btn action-btn" type="button" aria-label="Nhảy">⬆️ Nhảy</button>
+        </div>
+        <div class="w3d-touch-row only-veh">
+          <button id="w3d-touch-brake" class="touch-btn pedal-btn brake" type="button" aria-label="Phanh hoặc lùi">🔴 Lùi</button>
+          <button id="w3d-touch-gas" class="touch-btn pedal-btn gas" type="button" aria-label="Ga tiến">🟢 Ga</button>
+        </div>
+        <div class="w3d-touch-row only-heli">
+          <button id="w3d-touch-down" class="touch-btn small-touch" type="button" aria-label="Hạ xuống">⬇️</button>
+          <button id="w3d-touch-up" class="touch-btn small-touch" type="button" aria-label="Bay lên">⬆️</button>
+        </div>
       </div>
     </div>
   </section>
