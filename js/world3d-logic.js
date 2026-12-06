@@ -1976,11 +1976,7 @@ export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms =
   }
 
   const allowSwim = Boolean(input.allowSwim);
-  let col = resolveBuildingCollisions(player.x + mx * speed * step, player.z + mz * speed * step, PLAYER_RULES.radius, buildings, y, { allowWater: allowSwim });
-  if (input.solidColumns) {
-    const blk = input.solidColumns(col.x, col.z, PLAYER_RULES.radius, y);
-    col = { ...col, x: blk.x, z: blk.z, hit: col.hit || blk.hit };
-  }
+  const col = resolveBuildingCollisions(player.x + mx * speed * step, player.z + mz * speed * step, PLAYER_RULES.radius, buildings, y, { allowWater: allowSwim });
   const floorY = getGroundHeight(col.x, y, col.z, platforms);
   // Bơi: ở biển mở, không đứng trên sàn/cầu nào, và đã chạm mặt nước.
   const overOcean = allowSwim && floorY <= 0.01 && isOceanSwimPoint(col.x, col.z);

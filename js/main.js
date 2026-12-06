@@ -687,7 +687,6 @@ function update3dHud(h) {
     catPill.textContent = radar != null && found < total ? `🐱 ${found}/${total} · 📡 ${Math.round(radar)}m` : `🐱 ${found}/${total}`;
     catPill.classList.toggle('w3d-luckycat-near', radar != null);
   }
-  $('w3d-btn-build')?.setAttribute('aria-pressed', String(Boolean(h.building)));
   $('w3d-cash-pill').textContent = `💵 ${h.cash ?? 500}`;
   $('w3d-time-pill').textContent = h.timeLabel || '☀️ Ngày';
   const weatherPill = $('w3d-weather-pill');
@@ -1674,8 +1673,6 @@ function wire3dInteractiveOverlays() {
     exitPhotoModeUI();
     openPhoneTab('feed');
   });
-
-  $('w3d-btn-build')?.addEventListener('click', () => world3d?.toggleBuildMode?.());
 
   // 4. Unified 3D Keyboard Router (P: MeoOS, Q: Toy Wheel, E: Use Toy, K: Photo Mode, Escape: Close top overlay)
   document.addEventListener('keydown', (e) => {

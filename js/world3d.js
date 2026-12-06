@@ -10,7 +10,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { buildStreetLife3D } from './world3d-streetlife.js?v=19';
 import { buildLuckyCats3D } from './world3d-luckycats.js?v=19';
-import { buildBlockSystem3D } from './world3d-build.js?v=19';
 import { SKINS } from './bodies.js';
 import { loadJSON, saveJSON } from './storage.js';
 import {
@@ -415,12 +414,6 @@ export class World3D {
     this.luckyCats = buildLuckyCats3D(this.exteriorGroup, {
       isClear: (x, z) => !isWaterPoint(x, z) && isWorldSpotClear(x, z, { margin: 2.2, avoidRoads: true, avoidDoors: true }),
     });
-    this.buildSys = buildBlockSystem3D(this.exteriorGroup, {
-      hudRoot: this.canvas.parentElement,
-      canPlaceAt: (x, z) => !isWaterPoint(x, z) && getGroundHeight(x, 0, z) <= 0.01
-        && isWorldSpotClear(x, z, { margin: 0.8, avoidRoads: false, avoidDoors: true }),
-    });
-    this.buildSys.onAction = (act) => (act === 'place' ? this.buildPlace() : this.buildRemove());
     this.parachuteMesh = this._buildParachuteMesh();
     this.scene.add(this.parachuteMesh);
     this.weatherSys = buildWeatherSystem3D(this.exteriorGroup, {
@@ -1339,16 +1332,6 @@ export class World3D {
     this.canvas.parentElement?.classList.toggle('w3d-fp', hideLocal);
   }
 
-  /** Walkable surfaces on foot outdoors: the fixed platforms plus the player's crayon blocks. */
-  _walkPlatforms() {
-    const extra = this.buildSys?.platforms() || [];
-    if (this._walkCacheSrc !== extra) {
-      this._walkCacheSrc = extra;
-      this._walkCache = extra.length ? [...PLATFORMS, ...extra] : PLATFORMS;
-    }
-    return this._walkCache;
-  }
-
   _buildParachuteMesh() {
     const g = new THREE.Group();
     const stripes = ['#ff5d73', '#ffe14d', '#4da3ff', '#a3e47d', '#ff9ad5', '#ff9a3c'];
@@ -1370,38 +1353,6 @@ export class World3D {
     g.visible = false;
     g.name = 'parachute';
     return g;
-  }
-
-  /** Build mode (B): on foot, outdoors, not on a ride. */
-  toggleBuildMode(force) {
-    if (!this.buildSys) return false;
-    const want = typeof force === 'boolean' ? force : !this.buildSys.active;
-    const allowed = !this.inCar && !this.ridingCar && !this.ridingPeerId && !this.activeDoorBuilding && !this.activeRide && !this.photoMode;
-    if (want && !allowed) {
-      this.cb.onToast?.('🧱 Xuống xe và ra ngoài trời để xây nhé!');
-      return false;
-    }
-    this.buildSys.setActive(want);
-    this.cb.onToast?.(want ? '🧱 Chế độ xây: chuột trái đặt khối, chuột phải gỡ, 1-8 đổi màu' : '🧱 Đã thoát chế độ xây');
-    this._emitHud();
-    return this.buildSys.active;
-  }
-
-  buildPlace() {
-    if (!this.buildSys?.active) return { ok: false };
-    const res = this.buildSys.place();
-    if (res.ok) audio.play('blockPlace');
-    else if (res.reason === 'full') this.cb.onToast?.('🧱 Hết khối rồi! Gỡ bớt để xây tiếp');
-    else if (res.reason === 'tall') this.cb.onToast?.('🧱 Cột này cao tối đa rồi');
-    else if (res.reason === 'blocked') this.cb.onToast?.('🧱 Không xây được ở đây (đường, nhà hoặc nước)');
-    return res;
-  }
-
-  buildRemove() {
-    if (!this.buildSys?.active) return { ok: false };
-    const res = this.buildSys.remove();
-    if (res.ok) audio.play('blockBreak');
-    return res;
   }
 
   _stepLuckyCats(dt) {
@@ -2218,15 +2169,6 @@ export class World3D {
       } else if (k === 'c') {
         e.preventDefault();
         this.cycleCameraMode();
-      } else if (k === 'b') {
-        e.preventDefault();
-        this.toggleBuildMode();
-      } else if (k === 'x' && this.buildSys?.active) {
-        e.preventDefault();
-        this.buildRemove();
-      } else if (/^[1-8]$/.test(k) && this.buildSys?.active) {
-        e.preventDefault();
-        this.buildSys.setColor(Number(k) - 1);
       } else if ((k === 'e' || k === 'r') && !e.defaultPrevented) {
         e.preventDefault();
         this.useActiveToy();
@@ -2242,12 +2184,7 @@ export class World3D {
       this.canvas.parentElement?.classList.toggle('w3d-locked', document.pointerLockElement === this.canvas);
     });
     this._coarsePointer = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    this.canvas.addEventListener('contextmenu', (e) => { if (this.buildSys?.active) e.preventDefault(); });
     this.canvas.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'mouse' && this.buildSys?.active && this.running) {
-        if (e.button === 2) { this.buildRemove(); return; }
-        if (e.button === 0) this._buildClick = { x: e.clientX, y: e.clientY, locked: document.pointerLockElement === this.canvas };
-      }
       if (e.pointerType === 'mouse') this._requestMouseLook();
       if (this.dragPointerId !== null) return;
       this.dragging = true;
@@ -2284,12 +2221,6 @@ export class World3D {
       this.cameraPitch = look.pitch;
     });
     const endDrag = (e) => {
-      if (this._buildClick && e.type === 'pointerup' && e.button === 0) {
-        // A click (not a drag) in build mode places a block.
-        const moved = Math.hypot(e.clientX - this._buildClick.x, e.clientY - this._buildClick.y);
-        if (this._buildClick.locked || moved < 6) this.buildPlace();
-      }
-      this._buildClick = null;
       if (e.pointerId === this.dragPointerId) {
         this.dragging = false;
         this.dragPointerId = null;
@@ -3754,12 +3685,11 @@ export class World3D {
         speedMul: buffMul * skateMul * haloMul,
         jumpMul: (this.buffs.jump > 0 ? 1.5 : 1) * (this.toyState.skateActive ? 1.18 : 1) * haloMul,
         allowSwim: true,
-        solidColumns: this.buildSys ? (x, z, r, y) => this.buildSys.collide(x, z, r, y) : null,
-      }, dt, BUILDINGS, this._walkPlatforms());
+      }, dt);
       if (next.jumped) audio.play('jump');
       if (next.swimming !== Boolean(this.player.swimming)) this._onSwimChange(next.swimming);
       if (next.parachute && !this.player.parachute) { audio.play('whoosh'); this.cb.onToast?.('🪂 Bung dù! Dùng WASD để lượn'); }
-      const floorY = getGroundHeight(next.x, next.y, next.z, this._walkPlatforms());
+      const floorY = getGroundHeight(next.x, next.y, next.z, PLATFORMS);
       next.grounded = next.y <= floorY + 0.18 && (next.vy || 0) <= 0.1;
       if (this.accessory === 'jetpack' && !next.grounded && inp.jump && (next.vy || 0) < -3.2) {
         next.vy = -3.2;
@@ -4735,10 +4665,6 @@ export class World3D {
     }
 
     this._stepLuckyCats(dt);
-    if (this.buildSys) {
-      if (this.buildSys.active && (this.inCar || this.ridingCar || this.activeDoorBuilding || this.activeRide)) this.toggleBuildMode(false);
-      this.buildSys.update(this.player, this.cameraYaw);
-    }
     if (this.parachuteMesh) {
       const chute = Boolean(this.player.parachute) && !this.inCar && !this.ridingCar;
       this.parachuteMesh.visible = chute;
@@ -4917,7 +4843,6 @@ export class World3D {
       luckyCats: this.luckyCats
         ? { found: this.luckyCats.found.size, total: this.luckyCats.total, radar: this._luckyRadar ?? null }
         : null,
-      building: Boolean(this.buildSys?.active),
       collected: this.prizes.filter((p) => p.collected).length,
       total: this.prizes.length,
       cash: this.cash,
