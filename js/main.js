@@ -6,11 +6,11 @@ import { loadJSON, saveJSON } from './storage.js';
 import { loadFriendFace } from './face.js';
 import { SKINS, SKIN_ORDER, layout } from './bodies.js';
 import { BACKGROUNDS, BG_ORDER } from './backgrounds.js';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=19';
-import { Entrance } from './entrance.js?v=19';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=20';
+import { Entrance } from './entrance.js?v=20';
 import { setBoil } from './crayon.js';
-import { loadRewards, RewardPopup } from './rewards.js?v=19';
-import * as audio from './audio.js?v=19';
+import { loadRewards, RewardPopup } from './rewards.js?v=20';
+import * as audio from './audio.js?v=20';
 
 const $ = (id) => document.getElementById(id);
 // v3 key: ballet became the default outfit, so v2 settings are carried over without the outfit.
@@ -115,10 +115,10 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=19'),
-      import('./world3d-logic.js?v=19'),
-      import('./world3d-events.js?v=19'),
-      import('./world3d-touch.js?v=19'),
+      import('./world3d.js?v=20'),
+      import('./world3d-logic.js?v=20'),
+      import('./world3d-events.js?v=20'),
+      import('./world3d-touch.js?v=20'),
       fontsReady,
     ]);
     logic3dMod = lmod;
@@ -146,10 +146,10 @@ async function launch3dWorld(autoRoom = '') {
         rewards: loadRewards(),
       });
       // Collapse hints by default on small phone/landscape screens so the 3D viewport stays clean
-      if (isTouchLayout) {
-        $('w3d-hints').hidden = true;
-        $('w3d-btn-hints').setAttribute('aria-pressed', 'false');
-      }
+      // A choice the player made with the 🗺️ button wins over the screen-size default.
+      const hintsOpen = loadJSON('w3d-hints-open', !isTouchLayout) === true;
+      $('w3d-hints').hidden = !hintsOpen;
+      $('w3d-btn-hints').setAttribute('aria-pressed', String(hintsOpen));
       touchCtrl = tmod.createTouchController({
         $,
         getWorld3D: () => world3d,
@@ -603,6 +603,7 @@ function renderDexPane(collection, hud = {}) {
 
 const touchMql = window.matchMedia?.('(pointer: coarse), (max-width: 760px), (max-height: 500px) and (max-width: 960px)');
 let isTouchLayout = Boolean(touchMql?.matches);
+let goalArrowDeg = 0;
 touchMql?.addEventListener?.('change', (e) => { isTouchLayout = e.matches; });
 let currentSteerMode = loadJSON('w3d-steer-mode', 'arrows');
 if (!['arrows', 'wheel', 'stick'].includes(currentSteerMode)) currentSteerMode = 'arrows';
@@ -855,6 +856,27 @@ function update3dHud(h) {
     }
   }
 
+  const goalEl = $('w3d-goal');
+  if (goalEl) {
+    const g = h.goal;
+    const showGoal = Boolean(g) && !isFishing && g.dist > 6;
+    goalEl.hidden = !showGoal;
+    if (showGoal) {
+      $('w3d-goal-ico').textContent = g.emoji;
+      $('w3d-goal-dist').textContent = `${g.dist}m`;
+      // Keep the angle continuous so the arrow turns the short way across ±180°.
+      const delta = ((((g.bearing - goalArrowDeg) % 360) + 540) % 360) - 180;
+      goalArrowDeg += delta;
+      goalEl.style.setProperty('--goal-deg', `${goalArrowDeg}deg`);
+      goalEl.classList.toggle('near', g.dist < 40);
+      goalEl.setAttribute('aria-label', `${g.kind === 'task' ? 'Nhiệm vụ' : 'Phần thưởng'} cách ${g.dist} mét`);
+    }
+  }
+
+  // In a vehicle the prompt already lists the driving keys; the long tip would cover the nitro meter.
+  const tip = $('w3d-tip');
+  if (tip) tip.hidden = !onFoot;
+
   const prompt = $('w3d-prompt');
   if (isPassenger) {
     const rideLabel = h.ridingPeer || h.ridingCar || 'Xe bạn';
@@ -1071,6 +1093,7 @@ $('w3d-btn-hints').addEventListener('click', () => {
   const nextHidden = !box.hidden;
   box.hidden = nextHidden;
   $('w3d-btn-hints').setAttribute('aria-pressed', String(!nextHidden));
+  saveJSON('w3d-hints-open', !nextHidden);
 });
 
 let stuntBannerTimer = null;

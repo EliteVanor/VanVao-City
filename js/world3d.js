@@ -8,8 +8,8 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=19';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=19';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=20';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=20';
 import { SKINS } from './bodies.js';
 import { loadJSON, saveJSON } from './storage.js';
 import {
@@ -24,18 +24,18 @@ import {
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
   stepWanted, addWantedStar, lerpAngle, getTimeOfDayPalette, spendCash, earnCash,
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, createAdaptiveRes, stepAdaptiveRes, INDOOR_CAMERA,
-  buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX,
-} from './world3d-logic.js?v=19';
+  buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
+} from './world3d-logic.js?v=20';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=19';
+} from './world3d-tasks.js?v=20';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=19';
+} from './world3d-events.js?v=20';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -50,15 +50,15 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=19';
-import { WorldMultiplayer } from './world3d-mp.js?v=19';
-import * as audio from './audio.js?v=19';
-import { buildOutsideVista3D } from './world3d-outside.js?v=19';
+} from './world3d-art.js?v=20';
+import { WorldMultiplayer } from './world3d-mp.js?v=20';
+import * as audio from './audio.js?v=20';
+import { buildOutsideVista3D } from './world3d-outside.js?v=20';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=19';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=19';
+} from './world3d-weather-logic.js?v=20';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=20';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -67,8 +67,8 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=19';
-import { buildActivitiesSystem3D } from './world3d-activities.js?v=19';
+} from './world3d-activities-logic.js?v=20';
+import { buildActivitiesSystem3D } from './world3d-activities.js?v=20';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -425,6 +425,7 @@ export class World3D {
     });
     this.parachuteMesh = this._buildParachuteMesh();
     this.scene.add(this.parachuteMesh);
+    this._buildSkidMarks();
     this.weatherSys = buildWeatherSystem3D(this.exteriorGroup, {
       isMobile: this._isMobile,
       reducedMotion: this._reducedMotion,
@@ -1447,6 +1448,52 @@ export class World3D {
     g.visible = false;
     g.name = 'parachute';
     return g;
+  }
+
+  _buildSkidMarks() {
+    const geo = new THREE.PlaneGeometry(0.34, 0.95);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0x2b2420, transparent: true, opacity: 0.42, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    });
+    const mesh = new THREE.InstancedMesh(geo, mat, SKID_RULES.pool);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    mesh.count = 0;
+    mesh.name = 'skid-marks';
+    this.exteriorGroup.add(mesh);
+    this.skid = { mesh, marks: [], next: 0, cd: 0, m: new THREE.Matrix4(), q: new THREE.Quaternion(), up: new THREE.Vector3(0, 1, 0), v: new THREE.Vector3(), sc: new THREE.Vector3() };
+  }
+
+  _stepSkidMarks(dt, car) {
+    const sk = this.skid;
+    if (!sk) return;
+    sk.cd -= dt;
+    const skidding = car && car.grounded !== false && Math.abs(car.speed || 0) > SKID_RULES.minSpeed
+      && (car.drifting || (car.braking && Math.abs(car.speed) > SKID_RULES.minSpeed + 4));
+    if (skidding && sk.cd <= 0) {
+      sk.cd = SKID_RULES.interval;
+      const fx = Math.sin(car.yaw);
+      const fz = Math.cos(car.yaw);
+      for (const side of [-0.85, 0.85]) {
+        const mark = { x: car.x - fx * 1.7 + fz * side, y: (car.y || 0) + 0.035, z: car.z - fz * 1.7 - fx * side, yaw: car.yaw, age: 0 };
+        sk.marks[sk.next] = mark;
+        sk.next = (sk.next + 1) % SKID_RULES.pool;
+      }
+    }
+    let n = 0;
+    for (const mark of sk.marks) {
+      if (!mark) continue;
+      mark.age += dt;
+      const scl = skidScale(mark.age);
+      if (scl <= 0) continue;
+      sk.q.setFromAxisAngle(sk.up, mark.yaw);
+      sk.m.compose(sk.v.set(mark.x, mark.y, mark.z), sk.q, sk.sc.set(scl, 1, 1));
+      sk.mesh.setMatrixAt(n++, sk.m);
+    }
+    sk.mesh.count = n;
+    if (n) sk.mesh.instanceMatrix.needsUpdate = true;
   }
 
   _stepLuckyCats(dt) {
@@ -3869,6 +3916,15 @@ export class World3D {
           ? 0.24 + Math.sin(this.elapsed * 9) * 0.08
           : (this.player.moving ? Math.abs(Math.sin(this.elapsed * 10)) * 0.08 : 0);
         if (this.player.swimming) this._poseSwimmer(dt);
+        // Sprinting kicks up little dust clouds at the heels.
+        if (this.player.moving && inp.sprint && !onSkate && !this.player.swimming && !this.player.parachute
+          && (this.player.vy || 0) === 0 && this._puffSpawnCd <= 0) {
+          this._puffSpawnCd = 0.14;
+          this._spawnPuff(
+            this.player.x - Math.sin(this.player.yaw) * 0.5, this.player.y + 0.12, this.player.z - Math.cos(this.player.yaw) * 0.5,
+            { color: '#f1e3c8', vy: 0.5, scale: 0.45, life: 0.32 },
+          );
+        }
         if (this.player.parachute) {
           // Both hands up on the risers, legs dangling.
           this.playerMesh.armL.rotation.x = Math.PI;
@@ -4832,6 +4888,8 @@ export class World3D {
     }
 
     this._stepLuckyCats(dt);
+    const skidCar = this.inCar && this.inCar.kind !== 'heli' && this.inCar.kind !== 'plane' && this.inCar.kind !== 'boat' ? this.inCar : null;
+    this._stepSkidMarks(dt, skidCar);
     if (this.parachuteMesh) {
       const chute = Boolean(this.player.parachute) && !this.inCar && !this.ridingCar;
       this.parachuteMesh.visible = chute;
@@ -5074,7 +5132,22 @@ export class World3D {
       peersCount: this.remotePlayers.size,
       hints: getPrizeHints(refPos.x, refPos.z, this.prizes),
       tasks: this.getTaskSnapshot(),
+      goal: this._goalForHud(refPos),
     });
+  }
+
+  _goalForHud(refPos) {
+    if (this.activeDoorBuilding || this.activeRide || this.photoMode) return null;
+    const goal = pickGoal(this.prizes, this.taskState.activeTask, refPos.x, refPos.z);
+    if (!goal) return null;
+    const dx = goal.x - refPos.x;
+    const dz = goal.z - refPos.z;
+    return {
+      kind: goal.kind,
+      emoji: goal.emoji,
+      dist: Math.round(Math.hypot(dx, dz)),
+      bearing: Math.round(goalBearingDeg(dx, dz, this.cameraYaw)),
+    };
   }
 
   _getStaticMapBase(W, H) {

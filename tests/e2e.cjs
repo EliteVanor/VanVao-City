@@ -102,9 +102,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=19'),
-      import('./js/world3d-art.js?v=19'),
-      import('./js/audio.js?v=19'),
+      import('./js/world3d-logic.js?v=20'),
+      import('./js/world3d-art.js?v=20'),
+      import('./js/audio.js?v=20'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -277,7 +277,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=19');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=20');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -299,7 +299,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=19');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=20');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -516,8 +516,35 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   });
   assert.equal(chuteRes.open && chuteRes.mesh, true, 'parachute opens with a canopy');
   assert.ok(chuteRes.vy > -6.5, `parachute slows the fall (vy ${chuteRes.vy})`);
+  // V_13: the pet holds on to the gliding player instead of floating beside them
+  const petChute = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    return { carried: w._petPos?.carried || null, dy: (w._petPos?.y ?? 0) - w.player.y };
+  });
+  assert.equal(petChute.carried, 'chute', 'pet is carried under the parachute');
+  assert.ok(petChute.dy > 0.5 && petChute.dy < 2, `pet rides on the player's back (dy ${petChute.dy})`);
   await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.y = 0.5; });
   await page.waitForFunction(() => !window.__punchFace.getWorld3D().parachuteMesh.visible, null, { timeout: 10000 });
+
+  // V_13: street props block walking; small far props are culled; skid marks pool exists
+  const v13 = await page.evaluate(async () => {
+    const w = window.__punchFace.getWorld3D();
+    const pole = w.streetLife.plan.poles[3];
+    w.player.x = pole.x; w.player.z = pole.z + 3; w.player.y = 0; w.player.vy = 0; w.cameraYaw = 0;
+    w.keys.add('w');
+    await new Promise((r) => setTimeout(r, 1200));
+    w.keys.delete('w');
+    return {
+      gap: Math.hypot(w.player.x - pole.x, w.player.z - pole.z),
+      props: w.propGrid.count,
+      culled: w.detailCullItems.length,
+      skidPool: w.skid?.mesh?.instanceMatrix?.count || 0,
+    };
+  });
+  assert.ok(v13.gap > 0.9, `walking into a power pole stops at its edge (gap ${v13.gap.toFixed(2)})`);
+  assert.ok(v13.props > 300, `street props have colliders (saw ${v13.props})`);
+  assert.ok(v13.culled > 1000, `small static props are distance-culled (saw ${v13.culled})`);
+  assert.ok(v13.skidPool >= 100, 'skid mark pool is built');
 
   // V_10: Phố Mèo street life (scooters, cafés, power lines, pigeons that scatter, beach footprints)
   const slStats = await page.evaluate(() => window.__punchFace.getWorld3D().getStreetLifeStats());
@@ -573,7 +600,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v19 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + MeoOS Dex/Travel, 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v20 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + MeoOS Dex/Travel, 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

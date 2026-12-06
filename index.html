@@ -12,9 +12,9 @@
   <meta property="og:image" content="https://elitevanor.github.io/VanVao-City/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=19">
+  <link rel="stylesheet" href="css/style.css?v=20">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=19"></script>
+  <script type="module" src="js/main.js?v=20"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -133,6 +133,11 @@
     </div>
 
     <div class="w3d-bottom-center">
+      <div class="w3d-goal" id="w3d-goal" hidden role="img" aria-label="Hướng tới mục tiêu">
+        <span class="w3d-goal-ico" id="w3d-goal-ico">🎁</span>
+        <span class="w3d-goal-arrow" id="w3d-goal-arrow" aria-hidden="true"></span>
+        <span class="w3d-goal-dist" id="w3d-goal-dist">0m</span>
+      </div>
       <div id="w3d-fish-bar" class="w3d-act-bar w3d-fish-bar" hidden role="region" aria-label="Điều khiển câu cá">
         <span id="w3d-fish-msg">🎣 Đang thả câu...</span>
         <button id="w3d-fish-reel" class="chip-sm primary-btn" type="button">🎣 Giật cần</button>

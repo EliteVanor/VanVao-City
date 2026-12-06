@@ -219,6 +219,19 @@ Một hòn đảo ven biển vẽ bằng bút sáp sống động từng góc ph
   </tr>
 </table>
 
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🧭 Mũi tên chỉ đường &amp; 📱 Điều khiển điện thoại</h3>
+      Chip <b>✨ ↗ 36m</b> ở dưới màn hình chỉ tới món quà gần nhất (hoặc mục tiêu nhiệm vụ), xoay theo camera và chuyển xanh khi bạn tới gần. Trên điện thoại, camera <b>tự xoay theo hướng chạy</b>, có nút <b>🎥</b> khi đi bộ, nút <b>🚗</b> chỉ hiện khi đứng cạnh xe, và lời nhắc không còn ghi phím bàn phím.
+    </td>
+    <td width="50%" valign="top">
+      <h3>🛞 Phố có va chạm &amp; cảm giác</h3>
+      Cột điện, đèn đường, trụ cứu hỏa, cây dừa, ghế đá, xe máy và quầy hàng giờ <b>chắn đường</b> cả khi đi bộ lẫn khi lái. Drift để lại <b>vệt bánh xe</b> mờ dần, chạy nhanh tung bụi, rơi mạnh xuống đất có <b>bụi tròn và nhún</b>. Thú cưng <b>bám lưng</b> bạn khi lượn dù và bơi.
+    </td>
+  </tr>
+</table>
+
 <div align="center">
   <img src="docs/img/parachute.jpg" width="88%" alt="Nhân vật lượn dù bảy màu trên Bãi Biển Mèo Vàng, nhìn xuống bến giải trí, đảo và biển">
   <br><sub><b>🪂 Dù lượn:</b> nhảy khỏi trực thăng là dù tự bung, lượn ngắm cả Bãi Biển Mèo Vàng.</sub>
@@ -301,7 +314,7 @@ Chạy trực tiếp trên mọi static file server — **không cần bundler, 
 
 ```bash
 npm start              # mở server tại http://localhost:8080
-npm test               # chạy toàn bộ 153 unit tests thuần Node (node --test tests/*.test.mjs)
+npm test               # chạy toàn bộ 173 unit tests thuần Node (node --test tests/*.test.mjs)
 node tests/e2e.cjs     # chạy kiểm thử đầu cuối E2E với server đang bật
 node tools/logo.cjs    # vẽ lại logo.png, favicon.png và social.png từ code bút sáp của game
 ```
@@ -358,13 +371,14 @@ The opening meadow has **zero text** — just 5 dancing crayon animals wearing y
 - **🚁 18 Land, Sea &amp; Air Vehicles:** hop into sports cars, neon motorbikes, a taxi, police cruiser, ice-cream van, SUV, pink limo, beach buggy, speedboats, swamp airboat, helicopter, airplane, or city bus — complete with **Nitro** &amp; **Drift**.
 - **🏊 Swimming, NPC Drivers &amp; Street Life:** swim out to the speedboat or yacht (leave a boat at sea and you hop in the water), carjack street traffic and watch the driver tumble out and shake a fist, and stroll past rows of parked scooters, plastic-stool sidewalk cafés, tangled power lines with perched birds, pigeons that scatter, beach footprints and sun glints on the sea. Mouse wheel or pinch zooms the camera; zoom all the way in for first person, then click once to look around with the mouse (pointer lock, `Esc` releases).
 - **🐱 Lucky Cats &amp; 🪂 Parachute:** hunt **16 hidden golden waving lucky cats** with a chiming radar (+150💵 each, +3000💵 for all 16), and jump out of the helicopter, plane or a rooftop to glide down under a rainbow parachute.
+- **🧭 Goal Pointer, Phone Feel &amp; Solid Streets:** a camera-relative arrow chip points to the nearest gift or task goal, the phone camera follows your run direction, the 🚗 button only shows next to a car, and poles, lamps, hydrants, palms, benches, scooters and kiosks now block both walking and driving. Drifts leave fading skid marks, sprints kick up dust, hard landings squash and puff, and your pet rides on your back while you glide or swim.
 - **🍃 Original Animal Crossing–Style WebAudio BGM &amp; Weather:** default station **`🍃 Làng Mèo (AC)`** synthesizes original 16-bar hourly/mood arrangements (**Day · Sunset · Night · Rain**) plus toggleable nature ambience (surf, birds, crickets, rain) right in WebAudio (`js/bgm-ac.js`, zero external files or vocals). Switch between 3 more synth stations (`🖍️ Bút Sáp Pop`, `🌆 Meo FM 80s`, `🌴 Mèo Chill Đảo`) and **5 weather modes** (`Auto`, `☀️ Sunny`, `🌸 Blossom Breeze`, `🌧️ Tropical Rain`, `✨ Firefly Night`) — clearing rain paints a **6-arc rainbow** across the bay for 45s!
 - **🎣 Chill Life, Scenic Rides &amp; P2P Co-Op (`P`):** cast a line at **6 fishing spots** (**14 aquatic species**), catch **10 butterfly &amp; firefly species**, adopt **5 3D pets** (orange cat, brown pup, yellow duck, green frog, pink pig), shoot beach fireworks, ride **4 scenic attractions** (`🎡 Ferris Wheel`, `🎢 Coaster`, `🔭 Observatory`, `🎈 Hot-Air Balloon`), pop **4 toys** (`Q`), snap **MeoGram** photos with **4 filters** (`K`), cycle **5 cameras** (`C`), warp to **8 landmarks**, run **5 endless mission types**, and invite friends via **server-free PeerJS P2P Co-Op**! *(Game UI is in Vietnamese.)*
 
 **Controls:** `WASD` move/drive · `Shift` sprint / Nitro / descend · `Space` jump / Drift / climb / reel fish · `F` interact / enter buildings &amp; vehicles / cast / board rides · `G` passenger seat · `H` horn · `C` camera mode · mouse wheel / pinch zoom (all the way in = first person) · `Q` toy wheel (`E`/`R` use toy) · `K` photo mode · `P` MeoOS phone · `Esc` close overlay · drag to orbit 360°. Touch screens auto-switch controls for walking, driving, boating, flying, and fishing.
 
 ### 🛠️ Developers
-Zero-build static ES modules (`npm start` → `http://localhost:8080`, `npm test` → 129 unit tests, `node tests/e2e.cjs` → E2E, `node tools/logo.cjs` → redraw crayon brand assets). Powered by MIT-licensed [Matter.js](https://github.com/liabru/matter-js), [three.js](https://threejs.org), [PeerJS](https://peerjs.com), and the SIL OFL 1.1 [Pangolin](https://fonts.google.com/specimen/Pangolin) font. Released under the [MIT License](LICENSE).
+Zero-build static ES modules (`npm start` → `http://localhost:8080`, `npm test` → 173 unit tests, `node tests/e2e.cjs` → E2E, `node tools/logo.cjs` → redraw crayon brand assets). Powered by MIT-licensed [Matter.js](https://github.com/liabru/matter-js), [three.js](https://threejs.org), [PeerJS](https://peerjs.com), and the SIL OFL 1.1 [Pangolin](https://fonts.google.com/specimen/Pangolin) font. Released under the [MIT License](LICENSE).
 
 <br>
 
