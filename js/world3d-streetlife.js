@@ -305,5 +305,5 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
     for (const o of owned) o.dispose?.();
   }
 
-  return { group, update, stats, dispose, getPigeons: () => pigeons };
+  return { group, plan, update, stats, dispose, getPigeons: () => pigeons };
 }

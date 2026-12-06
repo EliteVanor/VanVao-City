@@ -1660,6 +1660,177 @@ export const PLAYER_RULES = {
   parachuteGlideSpeed: 9,
 };
 
+/**
+ * Small static props (lamps, benches, signs, edge outlines) stop drawing past this distance.
+ * Fog starts at 280 m, so a 2.5 m prop past ~150 m is only a few pixels. Phones cut sooner.
+ */
+export const DETAIL_CULL = {
+  maxRadius: 2.5,
+  desktopDist: 170,
+  mobileDist: 125,
+  // Street people (about 10 parts each) are hidden past these distances.
+  desktopPeopleDist: 165,
+  mobilePeopleDist: 115,
+};
+
+/** True when a small prop at squared distance `distSq` should still be drawn. */
+export function isDetailInRange(distSq, isMobile = false) {
+  const d = isMobile ? DETAIL_CULL.mobileDist : DETAIL_CULL.desktopDist;
+  return distSq < d * d;
+}
+
+/**
+ * Adaptive resolution: when frames stay slow, render fewer pixels; when they stay fast, go back up.
+ * Frames longer than `ignoreMs` (tab switch, GC hitch) are ignored.
+ */
+export const ADAPTIVE_RES = {
+  slowMs: 26,
+  fastMs: 15,
+  slowHoldSec: 1.5,
+  fastHoldSec: 5,
+  step: 0.25,
+  minRatio: 0.75,
+  ignoreMs: 250,
+};
+
+export function createAdaptiveRes(maxRatio) {
+  return { ratio: maxRatio, maxRatio, avgMs: 16.7, slowT: 0, fastT: 0 };
+}
+
+export function stepAdaptiveRes(state, frameMs, rules = ADAPTIVE_RES) {
+  if (state.locked || !(frameMs > 0) || frameMs > rules.ignoreMs) return { ...state, changed: false };
+  const avgMs = state.avgMs + (frameMs - state.avgMs) * 0.08;
+  const sec = frameMs / 1000;
+  let { ratio, slowT, fastT } = state;
+  slowT = avgMs > rules.slowMs ? slowT + sec : 0;
+  fastT = avgMs < rules.fastMs ? fastT + sec : 0;
+  let changed = false;
+  if (slowT >= rules.slowHoldSec && ratio > rules.minRatio) {
+    ratio = Math.max(rules.minRatio, +(ratio - rules.step).toFixed(2));
+    slowT = 0;
+    changed = true;
+  } else if (fastT >= rules.fastHoldSec && ratio < state.maxRatio) {
+    ratio = Math.min(state.maxRatio, +(ratio + rules.step).toFixed(2));
+    fastT = 0;
+    changed = true;
+  }
+  return { ...state, ratio, avgMs, slowT, fastT, changed };
+}
+
+/**
+ * Street props you bump into (V_13): circles with a height. Above the height you pass over
+ * (a jump clears a stool), below it you slide around the edge like a wall.
+ */
+export const PROP_COLLIDERS = {
+  pole: { r: 0.3, h: 7 },
+  lamp: { r: 0.3, h: 5 },
+  hydrant: { r: 0.32, h: 0.8 },
+  palm: { r: 0.45, h: 7 },
+  bench: { r: 0.85, h: 0.9 },
+  scooter: { r: 0.6, h: 1.1 },
+  cafe: { r: 1.15, h: 0.7 },
+  kiosk: { r: 1.5, h: 3 },
+};
+const PROP_CELL = 8;
+/** A ground vehicle collides with props as a circle this wide. */
+export const VEHICLE_PROP_RADIUS = 1.2;
+
+/** Spatial hash of prop circles: `items` are { kind, x, z }. */
+export function buildPropGrid(items) {
+  const cells = new Map();
+  for (const it of items) {
+    const spec = PROP_COLLIDERS[it.kind];
+    if (!spec || !Number.isFinite(it.x) || !Number.isFinite(it.z)) continue;
+    const c = { x: it.x, z: it.z, r: it.r ?? spec.r, h: spec.h, kind: it.kind };
+    const key = `${Math.floor(c.x / PROP_CELL)},${Math.floor(c.z / PROP_CELL)}`;
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push(c);
+  }
+  return { cells, count: items.length };
+}
+
+/** Push a circle of radius `r` at (x, z), feet at height `y`, out of every prop it overlaps. */
+export function resolvePropCollisions(x, z, r, grid, y = 0) {
+  if (!grid?.cells?.size) return { x, z, hit: false, kind: null };
+  let hit = false;
+  let kind = null;
+  const cx = Math.floor(x / PROP_CELL);
+  const cz = Math.floor(z / PROP_CELL);
+  for (let i = cx - 1; i <= cx + 1; i++) {
+    for (let j = cz - 1; j <= cz + 1; j++) {
+      const list = grid.cells.get(`${i},${j}`);
+      if (!list) continue;
+      for (const c of list) {
+        if (y >= c.h) continue;
+        const dx = x - c.x;
+        const dz = z - c.z;
+        const min = r + c.r;
+        const d2 = dx * dx + dz * dz;
+        if (d2 >= min * min) continue;
+        const d = Math.sqrt(d2);
+        // Dead center: push out along +x so the result is still well defined.
+        const nx = d > 1e-6 ? dx / d : 1;
+        const nz = d > 1e-6 ? dz / d : 0;
+        x = c.x + nx * min;
+        z = c.z + nz * min;
+        hit = true;
+        kind = c.kind;
+      }
+    }
+  }
+  return { x, z, hit, kind };
+}
+
+/**
+ * Touch screens (V_13): while running, the camera swings gently behind the player, so a thumb on
+ * the joystick alone can steer. Running toward the camera (more than `maxOffset` off) never flips it.
+ */
+/** Landing feedback: falls faster than this puff dust; the squash is full at `fullSquashSpeed`. */
+export const LANDING_FX = { minFallSpeed: 11, fullSquashSpeed: 22 };
+
+export const FOOT_CAMERA_FOLLOW = { rate: 1.4, maxOffset: 2.0 };
+
+export function stepFootCameraFollow(cameraYaw, playerYaw, dt, rules = FOOT_CAMERA_FOLLOW) {
+  const target = playerYaw + Math.PI;
+  let d = ((target - cameraYaw + Math.PI) % (Math.PI * 2)) - Math.PI;
+  if (d < -Math.PI) d += Math.PI * 2;
+  if (Math.abs(d) > rules.maxOffset) return cameraYaw;
+  const maxStep = rules.rate * Math.max(0, dt);
+  return cameraYaw + Math.max(-maxStep, Math.min(maxStep, d));
+}
+
+/**
+ * Parachute look (shared by the 3D mesh and the tests). The mesh origin is the player's hands,
+ * raised over the head; the canopy dome sits `canopyLift` above them.
+ * Dome = sphere cap of `radius` and polar angle `cap`, squashed by `scaleY` and `scaleZ`.
+ */
+export const PARACHUTE_SHAPE = {
+  radius: 2.4,
+  cap: Math.PI * 0.38,
+  scaleY: 0.5,
+  scaleZ: 0.75,
+  canopyLift: 2.7,
+  handX: 0.6,
+  handY: 2.42,
+  riserCount: 12,
+  stripes: ['#ff5d73', '#ffe14d', '#4da3ff', '#a3e47d', '#ff9ad5', '#ff9a3c'],
+};
+
+/** Points on the canopy rim (canopy-local) where the risers are tied. Same formula as THREE.SphereGeometry. */
+export function parachuteRiserAnchors(shape = PARACHUTE_SHAPE) {
+  const { radius: R, cap, scaleY, scaleZ, riserCount } = shape;
+  const out = [];
+  for (let i = 0; i < riserCount; i++) {
+    const phi = (i / riserCount) * Math.PI * 2;
+    out.push({
+      x: -R * Math.cos(phi) * Math.sin(cap),
+      y: R * Math.cos(cap) * scaleY,
+      z: R * Math.sin(phi) * Math.sin(cap) * scaleZ,
+    });
+  }
+  return out;
+}
+
 function inBox(x, z, box) {
   return x >= box.minX && x <= box.maxX && z >= box.minZ && z <= box.maxZ;
 }
@@ -2559,6 +2730,15 @@ export function firstPersonLookDir(yaw = 0, pitch = 0) {
  * Một nguồn duy nhất cho khoảng cách, độ cao nhìn và góc ngẩng của camera góc thứ ba/thứ nhất.
  * `zoom` nhân vào khoảng cách ở ngoài trời (không áp cho chế độ chụp ảnh, góc thứ nhất hay trong nhà).
  */
+/** Camera inside a door-building room (the room box is about 14 x 12 m, 5.4 m high). */
+export const INDOOR_CAMERA = {
+  dist: 6.4, minPitch: 0.5, maxPitch: 0.78, maxY: 5.1,
+  // Enter a little way into the room, so the camera has space behind the player.
+  spawnZ: 1.0,
+  // Portrait phones see a narrow slice of the room: widen the view.
+  portraitFovBoost: 12,
+};
+
 export function computeCameraRig({
   photoMode = false, photoDist = 8.8, indoors = false, mode = 'normal',
   vehicleKind = null, pitch = 0.34, zoom = 1, focusY = 0, swimming = false,
@@ -2567,7 +2747,7 @@ export function computeCameraRig({
   let dist;
   if (photoMode) dist = photoDist;
   else if (mode === 'firstperson') dist = 0.25;
-  else if (indoors) dist = 5.4;
+  else if (indoors) dist = INDOOR_CAMERA.dist;
   else {
     if (mode === 'scenic') dist = inVeh ? 24 : 17;
     else if (inVeh) {
@@ -2582,7 +2762,8 @@ export function computeCameraRig({
   const outPitch = photoMode
     ? pitch
     : indoors
-      ? Math.min(pitch, 0.32)
+      // Rooms are small: look down from near the ceiling so the room shows around the player.
+      ? Math.max(INDOOR_CAMERA.minPitch, Math.min(pitch, INDOOR_CAMERA.maxPitch))
       : mode === 'scenic'
         ? Math.min(0.88, pitch + 0.14)
         : mode === 'wide'

@@ -1091,16 +1091,47 @@ export function getPetSpec(petId) {
   return PET_BY_ID.get(petId) || PET_CATALOG[0];
 }
 
-export function stepPetFollow(petPos, playerPos, playerYaw = 0, dt = 0.016, inVehicle = false) {
+/** Where a carried pet sits on the player: on the back while gliding, on the head while swimming. */
+export const PET_CARRY_OFFSET = {
+  chute: { back: 0.42, up: 1.25 },
+  swim: { back: 0.1, up: 0.75 },
+};
+
+/**
+ * Pet trails behind-right of the player.
+ * opts.carry: 'chute' | 'swim' -> the pet holds on to the player instead of walking on air or water.
+ * opts.groundAt(x, z): floor height under a point; when the trailing spot is a drop (a roof edge),
+ * the pet tucks in right behind the player so it never stands on air.
+ */
+export function stepPetFollow(petPos, playerPos, playerYaw = 0, dt = 0.016, inVehicle = false, opts = {}) {
   const step = Math.max(0, Number(dt) || 0);
   const px = playerPos?.x ?? 0;
   const py = playerPos?.y ?? 0;
   const pz = playerPos?.z ?? 0;
   const yaw = Number(playerYaw) || 0;
 
+  const carry = !inVehicle && PET_CARRY_OFFSET[opts.carry];
+  if (carry) {
+    return {
+      x: px - Math.sin(yaw) * carry.back,
+      y: py + carry.up,
+      z: pz - Math.cos(yaw) * carry.back,
+      yaw,
+      hopPhase: petPos?.hopPhase ?? 0,
+      hopY: 0,
+      moving: false,
+      visible: true,
+      carried: opts.carry,
+    };
+  }
+
   // Đuổi theo nhẹ phía sau bên phải người chơi (khớp hệ tọa độ getSeatWorldPos)
-  const targetX = px - Math.sin(yaw) * 1.65 + Math.cos(yaw) * 1.05;
-  const targetZ = pz - Math.cos(yaw) * 1.65 - Math.sin(yaw) * 1.05;
+  let targetX = px - Math.sin(yaw) * 1.65 + Math.cos(yaw) * 1.05;
+  let targetZ = pz - Math.cos(yaw) * 1.65 - Math.sin(yaw) * 1.05;
+  if (typeof opts.groundAt === 'function' && opts.groundAt(targetX, targetZ) < py - 0.6) {
+    targetX = px - Math.sin(yaw) * 0.55;
+    targetZ = pz - Math.cos(yaw) * 0.55;
+  }
   const targetY = py;
 
   const curX = petPos?.x ?? targetX;
@@ -1146,7 +1177,7 @@ export function stepPetFollow(petPos, playerPos, playerYaw = 0, dt = 0.016, inVe
     nextYaw = lerpYaw(curYaw, yaw, Math.min(1, step * 6));
   }
 
-  const nextY = curY + (targetY - curY) * Math.min(1, step * 8.5);
+  const nextY = petPos?.carried ? targetY : curY + (targetY - curY) * Math.min(1, step * 8.5);
   const hopPhase = wrapAngle(curHop + step * (moving ? 11.5 : 3.4));
   const hopY = moving ? Math.abs(Math.sin(hopPhase)) * 0.28 : Math.abs(Math.sin(hopPhase)) * 0.04;
 
