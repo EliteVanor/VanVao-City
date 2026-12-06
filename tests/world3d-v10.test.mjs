@@ -5,6 +5,7 @@ import {
   stepPlayer, isOceanSwimPoint, findNearestCar,
   vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, EJECT_TIMELINE,
   stepCameraZoom, CAMERA_ZOOM, computeCameraRig,
+  INDOOR_CAMERA,
 } from '../js/world3d-logic.js';
 
 const walkEast = (player, n, input = {}) => {
@@ -86,7 +87,7 @@ test('camera rig: zoom scales third person only; first person and photo ignore i
   assert.equal(computeCameraRig({ mode: 'normal', zoom: 2 }).dist, base * 2);
   assert.equal(computeCameraRig({ mode: 'firstperson', zoom: 2 }).dist, 0.25);
   assert.equal(computeCameraRig({ photoMode: true, photoDist: 7, zoom: 2 }).dist, 7);
-  assert.equal(computeCameraRig({ indoors: true, zoom: 2 }).dist, 5.4);
+  assert.equal(computeCameraRig({ indoors: true, zoom: 2 }).dist, INDOOR_CAMERA.dist, 'zoom does not change the room camera');
   assert.equal(computeCameraRig({ mode: 'normal', vehicleKind: 'heli' }).dist, 18);
   assert.ok(computeCameraRig({ swimming: true }).targetY < computeCameraRig({}).targetY);
 });

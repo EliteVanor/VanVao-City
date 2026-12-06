@@ -23,7 +23,8 @@ import {
   vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, cameraClearFraction, isPointInsideBuilding, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
   stepWanted, addWantedStar, lerpAngle, getTimeOfDayPalette, spendCash, earnCash,
-  pickNpcFaceVariant,
+  pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, createAdaptiveRes, stepAdaptiveRes, INDOOR_CAMERA,
+  buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX,
 } from './world3d-logic.js?v=19';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
@@ -353,9 +354,13 @@ export class World3D {
     this._isMobile = isMobile;
     this._reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: !isMobile, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    this._adaptiveRes = createAdaptiveRes(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    this.renderer.setPixelRatio(this._adaptiveRes.ratio);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Phones: plain PCF, redrawn every other frame (a 512 px map is soft anyway).
+    this.renderer.shadowMap.type = isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = !isMobile;
+    this._shadowFrame = 0;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
@@ -411,6 +416,10 @@ export class World3D {
         return !resolveBuildingCollisions(x, z, 0.5, BUILDINGS, 0, { solidEnterable: true }).hit;
       },
     });
+    for (const p of this.streetLife?.plan?.poles || []) this._propItems.push({ kind: 'pole', x: p.x, z: p.z });
+    for (const sc of this.streetLife?.plan?.scooters || []) this._propItems.push({ kind: 'scooter', x: sc.x, z: sc.z });
+    for (const c of this.streetLife?.plan?.cafes || []) this._propItems.push({ kind: 'cafe', x: c.x, z: c.z });
+    this.propGrid = buildPropGrid(this._propItems);
     this.luckyCats = buildLuckyCats3D(this.exteriorGroup, {
       isClear: (x, z) => !isWaterPoint(x, z) && isWorldSpotClear(x, z, { margin: 2.2, avoidRoads: true, avoidDoors: true }),
     });
@@ -425,7 +434,60 @@ export class World3D {
     });
     this.activitiesSys.setPet(this.petId);
     this._applyTimeOfDay(true);
+    this._collectDetailCull();
     this._updateBuildingLod(true);
+  }
+
+  /**
+   * Gather small STATIC props for distance culling. Moving or animated things (vehicles, people,
+   * pets, rides, weather, collectibles) are skipped: their position at build time would go stale.
+   * Culling uses layers, not .visible, so it never fights code that shows or hides props.
+   */
+  _collectDetailCull() {
+    const skip = new Set([
+      ...this.cars.map((c) => c.mesh?.root),
+      ...this.npcs.map((n) => n.mesh?.root),
+      ...(this.shopWorkers || []).map((w) => w.mesh?.root || w.root),
+      this.taskVisualGroup, this.streetEventGroup, this.ferris?.group, this.rollerCoaster,
+      this.observatory, this.cruiseShip, this.soccerBallMesh, this.parachuteMesh,
+      ...(this.buildingLodItems || []).map((it) => it.detailGroup),
+    ].filter(Boolean));
+    const skipNames = new Set(['streetlife', 'lucky-cats', 'activities-system-3d', 'weather-system']);
+    const items = [];
+    const center = new THREE.Vector3();
+    const scale = new THREE.Vector3();
+    this.exteriorGroup.updateMatrixWorld(true);
+    const visit = (obj) => {
+      if (skip.has(obj) || skipNames.has(obj.name)) return;
+      if ((obj.isMesh || obj.isLine) && !obj.isInstancedMesh && obj.geometry) {
+        if (!obj.geometry.boundingSphere) obj.geometry.computeBoundingSphere();
+        const bs = obj.geometry.boundingSphere;
+        obj.matrixWorld.decompose(center, new THREE.Quaternion(), scale);
+        const r = bs.radius * Math.max(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z));
+        if (r < DETAIL_CULL.maxRadius) {
+          center.copy(bs.center).applyMatrix4(obj.matrixWorld);
+          items.push({ obj, x: center.x, z: center.z, shown: true });
+        }
+      }
+      for (const child of obj.children) visit(child);
+    };
+    visit(this.exteriorGroup);
+    this.detailCullItems = items;
+  }
+
+  _updateDetailCull() {
+    if (!this.detailCullItems?.length) return;
+    const cx = this.camera.position.x;
+    const cz = this.camera.position.z;
+    for (const it of this.detailCullItems) {
+      const dx = it.x - cx;
+      const dz = it.z - cz;
+      const show = isDetailInRange(dx * dx + dz * dz, this._isMobile);
+      if (show !== it.shown) {
+        it.shown = show;
+        if (show) it.obj.layers.enable(0); else it.obj.layers.disable(0);
+      }
+    }
   }
 
   _initMultiplayer() {
@@ -477,6 +539,7 @@ export class World3D {
   }
 
   _buildCity() {
+    this._propItems = [];
     const ext = this.exteriorGroup;
 
     // 1. Expanded Mainland Grass (500m x 620m: x = -320..180, z = -310..310)
@@ -900,6 +963,7 @@ export class World3D {
       if (!isWorldSpotClear(kx, kz, { margin: 2.4, placed: placedProps, minPlacedGap: 8.0 })) continue;
       const kiosk = buildFoodKiosk3D(kioskCount + 1, this.nightGlowList);
       kiosk.position.set(kx, 0, kz);
+      this._propItems.push({ kind: 'kiosk', x: kx, z: kz });
       kiosk.rotation.y = rot;
       ext.add(kiosk);
       this.kiosks.push({ x: kx, z: kz });
@@ -915,6 +979,7 @@ export class World3D {
             if (!isWorldSpotClear(kx, z, { margin: 2.4, placed: placedProps, minPlacedGap: 10.0 })) continue;
             const kiosk = buildFoodKiosk3D(kioskCount + 1, this.nightGlowList);
             kiosk.position.set(kx, 0, z);
+            this._propItems.push({ kind: 'kiosk', x: kx, z: z });
             kiosk.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
             ext.add(kiosk);
             this.kiosks.push({ x: kx, z });
@@ -944,6 +1009,7 @@ export class World3D {
       if (!isWorldSpotClear(px, pz, { margin: 2.0, placed: placedProps, minPlacedGap: 5.2 })) continue;
       const patio = buildCafePatio3D(patioCount + 1);
       patio.position.set(px, 0, pz);
+      this._propItems.push({ kind: 'cafe', x: px, z: pz });
       patio.rotation.y = (patioCount * 0.8) % (Math.PI * 2);
       ext.add(patio);
       placedProps.push([px, pz]);
@@ -958,6 +1024,7 @@ export class World3D {
             if (!isWorldSpotClear(x, pz, { margin: 2.0, placed: placedProps, minPlacedGap: 6.5 })) continue;
             const patio = buildCafePatio3D(patioCount + 1);
             patio.position.set(x, 0, pz);
+            this._propItems.push({ kind: 'cafe', x: x, z: pz });
             ext.add(patio);
             placedProps.push([x, pz]);
             this._patioSpots.push([x, pz]);
@@ -980,6 +1047,7 @@ export class World3D {
       if (!isWorldSpotClear(lx, lz, { margin: 0.7, avoidRoads: false, avoidDoors: true })) continue;
       const lamp = buildStreetLamp3D(this.nightGlowList);
       lamp.position.set(lx, 0, lz);
+      this._propItems.push({ kind: 'lamp', x: lx, z: lz });
       if (lx > 0) lamp.rotation.y = Math.PI;
       ext.add(lamp);
     }
@@ -994,6 +1062,7 @@ export class World3D {
       if (!isWorldSpotClear(bx, bz, { margin: 1.2, avoidRoads: false, placed: placedProps, minPlacedGap: 3.0 })) continue;
       const bench = buildStreetBench3D(Math.abs(bx) + Math.abs(bz));
       bench.position.set(bx, 0, bz);
+      this._propItems.push({ kind: 'bench', x: bx, z: bz });
       bench.rotation.y = rot;
       ext.add(bench);
       placedProps.push([bx, bz]);
@@ -1008,6 +1077,7 @@ export class World3D {
       if (!isWorldSpotClear(hx, hz, { margin: 0.6, avoidRoads: false, avoidDoors: true })) continue;
       const hyd = buildHydrant3D(Math.abs(hx) + Math.abs(hz));
       hyd.position.set(hx, 0, hz);
+      this._propItems.push({ kind: 'hydrant', x: hx, z: hz });
       ext.add(hyd);
     }
 
@@ -1034,6 +1104,7 @@ export class World3D {
       }
       const palm = buildPalmTree(i * 7 + 3, 6.8 + (i % 3) * 1.1);
       palm.position.set(px, 0, pz);
+      this._propItems.push({ kind: 'palm', x: px, z: pz });
       palm.rotation.y = i * 1.3;
       ext.add(palm);
       placedProps.push([px, pz]);
@@ -1333,23 +1404,46 @@ export class World3D {
   }
 
   _buildParachuteMesh() {
+    // The group's origin sits at the player's hands (raised over the head while gliding),
+    // so the sway pivots there and the risers never come loose from the hands.
     const g = new THREE.Group();
-    const stripes = ['#ff5d73', '#ffe14d', '#4da3ff', '#a3e47d', '#ff9ad5', '#ff9a3c'];
+    const canopy = new THREE.Group();
+    canopy.position.y = PARACHUTE_SHAPE.canopyLift;
+    g.add(canopy);
+    const { radius: R, cap, scaleY, scaleZ, stripes } = PARACHUTE_SHAPE;
     stripes.forEach((c, i) => {
       const seg = new THREE.Mesh(
-        new THREE.SphereGeometry(2.4, 6, 4, (i / stripes.length) * Math.PI * 2, (Math.PI * 2) / stripes.length, 0, Math.PI * 0.32),
+        new THREE.SphereGeometry(R, 8, 6, (i / stripes.length) * Math.PI * 2, (Math.PI * 2) / stripes.length, 0, cap),
         crayonMat(c, 90 + i, { side: THREE.DoubleSide }),
       );
-      seg.scale.set(1, 0.55, 0.75);
-      g.add(seg);
+      seg.scale.set(1, scaleY, scaleZ);
+      canopy.add(seg);
     });
-    const lineMat = new THREE.LineBasicMaterial({ color: 0x2b1d2e });
-    const pts = [];
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      pts.push(new THREE.Vector3(Math.cos(a) * 2.1, 0.5, Math.sin(a) * 1.55), new THREE.Vector3(0, -2.6, 0));
+    // Crayon ink: the rim loop and the seams between stripes, drawn on the canopy surface.
+    const inkMat = new THREE.LineBasicMaterial({ color: 0x2b1d2e });
+    const onDome = (theta, phi) => new THREE.Vector3(
+      -R * Math.cos(phi) * Math.sin(theta),
+      R * Math.cos(theta) * scaleY,
+      R * Math.sin(phi) * Math.sin(theta) * scaleZ,
+    );
+    const ink = [];
+    const RIM_STEPS = 48;
+    for (let k = 0; k < RIM_STEPS; k++) {
+      ink.push(onDome(cap, (k / RIM_STEPS) * Math.PI * 2), onDome(cap, ((k + 1) / RIM_STEPS) * Math.PI * 2));
     }
-    g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+    for (let i = 0; i < stripes.length; i++) {
+      const phi = (i / stripes.length) * Math.PI * 2;
+      for (let k = 0; k < 6; k++) ink.push(onDome((k / 6) * cap, phi), onDome(((k + 1) / 6) * cap, phi));
+    }
+    canopy.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ink), inkMat));
+    // Risers: from points ON the rim (same formula as the dome) down to the hand on the same side.
+    const risers = [];
+    for (const rim of parachuteRiserAnchors()) {
+      const top = new THREE.Vector3(rim.x, rim.y + PARACHUTE_SHAPE.canopyLift, rim.z);
+      risers.push(top, new THREE.Vector3(rim.x < 0 ? -PARACHUTE_SHAPE.handX : PARACHUTE_SHAPE.handX, 0, 0));
+    }
+    g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(risers), inkMat));
+    g.userData.canopy = canopy;
     g.visible = false;
     g.name = 'parachute';
     return g;
@@ -1592,6 +1686,7 @@ export class World3D {
     audio.play('wishChime');
     this._updateBuildingLod(true);
     this._snapCamera();
+    this._updateDetailCull();
     this.cb.onToast?.(`🚀 Đã dịch chuyển tới ${spot.name}!`);
     this._emitHud();
     return true;
@@ -1722,7 +1817,7 @@ export class World3D {
     this._lastRidePose = null;
     audio.play('rideBell');
     this._syncLocalPlayerVisibility();
-    this.cb.onToast?.(`${ride.emoji} Đang trải nghiệm ${ride.name}! Kéo chuột xoay 360° • F để xuống`);
+    this.cb.onToast?.(`${ride.emoji} Đang trải nghiệm ${ride.name}! ${this._ctl('Kéo chuột xoay 360° • F để xuống', 'Vuốt để xoay 360° • Chạm 🚪 để xuống')}`);
     this._emitHud();
     return true;
   }
@@ -1810,14 +1905,14 @@ export class World3D {
         ...this.player,
         x: 0,
         y: 0,
-        z: 2.4,
+        z: INDOOR_CAMERA.spawnZ,
         vy: 0,
         yaw: Math.PI,
         moving: false,
         speed: 0,
       };
       if (this.playerMesh) {
-        this.playerMesh.root.position.set(0, 0, 2.4);
+        this.playerMesh.root.position.set(0, 0, INDOOR_CAMERA.spawnZ);
         this.playerMesh.root.rotation.y = Math.PI;
         this.playerMesh.root.scale.set(1, 1, 1);
         this.playerMesh.legL.rotation.x = 0;
@@ -2242,12 +2337,14 @@ export class World3D {
 
     // Pinch-zoom (two fingers on the 3D canvas) mirrors the mouse wheel on touch screens.
     const touchDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    // Count only fingers ON the canvas (targetTouches): a thumb on the joystick plus one finger
+    // dragging the view is a look, not a pinch.
     this.canvas.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 2) this._pinch = { d: touchDist(e.touches) };
+      if (e.targetTouches.length === 2) this._pinch = { d: touchDist(e.targetTouches) };
     }, { passive: true });
     this.canvas.addEventListener('touchmove', (e) => {
-      if (!this._pinch || e.touches.length !== 2 || !this.running) return;
-      const d = touchDist(e.touches);
+      if (!this._pinch || e.targetTouches.length !== 2 || !this.running) return;
+      const d = touchDist(e.targetTouches);
       const delta = d - this._pinch.d;
       if (Math.abs(delta) < 24) return;
       this._pinch.d = d;
@@ -2257,12 +2354,17 @@ export class World3D {
         this.zoomCamera(-Math.sign(delta), 1);
       }
     }, { passive: true });
-    const endPinch = (e) => { if (e.touches.length < 2) this._pinch = null; };
+    const endPinch = (e) => { if (e.targetTouches.length < 2) this._pinch = null; };
     this.canvas.addEventListener('touchend', endPinch, { passive: true });
     this.canvas.addEventListener('touchcancel', endPinch, { passive: true });
 
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(this.canvas);
+  }
+
+  /** Pick the keyboard or the touch wording, so a phone never says "press F". */
+  _ctl(keyText, touchText) {
+    return this.cb.isTouchLayout?.() ? touchText : keyText;
   }
 
   setTouchMove(x, y) { this.touchMove.x = x; this.touchMove.y = y; }
@@ -2300,7 +2402,7 @@ export class World3D {
       this._spawnPuff?.(this.player.x, 0.2, this.player.z, { color: '#e8fbff', vy: 2.2, scale: 1.1, life: 0.45 });
       if (!this._swimToastShown) {
         this._swimToastShown = true;
-        this.cb.onToast?.('🏊 Đang bơi! Bơi tới ca nô rồi bấm F để lái.');
+        this.cb.onToast?.(this._ctl('🏊 Đang bơi! Bơi tới ca nô rồi bấm F để lái.', '🏊 Đang bơi! Bơi tới ca nô rồi chạm 🚗 để lái.'));
       }
     } else {
       this._spawnPuff?.(this.player.x, 0.3, this.player.z, { color: '#e8fbff', vy: 1.4, scale: 0.7, life: 0.3 });
@@ -2803,7 +2905,7 @@ export class World3D {
       }
       const npc = this._findNearestNpcForRide();
       if (!npc) {
-        this.cb.onToast?.('👀 Lại gần người đi bộ (≤ 8m) rồi bấm G để mời lên xe!');
+        this.cb.onToast?.(this._ctl('👀 Lại gần người đi bộ (≤ 8m) rồi bấm G để mời lên xe!', '👀 Lại gần người đi bộ (≤ 8m) rồi chạm 🪑 để mời lên xe!'));
         return;
       }
       const occId = `npc-${npc.index}`;
@@ -3333,8 +3435,18 @@ export class World3D {
     this.lastNow = performance.now();
     const tick = (now) => {
       if (!this.running) return;
-      const dt = Math.min((now - this.lastNow) / 1000, 0.05);
+      const frameMs = now - this.lastNow;
+      const dt = Math.min(frameMs / 1000, 0.05);
       this.lastNow = now;
+      this._adaptiveRes = stepAdaptiveRes(this._adaptiveRes, frameMs);
+      if (this._adaptiveRes.changed) {
+        this.renderer.setPixelRatio(this._adaptiveRes.ratio);
+        this.resize();
+      }
+      if (!this.renderer.shadowMap.autoUpdate) {
+        this._shadowFrame = (this._shadowFrame + 1) % 2;
+        if (this._shadowFrame === 0) this.renderer.shadowMap.needsUpdate = true;
+      }
       this._step(dt);
       this._render();
       this.raf = requestAnimationFrame(tick);
@@ -3578,6 +3690,20 @@ export class World3D {
       Object.assign(car, next);
       car.braking = inp.forward < -0.15 || car.drifting;
       if (next.hitWall) audio.play('thud');
+      if (isGroundCar) {
+        // Poles, lamps, palms, kiosks and parked scooters stop a car like a small wall.
+        const bump = resolvePropCollisions(car.x, car.z, VEHICLE_PROP_RADIUS, this.propGrid, car.y || 0);
+        if (bump.hit) {
+          car.x = bump.x;
+          car.z = bump.z;
+          if (Math.abs(car.speed) > 4 && (this._propThudCd || 0) <= 0) {
+            audio.play('thud');
+            this._propThudCd = 0.4;
+          }
+          car.speed *= 0.55;
+        }
+      }
+      if (this._propThudCd > 0) this._propThudCd -= dt;
 
       // Smooth ramp climbing & airborne arc physics for ground vehicles on STUNT_RAMPS!
       if (isGroundCar) {
@@ -3687,8 +3813,28 @@ export class World3D {
         allowSwim: true,
       }, dt);
       if (next.jumped) audio.play('jump');
+      const propHit = resolvePropCollisions(next.x, next.z, PLAYER_RULES.radius, this.propGrid, next.y);
+      if (propHit.hit) {
+        next.x = propHit.x;
+        next.z = propHit.z;
+      }
+      if (next.moving && !this.dragging && !this._recentMouseLook() && this.cameraMode !== 'firstperson'
+        && this.cameraMode !== 'lookback' && this.cb.isTouchLayout?.()) {
+        this.cameraYaw = stepFootCameraFollow(this.cameraYaw, next.yaw, dt);
+      }
       if (next.swimming !== Boolean(this.player.swimming)) this._onSwimChange(next.swimming);
-      if (next.parachute && !this.player.parachute) { audio.play('whoosh'); this.cb.onToast?.('🪂 Bung dù! Dùng WASD để lượn'); }
+      // A hard landing kicks up dust and squashes the body for a moment.
+      if ((this.player.vy || 0) < -LANDING_FX.minFallSpeed && (next.vy || 0) === 0 && !next.swimming) {
+        audio.play('thud');
+        this._landSquash = Math.min(1, -(this.player.vy || 0) / LANDING_FX.fullSquashSpeed);
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2;
+          this._spawnPuff(next.x + Math.cos(a) * 0.5, next.y + 0.15, next.z + Math.sin(a) * 0.5, {
+            color: '#f3e6cf', vx: Math.cos(a) * 2.2, vy: 0.6, vz: Math.sin(a) * 2.2, scale: 0.75, life: 0.4,
+          });
+        }
+      }
+      if (next.parachute && !this.player.parachute) { audio.play('whoosh'); this.cb.onToast?.(this._ctl('🪂 Bung dù! Dùng WASD để lượn', '🪂 Bung dù! Kéo cần điều khiển để lượn')); }
       const floorY = getGroundHeight(next.x, next.y, next.z, PLATFORMS);
       next.grounded = next.y <= floorY + 0.18 && (next.vy || 0) <= 0.1;
       if (this.accessory === 'jetpack' && !next.grounded && inp.jump && (next.vy || 0) < -3.2) {
@@ -3708,7 +3854,9 @@ export class World3D {
       if (this.playerMesh) {
         this.playerMesh.root.position.set(this.player.x, this.player.y, this.player.z);
         this.playerMesh.root.rotation.y = this.player.yaw;
-        this.playerMesh.root.scale.set(1, 1, 1);
+        const sq = this._landSquash || 0;
+        this.playerMesh.root.scale.set(1 + sq * 0.22, 1 - sq * 0.28, 1 + sq * 0.22);
+        if (sq > 0) this._landSquash = Math.max(0, sq - dt * 6);
         const onSkate = this.toyState.skateActive;
         const swing = this.player.moving && !onSkate
           ? Math.sin(this.elapsed * (inp.sprint || this.buffs.speed > 0 ? 16 : 10)) * 0.7
@@ -3721,6 +3869,15 @@ export class World3D {
           ? 0.24 + Math.sin(this.elapsed * 9) * 0.08
           : (this.player.moving ? Math.abs(Math.sin(this.elapsed * 10)) * 0.08 : 0);
         if (this.player.swimming) this._poseSwimmer(dt);
+        if (this.player.parachute) {
+          // Both hands up on the risers, legs dangling.
+          this.playerMesh.armL.rotation.x = Math.PI;
+          this.playerMesh.armR.rotation.x = Math.PI;
+          const dangle = Math.sin(this.elapsed * 3) * 0.25;
+          this.playerMesh.legL.rotation.x = dangle;
+          this.playerMesh.legR.rotation.x = -dangle;
+          this.playerMesh.body.position.y = 0;
+        }
       }
     }
     if (this._swimRing) this._updateSwimRing(dt);
@@ -3968,10 +4125,13 @@ export class World3D {
     for (const sw of this.shopWorkers) {
       sw.mesh.armR.rotation.x = -0.5 + Math.sin(this.elapsed * 3.5 + sw.shop.x) * 0.35;
     }
+    const npcDrawSq = DETAIL_CULL[this._isMobile ? 'mobilePeopleDist' : 'desktopPeopleDist'] ** 2;
     for (const npc of this.npcs) {
       if (npc.seatedCarId) continue;
 
       const dCamSq = (npc.x - camX) * (npc.x - camX) + (npc.z - camZ) * (npc.z - camZ);
+      // A far walker is a few pixels inside the fog: skip its ~10 draw calls.
+      npc.mesh.root.visible = dCamSq <= npcDrawSq;
       if (dCamSq > npcLodSq) continue;
 
       // Check if an active exterior Boombox (<= 16m) or dance_flashmob ring (<= 18m) is nearby: turn & dance!
@@ -4468,7 +4628,7 @@ export class World3D {
         this._emitHud();
       } else if (this.fishingState.event === 'escaped') {
         audio.play('bonk');
-        this.cb.onToast?.('🐟 Cá bơi mất rồi! Lần sau bấm F / Space nhanh hơn nhé!');
+        this.cb.onToast?.(this._ctl('🐟 Cá bơi mất rồi! Lần sau bấm F / Space nhanh hơn nhé!', '🐟 Cá bơi mất rồi! Lần sau chạm 🎣 nhanh hơn nhé!'));
         this._emitHud();
       }
     }
@@ -4538,6 +4698,10 @@ export class World3D {
       this.player.yaw,
       dt,
       Boolean(this.inCar || this.ridingCar || this.ridingPeerId || this.activeRide || this.activeDoorBuilding),
+      {
+        carry: this.player.parachute ? 'chute' : (this.player.swimming ? 'swim' : null),
+        groundAt: (x, z) => getGroundHeight(x, this.player.y || 0, z, PLATFORMS),
+      },
     );
 
     this.activitiesSys?.update?.(dt, this.elapsed, {
@@ -4632,7 +4796,7 @@ export class World3D {
       let desiredZ = orbitFocus.z + Math.cos(this.cameraYaw) * Math.cos(pitch) * camDist;
       if (this.activeDoorBuilding) {
         desiredX = Math.max(-7.0, Math.min(7.0, desiredX));
-        desiredY = Math.max(1.4, Math.min(5.0, desiredY));
+        desiredY = Math.max(1.4, Math.min(INDOOR_CAMERA.maxY, desiredY));
         desiredZ = Math.max(-6.0, Math.min(6.1, desiredZ));
       } else if (!this.photoMode && !indoors && camDist > 2) {
         // Keep the camera out of walls: slide it in front of the first building in the way.
@@ -4655,9 +4819,12 @@ export class World3D {
       }
 
       // Smooth Nitro & Camera FOV kick (baseFov -> baseFov + 8 during boost!)
+      const narrowRoom = indoors && this.camera.aspect < 0.78 && this.cameraMode !== 'firstperson';
       const targetFov = this.inCar?.boosting
         ? this.baseFov + 8
-        : (this.cameraMode === 'wide' || this.cameraMode === 'scenic' ? this.baseFov + 4 : this.baseFov);
+        : narrowRoom
+          ? this.baseFov + INDOOR_CAMERA.portraitFovBoost
+          : (this.cameraMode === 'wide' || this.cameraMode === 'scenic' ? this.baseFov + 4 : this.baseFov);
       if (Math.abs(this.camera.fov - targetFov) > 0.08) {
         this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 6);
         this.camera.updateProjectionMatrix();
@@ -4669,9 +4836,12 @@ export class World3D {
       const chute = Boolean(this.player.parachute) && !this.inCar && !this.ridingCar;
       this.parachuteMesh.visible = chute;
       if (chute) {
-        this.parachuteMesh.position.set(this.player.x, (this.player.y || 0) + 4.6, this.player.z);
+        this.parachuteMesh.position.set(this.player.x, (this.player.y || 0) + PARACHUTE_SHAPE.handY, this.player.z);
         this.parachuteMesh.rotation.y = this.player.yaw || 0;
         this.parachuteMesh.rotation.z = Math.sin(this.elapsed * 1.7) * 0.06;
+        // The canopy breathes a little, like air filling the cloth.
+        const breathe = 1 + Math.sin(this.elapsed * 2.3) * 0.035;
+        this.parachuteMesh.userData.canopy?.scale.set(1, breathe, 1);
       }
     }
 
@@ -4698,6 +4868,7 @@ export class World3D {
     if (this._lodTick >= 0.18) {
       this._lodTick = 0;
       this._updateBuildingLod(false);
+      this._updateDetailCull();
     }
 
     // Keep shadow frustum snapped cleanly around the player across the 705m city

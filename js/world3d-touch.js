@@ -305,10 +305,12 @@ export function createTouchController({
   $('w3d-touch-pass')?.addEventListener('click', () => getWorld3D()?.togglePassenger?.());
   $('w3d-touch-honk')?.addEventListener('click', () => getWorld3D()?.honk?.());
   $('w3d-touch-confetti')?.addEventListener('click', () => getWorld3D()?.fireConfetti?.());
-  $('w3d-touch-cam')?.addEventListener('click', () => {
-    getWorld3D()?.cycleCameraMode?.();
-    audio?.play?.('pop');
-  });
+  for (const camId of ['w3d-touch-cam', 'w3d-touch-cam-foot']) {
+    $(camId)?.addEventListener('click', () => {
+      getWorld3D()?.cycleCameraMode?.();
+      audio?.play?.('pop');
+    });
+  }
   $('w3d-touch-toy')?.addEventListener('click', () => getWorld3D()?.useActiveToy?.());
   $('w3d-touch-sprint')?.addEventListener('click', () => {
     manualSprint = !manualSprint;

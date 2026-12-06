@@ -131,6 +131,7 @@ async function launch3dWorld(autoRoom = '') {
         onHud: (h) => update3dHud(h),
         onPrize: (m) => popup.push(m),
         onToast: (msg) => toast(msg),
+        isTouchLayout: () => isTouchLayout,
         onOpenShop: (interaction) => openShopModal(interaction),
         onCloseShop: () => { const d = $('w3d-shop'); if (d?.open) d.close(); },
         onDoorFade: (on) => $('w3d-door-fade')?.classList.toggle('active', !!on),
@@ -805,6 +806,8 @@ function update3dHud(h) {
     const highlightCar = Boolean(h.nearCar || h.inCar);
     carBtn.classList.toggle('near', highlightCar);
     carBtn.classList.toggle('highlight', highlightCar);
+    // Contextual like the other action buttons: on foot it only shows when a vehicle is close.
+    carBtn.hidden = Boolean(onFoot && !h.nearCar);
   }
   $('w3d-touch-pass').hidden = !((onFoot && h.nearPeerCar) || (h.inCar && h.nearNpcForRide));
   const shopBtn = $('w3d-touch-shop');
