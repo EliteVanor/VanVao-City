@@ -102,9 +102,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=20'),
-      import('./js/world3d-art.js?v=20'),
-      import('./js/audio.js?v=20'),
+      import('./js/world3d-logic.js?v=21'),
+      import('./js/world3d-art.js?v=21'),
+      import('./js/audio.js?v=21'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -277,7 +277,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=20');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=21');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -299,7 +299,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=20');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=21');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -593,6 +593,31 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.click('#w3d-fast-travel [data-travel="trung-tam"]');
   await page.waitForSelector('#w3d-phone[hidden]', { state: 'attached', timeout: 10000 });
 
+  // V_14 co-op: a friend's parachute and swim pose show on this screen, and their canopy is freed when they leave.
+  const coop = await page.evaluate(async () => {
+    const w = window.__punchFace.getWorld3D();
+    const base = { name: 'Bạn', skin: 'bale', accessory: 'none', x: w.player.x + 4, z: w.player.z + 4, yaw: 0, moving: true };
+    const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 120))));
+    w._upsertRemotePlayer('e2e-friend', { ...base, y: 30, parachute: true, swimming: false });
+    await frames();
+    const rp = w.remotePlayers.get('e2e-friend');
+    const glide = { pose: rp.pose, chuteVisible: Boolean(rp.chute?.visible), armUp: rp.mesh.armL.rotation.x };
+    w._upsertRemotePlayer('e2e-friend', { ...base, y: 0, parachute: false, swimming: true });
+    // Height eases from 30 m to the water; wait for it to settle.
+    for (let i = 0; i < 40 && Math.abs(rp.y) > 0.05; i++) await frames();
+    const swim = { pose: rp.pose, chuteVisible: Boolean(rp.chute?.visible), rootY: rp.mesh.root.position.y };
+    const chute = rp.chute;
+    w._removeRemotePlayer('e2e-friend');
+    return { glide, swim, chuteGone: !chute?.parent, left: !w.remotePlayers.has('e2e-friend') };
+  });
+  assert.equal(coop.glide.pose, 'chute', 'friend glides');
+  assert.ok(coop.glide.chuteVisible, "friend's canopy shows while gliding");
+  assert.ok(Math.abs(coop.glide.armUp - Math.PI) < 1e-6, 'gliding friend holds the risers');
+  assert.equal(coop.swim.pose, 'swim', 'friend swims');
+  assert.equal(coop.swim.chuteVisible, false, "friend's canopy hides once they swim");
+  assert.ok(coop.swim.rootY < -0.7, `swimming friend sits low in the water (y=${coop.swim.rootY})`);
+  assert.ok(coop.chuteGone && coop.left, "friend's canopy is removed with them");
+
   const screen3dTextAfter = await page.textContent('#screen-3d');
   assert.equal(/\b(vice|leonida|gta)\b/i.test(screen3dTextAfter || ''), false, 'no Vice/Leonida/GTA branding after rendering V_9 UI');
 
@@ -600,7 +625,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v20 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + MeoOS Dex/Travel, 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v21 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel, 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

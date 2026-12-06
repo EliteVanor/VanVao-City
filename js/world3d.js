@@ -8,8 +8,8 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=20';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=20';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=21';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=21';
 import { SKINS } from './bodies.js';
 import { loadJSON, saveJSON } from './storage.js';
 import {
@@ -25,17 +25,18 @@ import {
   stepWanted, addWantedStar, lerpAngle, getTimeOfDayPalette, spendCash, earnCash,
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, createAdaptiveRes, stepAdaptiveRes, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
-} from './world3d-logic.js?v=20';
+  remotePose, swimPose, chutePose,
+} from './world3d-logic.js?v=21';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=20';
+} from './world3d-tasks.js?v=21';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=20';
+} from './world3d-events.js?v=21';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -50,15 +51,15 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=20';
-import { WorldMultiplayer } from './world3d-mp.js?v=20';
-import * as audio from './audio.js?v=20';
-import { buildOutsideVista3D } from './world3d-outside.js?v=20';
+} from './world3d-art.js?v=21';
+import { WorldMultiplayer } from './world3d-mp.js?v=21';
+import * as audio from './audio.js?v=21';
+import { buildOutsideVista3D } from './world3d-outside.js?v=21';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=20';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=20';
+} from './world3d-weather-logic.js?v=21';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=21';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -67,10 +68,19 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=20';
-import { buildActivitiesSystem3D } from './world3d-activities.js?v=20';
+} from './world3d-activities-logic.js?v=21';
+import { buildActivitiesSystem3D } from './world3d-activities.js?v=21';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
+
+/** Set arm and leg swing from a pose table (swimPose, chutePose) and keep the body centred. */
+function applyLimbPose(m, pose) {
+  m.armL.rotation.x = pose.armL;
+  m.armR.rotation.x = pose.armR;
+  m.legL.rotation.x = pose.legL;
+  m.legR.rotation.x = pose.legR;
+  m.body.position.y = 0;
+}
 
 function disposeTransientGroup(obj) {
   if (!obj) return;
@@ -2460,15 +2470,9 @@ export class World3D {
     const m = this.playerMesh;
     const t = this.elapsed;
     const moving = this.player.moving;
-    const rate = moving ? 6.5 : 2.4;
-    const bob = Math.sin(t * 2.6) * 0.07;
-    m.root.position.y = (this.player.y || 0) - PLAYER_RULES.swimSinkY + bob;
-    // Front crawl: arms windmill out of phase, legs flutter.
-    m.armL.rotation.x = moving ? Math.sin(t * rate) * 2.4 - 0.6 : -1.3 + Math.sin(t * rate) * 0.35;
-    m.armR.rotation.x = moving ? Math.sin(t * rate + Math.PI) * 2.4 - 0.6 : -1.3 + Math.sin(t * rate + Math.PI) * 0.35;
-    m.legL.rotation.x = Math.sin(t * rate * 1.8) * 0.45;
-    m.legR.rotation.x = -Math.sin(t * rate * 1.8) * 0.45;
-    m.body.position.y = 0;
+    const pose = swimPose(t, moving);
+    m.root.position.y = (this.player.y || 0) + pose.sinkY;
+    applyLimbPose(m, pose);
     if (!this._swimRing) this._buildSwimRing();
     if (moving && (this._swimWakeCd = (this._swimWakeCd || 0) - 0.016) <= 0) {
       this._swimWakeCd = 0.22;
@@ -3297,6 +3301,10 @@ export class World3D {
         moving: false,
         inCarId: null,
         seatIndex: null,
+        pose: 'walk',
+        chute: null,
+        // Fixed per friend, so two swimmers side by side do not stroke in lockstep.
+        phase: [...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) * 0.01,
         mesh, tag, bubble: null, bubbleTimer: 0,
       };
       this.remotePlayers.set(id, rp);
@@ -3330,6 +3338,7 @@ export class World3D {
     rp.inCarId = nextCarId;
     rp.seatIndex = nextSeatIndex;
     rp.interiorId = st.interiorId || null;
+    this._setRemotePose(rp, remotePose(st));
 
     // Bind remote peer into their seat & sync driven vehicle if seatIndex === 0
     if (rp.inCarId) {
@@ -3400,6 +3409,24 @@ export class World3D {
     }
   }
 
+  /** Switch a friend's body pose: build their canopy on first glide, splash when they hit or leave the water. */
+  _setRemotePose(rp, pose) {
+    const prev = rp.pose;
+    if (pose === prev) return;
+    rp.pose = pose;
+    if (pose === 'chute' && !rp.chute) {
+      rp.chute = this._buildParachuteMesh();
+      this.scene.add(rp.chute);
+    }
+    const sameRoom = (rp.interiorId || null) === (this.activeDoorBuilding?.id || null);
+    if (sameRoom && (pose === 'swim') !== (prev === 'swim')) {
+      const into = pose === 'swim';
+      this._spawnPuff?.(rp.tx, into ? 0.2 : 0.3, rp.tz, {
+        color: '#e8fbff', vy: into ? 2.2 : 1.4, scale: into ? 1.1 : 0.7, life: into ? 0.45 : 0.3,
+      });
+    }
+  }
+
   _removeRemotePlayer(id) {
     const rp = this.remotePlayers.get(id);
     if (!rp) return;
@@ -3418,6 +3445,11 @@ export class World3D {
     }
     this.scene.remove(rp.mesh.root);
     disposeTransientGroup(rp.mesh.root);
+    if (rp.chute) {
+      this.scene.remove(rp.chute);
+      disposeTransientGroup(rp.chute);
+      rp.chute = null;
+    }
     this.remotePlayers.delete(id);
     if (this.ridingPeerId === id) this.ridingPeerId = null;
   }
@@ -3927,12 +3959,7 @@ export class World3D {
         }
         if (this.player.parachute) {
           // Both hands up on the risers, legs dangling.
-          this.playerMesh.armL.rotation.x = Math.PI;
-          this.playerMesh.armR.rotation.x = Math.PI;
-          const dangle = Math.sin(this.elapsed * 3) * 0.25;
-          this.playerMesh.legL.rotation.x = dangle;
-          this.playerMesh.legR.rotation.x = -dangle;
-          this.playerMesh.body.position.y = 0;
+          applyLimbPose(this.playerMesh, chutePose(this.elapsed));
         }
       }
     }
@@ -4308,11 +4335,29 @@ export class World3D {
         rp.mesh.root.position.set(rp.x, rp.y, rp.z);
         rp.mesh.root.rotation.y = rp.yaw;
         rp.mesh.root.scale.set(1, 1, 1);
-        const sw = rp.moving ? Math.sin(this.elapsed * 11) * 0.65 : 0;
-        rp.mesh.legL.rotation.x = sw;
-        rp.mesh.legR.rotation.x = -sw;
-        rp.mesh.armL.rotation.x = -sw * 0.7;
-        rp.mesh.armR.rotation.x = sw * 0.7;
+        const t = this.elapsed + rp.phase;
+        if (rp.pose === 'swim') {
+          const pose = swimPose(t, rp.moving);
+          rp.mesh.root.position.y = rp.y + pose.sinkY;
+          applyLimbPose(rp.mesh, pose);
+        } else if (rp.pose === 'chute') {
+          applyLimbPose(rp.mesh, chutePose(t));
+        } else {
+          const sw = rp.moving ? Math.sin(this.elapsed * 11) * 0.65 : 0;
+          rp.mesh.legL.rotation.x = sw;
+          rp.mesh.legR.rotation.x = -sw;
+          rp.mesh.armL.rotation.x = -sw * 0.7;
+          rp.mesh.armR.rotation.x = sw * 0.7;
+        }
+      }
+      if (rp.chute) {
+        const glide = rp.pose === 'chute' && rp.mesh.root.visible;
+        rp.chute.visible = glide;
+        if (glide) {
+          rp.chute.position.set(rp.x, rp.y + PARACHUTE_SHAPE.handY, rp.z);
+          rp.chute.rotation.y = rp.yaw;
+          rp.chute.rotation.z = Math.sin(this.elapsed * 1.7 + rp.phase) * 0.06;
+        }
       }
       if (rp.bubble) {
         rp.bubbleTimer -= dt;
@@ -4807,6 +4852,8 @@ export class World3D {
       carColor: this.inCar?.customColor || null,
       boosting: Boolean(this.inCar?.boosting),
       drifting: Boolean(this.inCar?.drifting),
+      parachute: Boolean(this.player.parachute) && !activeVeh,
+      swimming: Boolean(this.player.swimming) && !activeVeh,
     }, { timePhase: this.timePhase });
 
     // 10. Mèowami Camera Follow (Normal / Wide / Scenic / First-Person / Lookback / Scenic Ride / Photo Orbit) + Outside Vista + Weather!

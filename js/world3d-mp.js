@@ -1,8 +1,8 @@
 // Zero-server P2P WebRTC co-op multiplayer for the 3D Crayon World using vendored PeerJS.
 // Star topology: Host opens peer ID `vanngu-3d-<CODE>`, friends join via code or ?room=<CODE> link.
-// Syncs players, outfits, accessories, interiors, multi-seat vehicles, nitro/drift states, toys, confetti, tasks, emotes, time-of-day, and shared 3-prize unlocks!
+// Syncs players, outfits, accessories, interiors, multi-seat vehicles, nitro/drift states, parachute and swim poses, toys, confetti, tasks, emotes, time-of-day, and shared 3-prize unlocks!
 
-import { normalizeRoomCode, generateRoomCode } from './world3d-logic.js?v=20';
+import { normalizeRoomCode, generateRoomCode } from './world3d-logic.js?v=21';
 
 const PEER_PREFIX = 'vanngu-3d-';
 const ALLOWED_TOYS = new Set(['confetti', 'balloon', 'boombox', 'skate']);
@@ -250,6 +250,7 @@ export class WorldMultiplayer {
       const seatIndex = Number.isInteger(seatRaw) && seatRaw >= 0 && seatRaw <= 5 ? seatRaw : null;
       const hasCarPos = typeof msg.carX === 'number' && Number.isFinite(msg.carX) &&
         typeof msg.carZ === 'number' && Number.isFinite(msg.carZ);
+      const hasSeat = typeof msg.inCarId === 'string' && msg.inCarId.trim() !== '';
       const cleanState = {
         t: 'state',
         id: pid,
@@ -273,6 +274,9 @@ export class WorldMultiplayer {
         carColor: cleanHex(msg.carColor),
         boosting: Boolean(msg.boosting),
         drifting: Boolean(msg.drifting),
+        // Body pose: one at a time, and none while seated in a vehicle.
+        parachute: !hasSeat && Boolean(msg.parachute),
+        swimming: !hasSeat && !msg.parachute && Boolean(msg.swimming),
       };
       this.peers.set(pid, cleanState);
       this.hooks.onRemoteState?.(pid, cleanState);
@@ -404,6 +408,8 @@ export class WorldMultiplayer {
         carColor: null,
         boosting: false,
         drifting: false,
+        parachute: false,
+        swimming: false,
         ...localState,
       });
     }
