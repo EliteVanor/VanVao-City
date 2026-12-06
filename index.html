@@ -12,9 +12,9 @@
   <meta property="og:image" content="https://elitevanor.github.io/VanVao-City/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=18">
+  <link rel="stylesheet" href="css/style.css?v=19">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=18"></script>
+  <script type="module" src="js/main.js?v=19"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -64,6 +64,8 @@
   <!-- 3. 3D Crayon Mèowami Open World (Mèowami City + Co-Op Multiplayer) -->
   <section id="screen-3d" class="screen" aria-label="Thế giới 3D">
     <canvas id="world3d-canvas"></canvas>
+    <div class="w3d-crosshair" aria-hidden="true"></div>
+    <div class="w3d-look-hint" aria-hidden="true">🖱️ Bấm vào màn hình để xoay bằng chuột · Esc để thả chuột</div>
     <div id="w3d-door-fade" class="w3d-door-fade" aria-hidden="true"></div>
 
     <div class="w3d-top-left">
@@ -73,6 +75,7 @@
         <div class="w3d-pill" id="w3d-time-pill" aria-label="Thời gian">☀️ Ngày</div>
         <button id="w3d-weather-pill" class="w3d-pill w3d-pill-btn" type="button" aria-label="Thời tiết">☀️ Nắng Đẹp</button>
         <div class="w3d-pill w3d-district" id="w3d-district-pill" aria-label="Khu vực">📍 Trung Tâm</div>
+        <div class="w3d-pill w3d-luckycat" id="w3d-luckycat-pill" aria-label="Mèo Thần Tài đã tìm">🐱 0/16</div>
         <div class="w3d-pill" id="w3d-mp-pill" hidden aria-label="Bạn chơi">👥 1</div>
         <div class="w3d-wanted" id="w3d-wanted" aria-label="Truy nã"></div>
       </div>
@@ -107,6 +110,7 @@
 
     <div class="w3d-corner">
       <button id="w3d-btn-toy" class="icon-btn w3d-toy-btn" data-key="Q" type="button" aria-label="Vòng chọn đồ chơi (Phím Q)" aria-expanded="false">🎉</button>
+      <button id="w3d-btn-build" class="icon-btn w3d-build-btn" data-key="B" type="button" aria-label="Chế độ xây bút sáp (Phím B)" aria-pressed="false">🧱</button>
       <button id="w3d-btn-photo" class="icon-btn w3d-photo-btn" data-key="K" type="button" aria-label="Chế độ chụp ảnh MeoGram (Phím K)">📸</button>
       <button id="w3d-btn-phone" class="icon-btn w3d-phone-btn" data-key="P" type="button" aria-label="Mở điện thoại MeoOS (Phím P)" aria-expanded="false">📱</button>
       <button id="w3d-btn-hints" class="icon-btn" type="button" aria-label="Ẩn hoặc hiện gợi ý" aria-pressed="true">🗺️</button>

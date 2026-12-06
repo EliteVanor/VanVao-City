@@ -922,3 +922,39 @@ button, input, select { font: inherit; color: inherit; }
   .w3d-fish-bar.bite, .act-touch.bite { animation: none; }
   .w3d-door-fade { transition: none; }
 }
+
+/* V_11: first-person crosshair and mouse-look hint */
+.w3d-crosshair, .w3d-look-hint { display: none; pointer-events: none; }
+#screen-3d.w3d-fp .w3d-crosshair {
+  display: block; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; z-index: 6;
+  border-radius: 50%; border: 2.5px solid rgba(255, 253, 245, 0.92); box-shadow: 0 0 0 1.5px rgba(43, 29, 46, 0.55);
+}
+@media (pointer: fine) {
+  #screen-3d.w3d-fp:not(.w3d-locked) .w3d-look-hint {
+    display: block; position: absolute; left: 50%; top: calc(50% + 28px); transform: translateX(-50%); z-index: 6;
+    padding: 6px 14px; border-radius: 999px; background: rgba(43, 29, 46, 0.72); color: #fffdf5; font-size: 14px; white-space: nowrap;
+  }
+}
+
+/* V_11: lucky cat pill and build mode bar */
+.w3d-luckycat { background: var(--grain), #ffe7a0; }
+.w3d-luckycat.w3d-luckycat-near { background: var(--grain), #ffcf33; animation: w3d-cat-pulse 0.9s ease-in-out infinite; }
+@keyframes w3d-cat-pulse { 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .w3d-luckycat.w3d-luckycat-near { animation: none; } }
+.w3d-build-btn[aria-pressed="true"] { background: var(--grain), #a3e47d; }
+.w3d-build-bar {
+  position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); z-index: 7;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: min(92vw, 760px);
+  padding: 8px 14px; border-radius: 18px; border: 3px solid #2b1d2e; background: var(--grain, none), #fffdf5;
+  box-shadow: 3px 4px 0 rgba(43, 29, 46, 0.35); font-size: 14px;
+}
+.w3d-build-bar[hidden] { display: none; }
+.w3d-build-title { font-weight: 700; }
+.w3d-build-swatches { display: flex; gap: 6px; }
+.w3d-build-swatch { width: 26px; height: 26px; border-radius: 8px; border: 2.5px solid #2b1d2e; cursor: pointer; padding: 0; }
+.w3d-build-swatch[aria-checked="true"] { outline: 3px solid #2b1d2e; outline-offset: 2px; transform: translateY(-2px); }
+.w3d-build-count { font-variant-numeric: tabular-nums; min-width: 56px; text-align: center; }
+.w3d-build-act { width: 40px; height: 40px; border-radius: 50%; font-size: 18px; }
+.w3d-build-keys { opacity: 0.75; font-size: 12px; }
+@media (pointer: fine) { .w3d-build-act { display: none; } }
+@media (pointer: coarse) { .w3d-build-keys { display: none; } }

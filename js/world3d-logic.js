@@ -1653,6 +1653,11 @@ export const PLAYER_RULES = {
   shopRadius: 6.0,
   wantedDecaySec: 12,
   startingCash: 500,
+  // V_11 parachute: opens by itself when you fall from high up (aircraft exit, hotel roof).
+  parachuteOpenHeight: 7,
+  parachuteOpenFallSpeed: 6,
+  parachuteFallSpeed: 3.2,
+  parachuteGlideSpeed: 9,
 };
 
 function inBox(x, z, box) {
@@ -1942,7 +1947,15 @@ export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms =
   const jumpMul = input.jumpMul || 1;
   const wasSwimming = Boolean(player.swimming);
   const swimMul = wasSwimming ? PLAYER_RULES.swimSpeedMul : 1;
-  const speed = (input.sprint ? PLAYER_RULES.sprintSpeed : PLAYER_RULES.walkSpeed) * speedMul * swimMul;
+  let vy = player.vy || 0;
+  let y = player.y || 0;
+  // Parachute: open on a long fall, glide at a gentle speed until the feet touch something.
+  const floorHere = getGroundHeight(player.x, y, player.z, platforms);
+  let parachute = Boolean(player.parachute)
+    || (!wasSwimming && vy < -PLAYER_RULES.parachuteOpenFallSpeed && y - floorHere > PLAYER_RULES.parachuteOpenHeight);
+  const speed = parachute
+    ? PLAYER_RULES.parachuteGlideSpeed
+    : (input.sprint ? PLAYER_RULES.sprintSpeed : PLAYER_RULES.walkSpeed) * speedMul * swimMul;
 
   const sinY = Math.sin(input.cameraYaw || 0);
   const cosY = Math.cos(input.cameraYaw || 0);
@@ -1962,11 +1975,12 @@ export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms =
     mz = 0;
   }
 
-  let vy = player.vy || 0;
-  let y = player.y || 0;
-
   const allowSwim = Boolean(input.allowSwim);
-  const col = resolveBuildingCollisions(player.x + mx * speed * step, player.z + mz * speed * step, PLAYER_RULES.radius, buildings, y, { allowWater: allowSwim });
+  let col = resolveBuildingCollisions(player.x + mx * speed * step, player.z + mz * speed * step, PLAYER_RULES.radius, buildings, y, { allowWater: allowSwim });
+  if (input.solidColumns) {
+    const blk = input.solidColumns(col.x, col.z, PLAYER_RULES.radius, y);
+    col = { ...col, x: blk.x, z: blk.z, hit: col.hit || blk.hit };
+  }
   const floorY = getGroundHeight(col.x, y, col.z, platforms);
   // Bơi: ở biển mở, không đứng trên sàn/cầu nào, và đã chạm mặt nước.
   const overOcean = allowSwim && floorY <= 0.01 && isOceanSwimPoint(col.x, col.z);
@@ -1976,11 +1990,17 @@ export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms =
     vy = PLAYER_RULES.jumpVel * jumpMul;
     jumped = true;
   }
-  vy -= PLAYER_RULES.gravity * step;
+  if (parachute) {
+    // Under the canopy the fall eases to a steady, gentle sink instead of speeding up.
+    vy += (-PLAYER_RULES.parachuteFallSpeed - vy) * Math.min(1, step * 6);
+  } else {
+    vy -= PLAYER_RULES.gravity * step;
+  }
   y += vy * step;
   if (y <= floorY) {
     y = floorY;
     vy = 0;
+    parachute = false;
   }
   const swimming = overOcean && y <= 0.05;
 
@@ -1995,6 +2015,7 @@ export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms =
     speed: moving ? speed : 0,
     jumped,
     swimming,
+    parachute,
   };
 }
 
@@ -2500,6 +2521,42 @@ export function stepCameraZoom(zoom, dir, mode = 'normal', amount = 1) {
   const next = Math.max(CAMERA_ZOOM.min, Math.min(CAMERA_ZOOM.max, z * (1 + d * CAMERA_ZOOM.step)));
   if (d < 0 && z <= CAMERA_ZOOM.min + 1e-6) return { zoom: CAMERA_ZOOM.min, mode: 'firstperson' };
   return { zoom: next, mode };
+}
+
+/** Góc ngẩng cho phép theo chế độ camera (một nguồn duy nhất). Dương = camera ở trên, nhìn xuống. */
+export function cameraPitchLimits(mode = 'normal', photoMode = false) {
+  if (photoMode) return { min: -0.15, max: 1.25 };
+  if (mode === 'firstperson') return { min: -1.25, max: 1.25 };
+  return { min: 0.14, max: 0.88 };
+}
+
+/** Góc ngẩng khi vừa vào góc nhìn thứ nhất: gần ngang tầm mắt, hơi nhìn xuống. */
+export const FIRST_PERSON_ENTRY_PITCH = 0.06;
+
+/** Độ nhạy chuột: kéo (px) và khi khóa con trỏ ở góc nhìn thứ nhất (movementX/Y). */
+export const LOOK_SENSITIVITY = { dragYaw: 0.0065, dragPitch: 0.0045, lockYaw: 0.0026, lockPitch: 0.0022, maxLockDelta: 300 };
+
+/**
+ * Xoay camera theo độ dời chuột (dx, dy pixel). `locked` = đang khóa con trỏ (chuột tự do xoay).
+ * Trả về { yaw, pitch } đã kẹp theo cameraPitchLimits.
+ */
+export function applyLookDelta({ yaw = 0, pitch = 0.34, dx = 0, dy = 0, mode = 'normal', photoMode = false, locked = false } = {}) {
+  const sy = locked ? LOOK_SENSITIVITY.lockYaw : LOOK_SENSITIVITY.dragYaw;
+  const sp = locked ? LOOK_SENSITIVITY.lockPitch : LOOK_SENSITIVITY.dragPitch;
+  const lim = cameraPitchLimits(mode, photoMode);
+  let ddx = Number.isFinite(dx) ? dx : 0;
+  let ddy = Number.isFinite(dy) ? dy : 0;
+  // Browsers sometimes report one huge jump right after the pointer locks: drop it.
+  if (locked && (Math.abs(ddx) > LOOK_SENSITIVITY.maxLockDelta || Math.abs(ddy) > LOOK_SENSITIVITY.maxLockDelta)) { ddx = 0; ddy = 0; }
+  return {
+    yaw: yaw - ddx * sy,
+    pitch: Math.max(lim.min, Math.min(lim.max, pitch + ddy * sp)),
+  };
+}
+
+/** Hướng nhìn (vector đơn vị) của góc nhìn thứ nhất từ yaw/pitch camera: camera nhìn ngược phía offset. */
+export function firstPersonLookDir(yaw = 0, pitch = 0) {
+  return { x: -Math.sin(yaw) * Math.cos(pitch), y: -Math.sin(pitch), z: -Math.cos(yaw) * Math.cos(pitch) };
 }
 
 /**
