@@ -8,10 +8,6 @@
 
 <img src="assets/logo.png" width="164" alt="Logo VanVao City: găng tay bút sáp đấm vào mặt bạn thân kèm băng cá nhân và sao chóng mặt">
 
-<h3>🥊 Vào là đấm bạn thân tới nóc — chán đấm thì lái trực thăng đi câu cá, thả pháo hoa và ngắm cầu vồng!</h3>
-
-<sub><b>Punch your best friend's ragdoll face in 2D, then cruise, fly, fish, and chill in a living 3D crayon seaside city.</b><br>Chơi ngay trên trình duyệt (điện thoại &amp; máy tính), không cần cài gì.</sub>
-
 <br><br>
 
 <a href="https://elitevanor.github.io/VanVao-City/" target="_blank" rel="noopener noreferrer">
