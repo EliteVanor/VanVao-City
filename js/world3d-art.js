@@ -2,7 +2,7 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=17';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=18';
 
 export const INK_HEX = 0x26221f;
 const INK_STR = '#26221f';

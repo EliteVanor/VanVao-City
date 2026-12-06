@@ -193,6 +193,26 @@ Một hòn đảo ven biển vẽ bằng bút sáp sống động từng góc ph
   </tr>
 </table>
 
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🏊 Bơi ra biển &amp; 😤 Tài xế NPC</h3>
+      Đi thẳng ra biển là <b>bơi</b>: chậm hơn đi bộ, ngập tới ngực, có gợn nước và tiếng tõm. Bơi tới <b>Ca Nô Biển</b> hay <b>Du Thuyền Đảo</b> rồi bấm <code>F</code>; rời thuyền giữa biển thì nhảy xuống bơi tiếp. Xe chạy trên phố giờ <b>có tài xế</b>: cướp lái là tài xế bị mời xuống, đứng dậy giơ nắm đấm rồi bỏ đi.
+    </td>
+    <td width="50%" valign="top">
+      <h3>🛵 Phố Mèo sống động &amp; 🔍 Zoom</h3>
+      Hàng <b>xe máy</b> đậu vỉa hè (đèn sáng khi đêm xuống), <b>cà phê ghế nhựa</b> bốc khói, <b>cột điện rối dây</b> có chim đậu, <b>bồ câu</b> bay tán loạn khi bạn lại gần, <b>dấu chân trên cát</b> và nắng lấp lánh mặt biển. <b>Lăn chuột</b> hoặc <b>chụm 2 ngón</b> để phóng to, thu nhỏ; phóng hết cỡ là sang góc nhìn thứ nhất. Camera không còn chui vào tường.
+    </td>
+  </tr>
+</table>
+
+<div align="center">
+  <img src="docs/img/street-life.jpg" width="88%" alt="Nhân vật đứng trên vỉa hè cạnh hàng xe máy đậu, cột điện rối dây phía sau">
+  <br><sub><b>🛵 Phố Mèo:</b> xe máy đậu vỉa hè, cột điện rối dây và chim đậu trên dây.</sub>
+</div>
+
+<br>
+
 <div align="center">
   <img src="docs/img/cozy-life.jpg" width="88%" alt="Nhân vật dạo biển cùng Vịt Vàng dưới cơn mưa cánh hoa đào và mở điện thoại MeoOS tab Đài Meo FM">
   <br><sub><b>📱 Điện thoại MeoOS đa năng (<code>P</code>):</b> đổi đài nhạc <i>Làng Mèo (AC)</i>, chỉnh thời tiết, dịch chuyển nhanh, theo dõi <i>Sổ Tay</i>, nuôi thú cưng &amp; mời bạn Co-Op P2P.</sub>
@@ -239,6 +259,7 @@ Một hòn đảo ven biển vẽ bằng bút sáp sống động từng góc ph
 | `F` | Tương tác đa năng: vào cửa tiệm, lên/xuống xe, thả câu, bắt bướm, lên đu quay, bắn pháo hoa |
 | `G` / `H` | Lên ghế phụ xe bạn Co-Op (`G`) · Bóp còi / hú còi cảnh sát (`H`) |
 | `C` | Đổi **5 góc camera**: Thường · Rộng · Ngắm cảnh · Góc nhìn thứ nhất · Nhìn sau |
+| Lăn chuột / chụm 2 ngón | Phóng to, thu nhỏ góc nhìn thứ ba · Phóng hết cỡ là sang **góc nhìn thứ nhất** |
 | `Q` / `E` / `R` | Mở vòng **4 đồ chơi** (`Q`) · Dùng món đồ chơi đang chọn (`E` / `R`) |
 | `K` / `P` / `Esc` | Chụp ảnh **MeoGram** 4 bộ lọc (`K`) · Mở **MeoOS** (`P`) · Đóng bảng đang mở (`Esc`) |
 | Kéo chuột | Xoay tự do góc nhìn 360° (kể cả khi đang ngồi đu quay hoặc khinh khí cầu) |
@@ -269,6 +290,7 @@ node tools/logo.cjs    # vẽ lại logo.png, favicon.png và social.png từ co
 | [`js/game-logic.js`](js/game-logic.js), [`js/game.js`](js/game.js), [`js/crayon.js`](js/crayon.js), [`js/morph.js`](js/morph.js) | Luật sàn đấu 2D (pure Node-testable), vật lý Matter.js, nét vẽ sáp 2 lớp &amp; ghép mặt Delaunay 1 lượt |
 | [`js/world3d-logic.js`](js/world3d-logic.js), [`js/world3d-art.js`](js/world3d-art.js), [`js/world3d.js`](js/world3d.js) | Bản đồ 12 quận / 180 tòa nhà, 18 phương tiện, 14 chủ đề nội thất, 8 gương mặt NPC &amp; engine Three.js |
 | [`js/world3d-outside.js`](js/world3d-outside.js) | Vòm trời 360°, 3 vòng núi, thác nước, hải đăng, đảo núi lửa, sinh vật biển, tàu điện trên cao &amp; cầu vồng |
+| [`js/world3d-streetlife-logic.js`](js/world3d-streetlife-logic.js), [`js/world3d-streetlife.js`](js/world3d-streetlife.js) | Đời sống Phố Mèo: xếp chỗ thuần (Node-testable) &amp; dựng instanced xe máy, cà phê ghế nhựa, cột điện, bồ câu, dấu chân cát |
 | [`js/world3d-weather-logic.js`](js/world3d-weather-logic.js), [`js/world3d-weather.js`](js/world3d-weather.js) | Máy trạng thái thời tiết thuần (Node-testable) &amp; hiệu ứng mưa, hoa đào, đom đóm, cầu vồng sau mưa |
 | [`js/world3d-activities-logic.js`](js/world3d-activities-logic.js), [`js/world3d-activities.js`](js/world3d-activities.js) | Câu cá, bắt côn trùng, thú cưng 3D, 4 trò ngắm cảnh, pháo hoa, bóng quà &amp; dữ liệu *Sổ Tay* |
 | [`js/world3d-tasks.js`](js/world3d-tasks.js), [`js/world3d-events.js`](js/world3d-events.js), [`js/world3d-mp.js`](js/world3d-mp.js) | Nhiệm vụ bất tận 5 loại, 4 đồ chơi, nhảy dốc, sự kiện phố &amp; Co-Op P2P PeerJS |
@@ -312,10 +334,11 @@ The opening meadow has **zero text** — just 5 dancing crayon animals wearing y
 - **🌄 360° Painterly Outside Vista:** seamlessly wraps the island with a tracking **960m sky dome**, **500 stars &amp; shooting stars**, **88 mountain peaks &amp; 160 pines**, a glowing **Rainbow Waterfall**, a rotating **beach lighthouse searchlight**, a smoking **volcanic island**, 6 sailboats, leaping dolphins, a breaching whale, hot-air balloons, a friendly-faced airship, a sky jet, and an elevated **Sky-Monorail**.
 - **🏙️ 12 Districts &amp; 180 Crayon Buildings:** step inside **168 enterable buildings** spanning **14 interior themes** for speed milk-tea, high-jump coffee, car paint, accessories, and **8 diverse friend/NPC faces** roaming the streets.
 - **🚁 18 Land, Sea &amp; Air Vehicles:** hop into sports cars, neon motorbikes, a taxi, police cruiser, ice-cream van, SUV, pink limo, beach buggy, speedboats, swamp airboat, helicopter, airplane, or city bus — complete with **Nitro** &amp; **Drift**.
+- **🏊 Swimming, NPC Drivers &amp; Street Life:** swim out to the speedboat or yacht (leave a boat at sea and you hop in the water), carjack street traffic and watch the driver tumble out and shake a fist, and stroll past rows of parked scooters, plastic-stool sidewalk cafés, tangled power lines with perched birds, pigeons that scatter, beach footprints and sun glints on the sea. Mouse wheel or pinch zooms the camera; zoom all the way in for first person.
 - **🍃 Original Animal Crossing–Style WebAudio BGM &amp; Weather:** default station **`🍃 Làng Mèo (AC)`** synthesizes original 16-bar hourly/mood arrangements (**Day · Sunset · Night · Rain**) plus toggleable nature ambience (surf, birds, crickets, rain) right in WebAudio (`js/bgm-ac.js`, zero external files or vocals). Switch between 3 more synth stations (`🖍️ Bút Sáp Pop`, `🌆 Meo FM 80s`, `🌴 Mèo Chill Đảo`) and **5 weather modes** (`Auto`, `☀️ Sunny`, `🌸 Blossom Breeze`, `🌧️ Tropical Rain`, `✨ Firefly Night`) — clearing rain paints a **6-arc rainbow** across the bay for 45s!
 - **🎣 Chill Life, Scenic Rides &amp; P2P Co-Op (`P`):** cast a line at **6 fishing spots** (**14 aquatic species**), catch **10 butterfly &amp; firefly species**, adopt **5 3D pets** (orange cat, brown pup, yellow duck, green frog, pink pig), shoot beach fireworks, ride **4 scenic attractions** (`🎡 Ferris Wheel`, `🎢 Coaster`, `🔭 Observatory`, `🎈 Hot-Air Balloon`), pop **4 toys** (`Q`), snap **MeoGram** photos with **4 filters** (`K`), cycle **5 cameras** (`C`), warp to **8 landmarks**, run **5 endless mission types**, and invite friends via **server-free PeerJS P2P Co-Op**! *(Game UI is in Vietnamese.)*
 
-**Controls:** `WASD` move/drive · `Shift` sprint / Nitro / descend · `Space` jump / Drift / climb / reel fish · `F` interact / enter buildings &amp; vehicles / cast / board rides · `G` passenger seat · `H` horn · `C` camera mode · `Q` toy wheel (`E`/`R` use toy) · `K` photo mode · `P` MeoOS phone · `Esc` close overlay · drag to orbit 360°. Touch screens auto-switch controls for walking, driving, boating, flying, and fishing.
+**Controls:** `WASD` move/drive · `Shift` sprint / Nitro / descend · `Space` jump / Drift / climb / reel fish · `F` interact / enter buildings &amp; vehicles / cast / board rides · `G` passenger seat · `H` horn · `C` camera mode · mouse wheel / pinch zoom (all the way in = first person) · `Q` toy wheel (`E`/`R` use toy) · `K` photo mode · `P` MeoOS phone · `Esc` close overlay · drag to orbit 360°. Touch screens auto-switch controls for walking, driving, boating, flying, and fishing.
 
 ### 🛠️ Developers
 Zero-build static ES modules (`npm start` → `http://localhost:8080`, `npm test` → 129 unit tests, `node tests/e2e.cjs` → E2E, `node tools/logo.cjs` → redraw crayon brand assets). Powered by MIT-licensed [Matter.js](https://github.com/liabru/matter-js), [three.js](https://threejs.org), [PeerJS](https://peerjs.com), and the SIL OFL 1.1 [Pangolin](https://fonts.google.com/specimen/Pangolin) font. Released under the [MIT License](LICENSE).
