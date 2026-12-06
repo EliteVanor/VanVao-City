@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 154" width="1200" height="154" role="img" aria-label="Tóm tắt nội dung VanVao City: 5 vũ khí 2D, 180 tòa nhà, 18 phương tiện, Đài Làng Mèo AC, 14 cá &amp; 5 pet">
+  <defs>
+    <clipPath id="topHalfClip">
+      <rect x="0" y="0" width="220" height="44" rx="18"/>
+    </clipPath>
+  </defs>
+
+  <g font-family="'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif">
+    <!-- Card 1: 5 VŨ KHÍ 2D -->
+    <g transform="translate(124 75) rotate(-1.2) translate(-110 -66)">
+      <rect x="5" y="6" width="220" height="132" rx="18" fill="#26221f"/>
+      <rect x="0" y="0" width="220" height="132" rx="18" fill="#fbf7ec" stroke="#26221f" stroke-width="3.5"/>
+      <path d="M 3 18 Q 3 3 18 3 L 202 3 Q 217 3 217 18 L 217 42 L 3 42 Z" fill="#ffe14d"/>
+      <line x1="2" y1="42" x2="218" y2="42" stroke="#26221f" stroke-width="3"/>
+      <!-- Boxing glove vector icon -->
+      <circle cx="34" cy="22" r="14" fill="#fbf7ec" stroke="#26221f" stroke-width="2.4"/>
+      <rect x="25" y="16" width="15" height="12" rx="6" fill="#e5322d" stroke="#26221f" stroke-width="2"/>
+      <rect x="38" y="19" width="5" height="7" rx="1.5" fill="#fbf7ec" stroke="#26221f" stroke-width="1.6"/>
+      <text x="58" y="27" font-size="13" font-weight="900" fill="#26221f">SÀN ĐẤU 2D</text>
+      <text x="110" y="79" text-anchor="middle" font-size="23" font-weight="900" fill="#26221f">5 VŨ KHÍ</text>
+      <text x="110" y="108" text-anchor="middle" font-size="13.5" font-weight="700" fill="#59504a">Ragdoll • Combo x2 • Crit</text>
+    </g>
+
+    <!-- Card 2: 180 TÒA NHÀ -->
+    <g transform="translate(362 75) rotate(0.9) translate(-110 -66)">
+      <rect x="5" y="6" width="220" height="132" rx="18" fill="#26221f"/>
+      <rect x="0" y="0" width="220" height="132" rx="18" fill="#fbf7ec" stroke="#26221f" stroke-width="3.5"/>
+      <path d="M 3 18 Q 3 3 18 3 L 202 3 Q 217 3 217 18 L 217 42 L 3 42 Z" fill="#f06bb4"/>
+      <line x1="2" y1="42" x2="218" y2="42" stroke="#26221f" stroke-width="3"/>
+      <!-- Building vector icon -->
+      <circle cx="34" cy="22" r="14" fill="#fbf7ec" stroke="#26221f" stroke-width="2.4"/>
+      <rect x="27" y="13" width="14" height="18" rx="2" fill="#ffe14d" stroke="#26221f" stroke-width="2"/>
+      <line x1="31" y1="18" x2="33" y2="18" stroke="#26221f" stroke-width="2"/>
+      <line x1="36" y1="18" x2="38" y2="18" stroke="#26221f" stroke-width="2"/>
+      <line x1="31" y1="23" x2="33" y2="23" stroke="#26221f" stroke-width="2"/>
+      <line x1="36" y1="23" x2="38" y2="23" stroke="#26221f" stroke-width="2"/>
+      <text x="58" y="27" font-size="13" font-weight="900" fill="#fbf7ec">MÈOWAMI 3D</text>
+      <text x="110" y="79" text-anchor="middle" font-size="21" font-weight="900" fill="#26221f">180 TÒA NHÀ</text>
+      <text x="110" y="108" text-anchor="middle" font-size="13.5" font-weight="700" fill="#59504a">12 Quận • 168 Vào Được</text>
+    </g>
+
+    <!-- Card 3: 18 PHƯƠNG TIỆN -->
+    <g transform="translate(600 75) rotate(-0.7) translate(-110 -66)">
+      <rect x="5" y="6" width="220" height="132" rx="18" fill="#26221f"/>
+      <rect x="0" y="0" width="220" height="132" rx="18" fill="#fbf7ec" stroke="#26221f" stroke-width="3.5"/>
+      <path d="M 3 18 Q 3 3 18 3 L 202 3 Q 217 3 217 18 L 217 42 L 3 42 Z" fill="#7cc4f0"/>
+      <line x1="2" y1="42" x2="218" y2="42" stroke="#26221f" stroke-width="3"/>
+      <!-- Sport car vector icon -->
+      <circle cx="34" cy="22" r="14" fill="#fbf7ec" stroke="#26221f" stroke-width="2.4"/>
+      <path d="M 24 24 L 27 17 L 39 17 L 43 24 Z" fill="#f06bb4" stroke="#26221f" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="28" cy="26" r="2.6" fill="#26221f"/>
+      <circle cx="39" cy="26" r="2.6" fill="#26221f"/>
+      <text x="58" y="27" font-size="13" font-weight="900" fill="#26221f">BỘ • BIỂN • TRỜI</text>
+      <text x="110" y="79" text-anchor="middle" font-size="19.5" font-weight="900" fill="#26221f">18 PHƯƠNG TIỆN</text>
+      <text x="110" y="108" text-anchor="middle" font-size="13.5" font-weight="700" fill="#59504a">Xe • Ca Nô • Trực Thăng</text>
+    </g>
+
+    <!-- Card 4: ĐÀI LÀNG MÈO -->
+    <g transform="translate(838 75) rotate(1.1) translate(-110 -66)">
+      <rect x="5" y="6" width="220" height="132" rx="18" fill="#26221f"/>
+      <rect x="0" y="0" width="220" height="132" rx="18" fill="#fbf7ec" stroke="#26221f" stroke-width="3.5"/>
+      <path d="M 3 18 Q 3 3 18 3 L 202 3 Q 217 3 217 18 L 217 42 L 3 42 Z" fill="#8fd16a"/>
+      <line x1="2" y1="42" x2="218" y2="42" stroke="#26221f" stroke-width="3"/>
+      <!-- Music note vector icon -->
+      <circle cx="34" cy="22" r="14" fill="#fbf7ec" stroke="#26221f" stroke-width="2.4"/>
+      <path d="M 32 27 V 15 L 40 13 V 25" fill="none" stroke="#26221f" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="29.5" cy="27" r="2.8" fill="#26221f"/>
+      <circle cx="37.5" cy="25" r="2.8" fill="#26221f"/>
+      <text x="58" y="27" font-size="13" font-weight="900" fill="#26221f">NHẠC WEBAUDIO</text>
+      <text x="110" y="79" text-anchor="middle" font-size="20.5" font-weight="900" fill="#26221f">ĐÀI LÀNG MÈO</text>
+      <text x="110" y="108" text-anchor="middle" font-size="13.5" font-weight="700" fill="#59504a">4 Mood AC • 100% Synth</text>
+    </g>
+
+    <!-- Card 5: ĐỜI SỐNG CHILL -->
+    <g transform="translate(1076 75) rotate(-1.0) translate(-110 -66)">
+      <rect x="5" y="6" width="220" height="132" rx="18" fill="#26221f"/>
+      <rect x="0" y="0" width="220" height="132" rx="18" fill="#fbf7ec" stroke="#26221f" stroke-width="3.5"/>
+      <path d="M 3 18 Q 3 3 18 3 L 202 3 Q 217 3 217 18 L 217 42 L 3 42 Z" fill="#7d5fc9"/>
+      <line x1="2" y1="42" x2="218" y2="42" stroke="#26221f" stroke-width="3"/>
+      <!-- Sparkle star vector icon -->
+      <circle cx="34" cy="22" r="14" fill="#fbf7ec" stroke="#26221f" stroke-width="2.4"/>
+      <polygon points="34,12 37,19 44,22 37,25 34,32 31,25 24,22 31,19" fill="#ffe14d" stroke="#26221f" stroke-width="1.8" stroke-linejoin="round"/>
+      <text x="58" y="27" font-size="13" font-weight="900" fill="#fbf7ec">THƯ GIÃN &amp; SỔ TAY</text>
+      <text x="110" y="79" text-anchor="middle" font-size="20.5" font-weight="900" fill="#26221f">CHƠI &amp; CHILL</text>
+      <text x="110" y="108" text-anchor="middle" font-size="13.5" font-weight="700" fill="#59504a">14 Cá • 10 Loài • 5 Pet</text>
+    </g>
+  </g>
+</svg>

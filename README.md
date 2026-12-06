@@ -1,162 +1,339 @@
+<a id="top"></a>
+
 <div align="center">
 
-<img src="assets/logo.png" width="240" alt="Logo Đấm Mặt: găng tay bút sáp đấm vào mặt, có băng cá nhân và sao chóng mặt">
+<img src="docs/img/hero-banner.svg" width="100%" alt="VanVao City: Đấm Mặt Bút Sáp 2D và Thành Phố Mèowami 3D">
+
+<br>
+
+<img src="assets/logo.png" width="164" alt="Logo VanVao City: găng tay bút sáp đấm vào mặt bạn thân kèm băng cá nhân và sao chóng mặt">
+
+<h3>🥊 Vào là đấm bạn thân tới nóc — chán đấm thì lái trực thăng đi câu cá, thả pháo hoa và ngắm cầu vồng!</h3>
+
+<sub><b>Punch your best friend's ragdoll face in 2D, then cruise, fly, fish, and chill in a living 3D crayon seaside city.</b><br>Chơi ngay trên trình duyệt (điện thoại &amp; máy tính), không cần cài gì.</sub>
+
+<br><br>
+
+<a href="https://elitevanor.github.io/VanVao-City/" target="_blank" rel="noopener noreferrer">
+  <img src="https://img.shields.io/badge/%E2%96%B6%EF%B8%8F_CH%C6%A0I_NGAY_%E2%80%94_PLAY_NOW-FFE14D?style=for-the-badge&logoColor=26221F&labelColor=E5322D" alt="Chơi ngay VanVao City" height="54">
+</a>
+
+<br><br>
+
+<img src="https://img.shields.io/badge/0_C%C3%A0i_%C4%90%E1%BA%B7t-Tr%C3%ACnh_Duy%E1%BB%87t-7CC4F0?style=flat-square&labelColor=26221F" alt="Chơi trên trình duyệt">
+<img src="https://img.shields.io/badge/%C4%90i%E1%BB%87n_Tho%E1%BA%A1i_%26_PC-C%E1%BA%A3m_%E1%BB%A8ng_T%E1%BB%B1_%C4%90%E1%BB%95i-8FD16A?style=flat-square&labelColor=26221F" alt="Hỗ trợ điện thoại và máy tính">
+<img src="https://img.shields.io/badge/P2P_Co--Op-PeerJS-F06BB4?style=flat-square&labelColor=26221F" alt="Chơi chung P2P qua PeerJS">
+<img src="https://img.shields.io/badge/%C3%82m_Thanh-100%25_WebAudio_Synth-FFD84A?style=flat-square&labelColor=26221F" alt="Nhạc và hiệu ứng tổng hợp 100% WebAudio">
+<img src="https://img.shields.io/badge/License-MIT-7D5FC9?style=flat-square&labelColor=26221F" alt="Giấy phép MIT">
+
+<br><br>
+
+<b>
+  <a href="#gallery">📸 Thư viện ảnh</a> &nbsp;·&nbsp;
+  <a href="#arena-2d">🥊 Sàn đấu 2D</a> &nbsp;·&nbsp;
+  <a href="#world-3d">🌴 Mèowami 3D</a> &nbsp;·&nbsp;
+  <a href="#music-weather">🍃 Đài &amp; Thời tiết</a> &nbsp;·&nbsp;
+  <a href="#controls">🎮 Điều khiển</a> &nbsp;·&nbsp;
+  <a href="#dev">🛠️ Dev</a> &nbsp;·&nbsp;
+  <a href="#english">🇬🇧 English ⬇️</a>
+</b>
+
+<br><br>
+
+<img src="docs/img/stats-strip.svg" width="100%" alt="Tóm tắt tính năng: 5 vũ khí 2D, 180 tòa nhà, 18 phương tiện, Đài Làng Mèo AC, 14 cá và 5 thú cưng">
+
+</div>
+
+<br>
+
+<a id="gallery"></a>
+
+## 📸 Một vòng VanVao City (Ảnh thật trong game)
+
+<table>
+  <tr>
+    <td width="33%" align="center">
+      <img src="docs/img/entrance.jpg" width="100%" alt="Màn hình chào: năm con vật bút sáp nhảy múa trên đồng cỏ">
+      <br><sub><b>🐾 Màn hình chào không chữ</b><br>5 thú bút sáp nhảy 130 BPM, bấm là nhảy cẫng!</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/img/punch.jpg" width="100%" alt="Sàn đấu 2D: đấm trúng mặt văng sao với chữ BỐP!">
+      <br><sub><b>💥 Sàn đấu 2D siêu bạo lực (cute)</b><br>Tát, sút, quăng vào tường, bầm tím kiểu hoạt hình</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/img/world3d.jpg" width="100%" alt="Thành phố Mèowami 3D ban ngày với tàu điện trên cao, bãi biển và mèo cam">
+      <br><sub><b>🏙️ Thành phố Mèowami 3D</b><br>180 tòa nhà màu sáp, Sky-Monorail &amp; mèo cưng đi cùng</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" align="center">
+      <img src="docs/img/vista-sunset.jpg" width="100%" alt="Hoàng hôn vịnh biển Mèowami với trăng lưỡi liềm, đèn pha hải đăng và khinh khí cầu">
+      <br><sub><b>🌅 Hoàng hôn ngoài vịnh biển</b><br>Trăng khuyết, hải đăng rọi đèn pha &amp; khinh khí cầu</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/img/vista-night.jpg" width="100%" alt="Đêm Neon lấp lánh đom đóm cùng vòng đu quay và pháo hoa trên biển">
+      <br><sub><b>🎆 Đêm Neon &amp; Pháo hoa</b><br>Đom đóm bay quanh vòng đu quay rực sáng bờ vịnh</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/img/vista-rainbow.jpg" width="100%" alt="Cầu vồng 6 sắc khổng lồ vắt ngang bầu trời sau cơn mưa ở Mèowami">
+      <br><sub><b>🌈 Cầu vồng sau cơn mưa</b><br>Mưa tạnh là cầu vồng 6 sắc vắt ngang núi và vịnh</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center"><img src="docs/img/wave-divider.svg" width="100%" alt=""></p>
+
+## 🐾 Hai cánh cửa, hai thế giới
+
+Màn hình mở đầu giữ nguyên đúng tinh thần **vẽ tay trẻ con — không một dòng chữ hướng dẫn**, chỉ có đồng cỏ, mây xanh, mặt trời, **5 con vật gắn mặt bạn thân** và hai nút tròn:
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <h3>▶️ Nút Vàng · <a href="#arena-2d">Sàn Đấu 2D</a></h3>
+      Đấm đá, đập búa, quăng ragdoll tới tấp để gom điểm và mở khóa đủ bộ <b>3 món quà bất ngờ</b>.
+    </td>
+    <td width="50%" align="center">
+      <h3>🚗 Nút Hồng · <a href="#world-3d">Thành Phố Mèowami 3D</a></h3>
+      Bước vào thế giới mở ven biển: lái xe, bay trực thăng, câu cá, bắt bướm, ngắm cầu vồng và rủ bạn vào quậy chung.
+    </td>
+  </tr>
+</table>
+
+> [!TIP]
+> Chạm hoặc bấm vào bất kỳ con vật nào ở màn hình chào để xem tụi nó **bật nhảy tưng tưng** theo nhịp nhạc!
+
+<p align="center"><img src="docs/img/wave-divider.svg" width="100%" alt=""></p>
+
+<a id="arena-2d"></a>
+
+## 🥊 Sàn Đấu 2D — Xả Stress Bút Sáp
+
+1. Chọn đồ nghề ở thanh dưới cùng (hoặc nhấn phím `1`–`5`).
+2. Nhắm thẳng mặt (hoặc kéo quăng khắp sân) để ăn điểm thật gắt.
+3. Chạm các mốc **300**, **600** và **1000 điểm** để khui từng món quà!
+
+| | Vũ khí | Phím | Tuyệt chiêu |
+| :---: | :--- | :---: | :--- |
+| 👊 | **Đấm** | `1` | Ra đòn liên hoàn hai bên, nảy chữ **BỐP!** giòn tan |
+| 🦶 | **Đá** | `2` | Cú sút siêu lực hất tung nạn nhân bay vọt lên trời |
+| 💡 | **Đèn cột** | `3` | Vung cây đèn tuýp sáng loáng bổ từ trên xuống |
+| 🔨 | **Búa** | `4` | Gõ búa đồ chơi kêu *chút chít* cực hài |
+| 🖐️ | **Túm &amp; ném** | `5` | Túm cổ áo, lôi đi khắp sân rồi quăng thẳng vào tường *(mặc định)* |
+
+> [!TIP]
+> **Mẹo lên điểm thần tốc:**
+> - 🎯 Đánh chuẩn vào **đầu** nhận ngay **×1.5 điểm** &nbsp;·&nbsp; ⚡ Giữ nhịp liên tục để nhân **Combo tối đa ×2** &nbsp;·&nbsp; 💥 **Chí mạng** gây **×2 sát thương** kèm hiệu ứng quay chậm.
+> - 🎨 Bầm tím nét sáp chân thực (đỏ → tím → xanh), **không máu me**. Hết máu là **K.O.** bay thẳng lên thiên đường, một **"văn ngu"** mới rớt xuống giữ nguyên điểm cho bạn đấm tiếp!
+> - 👕 Đổi **5 bộ đồ** lầy lội (*Múa ba lê, Học sinh, Khủng long, Lực sĩ chân gà, Quả chuối*) giữa hai sân **☀️ Ngày** và **🌙 Đêm**.
+
+<div align="center">
+
+### 🎁 Kho báu 3 mốc điểm
+
+<table>
+  <tr>
+    <td width="33%" align="center">
+      <img src="assets/hat-sang.png" width="108" alt="+1 Hắt sáng của meo">
+      <br><b>⭐ 300 điểm</b>
+      <br><b>+1 Hắt sáng của meo</b>
+      <br><sub>Hắt sáng siêu xịn cho meo</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="assets/den-meo.png" width="108" alt="+1 Đèn của meo">
+      <br><b>⭐ 600 điểm</b>
+      <br><b>+1 Đèn của meo</b>
+      <br><sub>Đèn chụp ảnh lung linh hết nấc</sub>
+    </td>
+    <td width="33%" align="center">
+      <br><h1>🎬</h1>
+      <b>⭐ 1000 điểm</b>
+      <br><b>Văn ngu vãi</b>
+      <br><sub>Video bất ngờ mở khóa riêng</sub>
+    </td>
+  </tr>
+</table>
+
+</div>
+
+<p align="center"><img src="docs/img/wave-divider.svg" width="100%" alt=""></p>
+
+<a id="world-3d"></a>
+
+## 🌴 Thành Phố Bút Sáp Mèowami 3D
+
+Một hòn đảo ven biển vẽ bằng bút sáp sống động từng góc phố — đi bộ dạo biển, đua xe qua **12 quận**, bay vút lên tầng mây hay đơn giản là ngồi câu cá nghe nhạc chill giữa trời hoàng hôn.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🌄 Khung cảnh 360° quanh đảo</h3>
+      Không còn đường cắt cụt ở chân trời: vòm trời <b>960m</b> chuyển sắc mượt mà cùng <b>500 ngôi sao &amp; sao băng</b>, <b>88 đỉnh núi &amp; 160 cây thông</b>, <b>Thác Cầu Vồng</b>, <b>hải đăng đèn pha xoay</b>, đảo núi lửa nhả khói, 6 thuyền buồm, cá heo nhảy sóng, cá voi phun nước, khinh khí cầu, khí cầu mặt bạn bè và tàu điện trên cao <b>Sky-Monorail</b>.
+    </td>
+    <td width="50%" valign="top">
+      <h3>🏙️ 12 quận &amp; 180 tòa nhà</h3>
+      Lang thang qua Trung Tâm Mèowami, Bãi Biển Mèo Vàng, Phố Đêm Đèn Lồng, Đồi Hoàng Hôn, Đảo Đôi Mèo Con hay Đầm Lầy Cá Sấu Xanh. <b>168 tòa nhà mở cửa bước vào</b> với <b>14 chủ đề nội thất</b>: ghé mua trà sữa chạy nhanh, cà phê nhảy cao, đổi sơn xe, sắm phụ kiện và chạm mặt <b>8 gương mặt bạn bè / NPC</b> khắp phố.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🚁 18 phương tiện Bộ · Biển · Trời</h3>
+      Nhảy lên mọi thứ bạn thấy: <b>Siêu Xe Hồng</b>, Xe Đỏ Thể Thao, Xe Bãi Biển Tím, Mô Tô Neon, Taxi Vàng, Xe Cảnh Sát, Xe Kem Bạc Hà, SUV, Limousine Hồng, Xe Địa Hình Đồi, <b>Ca Nô Biển</b>, Du Thuyền Đảo, <b>Thuyền Quạt Đầm Lầy</b>, <b>Trực Thăng Meo</b>, <b>Máy Bay Meo Air</b> và Xe Buýt Mèowami — có cả <b>Nitro</b> &amp; <b>Drift</b>!
+    </td>
+    <td width="50%" valign="top">
+      <h3>🎣 Đời sống chill &amp; 📖 Sổ Tay</h3>
+      Thả cần tại <b>6 điểm câu cá</b> để săn <b>14 loài cá &amp; thủy sinh</b>, bắt <b>10 loài bướm &amp; đom đóm</b>, nuôi <b>5 thú cưng 3D đi theo bên cạnh</b> (🐱 Mèo Cam · 🐶 Cún Nâu · 🦆 Vịt Vàng · 🐸 Ếch Xanh · 🐷 Heo Hồng), chọc bóng quà bay và bắn pháo hoa bãi biển để mở khóa <b>🦋 Vương Miện Bướm</b> (4 loài) &amp; <b>✨ Cánh Sao Sáp</b> (10 loài).
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🎡 4 trò ngắm cảnh, Đồ chơi &amp; Ảnh</h3>
+      Lên cabin <b>🎡 Vòng Đu Quay Biển Vàng</b>, trượt <b>🎢 Tàu Lượn Sáp Màu</b>, soi sao ở <b>🔭 Kính Thiên Văn Đồi Hoàng Hôn</b> hay thả mình trên <b>🎈 Khinh Khí Cầu Mèowami</b>. Bung vòng chọn 4 đồ chơi <code>Q</code> (Pháo Giấy, Bóng Nước, Loa Nhảy Phố, Ván Turbo), bật <b>MeoGram</b> <code>K</code> với <b>4 bộ lọc màu</b> và xoay <b>5 góc camera</b> <code>C</code>.
+    </td>
+    <td width="50%" valign="top">
+      <h3>📦 Săn quà, Nhiệm vụ &amp; Co-Op P2P</h3>
+      Săn đủ <b>3 phần thưởng bí mật</b> (mở khóa sân thượng Khách Sạn Meo) để kích hoạt <b>5 kiểu nhiệm vụ bất tận</b> (Giao hàng, Taxi, Checkpoint, Kho báu, Gói bí mật) cùng chuỗi <b>Streak</b> tiền thưởng. Bật điện thoại <code>P</code> để <b>Dịch Chuyển Nhanh</b> tới 8 địa danh hoặc mở phòng <b>Co-Op P2P qua PeerJS</b> cho bạn bè vào chung chỉ với 1 đường link!
+    </td>
+  </tr>
+</table>
+
+<div align="center">
+  <img src="docs/img/cozy-life.jpg" width="88%" alt="Nhân vật dạo biển cùng Vịt Vàng dưới cơn mưa cánh hoa đào và mở điện thoại MeoOS tab Đài Meo FM">
+  <br><sub><b>📱 Điện thoại MeoOS đa năng (<code>P</code>):</b> đổi đài nhạc <i>Làng Mèo (AC)</i>, chỉnh thời tiết, dịch chuyển nhanh, theo dõi <i>Sổ Tay</i>, nuôi thú cưng &amp; mời bạn Co-Op P2P.</sub>
+</div>
+
+<p align="center"><img src="docs/img/wave-divider.svg" width="100%" alt=""></p>
+
+<a id="music-weather"></a>
+
+## 🍃 Nhạc Nền Kiểu Animal Crossing &amp; Thời Tiết Động
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>📻 4 Đài WebAudio 100% Tổng Hợp</h3>
+      <ul>
+        <li><b>🍃 Làng Mèo (AC)</b> <i>(mặc định)</i>: tự động đổi mượt qua <b>4 bản phối 16 ô nhịp</b> theo tâm trạng <b>Ngày · Hoàng hôn · Đêm · Mưa</b>, kèm nút <b>🌊 Thiên nhiên</b> (sóng biển, chim hót, dế đêm, mưa rơi).</li>
+        <li><b>🖍️ Bút Sáp Pop</b> · <b>🌆 Meo FM 80s</b> · <b>🌴 Mèo Chill Đảo</b> cho những pha đua xe phá đảo.</li>
+        <li>100% tổng hợp trực tiếp trong <a href="js/bgm-ac.js"><code>js/bgm-ac.js</code></a> &amp; <a href="js/audio.js"><code>js/audio.js</code></a> — không dùng file âm thanh ngoài, không bản quyền, không giọng nói.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🌦️ 5 Chế Độ Thời Tiết &amp; 🌈 Cầu Vồng</h3>
+      <ul>
+        <li><b>🔄 Tự động</b> luân chuyển tự nhiên theo giờ ngày/đêm, hoặc bật tay ngay trên MeoOS / thanh trạng thái:</li>
+        <li><b>☀️ Nắng Đẹp</b> · <b>🌸 Gió Hoa Đào</b> · <b>🌧️ Mưa Nhiệt Đới</b> · <b>✨ Đêm Đom Đóm</b>.</li>
+        <li><b>✨ Điểm nhấn:</b> sau mỗi cơn mưa tạnh, một <b>cầu vồng 6 sắc</b> khổng lồ tự động vắt ngang bầu trời Mèowami trong 45 giây!</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+<p align="center"><img src="docs/img/wave-divider.svg" width="100%" alt=""></p>
+
+<a id="controls"></a>
+
+## 🎮 Điều Khiển Nhanh
+
+| Phím / Thao tác | Tác dụng trong Thế Giới 3D |
+| :---: | :--- |
+| `W` `A` `S` `D` | Đi bộ, lái xe, lướt thuyền hoặc bay trực thăng / máy bay |
+| `Shift` | Chạy nhanh · Kích hoạt **Nitro** · Hạ độ cao khi bay |
+| `Space` | Nhảy · **Drift** góc cua · Tăng độ cao khi bay · Giật cần khi cá cắn |
+| `F` | Tương tác đa năng: vào cửa tiệm, lên/xuống xe, thả câu, bắt bướm, lên đu quay, bắn pháo hoa |
+| `G` / `H` | Lên ghế phụ xe bạn Co-Op (`G`) · Bóp còi / hú còi cảnh sát (`H`) |
+| `C` | Đổi **5 góc camera**: Thường · Rộng · Ngắm cảnh · Góc nhìn thứ nhất · Nhìn sau |
+| `Q` / `E` / `R` | Mở vòng **4 đồ chơi** (`Q`) · Dùng món đồ chơi đang chọn (`E` / `R`) |
+| `K` / `P` / `Esc` | Chụp ảnh **MeoGram** 4 bộ lọc (`K`) · Mở **MeoOS** (`P`) · Đóng bảng đang mở (`Esc`) |
+| Kéo chuột | Xoay tự do góc nhìn 360° (kể cả khi đang ngồi đu quay hoặc khinh khí cầu) |
+
+> [!NOTE]
+> Trên **điện thoại &amp; máy tính bảng**, cần điều khiển cảm ứng và cụm nút hành động tự động chuyển giao diện phù hợp cho từng trạng thái: *đi bộ · lái xe · lái thuyền · bay · câu cá*.
+
+<p align="center"><img src="docs/img/wave-divider.svg" width="100%" alt=""></p>
+
+<a id="dev"></a>
+
+<details>
+<summary>🛠️ <b>Cho lập trình viên — Kiến trúc ES Modules thuần, không bước build</b></summary>
+
+<br>
+
+Chạy trực tiếp trên mọi static file server — **không cần bundler, không cần bước compile**.
+
+```bash
+npm start              # mở server tại http://localhost:8080
+npm test               # chạy toàn bộ 129 unit tests thuần Node (node --test tests/*.test.mjs)
+node tests/e2e.cjs     # chạy kiểm thử đầu cuối E2E với server đang bật
+node tools/logo.cjs    # vẽ lại logo.png, favicon.png và social.png từ code bút sáp của game
+```
+
+| Module | Vai trò |
+| :--- | :--- |
+| [`js/game-logic.js`](js/game-logic.js), [`js/game.js`](js/game.js), [`js/crayon.js`](js/crayon.js), [`js/morph.js`](js/morph.js) | Luật sàn đấu 2D (pure Node-testable), vật lý Matter.js, nét vẽ sáp 2 lớp &amp; ghép mặt Delaunay 1 lượt |
+| [`js/world3d-logic.js`](js/world3d-logic.js), [`js/world3d-art.js`](js/world3d-art.js), [`js/world3d.js`](js/world3d.js) | Bản đồ 12 quận / 180 tòa nhà, 18 phương tiện, 14 chủ đề nội thất, 8 gương mặt NPC &amp; engine Three.js |
+| [`js/world3d-outside.js`](js/world3d-outside.js) | Vòm trời 360°, 3 vòng núi, thác nước, hải đăng, đảo núi lửa, sinh vật biển, tàu điện trên cao &amp; cầu vồng |
+| [`js/world3d-weather-logic.js`](js/world3d-weather-logic.js), [`js/world3d-weather.js`](js/world3d-weather.js) | Máy trạng thái thời tiết thuần (Node-testable) &amp; hiệu ứng mưa, hoa đào, đom đóm, cầu vồng sau mưa |
+| [`js/world3d-activities-logic.js`](js/world3d-activities-logic.js), [`js/world3d-activities.js`](js/world3d-activities.js) | Câu cá, bắt côn trùng, thú cưng 3D, 4 trò ngắm cảnh, pháo hoa, bóng quà &amp; dữ liệu *Sổ Tay* |
+| [`js/world3d-tasks.js`](js/world3d-tasks.js), [`js/world3d-events.js`](js/world3d-events.js), [`js/world3d-mp.js`](js/world3d-mp.js) | Nhiệm vụ bất tận 5 loại, 4 đồ chơi, nhảy dốc, sự kiện phố &amp; Co-Op P2P PeerJS |
+| [`js/bgm-ac.js`](js/bgm-ac.js), [`js/audio.js`](js/audio.js) | Bộ tổng hợp nhạc WebAudio kiểu Animal Crossing (4 mood 16 ô nhịp), âm thanh thiên nhiên &amp; toàn bộ SFX |
+
+- Quà mặc định nằm tại [`js/defaults.js`](js/defaults.js); muốn đổi video thưởng 1000 điểm chỉ cần thay [`assets/prize-1000.mp4`](assets/prize-1000.mp4).
+- Thay mặt nhân vật bằng cách đổi [`assets/friend.jpg`](assets/friend.jpg) (và cập nhật điểm mốc nếu cần qua `node tools/landmarks.cjs`).
+- Quy tắc tạo hình &amp; bảng màu chính thức: [`docs/STYLE.md`](docs/STYLE.md) · Hướng dẫn phát triển agent/dev: [`CLAUDE.md`](CLAUDE.md).
+- Mã nguồn sử dụng [Matter.js](https://github.com/liabru/matter-js), [three.js](https://threejs.org) và [PeerJS](https://peerjs.com) (đều giấy phép MIT), cùng font [Pangolin](https://fonts.google.com/specimen/Pangolin) (SIL OFL 1.1). Dự án phát hành theo giấy phép [MIT](LICENSE).
+
+</details>
+
+<p align="center"><img src="docs/img/wave-divider.svg" width="100%" alt=""></p>
+
+<a id="english"></a>
+
+<div align="center">
+
+## 🇬🇧 English — VanVao City (Punch Face 2D + Mèowami 3D)
+
+**A playful hand-drawn crayon browser game**: slap &amp; toss your best friend's ragdoll face in 2D to unlock goofy prizes, then roam a vibrant 3D seaside crayon island with Animal Crossing–style synthesized music, dynamic weather, fishing, pets, and P2P co-op!
+
+Works right in your phone or desktop browser — **zero installs, zero accounts**.
 
 <br>
 
 <a href="https://elitevanor.github.io/VanVao-City/" target="_blank" rel="noopener noreferrer">
-  <img src="https://img.shields.io/badge/%E2%96%B6%EF%B8%8F_CH%C6%A0I_NGAY_%E2%80%94_PLAY_NOW-FFE14D?style=for-the-badge&logoColor=26221F&labelColor=E5322D" alt="Chơi ngay" height="52">
+  <img src="https://img.shields.io/badge/%E2%96%B6%EF%B8%8F_PLAY_NOW_IN_BROWSER-FFE14D?style=for-the-badge&logoColor=26221F&labelColor=E5322D" alt="Play VanVao City Now" height="46">
 </a>
-
-<sub>Chơi trên điện thoại và máy tính, không cần cài gì. · <a href="#english">English below ⬇️</a></sub>
-
-<br><br>
-
-<img src="docs/img/entrance.jpg" width="32%" alt="Màn hình chào: năm con vật nhảy múa trên đồng cỏ"> <img src="docs/img/punch.jpg" width="32%" alt="Sàn đấu 2D: đấm trúng mặt, hiện chữ BỐP"> <img src="docs/img/world3d.jpg" width="32%" alt="Thế giới 3D: nhân vật đứng giữa phố, có xe và gợi ý quà">
 
 </div>
 
----
+<br>
 
-## 🎮 Cách chơi
+### 🐾 Word-Free Entrance → Two Worlds
+The opening meadow has **zero text** — just 5 dancing crayon animals wearing your friend's warped face and two round buttons:
+- **▶️ Yellow button → 2D Arena:** choose 1–5 weapons (`1` **Punch**, `2` **Kick**, `3` **Tube light**, `4` **Squeaky Hammer**, `5` **Grab &amp; Toss** [default]), chain **1.5× headshots**, up to **2× speed combos**, and **2× slow-mo crits** with cartoonish crayon bruises (zero gore). Unlock **3 gifts** at **300**, **600**, and **1000 points** across **5 outfits** and **Day / Night** stages.
+- **🚗 Pink button → Mèowami City 3D:** step into a living coastal city built with procedural crayon textures.
 
-Màn hình chào không có chữ: chỉ có các con vật nhảy múa và hai nút.
+### 🌴 What You Can Do in Mèowami 3D
+- **🌄 360° Painterly Outside Vista:** seamlessly wraps the island with a tracking **960m sky dome**, **500 stars &amp; shooting stars**, **88 mountain peaks &amp; 160 pines**, a glowing **Rainbow Waterfall**, a rotating **beach lighthouse searchlight**, a smoking **volcanic island**, 6 sailboats, leaping dolphins, a breaching whale, hot-air balloons, a friendly-faced airship, a sky jet, and an elevated **Sky-Monorail**.
+- **🏙️ 12 Districts &amp; 180 Crayon Buildings:** step inside **168 enterable buildings** spanning **14 interior themes** for speed milk-tea, high-jump coffee, car paint, accessories, and **8 diverse friend/NPC faces** roaming the streets.
+- **🚁 18 Land, Sea &amp; Air Vehicles:** hop into sports cars, neon motorbikes, a taxi, police cruiser, ice-cream van, SUV, pink limo, beach buggy, speedboats, swamp airboat, helicopter, airplane, or city bus — complete with **Nitro** &amp; **Drift**.
+- **🍃 Original Animal Crossing–Style WebAudio BGM &amp; Weather:** default station **`🍃 Làng Mèo (AC)`** synthesizes original 16-bar hourly/mood arrangements (**Day · Sunset · Night · Rain**) plus toggleable nature ambience (surf, birds, crickets, rain) right in WebAudio (`js/bgm-ac.js`, zero external files or vocals). Switch between 3 more synth stations (`🖍️ Bút Sáp Pop`, `🌆 Meo FM 80s`, `🌴 Mèo Chill Đảo`) and **5 weather modes** (`Auto`, `☀️ Sunny`, `🌸 Blossom Breeze`, `🌧️ Tropical Rain`, `✨ Firefly Night`) — clearing rain paints a **6-arc rainbow** across the bay for 45s!
+- **🎣 Chill Life, Scenic Rides &amp; P2P Co-Op (`P`):** cast a line at **6 fishing spots** (**14 aquatic species**), catch **10 butterfly &amp; firefly species**, adopt **5 3D pets** (orange cat, brown pup, yellow duck, green frog, pink pig), shoot beach fireworks, ride **4 scenic attractions** (`🎡 Ferris Wheel`, `🎢 Coaster`, `🔭 Observatory`, `🎈 Hot-Air Balloon`), pop **4 toys** (`Q`), snap **MeoGram** photos with **4 filters** (`K`), cycle **5 cameras** (`C`), warp to **8 landmarks**, run **5 endless mission types**, and invite friends via **server-free PeerJS P2P Co-Op**! *(Game UI is in Vietnamese.)*
 
-| Nút | Đi đâu |
-| :---: | :--- |
-| ▶️ vàng | **Sàn đấu 2D**: đấm mặt, ghi điểm, mở quà |
-| 🚗 hồng | **Thế giới 3D**: đi bộ, lái xe, tìm 3 món quà giấu trong thành phố |
+**Controls:** `WASD` move/drive · `Shift` sprint / Nitro / descend · `Space` jump / Drift / climb / reel fish · `F` interact / enter buildings &amp; vehicles / cast / board rides · `G` passenger seat · `H` horn · `C` camera mode · `Q` toy wheel (`E`/`R` use toy) · `K` photo mode · `P` MeoOS phone · `Esc` close overlay · drag to orbit 360°. Touch screens auto-switch controls for walking, driving, boating, flying, and fishing.
 
-Bấm vào các con vật để chúng nhảy lên.
+### 🛠️ Developers
+Zero-build static ES modules (`npm start` → `http://localhost:8080`, `npm test` → 129 unit tests, `node tests/e2e.cjs` → E2E, `node tools/logo.cjs` → redraw crayon brand assets). Powered by MIT-licensed [Matter.js](https://github.com/liabru/matter-js), [three.js](https://threejs.org), [PeerJS](https://peerjs.com), and the SIL OFL 1.1 [Pangolin](https://fonts.google.com/specimen/Pangolin) font. Released under the [MIT License](LICENSE).
 
----
-
-## 🥊 Sàn đấu 2D
-
-1. Chọn vũ khí ở dưới màn hình.
-2. Bấm vào người để đánh.
-3. Gom điểm để mở quà ở mốc **300**, **600** và **1000**.
-
-| | Vũ khí | Phím | Làm gì |
-| :---: | :--- | :---: | :--- |
-| 👊 | **Đấm** | `1` | Đấm nhanh từ hai bên |
-| 🦶 | **Đá** | `2` | Đá mạnh, hất bay lên trời |
-| 💡 | **Đèn cột** | `3` | Vung đèn tuýp từ trên xuống |
-| 🔨 | **Búa** | `4` | Gõ búa kêu chút chít |
-| 🖐️ | **Túm và ném** | `5` | Túm, kéo, quăng vào tường (mặc định) |
-
-**Mẹo ghi điểm**
-- 🎯 Đánh trúng **đầu** được **×1.5** điểm.
-- ⚡ Đánh liên tục để lên combo, tối đa **×2**.
-- 💥 **Chí mạng** gây **×2** sát thương, kèm hiệu ứng quay chậm.
-- 😇 **K.O.**: hết máu thì bay lên trời, một "văn ngu" mới rơi xuống. Điểm vẫn giữ nguyên.
-
-**Đổi đồ** 👕: Múa ba lê, Học sinh, Khủng long, Lực sĩ chân gà, Quả chuối. Có sân ☀️ ngày và 🌙 đêm.
-
-### 🎁 Quà
+<br>
 
 <div align="center">
 
-| ⭐ 300 điểm | ⭐ 600 điểm | ⭐ 1000 điểm |
-| :---: | :---: | :---: |
-| <img src="assets/hat-sang.png" width="110" alt="+1 Hắt sáng của meo"> | <img src="assets/den-meo.png" width="110" alt="+1 Đèn của meo"> | <h1>🎬</h1> |
-| **+1 Hắt sáng của meo** | **+1 Đèn của meo** | **Văn ngu vãi** |
-| Hắt sáng siêu xịn cho meo | Có đèn chụp ảnh siêu đẹp | Video bất ngờ |
+<a href="https://elitevanor.github.io/VanVao-City/" target="_blank" rel="noopener noreferrer">
+  <img src="https://img.shields.io/badge/%F0%9F%A5%8A_%C4%90%E1%BA%A4M_NGAY_%E2%80%94_CH%C6%A0I_MI%E1%BB%84N_PH%C3%8D-FFE14D?style=for-the-badge&logoColor=26221F&labelColor=26221F" alt="Chơi ngay miễn phí" height="44">
+</a>
+
+<br><br>
+
+<sub><a href="#top">⬆️ Lên đầu trang · Back to top</a></sub>
 
 </div>
-
----
-
-## 🌴 Thế giới 3D
-
-Một thành phố bút sáp ven biển: phố xá, bãi biển, đầm lầy, sân bay và người đi đường.
-
-- 🎁 **Săn 3 món quà.** Bảng gợi ý chỉ hướng và khoảng cách. Món thứ ba trên sân thượng khách sạn chỉ mở khi đã tìm đủ hai món đầu.
-- 🚗 **Lái mọi thứ:** xe hơi, taxi, xe cảnh sát, xe kem, mô tô, ca nô, thuyền quạt và trực thăng.
-- 🛍️ **Vào cửa hàng** tiêu tiền bút sáp: trà sữa chạy nhanh, cà phê nhảy cao, sơn xe, mũ và kính.
-- 📱 **Điện thoại** (phím `P`): chơi chung, bảng tin, đài nhạc, bản đồ, đổi giờ ngày, hoàng hôn, đêm.
-- 👥 **Chơi chung với bạn:** mở điện thoại, bấm **Tạo phòng**, gửi link hoặc mã phòng. Kết nối thẳng giữa hai máy, không cần máy chủ.
-
-| Phím | Làm gì |
-| :---: | :--- |
-| `W` `A` `S` `D` | Đi hoặc lái |
-| `Shift` | Chạy nhanh, hoặc hạ độ cao khi bay |
-| `Space` | Nhảy, hoặc bay lên |
-| `F` | Lên hoặc xuống xe |
-| `H` | Bóp còi |
-| `P` | Mở điện thoại |
-
-Trên điện thoại có cần điều khiển và nút cảm ứng, tự đổi theo lúc đi bộ, lái xe hay bay.
-
----
-
-<details>
-<summary>🛠️ <b>Cho lập trình viên</b></summary>
-
-<br>
-
-Không cần build: chỉ là ES modules tĩnh.
-
-```bash
-npm start              # chạy tại http://localhost:8080
-npm test               # unit test
-node tests/e2e.cjs     # test đầu cuối (cần npm start đang chạy)
-node tools/logo.cjs    # vẽ lại logo, favicon và ảnh chia sẻ (cần npm start đang chạy)
-```
-
-- Quà mặc định: [`js/defaults.js`](js/defaults.js). Đổi video 1000 điểm: thay [`assets/prize-1000.mp4`](assets/prize-1000.mp4).
-- Logo được vẽ bằng chính code của game ([`tools/logo.js`](tools/logo.js)), dùng ảnh mặt trong [`assets/friend.jpg`](assets/friend.jpg).
-- Âm thanh và nhạc nền đều được tổng hợp trong [`js/audio.js`](js/audio.js), không dùng âm thanh có bản quyền.
-- Quy tắc hình ảnh: [`docs/STYLE.md`](docs/STYLE.md).
-- Dùng [Matter.js](https://github.com/liabru/matter-js), [three.js](https://threejs.org) và [PeerJS](https://peerjs.com) (đều MIT), font [Pangolin](https://fonts.google.com/specimen/Pangolin) (SIL OFL 1.1). Giấy phép [MIT](LICENSE).
-
-</details>
-
-<br>
-
----
-
-<a id="english"></a>
-
-## 🇬🇧 English
-
-**Punch Face** is a silly crayon browser game about bonking your best friend's face. Punch, kick, swing a tube light, then drive around a 3D city hunting for prizes. Works on phone and desktop, nothing to install. **[▶️ Play now](https://elitevanor.github.io/VanVao-City/)**
-
-The game itself is in Vietnamese. The start screen has no words: just dancing animals and two buttons.
-
-| Button | Goes to |
-| :---: | :--- |
-| yellow ▶️ | **2D arena**: punch, score, unlock prizes |
-| pink 🚗 | **3D world**: walk, drive and find 3 prizes hidden in the city |
-
-### 🥊 2D arena
-
-Pick a weapon at the bottom and tap him. Prizes unlock at **300**, **600** and **1000** points.
-
-| | Weapon | Key | What it does |
-| :---: | :--- | :---: | :--- |
-| 👊 | **Đấm** (punch) | `1` | Fast punches from both sides |
-| 🦶 | **Đá** (kick) | `2` | Big kick that launches him into the air |
-| 💡 | **Đèn cột** (tube light) | `3` | Swings a glowing tube light from above |
-| 🔨 | **Búa** (hammer) | `4` | Squeaky bonk on the spot |
-| 🖐️ | **Túm và ném** (grab) | `5` | Grab, drag and toss him into the walls (default) |
-
-- 🎯 Head hits score **1.5×**. ⚡ Fast combos go up to **2×**. 💥 Lucky crits deal **2×** damage in slow motion.
-- 😇 At 0 HP he floats up to heaven and a new "văn ngu" drops in. Your score keeps going.
-- 👕 Five outfits (ballet, schoolkid, dinosaur, chicken-leg strongman, banana) and day or night arenas.
-
-### 🌴 3D world
-
-A crayon seaside city with streets, a beach, a swamp, an airport and people walking around.
-
-- 🎁 **Find 3 prizes.** The hint board shows direction and distance. The hotel rooftop prize opens once you have the other two.
-- 🚗 **Drive anything:** cars, a taxi, a police car, an ice-cream van, a motorbike, boats, an airboat and a helicopter.
-- 🛍️ **Walk into shops** and spend crayon cash on speed drinks, jump coffee, car paint, hats and shades.
-- 📱 **Phone** (`P`): co-op, a feed, radio, the map, and day, sunset or night.
-- 👥 **Co-op:** open the phone, tap **Tạo phòng** (create room) and send the link or room code. Peer to peer, no server.
-
-Controls: `WASD` move or drive · `Shift` sprint or descend · `Space` jump or climb · `F` enter or exit a vehicle · `H` horn · `P` phone. On touch screens the controls switch between walking, driving and flying.
-
-### 🛠️ Developers
-
-No build step, static ES modules. `npm start` serves the game at http://localhost:8080, `npm test` runs the unit tests, and `node tests/e2e.cjs` runs the end-to-end check. `node tools/logo.cjs` redraws the logo, favicon and social card from [`tools/logo.js`](tools/logo.js) with the game's own crayon code. All sound is synthesized in [`js/audio.js`](js/audio.js). Built with Matter.js, three.js and PeerJS (MIT) and the Pangolin font (SIL OFL 1.1). Licensed under [MIT](LICENSE).
