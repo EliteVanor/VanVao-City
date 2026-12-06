@@ -503,35 +503,6 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.ok(catRes.gained >= 150, 'pickup pays cash');
   assert.match(await page.textContent('#w3d-luckycat-pill'), /🐱 \d+\/16/);
 
-  // V_11: Xây Bút Sáp build mode (B): click to place, right click to remove, blocks are solid
-  const buildRes = await page.evaluate(() => {
-    const w = window.__punchFace.getWorld3D();
-    w.buildSys.clearAll();
-    for (let x = 120; x < 175; x += 3) for (let z = -100; z < 100; z += 3) {
-      w.player.x = x; w.player.z = z; w.player.y = 0; w.cameraYaw = 0;
-      w.buildSys.setActive(true); w.buildSys.update(w.player, 0);
-      const r = w.buildSys.place();
-      w.buildSys.setActive(false);
-      if (r.ok) { w.buildSys.clearAll(); return { x, z }; }
-    }
-    return null;
-  });
-  assert.ok(buildRes, 'found an open spot to build');
-  await page.keyboard.press('b');
-  await page.waitForFunction(() => document.getElementById('w3d-btn-build').getAttribute('aria-pressed') === 'true', null, { timeout: 5000 });
-  assert.equal(await page.isVisible('#w3d-build-bar'), true, 'build bar shows');
-  for (let i = 0; i < 4; i++) { await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await page.waitForTimeout(60); }
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' });
-  const built = await page.evaluate(() => window.__punchFace.getWorld3D().buildSys.count);
-  assert.equal(built, 3, 'four clicks placed four blocks, a right click removed one');
-  await page.keyboard.down('w'); await page.waitForTimeout(1200); await page.keyboard.up('w');
-  const blocked = await page.evaluate((s) => s.z - window.__punchFace.getWorld3D().player.z, buildRes);
-  assert.ok(blocked < 2.2, `the 3-high tower stops the player (moved ${blocked})`);
-  await page.keyboard.press('b');
-  const savedBlocks = await page.evaluate(() => JSON.parse(localStorage.getItem('punch-face:w3d-build-blocks') || '[]').length);
-  assert.equal(savedBlocks, 3, 'blocks are saved');
-  await page.evaluate(() => window.__punchFace.getWorld3D().buildSys.clearAll());
-
   // V_11: parachute when jumping out of the helicopter high up
   const chuteRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
@@ -602,7 +573,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v19 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Build/Parachute + MeoOS Dex/Travel, 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v19 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + MeoOS Dex/Travel, 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

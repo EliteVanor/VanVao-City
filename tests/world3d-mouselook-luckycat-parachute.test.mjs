@@ -1,19 +1,15 @@
-// V_11: first-person mouse-look, fewer scooters, Mèo Thần Tài collectibles, parachute, crayon block building.
+// V_11: first-person mouse-look, fewer scooters, Mèo Thần Tài collectibles, parachute.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   applyLookDelta, cameraPitchLimits, firstPersonLookDir, FIRST_PERSON_ENTRY_PITCH, LOOK_SENSITIVITY,
-  stepPlayer, PLAYER_RULES, PLATFORMS, getGroundHeight,
+  stepPlayer, PLAYER_RULES,
 } from '../js/world3d-logic.js';
 import { planStreetLife, STREETLIFE_RULES } from '../js/world3d-streetlife-logic.js';
 import {
   LUCKY_CAT_RULES, LUCKY_CAT_SPECIALS, planLuckyCats, findLuckyCatPickup, nearestLuckyCat,
   radarChimeInterval, luckyCatReward, sanitizeFoundCats,
 } from '../js/world3d-luckycat-logic.js';
-import {
-  BUILD_RULES, BUILD_COLORS, createBuildState, cellOf, cellCenter, buildTargetCell, columnHeight,
-  placeBlock, removeTopBlock, buildPlatforms, resolveBlockCollisions, serializeBuild, deserializeBuild,
-} from '../js/world3d-build-logic.js';
 
 // ---------- first-person mouse-look (bug: the view did not follow the mouse) ----------
 
@@ -125,85 +121,9 @@ test('a normal jump never opens the parachute; gliding is faster than walking', 
   assert.equal(glide.speed, PLAYER_RULES.parachuteGlideSpeed);
 });
 
-// ---------- Xây Bút Sáp (build mode) ----------
-
-test('grid cells and the target cell in front of the camera', () => {
-  assert.deepEqual(cellOf(0.1, -0.1), { ix: 0, iz: -1 });
-  const c = cellCenter(2, -3);
-  assert.deepEqual(cellOf(c.x, c.z), { ix: 2, iz: -3 });
-  // Camera yaw 0 looks toward -z, so the target is in front (smaller z).
-  const t = buildTargetCell(0.75, 0.75, 0);
-  assert.equal(t.ix, 0);
-  assert.ok(t.iz < 0);
-});
-
-test('placing stacks blocks, respects the ground check, layer cap and block cap', () => {
-  const st = createBuildState();
-  assert.equal(placeBlock(st, 0, 0, BUILD_COLORS[2]).block.iy, 0);
-  assert.equal(placeBlock(st, 0, 0, BUILD_COLORS[3]).block.iy, 1);
-  assert.equal(columnHeight(st, 0, 0), 2);
-  assert.equal(placeBlock(st, 5, 5, BUILD_COLORS[0], () => false).reason, 'blocked');
-  // Stacking on an existing column skips the ground check (you build on your own blocks).
-  assert.equal(placeBlock(st, 0, 0, BUILD_COLORS[0], () => false).ok, true);
-  for (let i = 0; i < BUILD_RULES.maxLayers; i++) placeBlock(st, 1, 1);
-  assert.equal(placeBlock(st, 1, 1).reason, 'tall');
-  const big = createBuildState();
-  for (let i = 0; big.blocks.length < BUILD_RULES.maxBlocks; i++) placeBlock(big, i % 50, Math.floor(i / 50));
-  assert.equal(placeBlock(big, 999, 0).reason, 'full');
-  assert.equal(placeBlock(createBuildState(), 0, 0, '#not-a-color').block.c, BUILD_COLORS[0]);
-});
-
-test('removing takes the top block off; empty columns disappear', () => {
-  const st = createBuildState();
-  placeBlock(st, 0, 0, BUILD_COLORS[1]);
-  placeBlock(st, 0, 0, BUILD_COLORS[4]);
-  assert.equal(removeTopBlock(st, 0, 0).c, BUILD_COLORS[4]);
-  assert.equal(removeTopBlock(st, 0, 0).c, BUILD_COLORS[1]);
-  assert.equal(removeTopBlock(st, 0, 0), null);
-  assert.equal(st.blocks.length, 0);
-  assert.equal(st.columns.size, 0);
-});
-
-test('blocks are walkable steps, and tall columns are walls', () => {
-  const st = createBuildState();
-  placeBlock(st, 0, -2);                  // one block: a step
-  for (let i = 0; i < 3; i++) placeBlock(st, 3, -2); // three blocks: a wall
-  const plats = buildPlatforms(st);
-  const step = cellCenter(0, -2);
-  assert.equal(getGroundHeight(step.x, 0, step.z, [...PLATFORMS, ...plats]), BUILD_RULES.cell);
-  // Walking forward (-z) onto the single block steps the player up.
-  let p = { x: step.x, y: 0, z: step.z + 2, vy: 0, yaw: 0 };
-  for (let i = 0; i < 20; i++) {
-    p = stepPlayer(p, { forward: 1, cameraYaw: 0, solidColumns: (x, z, r, y) => resolveBlockCollisions(x, z, r, y, plats) }, 0.05, [], plats);
-  }
-  assert.ok(p.y >= BUILD_RULES.cell - 0.01 || p.z < step.z - 1, 'walked up onto or over the block');
-  // The 3-high column pushes the player out.
-  const wall = cellCenter(3, -2);
-  const pushed = resolveBlockCollisions(wall.x, wall.z, PLAYER_RULES.radius, 0, plats);
-  assert.equal(pushed.hit, true);
-  assert.ok(Math.abs(pushed.x - wall.x) > 0.7 || Math.abs(pushed.z - wall.z) > 0.7);
-  // Standing on top of it, it is floor, not wall.
-  assert.equal(resolveBlockCollisions(wall.x, wall.z, PLAYER_RULES.radius, 3 * BUILD_RULES.cell, plats).hit, false);
-});
-
-test('builds save and load, and bad saves are cleaned', () => {
-  const st = createBuildState();
-  placeBlock(st, 2, 3, BUILD_COLORS[5]);
-  placeBlock(st, 2, 3, BUILD_COLORS[6]);
-  placeBlock(st, -4, 1, BUILD_COLORS[7]);
-  const back = deserializeBuild(serializeBuild(st));
-  const sorted = (rows) => rows.map(String).sort();
-  assert.deepEqual(sorted(serializeBuild(back)), sorted(serializeBuild(st)));
-  const dirty = deserializeBuild([[0, 0, 5, 1], 'x', [1.5, 0, 0, 0], [0, 0, 9, 99], [9999, 0, 0, 0]]);
-  assert.equal(dirty.blocks.length, 2, 'bad rows dropped');
-  assert.deepEqual(dirty.blocks.map((b) => b.iy), [0, 1], 'layers re-stacked from the ground');
-  assert.equal(dirty.blocks[1].c, BUILD_COLORS[0], 'unknown colour falls back');
-  assert.equal(deserializeBuild(null).blocks.length, 0);
-});
-
 test('new pure logic modules stay free of DOM and Three.js', async () => {
   const { readFile } = await import('node:fs/promises');
-  for (const f of ['js/world3d-luckycat-logic.js', 'js/world3d-build-logic.js']) {
+  for (const f of ['js/world3d-luckycat-logic.js']) {
     const src = await readFile(new URL(`../${f}`, import.meta.url), 'utf8');
     assert.ok(!/document\.|window\.|THREE|localStorage/.test(src), f);
   }

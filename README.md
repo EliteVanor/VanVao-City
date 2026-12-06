@@ -208,15 +208,11 @@ Một hòn đảo ven biển vẽ bằng bút sáp sống động từng góc ph
 
 <table>
   <tr>
-    <td width="33%" valign="top">
+    <td width="50%" valign="top">
       <h3>🐱 16 Mèo Thần Tài ẩn</h3>
       16 chú <b>mèo vàng vẫy tay</b> trốn khắp 12 quận: trên sân thượng Khách Sạn Meo, đỉnh Cầu Nhảy Hồng, cuối cầu gỗ, sàn gỗ đầm lầy… Lại gần là radar <b>leng keng</b> nhanh dần và hiện khoảng cách <code>📡 20m</code>. Mỗi chú <b>+150💵</b>, đủ 16 chú thưởng lớn <b>+3000💵</b> kèm pháo hoa. Tiến độ được lưu lại.
     </td>
-    <td width="33%" valign="top">
-      <h3>🧱 Xây Bút Sáp (<code>B</code>)</h3>
-      Bật chế độ xây kiểu Minecraft: <b>chuột trái đặt khối</b>, <b>chuột phải / <code>X</code> gỡ</b>, <code>1</code>-<code>8</code> đổi <b>8 màu bút sáp</b>. Chồng tới 10 tầng, tối đa 400 khối. Khối thấp là bậc thang để leo, cột cao là tường thật. Nhà bạn xây được lưu lại.
-    </td>
-    <td width="33%" valign="top">
+    <td width="50%" valign="top">
       <h3>🪂 Dù lượn &amp; 👀 Xoay bằng chuột</h3>
       Nhảy khỏi trực thăng, máy bay hay sân thượng là <b>dù bảy màu tự bung</b>: rơi chậm, dùng <code>WASD</code> để lượn. Ở góc nhìn thứ nhất, <b>bấm một lần vào màn hình</b> là di chuột để nhìn quanh (không cần giữ nút), có tâm ngắm giữa màn hình, <code>Esc</code> để thả chuột.
     </td>
@@ -224,8 +220,8 @@ Một hòn đảo ven biển vẽ bằng bút sáp sống động từng góc ph
 </table>
 
 <div align="center">
-  <img src="docs/img/build-mode.jpg" width="88%" alt="Nhân vật đứng cạnh tháp khối bút sáp nhiều màu, thanh chọn màu Xây Bút Sáp ở dưới màn hình">
-  <br><sub><b>🧱 Xây Bút Sáp:</b> khối ma xanh cho biết chỗ sẽ đặt, thanh dưới chọn 8 màu.</sub>
+  <img src="docs/img/parachute.jpg" width="88%" alt="Nhân vật lượn dù bảy màu trên Bãi Biển Mèo Vàng, nhìn xuống bến giải trí, đảo và biển">
+  <br><sub><b>🪂 Dù lượn:</b> nhảy khỏi trực thăng là dù tự bung, lượn ngắm cả Bãi Biển Mèo Vàng.</sub>
 </div>
 
 <br>
@@ -282,7 +278,6 @@ Một hòn đảo ven biển vẽ bằng bút sáp sống động từng góc ph
 | `Space` | Nhảy · **Drift** góc cua · Tăng độ cao khi bay · Giật cần khi cá cắn |
 | `F` | Tương tác đa năng: vào cửa tiệm, lên/xuống xe, thả câu, bắt bướm, lên đu quay, bắn pháo hoa |
 | `G` / `H` | Lên ghế phụ xe bạn Co-Op (`G`) · Bóp còi / hú còi cảnh sát (`H`) |
-| `B` | Bật/tắt **Xây Bút Sáp**: chuột trái đặt khối · chuột phải hoặc `X` gỡ · `1`-`8` đổi màu |
 | Bấm vào màn hình (góc nhìn thứ nhất) | Khóa chuột để **di chuột là nhìn quanh** · `Esc` để thả chuột |
 | `C` | Đổi **5 góc camera**: Thường · Rộng · Ngắm cảnh · Góc nhìn thứ nhất · Nhìn sau |
 | Lăn chuột / chụm 2 ngón | Phóng to, thu nhỏ góc nhìn thứ ba · Phóng hết cỡ là sang **góc nhìn thứ nhất** |
@@ -306,7 +301,7 @@ Chạy trực tiếp trên mọi static file server — **không cần bundler, 
 
 ```bash
 npm start              # mở server tại http://localhost:8080
-npm test               # chạy toàn bộ 158 unit tests thuần Node (node --test tests/*.test.mjs)
+npm test               # chạy toàn bộ 153 unit tests thuần Node (node --test tests/*.test.mjs)
 node tests/e2e.cjs     # chạy kiểm thử đầu cuối E2E với server đang bật
 node tools/logo.cjs    # vẽ lại logo.png, favicon.png và social.png từ code bút sáp của game
 ```
@@ -318,7 +313,6 @@ node tools/logo.cjs    # vẽ lại logo.png, favicon.png và social.png từ co
 | [`js/world3d-outside.js`](js/world3d-outside.js) | Vòm trời 360°, 3 vòng núi, thác nước, hải đăng, đảo núi lửa, sinh vật biển, tàu điện trên cao &amp; cầu vồng |
 | [`js/world3d-streetlife-logic.js`](js/world3d-streetlife-logic.js), [`js/world3d-streetlife.js`](js/world3d-streetlife.js) | Đời sống Phố Mèo: xếp chỗ thuần (Node-testable) &amp; dựng instanced xe máy, cà phê ghế nhựa, cột điện, bồ câu, dấu chân cát |
 | [`js/world3d-luckycat-logic.js`](js/world3d-luckycat-logic.js), [`js/world3d-luckycats.js`](js/world3d-luckycats.js) | 16 Mèo Thần Tài: xếp chỗ, nhặt, radar thuần (Node-testable) &amp; mèo vàng vẫy tay 3D |
-| [`js/world3d-build-logic.js`](js/world3d-build-logic.js), [`js/world3d-build.js`](js/world3d-build.js) | Xây Bút Sáp: lưới khối, chồng/gỡ, va chạm, lưu (Node-testable) &amp; khối instanced 1 draw call |
 | [`js/world3d-weather-logic.js`](js/world3d-weather-logic.js), [`js/world3d-weather.js`](js/world3d-weather.js) | Máy trạng thái thời tiết thuần (Node-testable) &amp; hiệu ứng mưa, hoa đào, đom đóm, cầu vồng sau mưa |
 | [`js/world3d-activities-logic.js`](js/world3d-activities-logic.js), [`js/world3d-activities.js`](js/world3d-activities.js) | Câu cá, bắt côn trùng, thú cưng 3D, 4 trò ngắm cảnh, pháo hoa, bóng quà &amp; dữ liệu *Sổ Tay* |
 | [`js/world3d-tasks.js`](js/world3d-tasks.js), [`js/world3d-events.js`](js/world3d-events.js), [`js/world3d-mp.js`](js/world3d-mp.js) | Nhiệm vụ bất tận 5 loại, 4 đồ chơi, nhảy dốc, sự kiện phố &amp; Co-Op P2P PeerJS |
@@ -363,7 +357,7 @@ The opening meadow has **zero text** — just 5 dancing crayon animals wearing y
 - **🏙️ 12 Districts &amp; 180 Crayon Buildings:** step inside **168 enterable buildings** spanning **14 interior themes** for speed milk-tea, high-jump coffee, car paint, accessories, and **8 diverse friend/NPC faces** roaming the streets.
 - **🚁 18 Land, Sea &amp; Air Vehicles:** hop into sports cars, neon motorbikes, a taxi, police cruiser, ice-cream van, SUV, pink limo, beach buggy, speedboats, swamp airboat, helicopter, airplane, or city bus — complete with **Nitro** &amp; **Drift**.
 - **🏊 Swimming, NPC Drivers &amp; Street Life:** swim out to the speedboat or yacht (leave a boat at sea and you hop in the water), carjack street traffic and watch the driver tumble out and shake a fist, and stroll past rows of parked scooters, plastic-stool sidewalk cafés, tangled power lines with perched birds, pigeons that scatter, beach footprints and sun glints on the sea. Mouse wheel or pinch zooms the camera; zoom all the way in for first person, then click once to look around with the mouse (pointer lock, `Esc` releases).
-- **🐱 Lucky Cats, 🧱 Crayon Building &amp; 🪂 Parachute:** hunt **16 hidden golden waving lucky cats** with a chiming radar (+150💵 each, +3000💵 for all 16), press `B` for Minecraft-style building (left click place, right click / `X` remove, `1`-`8` for 8 crayon colors, up to 400 blocks you can climb, saved locally), and jump out of the helicopter, plane or a rooftop to glide down under a rainbow parachute.
+- **🐱 Lucky Cats &amp; 🪂 Parachute:** hunt **16 hidden golden waving lucky cats** with a chiming radar (+150💵 each, +3000💵 for all 16), and jump out of the helicopter, plane or a rooftop to glide down under a rainbow parachute.
 - **🍃 Original Animal Crossing–Style WebAudio BGM &amp; Weather:** default station **`🍃 Làng Mèo (AC)`** synthesizes original 16-bar hourly/mood arrangements (**Day · Sunset · Night · Rain**) plus toggleable nature ambience (surf, birds, crickets, rain) right in WebAudio (`js/bgm-ac.js`, zero external files or vocals). Switch between 3 more synth stations (`🖍️ Bút Sáp Pop`, `🌆 Meo FM 80s`, `🌴 Mèo Chill Đảo`) and **5 weather modes** (`Auto`, `☀️ Sunny`, `🌸 Blossom Breeze`, `🌧️ Tropical Rain`, `✨ Firefly Night`) — clearing rain paints a **6-arc rainbow** across the bay for 45s!
 - **🎣 Chill Life, Scenic Rides &amp; P2P Co-Op (`P`):** cast a line at **6 fishing spots** (**14 aquatic species**), catch **10 butterfly &amp; firefly species**, adopt **5 3D pets** (orange cat, brown pup, yellow duck, green frog, pink pig), shoot beach fireworks, ride **4 scenic attractions** (`🎡 Ferris Wheel`, `🎢 Coaster`, `🔭 Observatory`, `🎈 Hot-Air Balloon`), pop **4 toys** (`Q`), snap **MeoGram** photos with **4 filters** (`K`), cycle **5 cameras** (`C`), warp to **8 landmarks**, run **5 endless mission types**, and invite friends via **server-free PeerJS P2P Co-Op**! *(Game UI is in Vietnamese.)*
 
