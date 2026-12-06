@@ -1525,7 +1525,7 @@ export class World3D {
   }
 
   startFishing(spot = null) {
-    if (this.activeDoorBuilding || this.photoMode || this.activeRide || this.inCar || this.ridingCar || this.ridingPeerId) {
+    if (this.activeDoorBuilding || this.photoMode || this.activeRide || this.inCar || this.ridingCar || this.ridingPeerId || this.player.swimming) {
       return false;
     }
     if (this.fishingState.phase !== 'idle') {
@@ -2096,6 +2096,7 @@ export class World3D {
     });
     window.addEventListener('pointermove', (e) => {
       if (!this.dragging || e.pointerId !== this.dragPointerId || !this.running) return;
+      if (this._pinch) { this.lastPointer = { x: e.clientX, y: e.clientY }; return; } // pinch zooms, it doesn't spin
       const dx = e.clientX - this.lastPointer.x;
       const dy = e.clientY - this.lastPointer.y;
       this.lastPointer = { x: e.clientX, y: e.clientY };
