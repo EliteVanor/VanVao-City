@@ -2,7 +2,7 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=16';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=17';
 
 export const INK_HEX = 0x26221f;
 const INK_STR = '#26221f';
@@ -1314,7 +1314,7 @@ export function buildPlayer3D(skin, faceCanvas, tone = '#f2c29b') {
 
 /**
  * Attach a wearable 3D crayon accessory
- * ('shades', 'crown', 'cowboy', 'shark', 'halo', 'jetpack', 'cat_ears', or 'none')!
+ * ('shades', 'crown', 'cowboy', 'shark', 'halo', 'jetpack', 'cat_ears', 'butterfly_crown', 'star_wings', or 'none')!
  */
 export function setPlayerAccessory3D(playerMesh, type = 'none') {
   if (!playerMesh?.accessorySlot) return;
@@ -1431,6 +1431,103 @@ export function setPlayerAccessory3D(playerMesh, type = 'none') {
       inner.position.set(sx, 0.72, 0.11);
       inner.rotation.y = Math.PI / 4;
       slot.add(outer, inner);
+    }
+  } else if (type === 'butterfly_crown') {
+    const band = box(0.98, 0.11, 0.2, '#b892ff', 2);
+    band.position.set(0, 0.54, 0.05);
+    slot.add(band);
+
+    for (const sx of [-0.34, 0.34]) {
+      const petal = box(0.18, 0.16, 0.08, sx > 0 ? '#7ce8c8' : '#ff9ebb', sx > 0 ? 1 : 2);
+      petal.position.set(sx, 0.58, 0.13);
+      const center = box(0.08, 0.08, 0.1, '#ffe14d', 3);
+      center.position.set(sx, 0.58, 0.14);
+      slot.add(petal, center);
+    }
+
+    const bodyStem = cyl(0.045, 0.04, 0.32, 6, '#ffe14d', 4);
+    bodyStem.position.set(0, 0.73, 0.08);
+    bodyStem.rotation.x = 0.32;
+    slot.add(bodyStem);
+
+    for (const sx of [-1, 1]) {
+      const upperWing = box(0.36, 0.28, 0.055, '#ff7eb6', sx > 0 ? 1 : 2);
+      upperWing.position.set(sx * 0.24, 0.84, 0.05);
+      upperWing.rotation.z = -sx * 0.32;
+      upperWing.rotation.y = sx * 0.28;
+
+      const upperSpot = box(0.16, 0.13, 0.07, '#4df5ff', sx > 0 ? 3 : 4);
+      upperSpot.position.set(sx * 0.25, 0.85, 0.05);
+      upperSpot.rotation.z = -sx * 0.32;
+      upperSpot.rotation.y = sx * 0.28;
+
+      const lowerWing = box(0.24, 0.19, 0.05, '#b892ff', sx > 0 ? 2 : 3);
+      lowerWing.position.set(sx * 0.18, 0.67, 0.07);
+      lowerWing.rotation.z = sx * 0.22;
+      lowerWing.rotation.y = sx * 0.22;
+
+      slot.add(upperWing, upperSpot, lowerWing);
+    }
+  } else if (type === 'star_wings') {
+    const wings = new THREE.Group();
+    wings.userData.isTorsoAccessory = true;
+
+    const mount = detailBox(0.42, 0.34, 0.1, '#ffe14d', 1);
+    mount.position.set(0, 0.06, -0.3);
+    const core = new THREE.Mesh(
+      getSphereGeo(0.13, 8, 6),
+      getBasicMat('#fff7a8', { transparent: true, opacity: 0.85 }),
+    );
+    core.position.set(0, 0.06, -0.36);
+    wings.add(mount, core);
+
+    for (const sx of [-1, 1]) {
+      const upperMat = crayonMat('#a8f5ff', sx > 0 ? 1 : 2, {
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const upperWing = new THREE.Mesh(getBoxGeo(0.84, 0.54, 0.055), upperMat);
+      upperWing.position.set(sx * 0.6, 0.24, -0.44);
+      upperWing.rotation.set(-0.12, -sx * 0.32, sx * 0.36);
+      addInkOutline(upperWing, 35);
+
+      const lowerMat = crayonMat('#ffb3e6', sx > 0 ? 3 : 4, {
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const lowerWing = new THREE.Mesh(getBoxGeo(0.56, 0.38, 0.05), lowerMat);
+      lowerWing.position.set(sx * 0.44, -0.16, -0.42);
+      lowerWing.rotation.set(-0.08, -sx * 0.26, -sx * 0.28);
+      addInkOutline(lowerWing, 35);
+
+      const starTop = new THREE.Mesh(
+        getBoxGeo(0.19, 0.19, 0.07),
+        getBasicMat('#ffe866', { transparent: true, opacity: 0.88 }),
+      );
+      starTop.position.set(sx * 0.74, 0.34, -0.46);
+      starTop.rotation.set(-0.12, -sx * 0.32, Math.PI / 4);
+
+      const starLow = new THREE.Mesh(
+        getBoxGeo(0.13, 0.13, 0.065),
+        getBasicMat('#fff7a8', { transparent: true, opacity: 0.88 }),
+      );
+      starLow.position.set(sx * 0.5, -0.2, -0.44);
+      starLow.rotation.set(-0.08, -sx * 0.26, Math.PI / 4);
+
+      wings.add(upperWing, lowerWing, starTop, starLow);
+    }
+
+    if (playerMesh.torsoSlot) {
+      playerMesh.torsoSlot.add(wings);
+    } else if (playerMesh.torso) {
+      playerMesh.torso.add(wings);
+    } else {
+      wings.position.set(0, -0.9, 0);
+      slot.add(wings);
     }
   }
 }

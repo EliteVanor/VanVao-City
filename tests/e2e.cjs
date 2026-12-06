@@ -1,4 +1,4 @@
-// End-to-end check of the 2D punch game and 3D Mèowami City open world (v14).
+// End-to-end check of the 2D punch game and 3D Mèowami City open world (v17).
 // Run: npm start (in another terminal), then: node tests/e2e.cjs [url]
 // Needs Playwright with Chromium installed. Works offline too: if the face model's CDN
 // is unreachable, the game uses the saved crop, and this test still passes.
@@ -92,7 +92,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(await page.textContent('#hud-life'), 'văn ngu 2', 'second life is labeled văn ngu 2');
   assert.equal(await page.evaluate(() => window.__punchFace.game.bruises.length), 0, 'bruises heal on respawn');
 
-  // 3D Mèowami City v14 world check: return home, enter 3D world, verify 180 buildings, >= 85 NPCs, 18 cars, toys, photo mode, mobile controls, 3/3 prizes + tasks
+  // 3D Mèowami City v17 world check: return home, enter 3D world, verify 180 buildings, >= 85 NPCs, 18 cars, toys, photo mode, mobile controls, 3/3 prizes + tasks, and V_9 features
   await page.click('#btn-home');
   await page.waitForSelector('#screen-entrance.active');
   await page.click('#enter-3d-btn', { force: true });
@@ -101,9 +101,10 @@ const URL = process.argv[2] || 'http://localhost:8080/';
 
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=16'),
-      import('./js/world3d-art.js?v=16'),
+    const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
+      import('./js/world3d-logic.js?v=17'),
+      import('./js/world3d-art.js?v=17'),
+      import('./js/audio.js?v=17'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -126,6 +127,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
       friendBillboards: w?.friendBillboards?.length || 0,
       kiosks: w?.kiosks?.length || 0,
       hasSoccerBall: Boolean(w?.soccerBallMesh),
+      radioStation: audioMod.getRadioStation(),
+      nowPlayingLabel: audioMod.getNowPlayingLabel(),
+      vistaStats: w?.getOutsideVistaStats?.() || null,
     };
   });
   assert.equal(w3dInfo.running, true, '3D world should be running');
@@ -157,14 +161,33 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(w3dInfo.taskUnlockedInitially, false, 'endless tasks start locked until 3/3 prizes');
   assert.equal(await page.locator('#w3d-hint-list li').count(), 3, '3 prize hints should be listed');
 
+  // V_9: Default Animal Crossing-inspired BGM & Outside Vista stats
+  assert.equal(w3dInfo.radioStation, 'ac', `default radio station should be 'ac' (saw "${w3dInfo.radioStation}")`);
+  assert.ok(
+    w3dInfo.nowPlayingLabel.includes('Làng Mèo'),
+    `getNowPlayingLabel() should include 'Làng Mèo' (saw "${w3dInfo.nowPlayingLabel}")`,
+  );
+  const vs = w3dInfo.vistaStats;
+  assert.ok(vs, 'getOutsideVistaStats() should return stats');
+  assert.ok(vs.mountainPeaks >= 60, `mountainPeaks >= 60 (saw ${vs.mountainPeaks})`);
+  assert.ok(vs.waterfalls >= 1, `waterfalls >= 1 (saw ${vs.waterfalls})`);
+  assert.ok(vs.lighthouses >= 1, `lighthouses >= 1 (saw ${vs.lighthouses})`);
+  assert.ok(vs.volcanicIslands >= 1, `volcanicIslands >= 1 (saw ${vs.volcanicIslands})`);
+  assert.ok(vs.sailboats >= 4, `sailboats >= 4 (saw ${vs.sailboats})`);
+  assert.ok(vs.hotAirBalloons >= 4, `hotAirBalloons >= 4 (saw ${vs.hotAirBalloons})`);
+  assert.ok(vs.clouds >= 20, `clouds >= 20 (saw ${vs.clouds})`);
+  assert.ok(vs.airships >= 1, `airships >= 1 (saw ${vs.airships})`);
+  assert.ok(vs.rainbowArcs >= 6, `rainbowArcs >= 6 (saw ${vs.rainbowArcs})`);
+  assert.ok(vs.monorailCars >= 1, `monorailCars >= 1 (saw ${vs.monorailCars})`);
+
   // Verify Mèowami district HUD & zero Vice/Leonida/GTA branding leak
   const districtText = (await page.textContent('#w3d-district-pill')).trim();
   assert.ok(districtText.includes('Trung Tâm Mèowami'), `expected Mèowami district pill (saw "${districtText}")`);
   const screen3dText = await page.textContent('#screen-3d');
   assert.equal(/\b(vice|leonida|gta)\b/i.test(screen3dText || ''), false, 'no Vice/Leonida/GTA branding in 3D UI');
 
-  // Verify Gangstar Vegas touch control nodes are present in DOM
-  for (const sel of ['#w3d-joy-zone', '#w3d-steer-mode-btn', '#w3d-touch-nitro', '#w3d-touch-drift']) {
+  // Verify Gangstar Vegas touch control nodes are present in DOM (including #w3d-touch-act)
+  for (const sel of ['#w3d-joy-zone', '#w3d-steer-mode-btn', '#w3d-touch-nitro', '#w3d-touch-drift', '#w3d-touch-act']) {
     assert.equal(await page.locator(sel).count(), 1, `expected mobile control element ${sel}`);
   }
 
@@ -173,7 +196,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.waitForSelector('#w3d-toy-wheel:not([hidden])', { timeout: 10000 });
   assert.equal(await page.locator('#w3d-toy-wheel [data-toy]').count(), 4, 'Toy Wheel has 4 crayon toys');
   await page.click('#w3d-toy-wheel [data-toy="skate"]');
-  await page.waitForSelector('#w3d-toy-wheel[hidden]', { timeout: 10000 });
+  await page.waitForSelector('#w3d-toy-wheel[hidden]', { state: 'attached', timeout: 10000 });
 
   // Verify MeoGram Photo Mode overlay (#w3d-photo-ui), Polaroid snap preview, and feed upload
   await page.click('#w3d-btn-photo');
@@ -183,7 +206,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.waitForSelector('#w3d-polaroid:not([hidden])', { timeout: 10000 });
   assert.ok((await page.locator('#w3d-feed-list .meogram-photo').count()) >= 1, 'MeoGram feed should show captured photo');
   await page.click('#w3d-photo-exit');
-  await page.waitForSelector('#w3d-photo-ui[hidden]', { timeout: 10000 });
+  await page.waitForSelector('#w3d-photo-ui[hidden]', { state: 'attached', timeout: 10000 });
 
   // Collect all 3 prizes and verify the shared RewardPopup displays each one
   const foundTitles = [];
@@ -211,12 +234,192 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.ok(lockNote.includes('Mèowami'), `task lock note should reference Mèowami (saw "${lockNote}")`);
   assert.equal(await page.locator('#task-lock-note.unlocked').count(), 1, 'task lock note should show unlocked state');
   await page.click('#w3d-phone-close');
+  await page.waitForSelector('#w3d-phone[hidden]', { state: 'attached', timeout: 10000 });
+
+  // V_9: Weather modes + post-rain rainbow activation
+  const weatherRes = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    w.setTimeMode('day');
+    const modes = ['sunny', 'petals', 'rain', 'fireflies'];
+    const switched = modes.map((m) => w.setWeatherMode(m).active);
+    w.setWeatherMode('rain');
+    const postRain = w.setWeatherMode('sunny');
+    const vistaRainbow = w.getOutsideVistaStats()?.rainbowAlpha ?? 0;
+    return { switched, postRain, vistaRainbow };
+  });
+  assert.deepEqual(weatherRes.switched, ['sunny', 'petals', 'rain', 'fireflies'], 'all 4 weather modes should switch cleanly');
+  assert.ok(weatherRes.postRain.rainbowAlpha > 0.3, `post-rain rainbowAlpha should be > 0.3 (saw ${weatherRes.postRain.rainbowAlpha})`);
+  assert.equal(weatherRes.postRain.rainbowActive, true, 'post-rain rainbowActive should be true');
+  assert.ok(weatherRes.vistaRainbow > 0.3, `outsideVista rainbowAlpha should be > 0.3 (saw ${weatherRes.vistaRainbow})`);
+  await page.waitForTimeout(200);
+  const weatherPillText = (await page.textContent('#w3d-weather-pill')).trim();
+  assert.ok(weatherPillText.includes('🌈'), `HUD weather pill should show post-rain rainbow (saw "${weatherPillText}")`);
+  await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    w.setWeatherMode('auto');
+    w.setTimeMode('auto');
+  });
+
+  // V_9: Pet switching (cat -> dog -> duck)
+  const petRes = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const seq = [w.petId];
+    seq.push(w.setPet('dog'));
+    seq.push(w.setPet('duck'));
+    return {
+      seq,
+      meshPetId: w.activitiesSys?.getPetMesh?.()?.userData?.petId,
+    };
+  });
+  assert.deepEqual(petRes.seq, ['cat', 'dog', 'duck'], 'pet should switch cat -> dog -> duck');
+  assert.equal(petRes.meshPetId, 'duck', '3D pet companion mesh should match active duck pet');
+
+  // V_9: Fast-travel across scenic landmarks
+  const travelRes = await page.evaluate(async () => {
+    const w = window.__punchFace.getWorld3D();
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=17');
+    const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
+    const checks = [];
+    for (const id of order) {
+      const ok = w.teleportToLandmark(id);
+      const spot = FAST_TRAVEL_SPOTS.find((s) => s.id === id);
+      checks.push({
+        id,
+        ok,
+        dist: spot ? Math.hypot(w.player.x - spot.x, w.player.z - spot.z) : 999,
+      });
+    }
+    return checks;
+  });
+  for (const c of travelRes) {
+    assert.equal(c.ok, true, `fast-travel to ${c.id} should succeed`);
+    assert.ok(c.dist < 1, `player should land at ${c.id} (dist=${c.dist})`);
+  }
+
+  // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
+  const castStarted = await page.evaluate(async () => {
+    const w = window.__punchFace.getWorld3D();
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=17');
+    const spot = FISHING_SPOTS[0];
+    w.player.x = spot.x;
+    w.player.y = spot.y || 0;
+    w.player.z = spot.z;
+    return w.startFishing(spot) && w.fishingState.phase === 'waiting';
+  });
+  assert.equal(castStarted, true, 'fishing should enter waiting phase');
+  await page.waitForSelector('#w3d-fish-bar:not([hidden])', { timeout: 10000 });
+  await page.waitForFunction(
+    () => window.__punchFace.getWorld3D()?.fishingState?.phase === 'bite',
+    null,
+    { timeout: 45000, polling: 40 },
+  );
+  await page.waitForSelector('#w3d-fish-bar.bite', { timeout: 5000 });
+  const fishRes = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const reel = w.reelFishing();
+    return {
+      ok: reel.ok,
+      event: reel.event,
+      hasFish: Boolean(reel.fish && reel.fish.id),
+      phaseAfter: w.fishingState.phase,
+      fishTotalCount: w.getCollectionSnapshot().fishTotalCount,
+    };
+  });
+  assert.equal(fishRes.ok, true, 'reelFishing during bite should succeed');
+  assert.equal(fishRes.event, 'caught', 'reelFishing should return caught event');
+  assert.equal(fishRes.hasFish, true, 'caught fish should have species metadata');
+  assert.equal(fishRes.phaseAfter, 'idle', 'fishing phase should return to idle');
+  assert.ok(fishRes.fishTotalCount >= 1, 'Critterpedia should record caught fish');
+
+  // V_9: Scenic rides (ferris & hot_balloon) + Fireworks + 5 Camera Modes
+  const ferrisBoarded = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    return w.boardScenicRide('ferris') && w.activeRide?.id === 'ferris';
+  });
+  assert.equal(ferrisBoarded, true, 'should board ferris wheel scenic ride');
+  await page.waitForSelector('#w3d-ride-bar:not([hidden])', { timeout: 10000 });
+  const ferrisExited = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    return w.exitScenicRide() && w.activeRide === null;
+  });
+  assert.equal(ferrisExited, true, 'should exit ferris wheel scenic ride');
+  await page.waitForSelector('#w3d-ride-bar[hidden]', { state: 'attached', timeout: 10000 });
+
+  const balloonBoarded = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    return w.boardScenicRide('hot_balloon') && w.activeRide?.id === 'hot_balloon';
+  });
+  assert.equal(balloonBoarded, true, 'should board hot-air balloon scenic ride');
+  await page.waitForSelector('#w3d-ride-bar:not([hidden])', { timeout: 10000 });
+  const balloonExited = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    return w.exitScenicRide() && w.activeRide === null;
+  });
+  assert.equal(balloonExited, true, 'should exit hot-air balloon scenic ride');
+  await page.waitForSelector('#w3d-ride-bar[hidden]', { state: 'attached', timeout: 10000 });
+
+  const fwCamRes = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const fwOk = w.launchFireworks();
+    const fwCount = w.getCollectionSnapshot().fireworksLaunched;
+    const initialMode = w.cameraMode;
+    const modes = [];
+    let firstPersonHidden = null;
+    let restoredVisible = null;
+    for (let i = 0; i < 5; i++) {
+      const m = w.cycleCameraMode();
+      modes.push(m);
+      if (m === 'firstperson') firstPersonHidden = !w.playerMesh.root.visible;
+      if (m === 'lookback') restoredVisible = w.playerMesh.root.visible;
+    }
+    return { fwOk, fwCount, initialMode, modes, firstPersonHidden, restoredVisible };
+  });
+  assert.equal(fwCamRes.fwOk, true, 'launchFireworks() should succeed');
+  assert.ok(fwCamRes.fwCount >= 1, 'fireworksLaunched count should increment');
+  assert.equal(fwCamRes.initialMode, 'normal', 'initial cameraMode should be normal');
+  assert.deepEqual(
+    fwCamRes.modes,
+    ['wide', 'scenic', 'firstperson', 'lookback', 'normal'],
+    'cycleCameraMode should cycle cleanly through all 5 camera modes',
+  );
+  assert.equal(fwCamRes.firstPersonHidden, true, 'local player mesh should hide in firstperson mode');
+  assert.equal(fwCamRes.restoredVisible, true, 'local player mesh should restore after exiting firstperson');
+
+  // V_9: MeoOS Phone #pane-radio, #w3d-fast-travel (#pane-map), and #tab-dex (#pane-dex)
+  await page.click('#w3d-btn-phone');
+  await page.waitForSelector('#w3d-phone:not([hidden])', { timeout: 10000 });
+
+  await page.click('#tab-radio');
+  await page.waitForSelector('#pane-radio:not([hidden])', { timeout: 5000 });
+  const nowPlayingUi = (await page.textContent('#w3d-now-playing')).trim();
+  assert.ok(nowPlayingUi.includes('Làng Mèo'), `MeoOS #w3d-now-playing should show Làng Mèo (saw "${nowPlayingUi}")`);
+  assert.equal(await page.locator('#w3d-radio-btns [data-radio="ac"].active').count(), 1, 'AC station chip active by default');
+  assert.equal(await page.locator('#w3d-weather-btns [data-weather]').count(), 5, '5 weather buttons in #pane-radio');
+  assert.equal(await page.locator('#w3d-bgm-vol').count(), 1, 'BGM volume slider present');
+  assert.equal(await page.locator('#w3d-ambient-toggle').count(), 1, 'Nature ambient toggle present');
+
+  await page.click('#tab-dex');
+  await page.waitForSelector('#pane-dex:not([hidden])', { timeout: 5000 });
+  assert.equal(await page.locator('#w3d-pet-btns [data-pet]').count(), 6, '6 pet chips in #pane-dex');
+  assert.equal(await page.locator('#w3d-pet-btns [data-pet="duck"].active').count(), 1, 'duck pet chip active');
+  assert.equal((await page.textContent('#dex-fish-count')).trim(), '1/14', 'Critterpedia fish count updated to 1/14');
+  assert.equal(await page.locator('#dex-fish-grid .dex-badge').count(), 14, '14 fish entries rendered in #dex-fish-grid');
+  assert.equal(await page.locator('#dex-critter-grid .dex-badge').count(), 10, '10 critter entries rendered in #dex-critter-grid');
+
+  await page.click('#tab-map');
+  await page.waitForSelector('#pane-map:not([hidden])', { timeout: 5000 });
+  assert.equal(await page.locator('#w3d-fast-travel [data-travel]').count(), 8, '8 fast-travel buttons in #w3d-fast-travel');
+  await page.click('#w3d-fast-travel [data-travel="trung-tam"]');
+  await page.waitForSelector('#w3d-phone[hidden]', { state: 'attached', timeout: 10000 });
+
+  const screen3dTextAfter = await page.textContent('#screen-3d');
+  assert.equal(/\b(vice|leonida|gta)\b/i.test(screen3dTextAfter || ''), false, 'no Vice/Leonida/GTA branding after rendering V_9 UI');
 
   assert.equal(await page.evaluate(() => window.__spoken), 0, 'no voice lines');
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v14 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, Toy Wheel + Photo Mode, 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v17 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + MeoOS Dex/Travel, 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

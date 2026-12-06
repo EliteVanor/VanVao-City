@@ -6,11 +6,11 @@ import { loadJSON, saveJSON } from './storage.js';
 import { loadFriendFace } from './face.js';
 import { SKINS, SKIN_ORDER, layout } from './bodies.js';
 import { BACKGROUNDS, BG_ORDER } from './backgrounds.js';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=16';
-import { Entrance } from './entrance.js?v=16';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=17';
+import { Entrance } from './entrance.js?v=17';
 import { setBoil } from './crayon.js';
-import { loadRewards, RewardPopup } from './rewards.js?v=16';
-import * as audio from './audio.js?v=16';
+import { loadRewards, RewardPopup } from './rewards.js?v=17';
+import * as audio from './audio.js?v=17';
 
 const $ = (id) => document.getElementById(id);
 // v3 key: ballet became the default outfit, so v2 settings are carried over without the outfit.
@@ -115,10 +115,10 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=16'),
-      import('./world3d-logic.js?v=16'),
-      import('./world3d-events.js?v=16'),
-      import('./world3d-touch.js?v=16'),
+      import('./world3d.js?v=17'),
+      import('./world3d-logic.js?v=17'),
+      import('./world3d-events.js?v=17'),
+      import('./world3d-touch.js?v=17'),
       fontsReady,
     ]);
     logic3dMod = lmod;
@@ -168,6 +168,22 @@ async function launch3dWorld(autoRoom = '') {
         onKioskAction: () => {
           if (currentNearKiosk) world3d?.buyStreetSnack?.();
         },
+        onContextAction: () => {
+          if (!world3d) return;
+          if (currentFishingPhase === 'waiting' || currentFishingPhase === 'bite') {
+            world3d.reelFishing?.();
+          } else if (currentActiveRide) {
+            world3d.exitScenicRide?.();
+          } else if (currentNearRide) {
+            world3d.boardScenicRide?.(currentNearRide.id);
+          } else if (currentNearFishingSpot) {
+            world3d.startFishing?.(currentNearFishingSpot);
+          } else if (currentNearCritter) {
+            world3d.catchNearbyCritter?.();
+          } else if (currentNearFireworkStand) {
+            world3d.launchFireworks?.();
+          }
+        },
       });
       wire3dPhone();
       wire3dInteractiveOverlays();
@@ -204,6 +220,9 @@ $('w3d-btn-home').addEventListener('click', () => {
   touchCtrl?.resetTouchInputs?.();
   if ($('w3d-stunt-banner')) $('w3d-stunt-banner').hidden = true;
   if ($('w3d-event-banner')) $('w3d-event-banner').hidden = true;
+  if ($('w3d-fish-bar')) $('w3d-fish-bar').hidden = true;
+  if ($('w3d-ride-bar')) $('w3d-ride-bar').hidden = true;
+  if ($('w3d-touch-act')) $('w3d-touch-act').hidden = true;
   world3d?.setFullMapCanvas?.(null);
   const shopDlg = $('w3d-shop');
   if (shopDlg?.open) shopDlg.close();
@@ -477,11 +496,110 @@ let allFoundNotified = false;
 let currentNearShop = null;
 let currentNearDoor = null;
 let currentNearKiosk = null;
+let currentNearRide = null;
+let currentNearFishingSpot = null;
+let currentNearCritter = null;
+let currentNearFireworkStand = false;
+let currentFishingPhase = 'idle';
+let currentActiveRide = null;
 let inInteriorRoom = false;
 let currentStreetEvent = null;
 let currentActiveToy = 'confetti';
 let touchCtrl = null;
 let lastHintsKey = '';
+let lastDexKey = '';
+
+function syncNowPlayingUI(label = null) {
+  const el = $('w3d-now-playing');
+  if (!el) return;
+  const raw = label || audio.getNowPlayingLabel?.() || '🍃 Làng Mèo • ☀️ Nắng Sáng';
+  el.textContent = raw.startsWith('🎵') ? raw : `🎵 ${raw}`;
+}
+
+function renderDexGrid(container, entries, isFish) {
+  if (!container) return;
+  const list = Array.isArray(entries) ? entries : [];
+  container.replaceChildren(...list.map((sp) => {
+    const caught = Boolean(sp.caught);
+    const badge = document.createElement('div');
+    badge.className = caught ? 'dex-badge caught' : 'dex-badge';
+
+    const ico = document.createElement('span');
+    ico.className = 'dex-badge-ico';
+    ico.setAttribute('aria-hidden', 'true');
+    ico.textContent = caught ? (sp.emoji || (isFish ? '🐟' : '🦋')) : '❔';
+
+    const info = document.createElement('div');
+    info.className = 'dex-badge-info';
+
+    const name = document.createElement('span');
+    name.className = 'dex-badge-name';
+    name.textContent = caught ? (sp.name || sp.id) : 'Chưa bắt được';
+
+    const sub = document.createElement('span');
+    sub.className = 'dex-badge-sub';
+    if (caught) {
+      sub.textContent = isFish && sp.bestCm
+        ? `${sp.bestCm}cm • x${sp.count || 1}`
+        : `Đã bắt x${sp.count || 1}`;
+    } else {
+      sub.textContent = 'Chưa khám phá';
+    }
+
+    info.append(name, sub);
+    badge.append(ico, info);
+    return badge;
+  }));
+}
+
+function renderDexPane(collection, hud = {}) {
+  const c = collection || world3d?.getCollectionSnapshot?.() || null;
+  const petId = hud.petId || world3d?.petId || 'cat';
+  const activeAcc = hud.activeAccessory || world3d?.accessory || 'none';
+
+  $('w3d-pet-btns')?.querySelectorAll('[data-pet]').forEach((el) => {
+    const on = el.dataset.pet === petId;
+    el.classList.toggle('active', on);
+    el.setAttribute('aria-pressed', String(on));
+  });
+
+  if (!c) return;
+
+  const fishKey = (c.fishEntries || []).map((f) => `${f.caught ? 1 : 0}:${f.bestCm || 0}:${f.count || 0}`).join(',');
+  const critterKey = (c.critterEntries || []).map((b) => `${b.caught ? 1 : 0}:${b.count || 0}`).join(',');
+  const dexKey = `${c.fishCaughtSpecies}|${c.crittersCaughtSpecies}|${c.landmarksVisited}|${c.balloonsPopped}|${c.fireworksLaunched}|${activeAcc}|${petId}|${fishKey}|${critterKey}`;
+  if (dexKey === lastDexKey) return;
+  lastDexKey = dexKey;
+
+  const fishCountEl = $('dex-fish-count');
+  if (fishCountEl) fishCountEl.textContent = `${c.fishCaughtSpecies ?? 0}/${c.fishTotalSpecies ?? 14}`;
+  const critterCountEl = $('dex-critter-count');
+  if (critterCountEl) critterCountEl.textContent = `${c.crittersCaughtSpecies ?? 0}/${c.crittersTotalSpecies ?? 10}`;
+  const landmarkCountEl = $('dex-landmark-count');
+  if (landmarkCountEl) landmarkCountEl.textContent = `${c.landmarksVisited ?? 0}/${c.landmarksTotal ?? 8}`;
+  const extrasCountEl = $('dex-extras-count');
+  if (extrasCountEl) extrasCountEl.textContent = `🎈${c.balloonsPopped ?? 0} • 🎆${c.fireworksLaunched ?? 0}`;
+
+  const unlockedSet = new Set(c.unlockedAccessories || []);
+  const totalSpecies = c.totalUniqueSpecies ?? ((c.fishCaughtSpecies || 0) + (c.crittersCaughtSpecies || 0));
+  $('dex-milestones')?.querySelectorAll('[data-dex-acc]').forEach((el) => {
+    const acc = el.dataset.dexAcc;
+    const at = Number(el.dataset.at) || 0;
+    const earned = unlockedSet.has(acc) || totalSpecies >= at;
+    const equipped = earned && activeAcc === acc;
+    el.classList.toggle('unlocked', earned);
+    el.classList.toggle('active', earned);
+    el.classList.toggle('equipped', equipped);
+    el.setAttribute('aria-pressed', String(equipped));
+    if ('disabled' in el) el.disabled = !earned;
+    const reqEl = el.querySelector('.task-ms-req');
+    if (reqEl) reqEl.textContent = equipped ? '✨ Đang đeo' : earned ? '✅ Đã mở' : `${at} loài`;
+  });
+
+  renderDexGrid($('dex-fish-grid'), c.fishEntries, true);
+  renderDexGrid($('dex-critter-grid'), c.critterEntries, false);
+}
+
 const touchMql = window.matchMedia?.('(pointer: coarse), (max-width: 760px), (max-height: 500px) and (max-width: 960px)');
 let isTouchLayout = Boolean(touchMql?.matches);
 touchMql?.addEventListener?.('change', (e) => { isTouchLayout = e.matches; });
@@ -553,12 +671,24 @@ function update3dHud(h) {
   currentNearShop = h.nearShop || null;
   currentNearDoor = h.nearDoor || null;
   currentNearKiosk = h.nearKiosk || null;
+  currentNearRide = h.nearRide || null;
+  currentNearFishingSpot = h.nearFishingSpot || null;
+  currentNearCritter = h.nearCritter || null;
+  currentNearFireworkStand = Boolean(h.nearFireworkStand);
+  currentFishingPhase = h.fishing?.phase || 'idle';
+  currentActiveRide = h.activeRide || null;
   inInteriorRoom = !!h.activeInterior;
   currentStreetEvent = h.streetEvent || null;
 
   $('w3d-prizes-count').textContent = `🎁 ${h.collected}/${h.total}`;
   $('w3d-cash-pill').textContent = `💵 ${h.cash ?? 500}`;
   $('w3d-time-pill').textContent = h.timeLabel || '☀️ Ngày';
+  const weatherPill = $('w3d-weather-pill');
+  if (weatherPill && h.weather) {
+    const wIcon = h.weather.icon || '☀️';
+    const wLabel = h.weather.label || 'Nắng Đẹp';
+    weatherPill.textContent = h.weather.rainbowActive ? `${wIcon} ${wLabel} 🌈` : `${wIcon} ${wLabel}`;
+  }
   const districtPill = $('w3d-district-pill');
   if (districtPill) {
     districtPill.textContent = h.district ? `${h.district.icon} ${h.district.name}` : '📍 Mèowami';
@@ -633,6 +763,29 @@ function update3dHud(h) {
     }
   }
 
+  // Contextual Fishing & Scenic Ride bars
+  const isFishing = currentFishingPhase === 'waiting' || currentFishingPhase === 'bite';
+  const fishBar = $('w3d-fish-bar');
+  if (fishBar) {
+    fishBar.hidden = !isFishing;
+    fishBar.classList.toggle('bite', currentFishingPhase === 'bite');
+    const fishMsg = $('w3d-fish-msg');
+    if (fishMsg && isFishing) {
+      fishMsg.textContent = currentFishingPhase === 'bite'
+        ? '❗ Cá cắn câu rồi! Giật ngay!'
+        : `🎣 Đang thả câu${h.fishing?.spotName ? ` (${h.fishing.spotName})` : ''}...`;
+    }
+  }
+
+  const rideBar = $('w3d-ride-bar');
+  if (rideBar) {
+    rideBar.hidden = !currentActiveRide;
+    const rideTitle = $('w3d-ride-title');
+    if (rideTitle && currentActiveRide) {
+      rideTitle.textContent = currentActiveRide.name || `${currentActiveRide.emoji || '🎡'} Đang ngắm cảnh`;
+    }
+  }
+
   // Smart context-switching mobile controls!
   const touchEl = $('w3d-touch');
   const nextMode = h.inCar ? ((h.vehicleKind === 'heli' || h.vehicleKind === 'plane') ? 'heli' : 'drive') : 'foot';
@@ -661,6 +814,38 @@ function update3dHud(h) {
   const doorBtn = $('w3d-touch-door');
   if (doorBtn) doorBtn.hidden = !(onFoot && (h.nearDoor || h.activeInterior));
 
+  const actBtn = $('w3d-touch-act');
+  if (actBtn) {
+    actBtn.classList.toggle('bite', currentFishingPhase === 'bite');
+    if (isFishing) {
+      actBtn.hidden = false;
+      actBtn.textContent = '🎣';
+      actBtn.setAttribute('aria-label', currentFishingPhase === 'bite' ? 'Giật cần câu ngay' : 'Kéo cần câu');
+    } else if (currentActiveRide) {
+      actBtn.hidden = false;
+      actBtn.textContent = '🚪';
+      actBtn.setAttribute('aria-label', 'Xuống khỏi công trình');
+    } else if (onFoot && h.nearRide) {
+      actBtn.hidden = false;
+      actBtn.textContent = h.nearRide.emoji || '🎡';
+      actBtn.setAttribute('aria-label', `Lên ${h.nearRide.name || 'công trình ngắm cảnh'}`);
+    } else if (onFoot && h.nearFishingSpot) {
+      actBtn.hidden = false;
+      actBtn.textContent = '🎣';
+      actBtn.setAttribute('aria-label', `Câu cá tại ${h.nearFishingSpot.name || 'bờ nước'}`);
+    } else if (onFoot && h.nearCritter) {
+      actBtn.hidden = false;
+      actBtn.textContent = h.nearCritter.emoji || '🦋';
+      actBtn.setAttribute('aria-label', `Bắt ${h.nearCritter.name || 'sinh vật'}`);
+    } else if (onFoot && h.nearFireworkStand) {
+      actBtn.hidden = false;
+      actBtn.textContent = '🎆';
+      actBtn.setAttribute('aria-label', 'Bắn pháo hoa bãi biển');
+    } else {
+      actBtn.hidden = true;
+    }
+  }
+
   const prompt = $('w3d-prompt');
   if (isPassenger) {
     const rideLabel = h.ridingPeer || h.ridingCar || 'Xe bạn';
@@ -681,6 +866,8 @@ function update3dHud(h) {
         ? '✈️ Space: Bay lên • Shift: Hạ xuống • F: Xuống'
         : '🔥 Shift: Nitro • Space: Drift • C: Camera • F: Xuống xe';
     }
+  } else if (isFishing || currentActiveRide) {
+    prompt.hidden = true;
   } else if (h.nearInteriorExit) {
     prompt.hidden = false;
     prompt.textContent = isTouchLayout
@@ -697,11 +884,6 @@ function update3dHud(h) {
     prompt.textContent = isTouchLayout
       ? `🛍️ Chạm 🛍️ để gặp ${h.nearShop.workerName}`
       : `🛍️ Bấm F để nói chuyện với ${h.nearShop.workerName}`;
-  } else if (h.nearKiosk) {
-    prompt.hidden = false;
-    prompt.textContent = isTouchLayout
-      ? '🧋 Chạm 🧋 để mua trà sữa (-💵 15)'
-      : '🧋 Bấm F để mua trà sữa vỉa hè (-💵 15)';
   } else if (h.nearPeerCar) {
     prompt.hidden = false;
     prompt.textContent = isTouchLayout
@@ -713,6 +895,34 @@ function update3dHud(h) {
     prompt.textContent = isTouchLayout
       ? `🚗 Chạm 🚗 để lái ${nearCarLabel}`
       : `🚗 Bấm F để lái ${nearCarLabel}`;
+  } else if (h.nearRide) {
+    const rideName = h.nearRide.name || 'Công trình ngắm cảnh';
+    const rideEmoji = h.nearRide.emoji || '🎡';
+    prompt.hidden = false;
+    prompt.textContent = isTouchLayout
+      ? `${rideEmoji} Chạm ${rideEmoji} để lên ${rideName}`
+      : `${rideEmoji} Bấm F để lên ${rideName}`;
+  } else if (h.nearFishingSpot) {
+    prompt.hidden = false;
+    prompt.textContent = isTouchLayout
+      ? `🎣 Chạm 🎣 để câu cá tại ${h.nearFishingSpot.name}`
+      : `🎣 Bấm F để câu cá tại ${h.nearFishingSpot.name}`;
+  } else if (h.nearCritter) {
+    const cEmoji = h.nearCritter.emoji || '🦋';
+    prompt.hidden = false;
+    prompt.textContent = isTouchLayout
+      ? `${cEmoji} Chạm ${cEmoji} để bắt ${h.nearCritter.name}`
+      : `${cEmoji} Bấm F để bắt ${h.nearCritter.name}`;
+  } else if (h.nearFireworkStand) {
+    prompt.hidden = false;
+    prompt.textContent = isTouchLayout
+      ? '🎆 Chạm 🎆 để bắn pháo hoa bãi biển!'
+      : '🎆 Bấm F để bắn pháo hoa bãi biển!';
+  } else if (h.nearKiosk) {
+    prompt.hidden = false;
+    prompt.textContent = isTouchLayout
+      ? '🧋 Chạm 🧋 để mua trà sữa (-💵 15)'
+      : '🧋 Bấm F để mua trà sữa vỉa hè (-💵 15)';
   } else {
     prompt.hidden = true;
   }
@@ -755,7 +965,16 @@ function update3dHud(h) {
   }
 
   if (!$('w3d-phone').hidden) {
+    syncNowPlayingUI(h.nowPlaying);
+    if (h.weather?.mode) {
+      $('w3d-weather-btns')?.querySelectorAll('[data-weather]').forEach((x) => {
+        const on = x.dataset.weather === h.weather.mode;
+        x.classList.toggle('active', on);
+        x.setAttribute('aria-pressed', String(on));
+      });
+    }
     renderTasksPane(h.tasks, h);
+    renderDexPane(h.collection, h);
   }
 
   if (h.total > 0 && h.collected === h.total && !allFoundNotified) {
@@ -1003,6 +1222,10 @@ function wire3dPhone() {
     world3d?.setFullMapCanvas?.(!phone.hidden && target === 'map' ? $('w3d-full-map') : null);
     if (!phone.hidden && target === 'tasks' && lastHudSnap) {
       renderTasksPane(lastHudSnap.tasks, lastHudSnap);
+    } else if (!phone.hidden && target === 'dex') {
+      renderDexPane(lastHudSnap?.collection, lastHudSnap || {});
+    } else if (!phone.hidden && target === 'radio') {
+      syncNowPlayingUI(lastHudSnap?.nowPlaying);
     }
   };
 
@@ -1016,8 +1239,11 @@ function wire3dPhone() {
     $('w3d-btn-phone')?.setAttribute('aria-expanded', String(next));
     world3d?.setFullMapCanvas?.(next && activeTab === 'map' ? $('w3d-full-map') : null);
     if (next) {
+      syncNowPlayingUI(lastHudSnap?.nowPlaying);
       if (activeTab === 'tasks' && lastHudSnap) {
         renderTasksPane(lastHudSnap.tasks, lastHudSnap);
+      } else if (activeTab === 'dex') {
+        renderDexPane(lastHudSnap?.collection, lastHudSnap || {});
       }
       const focusTarget = phone.querySelector('.w3d-tab.active') || $('w3d-phone-close');
       focusTarget?.focus?.();
@@ -1137,11 +1363,17 @@ function wire3dPhone() {
     });
   });
 
-  // Clickable Milestone Accessories
+  // Clickable Milestone Accessories (Tasks & Critterpedia)
   $('task-milestones')?.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-accessory]');
     if (!btn || btn.disabled) return;
     world3d?.setAccessory?.(btn.dataset.accessory);
+    audio.play('pop');
+  });
+  $('dex-milestones')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-dex-acc]');
+    if (!btn || btn.disabled) return;
+    world3d?.setAccessory?.(btn.dataset.dexAcc);
     audio.play('pop');
   });
 
@@ -1162,16 +1394,17 @@ function wire3dPhone() {
   // MeoGram Social Feed
   renderMeogramFeed();
 
-  // Meo FM Radio switcher (pop | meo | chill | off)
+  // Meo FM Radio switcher (ac | pop | meo | chill | off) + Now Playing label
   const syncRadioBtns = (station) => {
-    $('w3d-radio-btns').querySelectorAll('[data-radio]').forEach((x) => {
+    $('w3d-radio-btns')?.querySelectorAll('[data-radio]').forEach((x) => {
       const on = x.dataset.radio === station;
       x.classList.toggle('active', on);
       x.setAttribute('aria-pressed', String(on));
     });
+    syncNowPlayingUI();
   };
-  syncRadioBtns(audio.getRadioStation?.() || 'pop');
-  $('w3d-radio-btns').querySelectorAll('[data-radio]').forEach((b) => {
+  syncRadioBtns(audio.getRadioStation?.() || 'ac');
+  $('w3d-radio-btns')?.querySelectorAll('[data-radio]').forEach((b) => {
     b.addEventListener('click', () => {
       audio.setRadioStation(b.dataset.radio);
       syncRadioBtns(audio.getRadioStation?.() || b.dataset.radio);
@@ -1179,8 +1412,33 @@ function wire3dPhone() {
     });
   });
 
+  // BGM Volume slider & Nature Ambience toggle
+  const volSlider = $('w3d-bgm-vol');
+  if (volSlider) {
+    const initVol = typeof audio.getBgmVolume === 'function' ? audio.getBgmVolume() : 0.75;
+    volSlider.value = String(Math.round(Math.max(0, Math.min(1, initVol)) * 100));
+    volSlider.addEventListener('input', () => {
+      const pct = Number(volSlider.value);
+      if (Number.isFinite(pct)) audio.setBgmVolume?.(pct / 100);
+    });
+  }
+  const ambBtn = $('w3d-ambient-toggle');
+  if (ambBtn) {
+    const syncAmb = (on) => {
+      ambBtn.classList.toggle('active', on);
+      ambBtn.setAttribute('aria-pressed', String(on));
+    };
+    syncAmb(typeof audio.isAmbientEnabled === 'function' ? audio.isAmbientEnabled() : true);
+    ambBtn.addEventListener('click', () => {
+      const cur = typeof audio.isAmbientEnabled === 'function' ? audio.isAmbientEnabled() : ambBtn.classList.contains('active');
+      audio.setAmbientEnabled?.(!cur);
+      syncAmb(typeof audio.isAmbientEnabled === 'function' ? audio.isAmbientEnabled() : !cur);
+      audio.play('pop');
+    });
+  }
+
   // Time-of-Day switcher
-  $('w3d-time-btns').querySelectorAll('[data-time]').forEach((b) => {
+  $('w3d-time-btns')?.querySelectorAll('[data-time]').forEach((b) => {
     b.addEventListener('click', () => {
       $('w3d-time-btns').querySelectorAll('[data-time]').forEach((x) => {
         const on = x === b;
@@ -1188,8 +1446,70 @@ function wire3dPhone() {
         x.setAttribute('aria-pressed', String(on));
       });
       world3d?.setTimeMode(b.dataset.time);
+      syncNowPlayingUI();
       audio.play('pop');
     });
+  });
+
+  // Weather switcher + clickable HUD weather pill
+  const syncWeatherBtns = (mode) => {
+    $('w3d-weather-btns')?.querySelectorAll('[data-weather]').forEach((x) => {
+      const on = x.dataset.weather === mode;
+      x.classList.toggle('active', on);
+      x.setAttribute('aria-pressed', String(on));
+    });
+  };
+  syncWeatherBtns(world3d?.getWeatherSnapshot?.()?.mode || world3d?.weatherState?.mode || 'auto');
+  $('w3d-weather-btns')?.querySelectorAll('[data-weather]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const mode = b.dataset.weather;
+      world3d?.setWeatherMode?.(mode);
+      syncWeatherBtns(mode);
+      syncNowPlayingUI();
+      audio.play('pop');
+    });
+  });
+  $('w3d-weather-pill')?.addEventListener('click', () => {
+    openPhoneTab('radio');
+  });
+
+  // Camera Cycle & Fireworks Launch
+  $('w3d-cam-cycle')?.addEventListener('click', () => {
+    world3d?.cycleCameraMode?.();
+    audio.play('pop');
+  });
+  $('w3d-fireworks-btn')?.addEventListener('click', () => {
+    world3d?.launchFireworks?.();
+    audio.play('pop');
+  });
+
+  // Companion Pet selector (cat | dog | duck | frog | pig | none)
+  const syncPetBtns = (petId) => {
+    $('w3d-pet-btns')?.querySelectorAll('[data-pet]').forEach((x) => {
+      const on = x.dataset.pet === petId;
+      x.classList.toggle('active', on);
+      x.setAttribute('aria-pressed', String(on));
+    });
+  };
+  syncPetBtns(world3d?.petId || 'cat');
+  $('w3d-pet-btns')?.querySelectorAll('[data-pet]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const petId = b.dataset.pet || 'none';
+      world3d?.setPet?.(petId);
+      syncPetBtns(petId);
+      audio.play('pop');
+    });
+  });
+
+  // Fast Travel landmarks (8 districts)
+  $('w3d-fast-travel')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-travel]');
+    if (!btn) return;
+    const spotId = btn.dataset.travel;
+    if (!spotId) return;
+    world3d?.teleportToLandmark?.(spotId);
+    setPhoneOpenFn(false);
+    audio.play('pop');
   });
 
   // MeoOS Controls Steering selector (arrows | wheel | stick)
@@ -1202,6 +1522,22 @@ function wire3dPhone() {
 }
 
 function wire3dInteractiveOverlays() {
+  // 0. Contextual Fishing & Scenic Ride action bars
+  $('w3d-fish-reel')?.addEventListener('click', () => {
+    world3d?.reelFishing?.();
+  });
+  $('w3d-fish-cancel')?.addEventListener('click', () => {
+    world3d?.cancelFishing?.();
+    audio.play('pop');
+  });
+  $('w3d-ride-photo')?.addEventListener('click', () => {
+    enterPhotoModeUI();
+  });
+  $('w3d-ride-exit')?.addEventListener('click', () => {
+    world3d?.exitScenicRide?.();
+    audio.play('pop');
+  });
+
   // 1. Crayon Toy Wheel (#w3d-btn-toy, #w3d-toy-wheel, [data-toy], #w3d-toy-close) + Focus Trap
   syncToySelectionUI(currentActiveToy);
   $('w3d-btn-toy')?.addEventListener('click', () => {

@@ -12,9 +12,9 @@
   <meta property="og:image" content="https://elitevanor.github.io/VanVao-City/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=16">
+  <link rel="stylesheet" href="css/style.css?v=17">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=16"></script>
+  <script type="module" src="js/main.js?v=17"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -71,6 +71,7 @@
         <div class="w3d-badge" id="w3d-prizes-count" aria-label="Phần thưởng đã tìm">🎁 0/3</div>
         <div class="w3d-pill w3d-cash" id="w3d-cash-pill" aria-label="Tiền bút sáp">💵 500</div>
         <div class="w3d-pill" id="w3d-time-pill" aria-label="Thời gian">☀️ Ngày</div>
+        <button id="w3d-weather-pill" class="w3d-pill w3d-pill-btn" type="button" aria-label="Thời tiết">☀️ Nắng Đẹp</button>
         <div class="w3d-pill w3d-district" id="w3d-district-pill" aria-label="Khu vực">📍 Trung Tâm</div>
         <div class="w3d-pill" id="w3d-mp-pill" hidden aria-label="Bạn chơi">👥 1</div>
         <div class="w3d-wanted" id="w3d-wanted" aria-label="Truy nã"></div>
@@ -129,8 +130,18 @@
     </div>
 
     <div class="w3d-bottom-center">
+      <div id="w3d-fish-bar" class="w3d-act-bar w3d-fish-bar" hidden role="region" aria-label="Điều khiển câu cá">
+        <span id="w3d-fish-msg">🎣 Đang thả câu...</span>
+        <button id="w3d-fish-reel" class="chip-sm primary-btn" type="button">🎣 Giật cần</button>
+        <button id="w3d-fish-cancel" class="chip-sm" type="button">✖️ Thôi</button>
+      </div>
+      <div id="w3d-ride-bar" class="w3d-act-bar w3d-ride-bar" hidden role="region" aria-label="Đang ngắm cảnh">
+        <span id="w3d-ride-title">🎡 Vòng Đu Quay</span>
+        <button id="w3d-ride-photo" class="chip-sm" type="button">📸 Chụp</button>
+        <button id="w3d-ride-exit" class="chip-sm danger-chip" type="button">🚪 Xuống</button>
+      </div>
       <div class="w3d-prompt" id="w3d-prompt" hidden></div>
-      <div id="w3d-tip" class="w3d-controls-tip">WASD • Shift: Chạy/Nitro • Space: Nhảy/Drift • F: Xe/Cửa • Q: Đồ chơi • P: MeoOS • K: Chụp ảnh</div>
+      <div id="w3d-tip" class="w3d-controls-tip">WASD • Shift: Chạy/Nitro • Space: Nhảy/Drift • F: Tương tác/Lên xe • C: Góc nhìn • Q: Đồ chơi • P: MeoOS • K: Chụp ảnh</div>
     </div>
 
     <!-- Crayon Toy Wheel Overlay (Q / Gadget Button) -->
@@ -198,6 +209,7 @@
         <button id="tab-feed" class="w3d-tab" data-tab="feed" role="tab" aria-selected="false" aria-controls="pane-feed" type="button">📸 Feed</button>
         <button id="tab-radio" class="w3d-tab" data-tab="radio" role="tab" aria-selected="false" aria-controls="pane-radio" type="button">📻 Đài</button>
         <button id="tab-map" class="w3d-tab" data-tab="map" role="tab" aria-selected="false" aria-controls="pane-map" type="button">🗺️ Map</button>
+        <button id="tab-dex" class="w3d-tab" data-tab="dex" role="tab" aria-selected="false" aria-controls="pane-dex" type="button">📖 Sổ Tay</button>
       </div>
       <div class="w3d-phone-body">
         <!-- Tab 1: Co-Op Multiplayer -->
@@ -263,14 +275,23 @@
           </div>
         </div>
 
-        <!-- Tab 4: Radio, Sky Time-of-Day & Driving Controls -->
+        <!-- Tab 4: Radio, Sky, Weather, View & Driving Controls -->
         <div id="pane-radio" class="w3d-pane" data-pane="radio" role="tabpanel" aria-labelledby="tab-radio" hidden>
           <div class="mp-emote-title">📻 Đài Meo FM</div>
+          <div id="w3d-now-playing" class="mp-status">🎵 🍃 Làng Mèo • ☀️ Nắng Sáng</div>
           <div class="mp-row" id="w3d-radio-btns">
-            <button class="chip-sm active" data-radio="pop" aria-pressed="true" type="button">🖍️ Bút Sáp Pop</button>
+            <button class="chip-sm active" data-radio="ac" aria-pressed="true" type="button">🍃 Làng Mèo (AC)</button>
+            <button class="chip-sm" data-radio="pop" aria-pressed="false" type="button">🖍️ Bút Sáp Pop</button>
             <button class="chip-sm" data-radio="meo" aria-pressed="false" type="button">🌆 Meo FM 80s</button>
             <button class="chip-sm" data-radio="chill" aria-pressed="false" type="button">🌴 Mèo Chill Đảo</button>
             <button class="chip-sm" data-radio="off" aria-pressed="false" type="button">🔇 Tắt nhạc</button>
+          </div>
+          <div class="mp-row w3d-bgm-row">
+            <label class="w3d-vol-wrap" for="w3d-bgm-vol">
+              <span>🔊 Âm lượng</span>
+              <input id="w3d-bgm-vol" type="range" min="0" max="100" value="75" aria-label="Âm lượng nhạc nền">
+            </label>
+            <button id="w3d-ambient-toggle" class="chip-sm active" aria-pressed="true" type="button">🌊 Thiên nhiên</button>
           </div>
           <div class="mp-emote-title">🌤️ Thời gian trong ngày</div>
           <div class="mp-row" id="w3d-time-btns">
@@ -278,6 +299,19 @@
             <button class="chip-sm" data-time="day" aria-pressed="false" type="button">☀️ Ngày</button>
             <button class="chip-sm" data-time="sunset" aria-pressed="false" type="button">🌅 Hoàng hôn</button>
             <button class="chip-sm" data-time="night" aria-pressed="false" type="button">🌃 Đêm Neon</button>
+          </div>
+          <div class="mp-emote-title">🌦️ Thời tiết Mèowami</div>
+          <div class="mp-row" id="w3d-weather-btns">
+            <button class="chip-sm active" data-weather="auto" aria-pressed="true" type="button">🔄 Tự động</button>
+            <button class="chip-sm" data-weather="sunny" aria-pressed="false" type="button">☀️ Nắng</button>
+            <button class="chip-sm" data-weather="petals" aria-pressed="false" type="button">🌸 Hoa bay</button>
+            <button class="chip-sm" data-weather="rain" aria-pressed="false" type="button">🌦️ Mưa</button>
+            <button class="chip-sm" data-weather="fireflies" aria-pressed="false" type="button">✨ Đom đóm</button>
+          </div>
+          <div class="mp-emote-title">📷 Góc nhìn &amp; Lễ hội</div>
+          <div class="mp-row">
+            <button id="w3d-cam-cycle" class="chip-sm" type="button">🎥 Đổi góc nhìn</button>
+            <button id="w3d-fireworks-btn" class="chip-sm primary-btn" type="button">🎆 Bắn Pháo Hoa!</button>
           </div>
           <div class="mp-emote-title">🎮 Kiểu lái xe cảm ứng</div>
           <div class="mp-row" id="w3d-steer-choices">
@@ -287,10 +321,56 @@
           </div>
         </div>
 
-        <!-- Tab 5: Full Mèowami Map -->
+        <!-- Tab 5: Full Mèowami Map & Fast Travel -->
         <div id="pane-map" class="w3d-pane" data-pane="map" role="tabpanel" aria-labelledby="tab-map" hidden>
           <canvas id="w3d-full-map" width="260" height="260"></canvas>
           <div class="mp-map-legend">🔴 Bạn • 🔵 Bạn chơi • 🟡 Quà • 🎯 Nhiệm vụ • 🎡 Bến giải trí • 🐊 Đầm lầy</div>
+          <div class="mp-emote-title">🚀 Dịch chuyển nhanh</div>
+          <div id="w3d-fast-travel" class="w3d-fast-travel">
+            <button class="chip-sm" data-travel="trung-tam" type="button">🏙️ Trung Tâm Mèowami</button>
+            <button class="chip-sm" data-travel="bai-bien" type="button">🏖️ Bãi Biển Mèo Vàng</button>
+            <button class="chip-sm" data-travel="ben-giai-tri" type="button">🎢 Bến Tàu Giải Trí</button>
+            <button class="chip-sm" data-travel="dao-doi" type="button">🏝️ Đảo Đôi Mèo Con</button>
+            <button class="chip-sm" data-travel="doi-hoang-hon" type="button">🌅 Đồi Hoàng Hôn</button>
+            <button class="chip-sm" data-travel="pho-dem" type="button">🏮 Phố Đêm Đèn Lồng</button>
+            <button class="chip-sm" data-travel="san-bay" type="button">✈️ Sân Bay Meo Air</button>
+            <button class="chip-sm" data-travel="dam-lay" type="button">🐊 Đầm Lầy Cá Sấu Xanh</button>
+          </div>
+        </div>
+
+        <!-- Tab 6: Critterpedia & Companion Pet -->
+        <div id="pane-dex" class="w3d-pane" data-pane="dex" role="tabpanel" aria-labelledby="tab-dex" hidden>
+          <div class="mp-emote-title">🐾 Thú Cưng Đồng Hành</div>
+          <div class="mp-row" id="w3d-pet-btns">
+            <button class="chip-sm active" data-pet="cat" aria-pressed="true" type="button">🐱 Mèo Cam</button>
+            <button class="chip-sm" data-pet="dog" aria-pressed="false" type="button">🐶 Cún Nâu</button>
+            <button class="chip-sm" data-pet="duck" aria-pressed="false" type="button">🦆 Vịt Vàng</button>
+            <button class="chip-sm" data-pet="frog" aria-pressed="false" type="button">🐸 Ếch Xanh</button>
+            <button class="chip-sm" data-pet="pig" aria-pressed="false" type="button">🐷 Heo Hồng</button>
+            <button class="chip-sm" data-pet="none" aria-pressed="false" type="button">🐾 Không có</button>
+          </div>
+          <div class="task-stats task-panel">
+            <div class="task-panel-title">📊 Sổ Tay Mèowami</div>
+            <div class="task-stat-grid">
+              <div class="task-stat-box"><span>🐟 Cá</span><strong id="dex-fish-count">0/14</strong></div>
+              <div class="task-stat-box"><span>🦋 Sinh vật</span><strong id="dex-critter-count">0/10</strong></div>
+              <div class="task-stat-box"><span>📍 Địa danh</span><strong id="dex-landmark-count">0/8</strong></div>
+              <div class="task-stat-box"><span>🎈 Bóng &amp; 🎆</span><strong id="dex-extras-count">🎈0 • 🎆0</strong></div>
+            </div>
+          </div>
+          <div id="dex-milestones" class="task-milestones task-panel">
+            <div class="task-panel-title">🎁 Quà Sổ Tay</div>
+            <button type="button" class="task-milestone-item" data-dex-acc="butterfly_crown" data-at="4" aria-pressed="false" disabled><span>🦋 Vương Miện Bướm</span><span class="task-ms-req">4 loài</span></button>
+            <button type="button" class="task-milestone-item" data-dex-acc="star_wings" data-at="10" aria-pressed="false" disabled><span>✨ Cánh Sao Sáp</span><span class="task-ms-req">10 loài</span></button>
+          </div>
+          <div class="task-panel">
+            <div class="task-panel-title">🐟 Cá &amp; Thủy sinh</div>
+            <div id="dex-fish-grid" class="dex-grid"></div>
+          </div>
+          <div class="task-panel">
+            <div class="task-panel-title">🦋 Bướm &amp; Đom đóm</div>
+            <div id="dex-critter-grid" class="dex-grid"></div>
+          </div>
         </div>
       </div>
     </aside>
@@ -334,6 +414,7 @@
       <!-- Right controls: Contextual Pop-In + Thumb-Arc Circular Cluster -->
       <div class="w3d-touch-right">
         <div class="w3d-touch-row w3d-touch-ctx">
+          <button id="w3d-touch-act" class="touch-btn circle-btn ctx-btn act-touch" type="button" hidden aria-label="Hoạt động">🎣</button>
           <button id="w3d-touch-door" class="touch-btn circle-btn ctx-btn door-touch" type="button" hidden aria-label="Vào hoặc ra cửa">🚪</button>
           <button id="w3d-touch-shop" class="touch-btn circle-btn ctx-btn shop-touch" type="button" hidden aria-label="Mở cửa hàng">🛍️</button>
           <button id="w3d-touch-pass" class="touch-btn circle-btn ctx-btn" type="button" hidden aria-label="Ngồi nhờ hoặc mời lên xe">🪑</button>
