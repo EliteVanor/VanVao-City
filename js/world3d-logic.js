@@ -2829,3 +2829,32 @@ export function cameraClearFraction(fx, fy, fz, cx, cy, cz, isBlocked, samples =
 export function isPointInsideBuilding(x, y, z, buildings = BUILDINGS) {
   return resolveBuildingCollisions(x, z, 0.35, buildings, y, { allowWater: true, solidEnterable: true }).hit;
 }
+
+// ---------- V_14 co-op body poses ----------
+// One pose table for the local player and for co-op friends, so both show the same stroke and grip.
+
+/** Which body pose a co-op friend shows. A seat wins, then the parachute, then swimming. */
+export function remotePose(st) {
+  if (st?.inCarId) return 'seat';
+  if (st?.parachute) return 'chute';
+  if (st?.swimming) return 'swim';
+  return 'walk';
+}
+
+/** Front crawl: arms windmill out of phase, legs flutter, the body sits low and bobs. Radians and metres. */
+export function swimPose(t, moving) {
+  const rate = moving ? 6.5 : 2.4;
+  return {
+    sinkY: -PLAYER_RULES.swimSinkY + Math.sin(t * 2.6) * 0.07,
+    armL: moving ? Math.sin(t * rate) * 2.4 - 0.6 : -1.3 + Math.sin(t * rate) * 0.35,
+    armR: moving ? Math.sin(t * rate + Math.PI) * 2.4 - 0.6 : -1.3 + Math.sin(t * rate + Math.PI) * 0.35,
+    legL: Math.sin(t * rate * 1.8) * 0.45,
+    legR: -Math.sin(t * rate * 1.8) * 0.45,
+  };
+}
+
+/** Gliding: both hands up on the risers, legs dangling. */
+export function chutePose(t) {
+  const dangle = Math.sin(t * 3) * 0.25;
+  return { armL: Math.PI, armR: Math.PI, legL: dangle, legR: -dangle };
+}

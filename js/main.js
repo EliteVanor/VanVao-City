@@ -6,11 +6,11 @@ import { loadJSON, saveJSON } from './storage.js';
 import { loadFriendFace } from './face.js';
 import { SKINS, SKIN_ORDER, layout } from './bodies.js';
 import { BACKGROUNDS, BG_ORDER } from './backgrounds.js';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=20';
-import { Entrance } from './entrance.js?v=20';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=21';
+import { Entrance } from './entrance.js?v=21';
 import { setBoil } from './crayon.js';
-import { loadRewards, RewardPopup } from './rewards.js?v=20';
-import * as audio from './audio.js?v=20';
+import { loadRewards, RewardPopup } from './rewards.js?v=21';
+import * as audio from './audio.js?v=21';
 
 const $ = (id) => document.getElementById(id);
 // v3 key: ballet became the default outfit, so v2 settings are carried over without the outfit.
@@ -115,10 +115,10 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=20'),
-      import('./world3d-logic.js?v=20'),
-      import('./world3d-events.js?v=20'),
-      import('./world3d-touch.js?v=20'),
+      import('./world3d.js?v=21'),
+      import('./world3d-logic.js?v=21'),
+      import('./world3d-events.js?v=21'),
+      import('./world3d-touch.js?v=21'),
       fontsReady,
     ]);
     logic3dMod = lmod;
