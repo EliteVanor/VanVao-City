@@ -8,6 +8,7 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=18';
 import { SKINS } from './bodies.js';
 import { loadJSON, saveJSON } from './storage.js';
 import {
@@ -17,7 +18,7 @@ import {
   stepPlayer, stepVehicle, findNearestCar, findInteriorBuilding,
   findNearestShop, findNearestDoorBuilding, getBuildingInteraction,
   getVehicleSeats, assignVehicleSeat, computeCameraRig, stepCameraZoom, CAMERA_ZOOM,
-  vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
+  vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, cameraClearFraction, isPointInsideBuilding, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
   stepWanted, addWantedStar, lerpAngle, getTimeOfDayPalette, spendCash, earnCash,
   pickNpcFaceVariant,
@@ -398,6 +399,16 @@ export class World3D {
     this._buildTraffic();
     this._attachNpcDrivers();
     this._buildNpcs();
+    this.streetLife = buildStreetLife3D(this.exteriorGroup, {
+      nightGlowList: this.nightGlowList,
+      isClear: (x, z, margin) => isWorldSpotClear(x, z, { margin, avoidRoads: false, avoidDoors: true }),
+      isPlazaClear: (x, z) => {
+        if (isWaterPoint(x, z)) return false;
+        if (WORLD.roadsX.some((rx) => Math.abs(x - rx) < 9)) return false;
+        if (WORLD.roadsZ.some((rz) => Math.abs(z - rz) < 9)) return false;
+        return !resolveBuildingCollisions(x, z, 0.5, BUILDINGS, 0, { solidEnterable: true }).hit;
+      },
+    });
     this.weatherSys = buildWeatherSystem3D(this.exteriorGroup, {
       isMobile: this._isMobile,
       reducedMotion: this._reducedMotion,
@@ -1410,6 +1421,10 @@ export class World3D {
       rainbowAlpha: atmos.rainbowAlpha,
       modes: WEATHER_MODES,
     };
+  }
+
+  getStreetLifeStats() {
+    return this.streetLife ? { ...this.streetLife.stats } : null;
   }
 
   getOutsideVistaStats() {
@@ -3598,6 +3613,14 @@ export class World3D {
     }
     if (this._swimRing) this._updateSwimRing(dt);
     this._updateEjectedDrivers(dt);
+    this.streetLife?.update(dt, this.elapsed, {
+      playerX: this.player.x,
+      playerZ: this.player.z,
+      player: (this.inCar || this.ridingCar || this.activeRide) ? null : this.player,
+      nightFactor: curPal.nightFactor || 0,
+      sunUp: (curPal.nightFactor || 0) < 0.5,
+      indoors: Boolean(this.activeDoorBuilding),
+    });
 
     // 1b. Stunt Jump Detector (runs for both ground vehicles & on-foot / hover-skate!)
     if (!this.activeDoorBuilding && !this.photoMode && !this.activeRide && !this.ridingCar && !this.ridingPeerId) {
@@ -4499,6 +4522,18 @@ export class World3D {
         desiredX = Math.max(-7.0, Math.min(7.0, desiredX));
         desiredY = Math.max(1.4, Math.min(5.0, desiredY));
         desiredZ = Math.max(-6.0, Math.min(6.1, desiredZ));
+      } else if (!this.photoMode && !indoors && camDist > 2) {
+        // Keep the camera out of walls: slide it in front of the first building in the way.
+        const frac = cameraClearFraction(
+          orbitFocus.x, camTargetY, orbitFocus.z, desiredX, desiredY, desiredZ,
+          (x, y, z) => isPointInsideBuilding(x, y, z),
+        );
+        if (frac < 1) {
+          desiredX = orbitFocus.x + (desiredX - orbitFocus.x) * frac;
+          // Lift a little as the camera slides in, so it peeks over the shoulder.
+          desiredY = camTargetY + (desiredY - camTargetY) * frac + (1 - frac) * 0.7;
+          desiredZ = orbitFocus.z + (desiredZ - orbitFocus.z) * frac;
+        }
       }
       this._camTarget.set(desiredX, desiredY, desiredZ);
       const lerpRate = this.photoMode ? 12 : (this.cameraMode === 'firstperson' ? 28 : 8);

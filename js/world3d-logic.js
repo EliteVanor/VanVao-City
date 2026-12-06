@@ -2537,3 +2537,23 @@ export function computeCameraRig({
           : pitch;
   return { dist, targetY, pitch: outPitch };
 }
+
+/**
+ * Pull a third-person camera in front of the first wall between the focus and the camera.
+ * `isBlocked(x, y, z)` says whether a point is inside a solid building. Returns the fraction
+ * (0.12..1) of the original distance that keeps the camera in the open.
+ */
+export function cameraClearFraction(fx, fy, fz, cx, cy, cz, isBlocked, samples = 8) {
+  for (let i = 1; i <= samples; i++) {
+    const t = i / samples;
+    if (isBlocked(fx + (cx - fx) * t, fy + (cy - fy) * t, fz + (cz - fz) * t)) {
+      return Math.max(0.12, (i - 1) / samples - 0.04);
+    }
+  }
+  return 1;
+}
+
+/** True when (x, y, z) sits inside a solid building's footprint and below its roof. */
+export function isPointInsideBuilding(x, y, z, buildings = BUILDINGS) {
+  return resolveBuildingCollisions(x, z, 0.35, buildings, y, { allowWater: true, solidEnterable: true }).hit;
+}

@@ -90,3 +90,14 @@ test('camera rig: zoom scales third person only; first person and photo ignore i
   assert.equal(computeCameraRig({ mode: 'normal', vehicleKind: 'heli' }).dist, 18);
   assert.ok(computeCameraRig({ swimming: true }).targetY < computeCameraRig({}).targetY);
 });
+
+test('camera wall pull-in: stops in front of the first blocked sample, untouched when clear', async () => {
+  const { cameraClearFraction, isPointInsideBuilding, BUILDINGS } = await import('../js/world3d-logic.js');
+  assert.equal(cameraClearFraction(0, 2, 0, 10, 4, 0, () => false), 1);
+  const f = cameraClearFraction(0, 2, 0, 10, 4, 0, (x) => x > 5);
+  assert.ok(f > 0.3 && f < 0.5, `fraction ${f}`);
+  assert.equal(cameraClearFraction(0, 2, 0, 10, 4, 0, () => true), 0.12);
+  const b = BUILDINGS.find((q) => !q.enterable) || BUILDINGS[0];
+  assert.equal(isPointInsideBuilding(b.x, 1, b.z), true);
+  assert.equal(isPointInsideBuilding(b.x, (b.h || 10) + 30, b.z), false, 'above the roof is open sky');
+});

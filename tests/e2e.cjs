@@ -458,6 +458,26 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(zoomBack, 'normal', 'zooming out of first person returns to third person');
   await page.evaluate(() => { window.__punchFace.getWorld3D().cameraZoom = 1; });
 
+  // V_10: Phố Mèo street life (scooters, cafés, power lines, pigeons that scatter, beach footprints)
+  const slStats = await page.evaluate(() => window.__punchFace.getWorld3D().getStreetLifeStats());
+  assert.ok(slStats.scooters > 100, `parked scooters (saw ${slStats.scooters})`);
+  assert.ok(slStats.cafes > 10 && slStats.stools > 30, 'sidewalk cafés with plastic stools');
+  assert.ok(slStats.poles > 40 && slStats.wires > 20 && slStats.birds > 10, 'power lines with perched birds');
+  assert.ok(slStats.pigeons > 10, 'plaza pigeons');
+  await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const p = w.streetLife.getPigeons()[0];
+    w.player.x = p.hx + 1; w.player.z = p.hz; w.player.y = 0;
+  });
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().getStreetLifeStats().pigeonsScattered > 0, null, { timeout: 20000, polling: 50 });
+  await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    w.player.x = 190; w.player.z = 100; w.player.y = 0; w.player.vy = 0; w.cameraYaw = Math.PI;
+  });
+  await page.keyboard.down('w');
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().getStreetLifeStats().footprints >= 2, null, { timeout: 30000, polling: 50 });
+  await page.keyboard.up('w');
+
   // V_9: MeoOS Phone #pane-radio, #w3d-fast-travel (#pane-map), and #tab-dex (#pane-dex)
   await page.click('#w3d-btn-phone');
   await page.waitForSelector('#w3d-phone:not([hidden])', { timeout: 10000 });
@@ -492,7 +512,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v18 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + MeoOS Dex/Travel, 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v18 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + MeoOS Dex/Travel, 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

@@ -73,6 +73,9 @@ Một thành phố bút sáp ven biển: phố xá, bãi biển, đầm lầy, s
 
 - 🎁 **Săn 3 món quà.** Bảng gợi ý chỉ hướng và khoảng cách. Món thứ ba trên sân thượng khách sạn chỉ mở khi đã tìm đủ hai món đầu.
 - 🚗 **Lái mọi thứ:** xe hơi, taxi, xe cảnh sát, xe kem, mô tô, ca nô, thuyền quạt và trực thăng.
+- 🏊 **Bơi ra biển** tới ca nô và du thuyền. Rời thuyền giữa biển thì nhảy xuống bơi tiếp.
+- 😤 **Xe trên phố có tài xế.** Lên lái là tài xế bị mời xuống, đứng dậy giơ nắm đấm rồi bỏ đi.
+- 🛵 **Phố Mèo sống động:** hàng xe máy đậu vỉa hè, cà phê ghế nhựa, cột điện rối dây có chim đậu, bồ câu bay tán loạn khi bạn lại gần, dấu chân trên cát và nắng lấp lánh mặt biển.
 - 🛍️ **Vào cửa hàng** tiêu tiền bút sáp: trà sữa chạy nhanh, cà phê nhảy cao, sơn xe, mũ và kính.
 - 📱 **Điện thoại** (phím `P`): chơi chung, bảng tin, đài nhạc, bản đồ, đổi giờ ngày, hoàng hôn, đêm.
 - 👥 **Chơi chung với bạn:** mở điện thoại, bấm **Tạo phòng**, gửi link hoặc mã phòng. Kết nối thẳng giữa hai máy, không cần máy chủ.
@@ -83,6 +86,8 @@ Một thành phố bút sáp ven biển: phố xá, bãi biển, đầm lầy, s
 | `Shift` | Chạy nhanh, hoặc hạ độ cao khi bay |
 | `Space` | Nhảy, hoặc bay lên |
 | `F` | Lên hoặc xuống xe |
+| Lăn chuột / chụm 2 ngón | Phóng to, thu nhỏ góc nhìn. Phóng hết cỡ là sang góc nhìn thứ nhất |
+| `C` | Đổi góc nhìn |
 | `H` | Bóp còi |
 | `P` | Mở điện thoại |
 
@@ -151,11 +156,14 @@ A crayon seaside city with streets, a beach, a swamp, an airport and people walk
 
 - 🎁 **Find 3 prizes.** The hint board shows direction and distance. The hotel rooftop prize opens once you have the other two.
 - 🚗 **Drive anything:** cars, a taxi, a police car, an ice-cream van, a motorbike, boats, an airboat and a helicopter.
+- 🏊 **Swim out** to the boat and the yacht. Leave a boat at sea and you hop in the water.
+- 😤 **Street traffic has drivers.** Take a car and the driver tumbles out, shakes a fist and storms off.
+- 🛵 **A living street:** rows of parked scooters, plastic-stool sidewalk cafés, tangled power lines with birds, pigeons that scatter when you come close, footprints in the sand and sun glints on the sea.
 - 🛍️ **Walk into shops** and spend crayon cash on speed drinks, jump coffee, car paint, hats and shades.
 - 📱 **Phone** (`P`): co-op, a feed, radio, the map, and day, sunset or night.
 - 👥 **Co-op:** open the phone, tap **Tạo phòng** (create room) and send the link or room code. Peer to peer, no server.
 
-Controls: `WASD` move or drive · `Shift` sprint or descend · `Space` jump or climb · `F` enter or exit a vehicle · `H` horn · `P` phone. On touch screens the controls switch between walking, driving and flying.
+Controls: `WASD` move or drive · `Shift` sprint or descend · `Space` jump or climb · `F` enter or exit a vehicle · `C` camera · mouse wheel or pinch to zoom (all the way in for first person) · `H` horn · `P` phone. On touch screens the controls switch between walking, driving and flying.
 
 ### 🛠️ Developers
 
