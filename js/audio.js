@@ -7,8 +7,8 @@ import {
   formatNowPlaying,
   createAcBgmEngine,
   createAmbientSoundscape,
-} from './bgm-ac.js?v=18';
-import { loadJSON, saveJSON } from './storage.js?v=18';
+} from './bgm-ac.js?v=19';
+import { loadJSON, saveJSON } from './storage.js?v=19';
 
 let ctx = null;
 let master = null;
@@ -381,6 +381,16 @@ const SFX = {
       tone({ type: 'triangle', f0: f * 2, dur: 0.22, vol: 0.06, t, attack: 0.005 });
     });
   },
+  // V_11: lucky-cat radar tink, lucky-cat jingle, crayon block place/break
+  luckyChime() { tone({ type: 'sine', f0: 2093, dur: 0.12, vol: 0.12, attack: 0.003 }); },
+  luckyCat() {
+    [1046.5, 1318.5, 1568, 2093].forEach((f, i) => {
+      tone({ type: 'triangle', f0: f, dur: 0.3, vol: 0.18, t: i * 0.07, attack: 0.004 });
+      tone({ type: 'sine', f0: f * 2, dur: 0.18, vol: 0.05, t: i * 0.07 + 0.02, attack: 0.003 });
+    });
+  },
+  blockPlace() { tone({ type: 'square', f0: 220, f1: 140, dur: 0.07, vol: 0.18 }); hiss({ dur: 0.05, vol: 0.15, type: 'lowpass', freq: 900 }); },
+  blockBreak() { hiss({ dur: 0.18, vol: 0.3, type: 'bandpass', freq: 1400, freq1: 300, q: 1.2 }); tone({ f0: 300, f1: 90, dur: 0.12, vol: 0.2 }); },
   // Soft atmospheric breeze + wind-chime triad for weather shifts
   weatherChange() {
     hiss({ dur: 0.42, vol: 0.18, type: 'bandpass', freq: 420, freq1: 1350, q: 1.4, attack: 0.04 });

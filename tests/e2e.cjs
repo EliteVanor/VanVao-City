@@ -102,9 +102,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=18'),
-      import('./js/world3d-art.js?v=18'),
-      import('./js/audio.js?v=18'),
+      import('./js/world3d-logic.js?v=19'),
+      import('./js/world3d-art.js?v=19'),
+      import('./js/audio.js?v=19'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -277,7 +277,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=18');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=19');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -299,7 +299,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=18');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=19');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -458,9 +458,99 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(zoomBack, 'normal', 'zooming out of first person returns to third person');
   await page.evaluate(() => { window.__punchFace.getWorld3D().cameraZoom = 1; });
 
+  // V_11: first-person mouse-look. Plain mouse movement (pointer lock, no button) turns the view.
+  for (let i = 0; i < 30; i++) await page.mouse.wheel(0, -120);
+  const fpStart = await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); return { mode: w.cameraMode, yaw: w.cameraYaw, pitch: w.cameraPitch, fpClass: document.getElementById('screen-3d').classList.contains('w3d-fp') }; });
+  assert.equal(fpStart.mode, 'firstperson');
+  assert.ok(Math.abs(fpStart.pitch) < 0.15, `first person starts at eye level (pitch ${fpStart.pitch})`);
+  assert.equal(fpStart.fpClass, true, 'crosshair class on in first person');
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForFunction(() => document.pointerLockElement?.id === 'world3d-canvas', null, { timeout: 5000 });
+  const fpLook = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const yaw0 = w.cameraYaw;
+    // Headless Chrome cannot produce real locked deltas, so send the events a real mouse sends.
+    for (let i = 0; i < 20; i++) window.dispatchEvent(new PointerEvent('pointermove', { movementX: 15, movementY: -4, pointerType: 'mouse' }));
+    window.dispatchEvent(new PointerEvent('pointermove', { movementX: -640, movementY: -360, pointerType: 'mouse' })); // browser spike: ignored
+    const v = new w.camera.position.constructor();
+    return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      w.camera.getWorldDirection(v);
+      r({ turned: w.cameraYaw - yaw0, pitch: w.cameraPitch, dirX: v.x });
+    })));
+  });
+  assert.ok(fpLook.turned < -0.6 && fpLook.turned > -0.9, `mouse right turns the view right (dyaw ${fpLook.turned})`);
+  assert.ok(fpLook.pitch < 0, 'mouse up looks up');
+  assert.ok(fpLook.dirX > 0.4, 'camera really faces the new direction');
+  await page.mouse.wheel(0, 120);
+  await page.waitForFunction(() => !document.pointerLockElement, null, { timeout: 5000 });
+  await page.evaluate(() => { window.__punchFace.getWorld3D().cameraZoom = 1; });
+
+  // V_11: Mèo Thần Tài hidden collectibles (radar + pickup + saved progress)
+  const catRes = await page.evaluate(async () => {
+    const w = window.__punchFace.getWorld3D();
+    const c = w.luckyCats.cats.find((q) => q.id === 'cat-trung-tam-0') || w.luckyCats.cats[4];
+    w.player.x = c.x + 15; w.player.z = c.z; w.player.y = c.y; w.player.vy = 0;
+    await new Promise((r) => setTimeout(r, 1200));
+    const radar = w._luckyRadar;
+    const cash0 = w.cash;
+    w.player.x = c.x + 0.4;
+    await new Promise((r) => setTimeout(r, 600));
+    return { total: w.luckyCats.total, radar, gained: w.cash - cash0, found: w.luckyCats.found.size, saved: JSON.parse(localStorage.getItem('punch-face:w3d-lucky-cats') || '[]').length };
+  });
+  assert.equal(catRes.total, 16, '16 lucky cats hidden in the city');
+  assert.ok(catRes.radar > 5 && catRes.radar < 30, `radar pings near a cat (${catRes.radar})`);
+  assert.ok(catRes.found >= 1 && catRes.saved === catRes.found, 'pickup is saved');
+  assert.ok(catRes.gained >= 150, 'pickup pays cash');
+  assert.match(await page.textContent('#w3d-luckycat-pill'), /🐱 \d+\/16/);
+
+  // V_11: Xây Bút Sáp build mode (B): click to place, right click to remove, blocks are solid
+  const buildRes = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    w.buildSys.clearAll();
+    for (let x = 120; x < 175; x += 3) for (let z = -100; z < 100; z += 3) {
+      w.player.x = x; w.player.z = z; w.player.y = 0; w.cameraYaw = 0;
+      w.buildSys.setActive(true); w.buildSys.update(w.player, 0);
+      const r = w.buildSys.place();
+      w.buildSys.setActive(false);
+      if (r.ok) { w.buildSys.clearAll(); return { x, z }; }
+    }
+    return null;
+  });
+  assert.ok(buildRes, 'found an open spot to build');
+  await page.keyboard.press('b');
+  await page.waitForFunction(() => document.getElementById('w3d-btn-build').getAttribute('aria-pressed') === 'true', null, { timeout: 5000 });
+  assert.equal(await page.isVisible('#w3d-build-bar'), true, 'build bar shows');
+  for (let i = 0; i < 4; i++) { await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await page.waitForTimeout(60); }
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' });
+  const built = await page.evaluate(() => window.__punchFace.getWorld3D().buildSys.count);
+  assert.equal(built, 3, 'four clicks placed four blocks, a right click removed one');
+  await page.keyboard.down('w'); await page.waitForTimeout(1200); await page.keyboard.up('w');
+  const blocked = await page.evaluate((s) => s.z - window.__punchFace.getWorld3D().player.z, buildRes);
+  assert.ok(blocked < 2.2, `the 3-high tower stops the player (moved ${blocked})`);
+  await page.keyboard.press('b');
+  const savedBlocks = await page.evaluate(() => JSON.parse(localStorage.getItem('punch-face:w3d-build-blocks') || '[]').length);
+  assert.equal(savedBlocks, 3, 'blocks are saved');
+  await page.evaluate(() => window.__punchFace.getWorld3D().buildSys.clearAll());
+
+  // V_11: parachute when jumping out of the helicopter high up
+  const chuteRes = await page.evaluate(async () => {
+    const w = window.__punchFace.getWorld3D();
+    const heli = w.cars.find((c) => c.kind === 'heli');
+    w.player.x = heli.x; w.player.z = heli.z; w.player.y = heli.y || 0;
+    w.toggleVehicle();
+    heli.y = 30;
+    w.toggleVehicle();
+    await new Promise((r) => setTimeout(r, 1500));
+    return { open: w.player.parachute, mesh: w.parachuteMesh.visible, vy: w.player.vy, y: w.player.y };
+  });
+  assert.equal(chuteRes.open && chuteRes.mesh, true, 'parachute opens with a canopy');
+  assert.ok(chuteRes.vy > -6.5, `parachute slows the fall (vy ${chuteRes.vy})`);
+  await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.y = 0.5; });
+  await page.waitForFunction(() => !window.__punchFace.getWorld3D().parachuteMesh.visible, null, { timeout: 10000 });
+
   // V_10: Phố Mèo street life (scooters, cafés, power lines, pigeons that scatter, beach footprints)
   const slStats = await page.evaluate(() => window.__punchFace.getWorld3D().getStreetLifeStats());
-  assert.ok(slStats.scooters > 100, `parked scooters (saw ${slStats.scooters})`);
+  assert.ok(slStats.scooters > 40 && slStats.scooters < 260, `parked scooters, about a quarter of V_10 (saw ${slStats.scooters})`);
   assert.ok(slStats.cafes > 10 && slStats.stools > 30, 'sidewalk cafés with plastic stools');
   assert.ok(slStats.poles > 40 && slStats.wires > 20 && slStats.birds > 10, 'power lines with perched birds');
   assert.ok(slStats.pigeons > 10, 'plaza pigeons');
@@ -512,7 +602,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v18 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + MeoOS Dex/Travel, 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v19 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Build/Parachute + MeoOS Dex/Travel, 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

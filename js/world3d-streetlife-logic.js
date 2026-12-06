@@ -1,7 +1,7 @@
 // Phố Mèo street life: pure placement + state machines (no DOM, no Three.js).
 // Parked scooter rows, sidewalk plastic-stool cafés, Saigon-style power lines with perched birds,
 // plaza pigeon flocks that scatter, ocean sun glints and beach footprints.
-import { WORLD } from './world3d-logic.js?v=18';
+import { WORLD } from './world3d-logic.js?v=19';
 
 /** Small deterministic PRNG so the city looks the same on every visit (and in tests). */
 export function makeRng(seed = 1) {
@@ -41,6 +41,9 @@ function sidewalkPoint(span, along, side, offset) {
   return { x: along, z: span.at + side * offset, roadYaw: Math.PI / 2, outYaw: side > 0 ? 0 : Math.PI };
 }
 
+/** Street-life density (one source of truth). V_11: scooter rows cut to about a quarter of V_10. */
+export const STREETLIFE_RULES = { scooterRowChance: 0.12, scooterRowMin: 2, scooterRowMax: 4, cafeChance: 0.13 };
+
 export const SCOOTER_COLORS = ['#ff5d73', '#4da3ff', '#ffe14d', '#a3e47d', '#ff9ad5', '#fffdf5', '#8f7cff', '#ff9a3c'];
 
 /**
@@ -71,9 +74,10 @@ export function planStreetLife({ isClear = () => true, seed = 2026 } = {}) {
       for (let a = span.from + 16; a <= span.to - 16; a += 9 + Math.floor(rng() * 8)) {
         if (nearIntersection(span.axis, a)) continue;
         const roll = rng();
-        if (roll < 0.34) {
-          // A row of 3-6 parked scooters, angled nose-out toward the road.
-          const n = 3 + Math.floor(rng() * 4);
+        if (roll < STREETLIFE_RULES.scooterRowChance) {
+          // A short row of parked scooters, angled nose-out toward the road.
+          const n = STREETLIFE_RULES.scooterRowMin
+            + Math.floor(rng() * (STREETLIFE_RULES.scooterRowMax - STREETLIFE_RULES.scooterRowMin + 1));
           for (let k = 0; k < n; k++) {
             const along = a + k * 1.3;
             if (nearIntersection(span.axis, along)) break;
@@ -86,7 +90,7 @@ export function planStreetLife({ isClear = () => true, seed = 2026 } = {}) {
             });
           }
           a += n * 1.25;
-        } else if (roll < 0.47) {
+        } else if (roll < STREETLIFE_RULES.scooterRowChance + STREETLIFE_RULES.cafeChance) {
           // Cà phê vỉa hè: a low table with 2-4 plastic stools.
           const p = sidewalkPoint(span, a, side, 13.6);
           if (!isClear(p.x, p.z, 1.3)) continue;

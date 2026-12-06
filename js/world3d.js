@@ -8,7 +8,9 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=18';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=19';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=19';
+import { buildBlockSystem3D } from './world3d-build.js?v=19';
 import { SKINS } from './bodies.js';
 import { loadJSON, saveJSON } from './storage.js';
 import {
@@ -18,21 +20,22 @@ import {
   stepPlayer, stepVehicle, findNearestCar, findInteriorBuilding,
   findNearestShop, findNearestDoorBuilding, getBuildingInteraction,
   getVehicleSeats, assignVehicleSeat, computeCameraRig, stepCameraZoom, CAMERA_ZOOM,
+  cameraPitchLimits, applyLookDelta, firstPersonLookDir, FIRST_PERSON_ENTRY_PITCH,
   vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, cameraClearFraction, isPointInsideBuilding, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
   stepWanted, addWantedStar, lerpAngle, getTimeOfDayPalette, spendCash, earnCash,
   pickNpcFaceVariant,
-} from './world3d-logic.js?v=18';
+} from './world3d-logic.js?v=19';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=18';
+} from './world3d-tasks.js?v=19';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=18';
+} from './world3d-events.js?v=19';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -47,15 +50,15 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=18';
-import { WorldMultiplayer } from './world3d-mp.js?v=18';
-import * as audio from './audio.js?v=18';
-import { buildOutsideVista3D } from './world3d-outside.js?v=18';
+} from './world3d-art.js?v=19';
+import { WorldMultiplayer } from './world3d-mp.js?v=19';
+import * as audio from './audio.js?v=19';
+import { buildOutsideVista3D } from './world3d-outside.js?v=19';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=18';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=18';
+} from './world3d-weather-logic.js?v=19';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=19';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -64,8 +67,8 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=18';
-import { buildActivitiesSystem3D } from './world3d-activities.js?v=18';
+} from './world3d-activities-logic.js?v=19';
+import { buildActivitiesSystem3D } from './world3d-activities.js?v=19';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -409,6 +412,17 @@ export class World3D {
         return !resolveBuildingCollisions(x, z, 0.5, BUILDINGS, 0, { solidEnterable: true }).hit;
       },
     });
+    this.luckyCats = buildLuckyCats3D(this.exteriorGroup, {
+      isClear: (x, z) => !isWaterPoint(x, z) && isWorldSpotClear(x, z, { margin: 2.2, avoidRoads: true, avoidDoors: true }),
+    });
+    this.buildSys = buildBlockSystem3D(this.exteriorGroup, {
+      hudRoot: this.canvas.parentElement,
+      canPlaceAt: (x, z) => !isWaterPoint(x, z) && getGroundHeight(x, 0, z) <= 0.01
+        && isWorldSpotClear(x, z, { margin: 0.8, avoidRoads: false, avoidDoors: true }),
+    });
+    this.buildSys.onAction = (act) => (act === 'place' ? this.buildPlace() : this.buildRemove());
+    this.parachuteMesh = this._buildParachuteMesh();
+    this.scene.add(this.parachuteMesh);
     this.weatherSys = buildWeatherSystem3D(this.exteriorGroup, {
       isMobile: this._isMobile,
       reducedMotion: this._reducedMotion,
@@ -1322,6 +1336,93 @@ export class World3D {
     if (!this.playerMesh) return;
     const hideLocal = this.cameraMode === 'firstperson' && !this.photoMode && !this.activeRide;
     this.playerMesh.root.visible = !hideLocal;
+    this.canvas.parentElement?.classList.toggle('w3d-fp', hideLocal);
+  }
+
+  /** Walkable surfaces on foot outdoors: the fixed platforms plus the player's crayon blocks. */
+  _walkPlatforms() {
+    const extra = this.buildSys?.platforms() || [];
+    if (this._walkCacheSrc !== extra) {
+      this._walkCacheSrc = extra;
+      this._walkCache = extra.length ? [...PLATFORMS, ...extra] : PLATFORMS;
+    }
+    return this._walkCache;
+  }
+
+  _buildParachuteMesh() {
+    const g = new THREE.Group();
+    const stripes = ['#ff5d73', '#ffe14d', '#4da3ff', '#a3e47d', '#ff9ad5', '#ff9a3c'];
+    stripes.forEach((c, i) => {
+      const seg = new THREE.Mesh(
+        new THREE.SphereGeometry(2.4, 6, 4, (i / stripes.length) * Math.PI * 2, (Math.PI * 2) / stripes.length, 0, Math.PI * 0.32),
+        crayonMat(c, 90 + i, { side: THREE.DoubleSide }),
+      );
+      seg.scale.set(1, 0.55, 0.75);
+      g.add(seg);
+    });
+    const lineMat = new THREE.LineBasicMaterial({ color: 0x2b1d2e });
+    const pts = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(a) * 2.1, 0.5, Math.sin(a) * 1.55), new THREE.Vector3(0, -2.6, 0));
+    }
+    g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+    g.visible = false;
+    g.name = 'parachute';
+    return g;
+  }
+
+  /** Build mode (B): on foot, outdoors, not on a ride. */
+  toggleBuildMode(force) {
+    if (!this.buildSys) return false;
+    const want = typeof force === 'boolean' ? force : !this.buildSys.active;
+    const allowed = !this.inCar && !this.ridingCar && !this.ridingPeerId && !this.activeDoorBuilding && !this.activeRide && !this.photoMode;
+    if (want && !allowed) {
+      this.cb.onToast?.('🧱 Xuống xe và ra ngoài trời để xây nhé!');
+      return false;
+    }
+    this.buildSys.setActive(want);
+    this.cb.onToast?.(want ? '🧱 Chế độ xây: chuột trái đặt khối, chuột phải gỡ, 1-8 đổi màu' : '🧱 Đã thoát chế độ xây');
+    this._emitHud();
+    return this.buildSys.active;
+  }
+
+  buildPlace() {
+    if (!this.buildSys?.active) return { ok: false };
+    const res = this.buildSys.place();
+    if (res.ok) audio.play('blockPlace');
+    else if (res.reason === 'full') this.cb.onToast?.('🧱 Hết khối rồi! Gỡ bớt để xây tiếp');
+    else if (res.reason === 'tall') this.cb.onToast?.('🧱 Cột này cao tối đa rồi');
+    else if (res.reason === 'blocked') this.cb.onToast?.('🧱 Không xây được ở đây (đường, nhà hoặc nước)');
+    return res;
+  }
+
+  buildRemove() {
+    if (!this.buildSys?.active) return { ok: false };
+    const res = this.buildSys.remove();
+    if (res.ok) audio.play('blockBreak');
+    return res;
+  }
+
+  _stepLuckyCats(dt) {
+    if (!this.luckyCats) return;
+    const veh = this.inCar || this.ridingCar;
+    const pos = veh ? { x: veh.x, y: veh.y || 0, z: veh.z } : this.player;
+    const ev = this.luckyCats.update(dt, this.elapsed, pos, { canCollect: !this.activeDoorBuilding && !this.activeRide && !this.photoMode });
+    this._luckyRadar = this.luckyCats.radarDist;
+    if (!ev) return;
+    if (ev.type === 'radar') {
+      audio.play('luckyChime');
+    } else if (ev.type === 'found') {
+      this.cash = earnCash(this.cash, ev.cash);
+      audio.play('luckyCat');
+      this._spawnPuff?.(pos.x, (pos.y || 0) + 1.2, pos.z, { color: '#ffcf33', vy: 2.2, scale: 1.4, life: 0.7 });
+      this.cb.onToast?.(ev.complete
+        ? `🐱👑 Đủ ${ev.total}/${ev.total} Mèo Thần Tài! Thưởng lớn +${ev.cash}💵`
+        : `🐱 Mèo Thần Tài ${ev.count}/${ev.total} (${ev.cat.hint}) +${ev.cash}💵`);
+      if (ev.complete) this.launchFireworks?.();
+      this._emitHud();
+    }
   }
 
   _snapCamera() {
@@ -1365,8 +1466,49 @@ export class World3D {
       desiredY = Math.max(1.4, Math.min(5.0, desiredY));
       desiredZ = Math.max(-6.0, Math.min(6.1, desiredZ));
     }
+    if (this._applyFirstPersonCamera(this.player, camTargetY)) return;
     this.camera.position.set(desiredX, desiredY, desiredZ);
     this.camera.lookAt(this.player.x, camTargetY, this.player.z);
+  }
+
+  /** First person: the eye sits in the head and looks along yaw/pitch (no orbit, no lag). */
+  _applyFirstPersonCamera(focus, eyeY) {
+    if (this.cameraMode !== 'firstperson' || this.photoMode) return false;
+    const d = firstPersonLookDir(this.cameraYaw, this.cameraPitch);
+    this.camera.position.set(focus.x, eyeY, focus.z);
+    this.camera.lookAt(focus.x + d.x * 10, eyeY + d.y * 10, focus.z + d.z * 10);
+    return true;
+  }
+
+  /** Desktop mouse-look: lock the pointer in first person so plain mouse movement turns the view. */
+  _requestMouseLook() {
+    if (this.cameraMode !== 'firstperson' || this.photoMode || this.activeRide || !this.running) return;
+    if (this._coarsePointer || document.pointerLockElement === this.canvas) return;
+    try {
+      const r = this.canvas.requestPointerLock?.();
+      if (r && typeof r.catch === 'function') r.catch(() => {});
+    } catch { /* not allowed without a user gesture: the next click on the canvas asks again */ }
+  }
+
+  /** True for a moment after a mouse-look move, so driving does not snap the camera back behind the car. */
+  _recentMouseLook() {
+    return this._lastMouseLookAt != null && this.elapsed - this._lastMouseLookAt < 1.5;
+  }
+
+  _releaseMouseLook() {
+    if (document.pointerLockElement === this.canvas) document.exitPointerLock?.();
+  }
+
+  /** Called whenever cameraMode changes: level the view entering first person, release the mouse leaving it. */
+  _onCameraModeChanged(prevMode) {
+    if (this.cameraMode === 'firstperson' && prevMode !== 'firstperson') {
+      this.cameraPitch = FIRST_PERSON_ENTRY_PITCH;
+      this._requestMouseLook();
+    } else if (this.cameraMode !== 'firstperson') {
+      const lim = cameraPitchLimits(this.cameraMode, this.photoMode);
+      this.cameraPitch = Math.max(lim.min, Math.min(lim.max, this.cameraPitch));
+      this._releaseMouseLook();
+    }
   }
 
   setSkin(skin) {
@@ -2076,6 +2218,15 @@ export class World3D {
       } else if (k === 'c') {
         e.preventDefault();
         this.cycleCameraMode();
+      } else if (k === 'b') {
+        e.preventDefault();
+        this.toggleBuildMode();
+      } else if (k === 'x' && this.buildSys?.active) {
+        e.preventDefault();
+        this.buildRemove();
+      } else if (/^[1-8]$/.test(k) && this.buildSys?.active) {
+        e.preventDefault();
+        this.buildSys.setColor(Number(k) - 1);
       } else if ((k === 'e' || k === 'r') && !e.defaultPrevented) {
         e.preventDefault();
         this.useActiveToy();
@@ -2087,7 +2238,17 @@ export class World3D {
     window.addEventListener('keyup', this._onKeyUp);
     window.addEventListener('blur', this._onBlur);
 
+    document.addEventListener('pointerlockchange', () => {
+      this.canvas.parentElement?.classList.toggle('w3d-locked', document.pointerLockElement === this.canvas);
+    });
+    this._coarsePointer = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    this.canvas.addEventListener('contextmenu', (e) => { if (this.buildSys?.active) e.preventDefault(); });
     this.canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && this.buildSys?.active && this.running) {
+        if (e.button === 2) { this.buildRemove(); return; }
+        if (e.button === 0) this._buildClick = { x: e.clientX, y: e.clientY, locked: document.pointerLockElement === this.canvas };
+      }
+      if (e.pointerType === 'mouse') this._requestMouseLook();
       if (this.dragPointerId !== null) return;
       this.dragging = true;
       this.dragPointerId = e.pointerId;
@@ -2095,6 +2256,17 @@ export class World3D {
       audio.unlockAudio();
     });
     window.addEventListener('pointermove', (e) => {
+      if (document.pointerLockElement === this.canvas && this.running) {
+        // Mouse-look: free mouse movement turns the first-person view (no button needed).
+        if (this.cameraMode !== 'firstperson' || this.photoMode || this.activeRide) { this._releaseMouseLook(); return; }
+        const look = applyLookDelta({
+          yaw: this.cameraYaw, pitch: this.cameraPitch, dx: e.movementX, dy: e.movementY, mode: this.cameraMode, locked: true,
+        });
+        this.cameraYaw = look.yaw;
+        this.cameraPitch = look.pitch;
+        this._lastMouseLookAt = this.elapsed;
+        return;
+      }
       if (!this.dragging || e.pointerId !== this.dragPointerId || !this.running) return;
       if (this._pinch) { this.lastPointer = { x: e.clientX, y: e.clientY }; return; } // pinch zooms, it doesn't spin
       const dx = e.clientX - this.lastPointer.x;
@@ -2105,12 +2277,19 @@ export class World3D {
         this.activeRide.viewPitch = Math.max(-0.85, Math.min(0.85, this.activeRide.viewPitch - dy * 0.0045));
         return;
       }
-      this.cameraYaw -= dx * 0.0065;
-      const minPitch = this.photoMode ? -0.15 : (this.cameraMode === 'firstperson' ? -0.38 : 0.14);
-      const maxPitch = this.photoMode ? 1.25 : 0.88;
-      this.cameraPitch = Math.max(minPitch, Math.min(maxPitch, this.cameraPitch + dy * 0.0045));
+      const look = applyLookDelta({
+        yaw: this.cameraYaw, pitch: this.cameraPitch, dx, dy, mode: this.cameraMode, photoMode: this.photoMode,
+      });
+      this.cameraYaw = look.yaw;
+      this.cameraPitch = look.pitch;
     });
     const endDrag = (e) => {
+      if (this._buildClick && e.type === 'pointerup' && e.button === 0) {
+        // A click (not a drag) in build mode places a block.
+        const moved = Math.hypot(e.clientX - this._buildClick.x, e.clientY - this._buildClick.y);
+        if (this._buildClick.locked || moved < 6) this.buildPlace();
+      }
+      this._buildClick = null;
       if (e.pointerId === this.dragPointerId) {
         this.dragging = false;
         this.dragPointerId = null;
@@ -2247,7 +2426,7 @@ export class World3D {
     saveJSON('w3d-cam-zoom', this.cameraZoom);
     if (res.mode !== baseMode) {
       this.cameraMode = res.mode;
-      if (res.mode !== 'firstperson') this.cameraPitch = Math.max(0.14, Math.min(0.88, this.cameraPitch));
+      this._onCameraModeChanged(prevMode);
       this._syncLocalPlayerVisibility();
       this.cb.onToast?.(res.mode === 'firstperson' ? '👀 Góc nhìn thứ nhất' : '🎥 Góc nhìn thứ ba');
       this._emitHud();
@@ -2257,10 +2436,9 @@ export class World3D {
 
   cycleCameraMode() {
     const idx = CAMERA_MODES.indexOf(this.cameraMode);
+    const prevMode = this.cameraMode;
     this.cameraMode = CAMERA_MODES[(idx + 1) % CAMERA_MODES.length];
-    if (this.cameraMode !== 'firstperson' && !this.photoMode) {
-      this.cameraPitch = Math.max(0.14, Math.min(0.88, this.cameraPitch));
-    }
+    if (!this.photoMode) this._onCameraModeChanged(prevMode);
     this._syncLocalPlayerVisibility();
     const labels = {
       normal: '🎥 Góc nhìn chuẩn',
@@ -2487,8 +2665,8 @@ export class World3D {
 
   exitPhotoMode() {
     this.photoMode = false;
-    const minPitch = this.cameraMode === 'firstperson' ? -0.38 : 0.14;
-    this.cameraPitch = Math.max(minPitch, Math.min(0.88, this.cameraPitch));
+    const lim = cameraPitchLimits(this.cameraMode, false);
+    this.cameraPitch = Math.max(lim.min, Math.min(lim.max, this.cameraPitch));
     this._syncLocalPlayerVisibility();
     this._emitHud();
     return true;
@@ -3250,6 +3428,7 @@ export class World3D {
 
   stop() {
     this.running = false;
+    this._releaseMouseLook();
     cancelAnimationFrame(this.raf);
     this._doorToken++;
     this._doorBusy = false;
@@ -3424,7 +3603,7 @@ export class World3D {
       this.player.yaw = pos.yaw;
       this.ridingPeerId = car.remoteDriverId || null;
 
-      if (!this.dragging && (Math.abs(car.speed) > 1.5 || car.kind === 'heli' || car.kind === 'plane')) {
+      if (!this.dragging && !this._recentMouseLook() && (Math.abs(car.speed) > 1.5 || car.kind === 'heli' || car.kind === 'plane')) {
         const targetYaw = this.cameraMode === 'lookback' ? car.yaw : car.yaw + Math.PI;
         this.cameraYaw = lerpAngle(this.cameraYaw, targetYaw, Math.min(1, dt * 3.2));
       }
@@ -3542,7 +3721,7 @@ export class World3D {
       this.player.z = pos.z;
       this.player.yaw = pos.yaw;
 
-      if (!this.dragging && (Math.abs(car.speed) > 1.5 || car.kind === 'heli' || car.kind === 'plane')) {
+      if (!this.dragging && !this._recentMouseLook() && (Math.abs(car.speed) > 1.5 || car.kind === 'heli' || car.kind === 'plane')) {
         const targetYaw = this.cameraMode === 'lookback' ? car.yaw : car.yaw + Math.PI;
         this.cameraYaw = lerpAngle(this.cameraYaw, targetYaw, Math.min(1, dt * 3.5));
       }
@@ -3575,10 +3754,12 @@ export class World3D {
         speedMul: buffMul * skateMul * haloMul,
         jumpMul: (this.buffs.jump > 0 ? 1.5 : 1) * (this.toyState.skateActive ? 1.18 : 1) * haloMul,
         allowSwim: true,
-      }, dt);
+        solidColumns: this.buildSys ? (x, z, r, y) => this.buildSys.collide(x, z, r, y) : null,
+      }, dt, BUILDINGS, this._walkPlatforms());
       if (next.jumped) audio.play('jump');
       if (next.swimming !== Boolean(this.player.swimming)) this._onSwimChange(next.swimming);
-      const floorY = getGroundHeight(next.x, next.y, next.z, PLATFORMS);
+      if (next.parachute && !this.player.parachute) { audio.play('whoosh'); this.cb.onToast?.('🪂 Bung dù! Dùng WASD để lượn'); }
+      const floorY = getGroundHeight(next.x, next.y, next.z, this._walkPlatforms());
       next.grounded = next.y <= floorY + 0.18 && (next.vy || 0) <= 0.1;
       if (this.accessory === 'jetpack' && !next.grounded && inp.jump && (next.vy || 0) < -3.2) {
         next.vy = -3.2;
@@ -4536,10 +4717,12 @@ export class World3D {
           desiredZ = orbitFocus.z + (desiredZ - orbitFocus.z) * frac;
         }
       }
-      this._camTarget.set(desiredX, desiredY, desiredZ);
-      const lerpRate = this.photoMode ? 12 : (this.cameraMode === 'firstperson' ? 28 : 8);
-      this.camera.position.lerp(this._camTarget, Math.min(1, dt * lerpRate));
-      this.camera.lookAt(orbitFocus.x, camTargetY, orbitFocus.z);
+      if (!this._applyFirstPersonCamera(orbitFocus, camTargetY)) {
+        this._camTarget.set(desiredX, desiredY, desiredZ);
+        const lerpRate = this.photoMode ? 12 : 8;
+        this.camera.position.lerp(this._camTarget, Math.min(1, dt * lerpRate));
+        this.camera.lookAt(orbitFocus.x, camTargetY, orbitFocus.z);
+      }
 
       // Smooth Nitro & Camera FOV kick (baseFov -> baseFov + 8 during boost!)
       const targetFov = this.inCar?.boosting
@@ -4548,6 +4731,21 @@ export class World3D {
       if (Math.abs(this.camera.fov - targetFov) > 0.08) {
         this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 6);
         this.camera.updateProjectionMatrix();
+      }
+    }
+
+    this._stepLuckyCats(dt);
+    if (this.buildSys) {
+      if (this.buildSys.active && (this.inCar || this.ridingCar || this.activeDoorBuilding || this.activeRide)) this.toggleBuildMode(false);
+      this.buildSys.update(this.player, this.cameraYaw);
+    }
+    if (this.parachuteMesh) {
+      const chute = Boolean(this.player.parachute) && !this.inCar && !this.ridingCar;
+      this.parachuteMesh.visible = chute;
+      if (chute) {
+        this.parachuteMesh.position.set(this.player.x, (this.player.y || 0) + 4.6, this.player.z);
+        this.parachuteMesh.rotation.y = this.player.yaw || 0;
+        this.parachuteMesh.rotation.z = Math.sin(this.elapsed * 1.7) * 0.06;
       }
     }
 
@@ -4591,6 +4789,11 @@ export class World3D {
     this.hudTick += dt;
     if (this.hudTick >= 0.12) {
       this.hudTick = 0;
+      // A menu or dialog opened over the view: give the mouse back so it can click.
+      if (document.pointerLockElement === this.canvas
+        && document.querySelector('#screen-3d .w3d-overlay-open, #w3d-phone:not([hidden]), #w3d-toy-wheel:not([hidden]), dialog[open]')) {
+        this._releaseMouseLook();
+      }
       this._emitHud();
     }
     this._mapTick += dt;
@@ -4711,6 +4914,10 @@ export class World3D {
     const atmos = this._lastAtmos || getWeatherAtmosphere(this.weatherState, pal);
 
     this.cb.onHud?.({
+      luckyCats: this.luckyCats
+        ? { found: this.luckyCats.found.size, total: this.luckyCats.total, radar: this._luckyRadar ?? null }
+        : null,
+      building: Boolean(this.buildSys?.active),
       collected: this.prizes.filter((p) => p.collected).length,
       total: this.prizes.length,
       cash: this.cash,

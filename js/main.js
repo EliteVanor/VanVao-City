@@ -6,11 +6,11 @@ import { loadJSON, saveJSON } from './storage.js';
 import { loadFriendFace } from './face.js';
 import { SKINS, SKIN_ORDER, layout } from './bodies.js';
 import { BACKGROUNDS, BG_ORDER } from './backgrounds.js';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=18';
-import { Entrance } from './entrance.js?v=18';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=19';
+import { Entrance } from './entrance.js?v=19';
 import { setBoil } from './crayon.js';
-import { loadRewards, RewardPopup } from './rewards.js?v=18';
-import * as audio from './audio.js?v=18';
+import { loadRewards, RewardPopup } from './rewards.js?v=19';
+import * as audio from './audio.js?v=19';
 
 const $ = (id) => document.getElementById(id);
 // v3 key: ballet became the default outfit, so v2 settings are carried over without the outfit.
@@ -115,10 +115,10 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=18'),
-      import('./world3d-logic.js?v=18'),
-      import('./world3d-events.js?v=18'),
-      import('./world3d-touch.js?v=18'),
+      import('./world3d.js?v=19'),
+      import('./world3d-logic.js?v=19'),
+      import('./world3d-events.js?v=19'),
+      import('./world3d-touch.js?v=19'),
       fontsReady,
     ]);
     logic3dMod = lmod;
@@ -681,6 +681,13 @@ function update3dHud(h) {
   currentStreetEvent = h.streetEvent || null;
 
   $('w3d-prizes-count').textContent = `🎁 ${h.collected}/${h.total}`;
+  const catPill = $('w3d-luckycat-pill');
+  if (catPill && h.luckyCats) {
+    const { found, total, radar } = h.luckyCats;
+    catPill.textContent = radar != null && found < total ? `🐱 ${found}/${total} · 📡 ${Math.round(radar)}m` : `🐱 ${found}/${total}`;
+    catPill.classList.toggle('w3d-luckycat-near', radar != null);
+  }
+  $('w3d-btn-build')?.setAttribute('aria-pressed', String(Boolean(h.building)));
   $('w3d-cash-pill').textContent = `💵 ${h.cash ?? 500}`;
   $('w3d-time-pill').textContent = h.timeLabel || '☀️ Ngày';
   const weatherPill = $('w3d-weather-pill');
@@ -1667,6 +1674,8 @@ function wire3dInteractiveOverlays() {
     exitPhotoModeUI();
     openPhoneTab('feed');
   });
+
+  $('w3d-btn-build')?.addEventListener('click', () => world3d?.toggleBuildMode?.());
 
   // 4. Unified 3D Keyboard Router (P: MeoOS, Q: Toy Wheel, E: Use Toy, K: Photo Mode, Escape: Close top overlay)
   document.addEventListener('keydown', (e) => {
