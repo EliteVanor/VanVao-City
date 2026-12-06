@@ -20,17 +20,17 @@ import {
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
   stepWanted, addWantedStar, lerpAngle, getTimeOfDayPalette, spendCash, earnCash,
   pickNpcFaceVariant,
-} from './world3d-logic.js?v=16';
+} from './world3d-logic.js?v=17';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=16';
+} from './world3d-tasks.js?v=17';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=16';
+} from './world3d-events.js?v=17';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -38,16 +38,32 @@ import {
   buildHotelClimb3D, buildFountain3D, buildFerrisWheel3D, buildRollerCoaster3D,
   buildObservatory3D, buildSuspensionBridge3D, buildLanternGarland3D, buildStadium3D,
   buildStuntRamp3D, buildLifeguardTower3D, buildStreetLamp3D, buildAlligator3D,
-  buildFlamingo3D, buildSeagull3D, buildHelipad3D, buildSkyDome3D,
+  buildFlamingo3D, buildHelipad3D,
   buildCruiseShip3D, buildPortCrane3D, buildMeowamiSign3D, buildBoardwalkProps3D,
   buildTrafficLight3D, buildStreetBench3D, buildHydrant3D, buildShopWorker3D,
   buildCheckpointRing3D, buildBriefcase3D, buildConfettiBurst3D,
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=16';
-import { WorldMultiplayer } from './world3d-mp.js?v=16';
-import * as audio from './audio.js?v=16';
+} from './world3d-art.js?v=17';
+import { WorldMultiplayer } from './world3d-mp.js?v=17';
+import * as audio from './audio.js?v=17';
+import { buildOutsideVista3D } from './world3d-outside.js?v=17';
+import {
+  WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
+  stepWeatherState, getWeatherAtmosphere,
+} from './world3d-weather-logic.js?v=17';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=17';
+import {
+  FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
+  reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
+  createPresentBalloonState, spawnPresentBalloon, stepPresentBalloon, tryPopPresentBalloon,
+  SCENIC_RIDES, findNearestScenicRide, computeRidePose, PET_CATALOG, stepPetFollow,
+  FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
+  recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
+  getCollectionSummary,
+} from './world3d-activities-logic.js?v=17';
+import { buildActivitiesSystem3D } from './world3d-activities.js?v=17';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -118,7 +134,7 @@ const NPC_LINES = [
 ];
 
 const STEER_MODES = ['arrows', 'wheel', 'stick'];
-const CAMERA_MODES = ['normal', 'wide', 'lookback'];
+const CAMERA_MODES = ['normal', 'wide', 'scenic', 'firstperson', 'lookback'];
 const PUFF_GEO = new THREE.SphereGeometry(0.32, 6, 5);
 
 /** Check whether a world (x, z) point is free of roads, water, all 180 buildings, doorways, and landmarks. */
@@ -294,6 +310,25 @@ export class World3D {
     this._goldenCatPuffCd = 0;
     this._kioskCooldown = 0;
 
+    const initPal = getTimeOfDayPalette(this.timePhase);
+    this.weatherState = createWeatherState(loadJSON('w3d-weather', 'auto'), initPal.mode);
+    this._lastAtmos = getWeatherAtmosphere(this.weatherState, initPal);
+
+    this.collection = createCollectionState(loadJSON('w3d-collection', null));
+    this.fishingState = createFishingState();
+    this.critters = spawnCritters(initPal.mode);
+    this.balloonState = createPresentBalloonState();
+    this.activeRide = null;
+    const savedPet = loadJSON('w3d-pet', 'cat');
+    this.petId = PET_CATALOG.some((p) => p.id === savedPet) ? savedPet : 'cat';
+    this._petPos = { x: 0, y: 0, z: 12, yaw: 0 };
+    this._petHeartSeq = 0;
+    this._fireworkSalvoSeq = 0;
+    this._fireworkOrigin = null;
+    this._lastRidePose = null;
+    this._lastBgmMoodKey = '';
+    this._fireworkCd = 0;
+
     this._initScene();
     this._initMultiplayer();
     this._bindEvents();
@@ -307,7 +342,9 @@ export class World3D {
   }
 
   _initScene() {
-    const isMobile = window.matchMedia?.('(pointer: coarse), (max-width: 760px)').matches;
+    const isMobile = Boolean(window.matchMedia?.('(pointer: coarse), (max-width: 760px)').matches);
+    this._isMobile = isMobile;
+    this._reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: !isMobile, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
     this.renderer.shadowMap.enabled = true;
@@ -316,9 +353,9 @@ export class World3D {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#9cd8ff');
-    this.scene.fog = new THREE.Fog('#c8e8ff', 180, 480);
+    this.scene.fog = new THREE.Fog('#c8e8ff', 280, 1180);
 
-    this.camera = new THREE.PerspectiveCamera(58, 16 / 9, 0.5, 920);
+    this.camera = new THREE.PerspectiveCamera(58, 16 / 9, 0.5, 1850);
 
     this.hemiLight = new THREE.HemisphereLight('#fffdf5', '#7cc96b', 1.15);
     this.scene.add(this.hemiLight);
@@ -356,6 +393,14 @@ export class World3D {
     this._buildCity();
     this._buildTraffic();
     this._buildNpcs();
+    this.weatherSys = buildWeatherSystem3D(this.exteriorGroup, {
+      isMobile: this._isMobile,
+      reducedMotion: this._reducedMotion,
+    });
+    this.activitiesSys = buildActivitiesSystem3D(this.exteriorGroup, {
+      nightGlowList: this.nightGlowList,
+    });
+    this.activitiesSys.setPet(this.petId);
     this._applyTimeOfDay(true);
     this._updateBuildingLod(true);
   }
@@ -393,52 +438,19 @@ export class World3D {
   }
 
   _buildSky() {
-    this.skyDome = buildSkyDome3D();
-    this.skyDome.dome.scale.set(2.4, 2.4, 2.4);
-    this.skyDome.stars.scale.set(2.3, 2.3, 2.3);
-    this.scene.add(this.skyDome.dome, this.skyDome.stars);
-
-    const sunGroup = new THREE.Group();
-    const sunCore = new THREE.Mesh(new THREE.SphereGeometry(14, 14, 12), new THREE.MeshBasicMaterial({ color: '#ffd84a', fog: false }));
-    sunGroup.add(sunCore);
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2;
-      const ray = new THREE.Mesh(new THREE.ConeGeometry(2.8, 7.5, 5), new THREE.MeshBasicMaterial({ color: '#f0a000', fog: false }));
-      ray.position.set(Math.cos(a) * 18.5, Math.sin(a) * 18.5, 0);
-      ray.rotation.z = a - Math.PI / 2;
-      sunGroup.add(ray);
-    }
-    sunGroup.position.set(210, 145, -210);
-    this.sunGroup = sunGroup;
-    this.scene.add(sunGroup);
-
-    const cloudMat = new THREE.MeshBasicMaterial({ color: '#fbf7ec' });
-    const puffGeo1 = new THREE.SphereGeometry(5.6, 8, 7);
-    const puffGeo2 = new THREE.SphereGeometry(4.0, 8, 7);
-    for (let i = 0; i < 20; i++) {
-      const cg = new THREE.Group();
-      for (const [cx, cy, cz, geo] of [[0, 0, 0, puffGeo1], [4.5, -0.5, 0.5, puffGeo2], [-4.5, -0.4, -0.4, puffGeo2], [1.4, 1.8, 0, puffGeo2]]) {
-        const puff = new THREE.Mesh(geo, cloudMat);
-        puff.position.set(cx, cy, cz);
-        cg.add(puff);
-      }
-      cg.position.set(-340 + i * 38, 62 + (i % 3) * 12, -260 + ((i * 79) % 520));
-      this.exteriorGroup.add(cg);
-      this.clouds.push(cg);
-    }
-
-    for (let i = 0; i < 10; i++) {
-      const gull = buildSeagull3D();
-      this.exteriorGroup.add(gull.group);
-      this.seagulls.push({
-        ...gull,
-        angle: i * 0.7,
-        radius: 20 + (i % 4) * 10,
-        height: 18 + (i % 3) * 5,
-        cx: 215 + (i % 3) * 38,
-        cz: -120 + i * 32,
-      });
-    }
+    this.outsideVista = buildOutsideVista3D({
+      scene: this.scene,
+      exteriorGroup: this.exteriorGroup,
+      nightGlowList: this.nightGlowList,
+      isMobile: this._isMobile,
+      reducedMotion: this._reducedMotion,
+    });
+    this.skyDome = this.outsideVista.skyDome;
+    this.sunGroup = this.outsideVista.sunGroup;
+    this.ocean = this.outsideVista.ocean;
+    this.shoreFoam = this.outsideVista.shoreFoam;
+    this.clouds = this.outsideVista.clouds;
+    this.seagulls = this.outsideVista.seagulls;
   }
 
   _buildCity() {
@@ -535,7 +547,7 @@ export class World3D {
     meowamiSign.position.set(-35, 0, -315);
     ext.add(meowamiSign);
 
-    // 5. Golden Ocean Beach (x = 178..208) + Animated White Shore Foam + Turquoise Ocean!
+    // 5. Golden Ocean Beach (x = 178..208; ocean & animated shore foam are provided by outsideVista)
     const beach = new THREE.Mesh(
       new THREE.PlaneGeometry(30, 620),
       new THREE.MeshToonMaterial({ map: crayonTexture('#ffe28a', 2, { border: false, repeat: 24 }) }),
@@ -544,22 +556,6 @@ export class World3D {
     beach.position.set(193, 0.03, 0);
     beach.receiveShadow = true;
     ext.add(beach);
-
-    this.shoreFoam = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.5, 620),
-      new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.72 }),
-    );
-    this.shoreFoam.rotation.x = -Math.PI / 2;
-    this.shoreFoam.position.set(205, 0.06, 0);
-    ext.add(this.shoreFoam);
-
-    this.ocean = new THREE.Mesh(
-      new THREE.PlaneGeometry(260, 760),
-      new THREE.MeshToonMaterial({ map: crayonTexture('#4cc9f0', 3, { border: false, repeat: 36 }) }),
-    );
-    this.ocean.rotation.x = -Math.PI / 2;
-    this.ocean.position.set(334, -0.05, 0);
-    ext.add(this.ocean);
 
     // 6. Bến Tàu Giải Trí (Amusement Pier: x = 200..292, z = -158..-96) + Ferris Wheel + Roller Coaster!
     const amuseDeck = new THREE.Mesh(new THREE.BoxGeometry(96, 0.6, 62), crayonMat('#f2b5d4', 86));
@@ -1213,6 +1209,7 @@ export class World3D {
     this.skin = skin;
     this._rebuildPlayerMesh();
     applyFriendBillboardFace(this.friendBillboards, this.face);
+    this.outsideVista?.applyFriendFace?.(this.face);
 
     for (const pm of this.prizeMeshes) {
       this.exteriorGroup.remove(pm.group);
@@ -1232,14 +1229,61 @@ export class World3D {
     if (this.minimap) this._drawMap(this.minimap);
   }
 
+  _syncLocalPlayerVisibility() {
+    if (!this.playerMesh) return;
+    const hideLocal = this.cameraMode === 'firstperson' && !this.photoMode && !this.activeRide;
+    this.playerMesh.root.visible = !hideLocal;
+  }
+
   _snapCamera() {
+    this._syncLocalPlayerVisibility();
+    if (this.activeRide && !this.photoMode) {
+      const elapsedForRide = (this.activeRide.id === 'ferris' || this.activeRide.id === 'coaster')
+        ? this.elapsed
+        : this.activeRide.elapsed;
+      const pose = computeRidePose(
+        this.activeRide.id,
+        elapsedForRide,
+        this.activeRide.viewYaw,
+        this.activeRide.viewPitch,
+      );
+      this._lastRidePose = pose;
+      this.camera.position.set(pose.camPos.x, pose.camPos.y, pose.camPos.z);
+      this.camera.lookAt(pose.lookAt.x, pose.lookAt.y, pose.lookAt.z);
+      if (typeof pose.fov === 'number' && Math.abs(this.camera.fov - pose.fov) > 0.1) {
+        this.camera.fov = pose.fov;
+        this.camera.updateProjectionMatrix();
+      }
+      return;
+    }
+
     const indoors = !!this.activeDoorBuilding || (!this.inCar && !this.ridingCar && !!findInteriorBuilding(this.player.x, this.player.z, this.player.y));
     const activeCar = this.inCar || this.ridingCar;
-    const camDist = indoors ? 5.4 : activeCar ? (activeCar.kind === 'heli' || activeCar.kind === 'plane' ? 18 : 13.5) : 9.0;
+    let camDist;
+    if (indoors) {
+      camDist = this.cameraMode === 'firstperson' ? 0.25 : 5.4;
+    } else if (this.cameraMode === 'firstperson') {
+      camDist = 0.25;
+    } else if (this.cameraMode === 'scenic') {
+      camDist = activeCar ? 24 : 17;
+    } else if (activeCar) {
+      const baseVehDist = activeCar.kind === 'heli' || activeCar.kind === 'plane' ? 18 : 13.5;
+      camDist = this.cameraMode === 'wide' ? baseVehDist * 1.32 : baseVehDist;
+    } else {
+      camDist = this.cameraMode === 'wide' ? 12.2 : 9.0;
+    }
+
     const camTargetY = (indoors ? 1.9 : activeCar ? 2.2 : 2.3) + (this.player.y || 0);
-    const pitch = indoors ? Math.min(this.cameraPitch, 0.32) : this.cameraPitch;
+    const pitch = indoors
+      ? Math.min(this.cameraPitch, 0.32)
+      : this.cameraMode === 'scenic'
+        ? Math.min(0.88, this.cameraPitch + 0.14)
+        : this.cameraMode === 'wide'
+          ? Math.min(0.88, this.cameraPitch + 0.08)
+          : this.cameraPitch;
+
     let desiredX = this.player.x + Math.sin(this.cameraYaw) * Math.cos(pitch) * camDist;
-    let desiredY = camTargetY + Math.sin(pitch) * camDist;
+    let desiredY = Math.max(0.8, camTargetY + Math.sin(pitch) * camDist);
     let desiredZ = this.player.z + Math.cos(this.cameraYaw) * Math.cos(pitch) * camDist;
     if (this.activeDoorBuilding) {
       desiredX = Math.max(-7.0, Math.min(7.0, desiredX));
@@ -1275,6 +1319,262 @@ export class World3D {
     this._emitHud();
   }
 
+  setWeatherMode(mode) {
+    const pal = getTimeOfDayPalette(this.timePhase);
+    this.weatherState = setWeatherMode(this.weatherState, mode, pal.mode);
+    saveJSON('w3d-weather', this.weatherState.mode);
+    audio.play('weatherChange');
+    this._applyTimeOfDay(true);
+    this._emitHud();
+    const meta = WEATHER_META[this.weatherState.active];
+    if (meta) {
+      const suffix = this.weatherState.mode === 'auto' ? ' (Tự động)' : '';
+      this.cb.onToast?.(`${meta.icon} Thời tiết: ${meta.label}${suffix}`);
+    }
+    return this.getWeatherSnapshot();
+  }
+
+  getWeatherSnapshot() {
+    const pal = getTimeOfDayPalette(this.timePhase);
+    const atmos = this._lastAtmos || getWeatherAtmosphere(this.weatherState, pal);
+    return {
+      mode: this.weatherState.mode,
+      active: this.weatherState.active,
+      icon: atmos.weatherIcon,
+      label: atmos.weatherLabel,
+      rainbowActive: atmos.rainbowAlpha > 0.35,
+      rainbowAlpha: atmos.rainbowAlpha,
+      modes: WEATHER_MODES,
+    };
+  }
+
+  getOutsideVistaStats() {
+    return this.outsideVista?.getStats?.() || null;
+  }
+
+  _saveCollection() {
+    saveJSON('w3d-collection', this.collection);
+  }
+
+  _applyCollectionMilestone(res) {
+    if (!res?.newlyUnlockedAccessory) return;
+    const ms = res.newlyUnlockedAccessory;
+    this.setAccessory(ms.accessory, { force: true });
+    this.cb.onToast?.(`🎁 Mở khóa Sổ Tay (${res.totalUniqueSpecies} loài)! Đã đeo ${ms.name}!`);
+  }
+
+  setPet(petId) {
+    const spec = PET_CATALOG.find((p) => p.id === petId) || PET_CATALOG[0];
+    this.petId = spec.id;
+    saveJSON('w3d-pet', this.petId);
+    this.activitiesSys?.setPet?.(this.petId);
+    if (this.petId !== 'none') {
+      this._petHeartSeq += 1;
+      audio.play('petHappy');
+      this.cb.onToast?.(`🐾 Đã chọn bạn đồng hành: ${spec.name}!`);
+    } else {
+      this.cb.onToast?.('🐾 Đã cất thú cưng.');
+    }
+    this._emitHud();
+    return this.petId;
+  }
+
+  getCollectionSnapshot() {
+    return getCollectionSummary(this.collection);
+  }
+
+  teleportToLandmark(id) {
+    const spot = FAST_TRAVEL_SPOTS.find((s) => s.id === id);
+    if (!spot) return false;
+    if (this.activeDoorBuilding) {
+      this._doorToken++;
+      this._doorBusy = false;
+      this.cb.onDoorFade?.(false);
+      this._resetInteriorImmediate();
+    }
+    if (this.fishingState.phase !== 'idle') this.cancelFishing({ silent: true });
+    if (this.activeRide) {
+      this.activeRide = null;
+      this._lastRidePose = null;
+    }
+    if (this.ridingCar || this.ridingPeerId) this.toggleVehicle();
+    if (this.inCar && (this.inCar.kind === 'boat' || (spot.y || 0) > 0)) this.toggleVehicle();
+    if (this.inCar) {
+      this.inCar.x = spot.x;
+      this.inCar.z = spot.z;
+      this.inCar.y = spot.y || 0;
+      this.inCar.speed = 0;
+    }
+    this.stuntState = createStuntState();
+    this.player.x = spot.x;
+    this.player.z = spot.z;
+    this.player.y = spot.y || 0;
+    this.player.vy = 0;
+    this._petPos = { x: spot.x, y: spot.y || 0, z: spot.z - 1.5, yaw: this.player.yaw };
+
+    const visitRes = recordLandmarkVisit(this.collection, spot.id);
+    if (visitRes.isNew) {
+      this.collection = visitRes.state;
+      this._saveCollection();
+    }
+    audio.play('wishChime');
+    this._updateBuildingLod(true);
+    this._snapCamera();
+    this.cb.onToast?.(`🚀 Đã dịch chuyển tới ${spot.name}!`);
+    this._emitHud();
+    return true;
+  }
+
+  launchFireworks(originPos = null) {
+    const now = performance.now();
+    if (now < (this._fireworkCd || 0)) return false;
+    this._fireworkCd = now + 450;
+    const basePos = originPos || this.getWorldAnchorPos();
+    this._fireworkOrigin = { x: basePos.x, y: basePos.y || 0, z: basePos.z };
+    this._fireworkSalvoSeq += 1;
+    const colRes = recordFirework(this.collection);
+    this.collection = colRes.state;
+    this._saveCollection();
+    audio.play('fireworkLaunch');
+    setTimeout(() => {
+      if (this.running) audio.play('fireworkBoom');
+    }, 720);
+    this._showLocalBubble('🎆 Pháo hoa!');
+    this.cb.onToast?.('🎆 Đã bắn chùm pháo hoa Mèowami rực rỡ!');
+    this._emitHud();
+    return true;
+  }
+
+  startFishing(spot = null) {
+    if (this.activeDoorBuilding || this.photoMode || this.activeRide || this.inCar || this.ridingCar || this.ridingPeerId) {
+      return false;
+    }
+    if (this.fishingState.phase !== 'idle') {
+      if (!spot) {
+        this.cancelFishing();
+        return false;
+      }
+      return false;
+    }
+    const targetSpot = spot || findNearestFishingSpot(this.player.x, this.player.z, this.player.y || 0);
+    if (!targetSpot) {
+      this.cb.onToast?.('🎣 Hãy lại gần biển, cầu gỗ hoặc hồ công viên để câu cá!');
+      return false;
+    }
+    this.player.yaw = Math.atan2(targetSpot.castX - this.player.x, targetSpot.castZ - this.player.z);
+    const pal = getTimeOfDayPalette(this.timePhase);
+    this.fishingState = castFishingLine(this.fishingState, targetSpot, pal.mode);
+    audio.play('fishingCast');
+    this._showLocalBubble('🎣 Thả câu...');
+    this.cb.onToast?.(`🎣 Đã thả câu tại ${targetSpot.name}! Đợi cá cắn câu...`);
+    this._emitHud();
+    return true;
+  }
+
+  reelFishing() {
+    if (this.fishingState.phase === 'idle') return { ok: false, event: 'idle' };
+    const pal = getTimeOfDayPalette(this.timePhase);
+    const res = reelFishing(this.fishingState, pal.mode);
+    this.fishingState = res.state;
+    if (res.ok && res.fish) {
+      this.cash = earnCash(this.cash, res.reward);
+      saveJSON('w3d-cash', this.cash);
+      audio.play('fishingCatch');
+      this._petHeartSeq += 1;
+      const colRes = recordFishCatch(this.collection, res.fish.id, res.sizeCm);
+      this.collection = colRes.state;
+      this._saveCollection();
+      const newTag = colRes.isNewSpecies ? ' ✨ LOÀI MỚI!' : (colRes.isNewBest ? ' 🏅 KỶ LỤC MỚI!' : '');
+      this._showLocalBubble(`${res.fish.emoji} +💵 ${res.reward}`);
+      this.cb.onToast?.(`🎣 Câu được ${res.fish.emoji} ${res.fish.name} (${res.sizeCm}cm • +💵 ${res.reward})!${newTag}`);
+      this._applyCollectionMilestone(colRes);
+    } else if (res.event === 'early') {
+      audio.play('pop');
+      this.cb.onToast?.('🎣 Giật hơi sớm rồi! Đợi dấu ❗ CẮN CÂU nhé!');
+    } else {
+      audio.play('bonk');
+      this.cb.onToast?.('🐟 Cá tuột mất rồi! Thử thả câu lại nhé!');
+    }
+    this._emitHud();
+    return res;
+  }
+
+  cancelFishing({ silent = false } = {}) {
+    if (this.fishingState.phase === 'idle') return false;
+    this.fishingState = cancelFishing(this.fishingState);
+    if (!silent) this.cb.onToast?.('🎣 Đã thu cần câu.');
+    this._emitHud();
+    return true;
+  }
+
+  catchNearbyCritter() {
+    if (this.activeDoorBuilding || this.photoMode || this.activeRide || this.inCar || this.ridingCar || this.ridingPeerId) {
+      return false;
+    }
+    const target = findNearestCritter(this.player.x, this.player.z, this.player.y || 0, this.critters);
+    if (!target) return false;
+    const pal = getTimeOfDayPalette(this.timePhase);
+    const res = catchCritter(this.critters, target.id, pal.mode);
+    if (!res.ok) return false;
+    this.critters = res.critters;
+    this.cash = earnCash(this.cash, res.reward);
+    saveJSON('w3d-cash', this.cash);
+    audio.play('bugCatch');
+    this._petHeartSeq += 1;
+    const sp = res.species || res.critter;
+    const colRes = recordCritterCatch(this.collection, sp.id);
+    this.collection = colRes.state;
+    this._saveCollection();
+    const newTag = colRes.isNewSpecies ? ' ✨ LOÀI MỚI!' : '';
+    this._showLocalBubble(`${sp.emoji} +💵 ${res.reward}`);
+    this.cb.onToast?.(`${sp.emoji} Đã bắt ${sp.name} (+💵 ${res.reward})!${newTag}`);
+    this._applyCollectionMilestone(colRes);
+    this._emitHud();
+    return true;
+  }
+
+  boardScenicRide(rideId = null) {
+    if (this.activeDoorBuilding || this.photoMode) return false;
+    if (this.fishingState.phase !== 'idle') this.cancelFishing({ silent: true });
+    if (this.inCar || this.ridingCar || this.ridingPeerId) this.toggleVehicle();
+    const ride = (rideId ? SCENIC_RIDES.find((r) => r.id === rideId) : null)
+      || findNearestScenicRide(this.player.x, this.player.z, this.player.y || 0);
+    if (!ride) return false;
+    this.activeRide = {
+      id: ride.id,
+      ride,
+      elapsed: 0,
+      viewYaw: 0,
+      viewPitch: 0,
+    };
+    this._lastRidePose = null;
+    audio.play('rideBell');
+    this._syncLocalPlayerVisibility();
+    this.cb.onToast?.(`${ride.emoji} Đang trải nghiệm ${ride.name}! Kéo chuột xoay 360° • F để xuống`);
+    this._emitHud();
+    return true;
+  }
+
+  exitScenicRide() {
+    if (!this.activeRide) return false;
+    const ride = this.activeRide.ride;
+    this.activeRide = null;
+    this._lastRidePose = null;
+    if (ride?.boardPos) {
+      this.player.x = ride.boardPos.x;
+      this.player.y = ride.boardPos.y || 0;
+      this.player.z = ride.boardPos.z;
+      this.player.vy = 0;
+    }
+    this.camera.fov = this.baseFov;
+    this.camera.updateProjectionMatrix();
+    audio.play('door');
+    this._snapCamera();
+    this.cb.onToast?.(`🚪 Đã rời ${ride.name}`);
+    this._emitHud();
+    return true;
+  }
+
   setFullMapCanvas(canvas) {
     this.fullMapCanvas = canvas;
     if (canvas) this._drawMap(canvas);
@@ -1286,6 +1586,7 @@ export class World3D {
     setPlayerAccessory3D(this.playerMesh, this.accessory);
     this.playerMesh.root.position.set(this.player.x, this.player.y, this.player.z);
     this.playerMesh.root.rotation.y = this.player.yaw;
+    this._syncLocalPlayerVisibility();
     this.scene.add(this.playerMesh.root);
   }
 
@@ -1296,6 +1597,8 @@ export class World3D {
       : buildingOrId;
     if (!b || !b.doorEnterable || this.activeDoorBuilding || this._doorBusy) return false;
 
+    if (this.fishingState.phase !== 'idle') this.cancelFishing({ silent: true });
+    if (this.activeRide) this.exitScenicRide();
     if (this.inCar || this.ridingCar || this.ridingPeerId) {
       this.toggleVehicle();
     }
@@ -1608,6 +1911,11 @@ export class World3D {
       if (e.target.closest('input, textarea, dialog')) return;
       const k = e.key.toLowerCase();
       if (this.photoMode) return;
+      if (k === ' ' && this.fishingState.phase !== 'idle') {
+        e.preventDefault();
+        if (!e.repeat) this.reelFishing();
+        return;
+      }
       this.keys.add(k);
       if (e.repeat) return;
       if (k === 'f') {
@@ -1626,6 +1934,16 @@ export class World3D {
           return;
         }
 
+        if (this.fishingState.phase !== 'idle') {
+          this.reelFishing();
+          return;
+        }
+
+        if (this.activeRide) {
+          this.exitScenicRide();
+          return;
+        }
+
         if (!this.inCar && !this.ridingCar && !this.ridingPeerId) {
           const nearShop = findNearestShop(this.player.x, this.player.z, this.player.y);
           if (nearShop) {
@@ -1635,6 +1953,32 @@ export class World3D {
           const nearDoor = findNearestDoorBuilding(this.player.x, this.player.z, this.player.y);
           if (nearDoor) {
             this.enterDoorBuilding(nearDoor);
+            return;
+          }
+          const nearCar = findNearestCar(this.player.x, this.player.z, this.cars, PLAYER_RULES.enterCarRadius, this.player.y);
+          if (nearCar) {
+            this.toggleVehicle();
+            return;
+          }
+          const nearRide = findNearestScenicRide(this.player.x, this.player.z, this.player.y || 0);
+          if (nearRide) {
+            this.boardScenicRide(nearRide.id);
+            return;
+          }
+          const nearFishingSpot = findNearestFishingSpot(this.player.x, this.player.z, this.player.y || 0);
+          if (nearFishingSpot) {
+            this.startFishing(nearFishingSpot);
+            return;
+          }
+          const nearCritter = findNearestCritter(this.player.x, this.player.z, this.player.y || 0, this.critters);
+          if (nearCritter) {
+            this.catchNearbyCritter();
+            return;
+          }
+          const nearFirework = Math.abs((this.player.y || 0) - (FIREWORK_STAND_POS.y || 0)) <= 4.0
+            && Math.hypot(this.player.x - FIREWORK_STAND_POS.x, this.player.z - FIREWORK_STAND_POS.z) <= 4.5;
+          if (nearFirework) {
+            this.launchFireworks(FIREWORK_STAND_POS);
             return;
           }
           const nearKiosk = this.findNearestKiosk(this.player.x, this.player.z, this.player.y);
@@ -1676,8 +2020,13 @@ export class World3D {
       const dx = e.clientX - this.lastPointer.x;
       const dy = e.clientY - this.lastPointer.y;
       this.lastPointer = { x: e.clientX, y: e.clientY };
+      if (this.activeRide && !this.photoMode) {
+        this.activeRide.viewYaw -= dx * 0.0065;
+        this.activeRide.viewPitch = Math.max(-0.85, Math.min(0.85, this.activeRide.viewPitch - dy * 0.0045));
+        return;
+      }
       this.cameraYaw -= dx * 0.0065;
-      const minPitch = this.photoMode ? -0.15 : 0.14;
+      const minPitch = this.photoMode ? -0.15 : (this.cameraMode === 'firstperson' ? -0.38 : 0.14);
       const maxPitch = this.photoMode ? 1.25 : 0.88;
       this.cameraPitch = Math.max(minPitch, Math.min(maxPitch, this.cameraPitch + dy * 0.0045));
     });
@@ -1722,7 +2071,17 @@ export class World3D {
   cycleCameraMode() {
     const idx = CAMERA_MODES.indexOf(this.cameraMode);
     this.cameraMode = CAMERA_MODES[(idx + 1) % CAMERA_MODES.length];
-    const labels = { normal: '🎥 Góc nhìn chuẩn', wide: '🎥 Góc nhìn rộng', lookback: '🎥 Góc nhìn phía trước' };
+    if (this.cameraMode !== 'firstperson' && !this.photoMode) {
+      this.cameraPitch = Math.max(0.14, Math.min(0.88, this.cameraPitch));
+    }
+    this._syncLocalPlayerVisibility();
+    const labels = {
+      normal: '🎥 Góc nhìn chuẩn',
+      wide: '🎥 Góc nhìn rộng',
+      scenic: '🌄 Góc nhìn toàn cảnh',
+      firstperson: '👀 Góc nhìn thứ nhất',
+      lookback: '🎥 Góc nhìn phía trước',
+    };
     this.cb.onToast?.(labels[this.cameraMode]);
     this._emitHud();
     return this.cameraMode;
@@ -1934,13 +2293,16 @@ export class World3D {
     this.touchDrive.nitro = false;
     this.touchDrive.drift = false;
     this.photoOrbitDist = this.activeDoorBuilding ? 5.2 : (this.inCar ? 13.5 : 8.8);
+    this._syncLocalPlayerVisibility();
     this._emitHud();
     return true;
   }
 
   exitPhotoMode() {
     this.photoMode = false;
-    this.cameraPitch = Math.max(0.14, Math.min(0.88, this.cameraPitch));
+    const minPitch = this.cameraMode === 'firstperson' ? -0.38 : 0.14;
+    this.cameraPitch = Math.max(minPitch, Math.min(0.88, this.cameraPitch));
+    this._syncLocalPlayerVisibility();
     this._emitHud();
     return true;
   }
@@ -2053,7 +2415,7 @@ export class World3D {
   }
 
   toggleVehicle() {
-    if (this.activeDoorBuilding) return;
+    if (this.activeDoorBuilding || this.activeRide) return;
 
     if (this.ridingCar || this.ridingPeerId) {
       const car = this.ridingCar;
@@ -2071,7 +2433,7 @@ export class World3D {
       this.stuntState = createStuntState();
       if (this.playerMesh) {
         this.playerMesh.root.scale.set(1, 1, 1);
-        this.playerMesh.root.visible = true;
+        this._syncLocalPlayerVisibility();
         this.playerMesh.legL.rotation.x = 0;
         this.playerMesh.legR.rotation.x = 0;
       }
@@ -2094,7 +2456,7 @@ export class World3D {
       this.stuntState = createStuntState();
       if (this.playerMesh) {
         this.playerMesh.root.scale.set(1, 1, 1);
-        this.playerMesh.root.visible = true;
+        this._syncLocalPlayerVisibility();
         this.playerMesh.legL.rotation.x = 0;
         this.playerMesh.legR.rotation.x = 0;
       }
@@ -2105,6 +2467,7 @@ export class World3D {
 
     const near = findNearestCar(this.player.x, this.player.z, this.cars, PLAYER_RULES.enterCarRadius, this.player.y);
     if (!near) return;
+    if (this.fishingState.phase !== 'idle') this.cancelFishing({ silent: true });
     const seatRes = assignVehicleSeat(near.seatsState, 'local', true);
     if (!seatRes.ok || seatRes.seatIndex !== 0) return;
     near.seatsState = seatRes.seatsState;
@@ -2121,7 +2484,7 @@ export class World3D {
   }
 
   togglePassenger() {
-    if (this.activeDoorBuilding) return;
+    if (this.activeDoorBuilding || this.activeRide) return;
 
     if (this.ridingCar || this.ridingPeerId) {
       this.toggleVehicle();
@@ -2177,6 +2540,7 @@ export class World3D {
     // Case A: On foot -> find nearest boardable car (peer-driven OR parked multi-seat vehicle)
     const car = findNearestBoardableCar(this.player.x, this.player.z, this.cars, PLAYER_RULES.enterCarRadius, this.player.y);
     if (!car) return;
+    if (this.fishingState.phase !== 'idle') this.cancelFishing({ silent: true });
     const res = assignVehicleSeat(car.seatsState, 'local', false);
     if (!res.ok) return;
     car.seatsState = res.seatsState;
@@ -2619,6 +2983,13 @@ export class World3D {
   teleportToPrize(index) {
     const p = this.prizes[index];
     if (!p) return;
+    if (this.fishingState.phase !== 'idle') this.cancelFishing({ silent: true });
+    if (this.activeRide) {
+      this.activeRide = null;
+      this._lastRidePose = null;
+      this.camera.fov = this.baseFov;
+      this.camera.updateProjectionMatrix();
+    }
     if (this.activeDoorBuilding) {
       this._doorToken++;
       this._doorBusy = false;
@@ -2638,6 +3009,7 @@ export class World3D {
     this.player.y = p.y || 0;
     this.player.vy = 0;
     this._updateBuildingLod(true);
+    this._snapCamera();
   }
 
   resize() {
@@ -2721,19 +3093,26 @@ export class World3D {
   _applyTimeOfDay(force = false) {
     const pal = getTimeOfDayPalette(this.timePhase);
     this.nightFactor = pal.nightFactor || 0;
-    const key = `${pal.mode}|${pal.skyTop}|${pal.skyHorizon}`;
+    const atmos = getWeatherAtmosphere(this.weatherState, pal);
+    this._lastAtmos = atmos;
+
+    const key = `${pal.mode}|${pal.skyTop}|${pal.skyHorizon}|${this.weatherState.active}|${Math.round(atmos.rainbowAlpha * 100)}|${atmos.fogNear}|${atmos.puddleBoost}`;
     if (!force && key === this.lastSkyKey) return;
     this.lastSkyKey = key;
 
-    this.skyDome.updateGradient(pal.skyTop, pal.skyHorizon);
-    this.skyDome.starMat.opacity = pal.nightFactor * 0.9;
+    this.outsideVista?.applyTimeOfDay?.(pal, this.timePhase);
+    this.outsideVista?.setRainbowAlpha?.(atmos.rainbowAlpha);
+
     this.scene.fog.color.set(pal.fog);
+    this.scene.fog.near = atmos.fogNear;
+    this.scene.fog.far = atmos.fogFar;
     this.sunLight.color.set(pal.sunColor);
-    this.sunLight.intensity = pal.sunIntensity;
+    this.sunLight.intensity = pal.sunIntensity * atmos.lightMul;
     this.hemiLight.color.set(pal.hemiSky);
     this.hemiLight.groundColor.set(pal.hemiGround);
     this.hemiLight.intensity = pal.hemiIntensity;
-    if (this.sunGroup) this.sunGroup.visible = pal.mode !== 'night';
+    if (this.sunGroup && pal.mode === 'night') this.sunGroup.visible = false;
+
     for (const list of [this.nightGlowList, this.interiorGlowList]) {
       for (const m of list) {
         if ('opacity' in m && m.transparent) {
@@ -2744,7 +3123,19 @@ export class World3D {
       }
     }
     for (const p of this.nightPuddles) {
-      p.opacity = 0.06 + pal.nightFactor * 0.42;
+      p.opacity = Math.min(0.95, 0.06 + pal.nightFactor * 0.42 + (atmos.puddleBoost || 0));
+    }
+
+    const refPos = this.getWorldAnchorPos();
+    const nearWater = !this.activeDoorBuilding && (refPos.x > 165 || (refPos.x < -118 && refPos.z > 118));
+    const moodKey = `${pal.mode}|${this.weatherState.active}|${nearWater ? 1 : 0}`;
+    if (force || moodKey !== this._lastBgmMoodKey) {
+      this._lastBgmMoodKey = moodKey;
+      audio.setBgmMood({
+        timeMode: pal.mode,
+        weather: this.weatherState.active,
+        nearWater,
+      });
     }
   }
 
@@ -2768,12 +3159,28 @@ export class World3D {
 
     if (this.timeMode === 'auto') {
       this.timePhase = (this.timePhase + dt / 150) % 1;
-      this._applyTimeOfDay(false);
+    }
+    const curPal = getTimeOfDayPalette(this.timePhase);
+    this.weatherState = stepWeatherState(this.weatherState, dt, { timeMode: curPal.mode });
+    this._applyTimeOfDay(false);
+
+    const moodRef = this.getWorldAnchorPos();
+    const nearWaterNow = !this.activeDoorBuilding && (moodRef.x > 165 || (moodRef.x < -118 && moodRef.z > 118));
+    const moodKeyNow = `${curPal.mode}|${this.weatherState.active}|${nearWaterNow ? 1 : 0}`;
+    if (moodKeyNow !== this._lastBgmMoodKey) {
+      this._lastBgmMoodKey = moodKeyNow;
+      audio.setBgmMood({
+        timeMode: curPal.mode,
+        weather: this.weatherState.active,
+        nearWater: nearWaterNow,
+      });
     }
 
-    // 1. Player (Photo Mode Paused, Door Interior Room, Passenger Seat, Driven Vehicle, or Exterior Foot)
+    // 1. Player (Photo Mode Paused, Scenic Ride, Door Interior Room, Passenger Seat, Driven Vehicle, or Exterior Foot)
     if (this.photoMode) {
       // Freeze local walking/driving cleanly while allowing full free 360° camera orbit!
+    } else if (this.activeRide) {
+      this.activeRide.elapsed += dt;
     } else if (this.activeDoorBuilding && this.interiorState) {
       const next = stepPlayer(this.player, {
         forward: inp.forward,
@@ -2959,6 +3366,9 @@ export class World3D {
         car.mesh.chassis.rotation.z = inp.right * 0.28 * Math.min(1, Math.abs(car.speed) / 10);
       }
     } else {
+      if (this.fishingState.phase !== 'idle' && (Math.abs(inp.forward) > 0.12 || Math.abs(inp.right) > 0.12)) {
+        this.cancelFishing();
+      }
       const skateMul = this.toyState.speedMultiplier || (this.toyState.skateActive ? 1.65 : 1);
       const buffMul = this.buffs.speed > 0 ? 1.5 : 1;
       const haloMul = this.accessory === 'halo' ? 1.12 : 1;
@@ -2966,7 +3376,7 @@ export class World3D {
         forward: inp.forward,
         right: inp.right,
         sprint: inp.sprint,
-        jump: inp.jump,
+        jump: this.fishingState.phase === 'idle' ? inp.jump : false,
         cameraYaw: this.cameraYaw,
         speedMul: buffMul * skateMul * haloMul,
         jumpMul: (this.buffs.jump > 0 ? 1.5 : 1) * (this.toyState.skateActive ? 1.18 : 1) * haloMul,
@@ -3007,7 +3417,7 @@ export class World3D {
     }
 
     // 1b. Stunt Jump Detector (runs for both ground vehicles & on-foot / hover-skate!)
-    if (!this.activeDoorBuilding && !this.photoMode && !this.ridingCar && !this.ridingPeerId) {
+    if (!this.activeDoorBuilding && !this.photoMode && !this.activeRide && !this.ridingCar && !this.ridingPeerId) {
       const stuntEntity = this.inCar || this.player;
       const stuntRes = stepStuntJump(this.stuntState, stuntEntity, dt, PLATFORMS);
       if (stuntRes.completed) {
@@ -3719,29 +4129,112 @@ export class World3D {
       }
     }
 
-    // 8. Ambient World Animations (Roller Coaster, Observatory, Ferris Wheel, Shore Foam, Cruise Ship, Seagulls, Clouds)
+    // 7b. Cozy Mèowami Activities (Fishing, Butterflies/Fireflies, Present Balloons, Pet Companion, Landmarks & Fireworks)
+    const stepPal = getTimeOfDayPalette(this.timePhase);
+    if (!this.photoMode && this.fishingState.phase !== 'idle') {
+      const prevFishPhase = this.fishingState.phase;
+      this.fishingState = stepFishing(this.fishingState, dt);
+      if (prevFishPhase === 'waiting' && this.fishingState.phase === 'bite') {
+        audio.play('fishingBite');
+        this._emitHud();
+      } else if (this.fishingState.event === 'escaped') {
+        audio.play('bonk');
+        this.cb.onToast?.('🐟 Cá bơi mất rồi! Lần sau bấm F / Space nhanh hơn nhé!');
+        this._emitHud();
+      }
+    }
+
+    if (!this.activeDoorBuilding && !this.photoMode) {
+      this.critters = stepCritters(this.critters, dt, this.elapsed, stepPal.mode);
+
+      this.balloonState = stepPresentBalloon(this.balloonState, dt);
+      if (!this.balloonState.active && this.balloonState.spawnCooldown <= 0) {
+        this.balloonState = spawnPresentBalloon(this.getWorldAnchorPos(), Math.random, this.balloonState);
+      }
+      if (this.balloonState.active && this.balloonState.balloon) {
+        let popRes = null;
+        for (const b of this.activeBalloons) {
+          if (b.inInterior) continue;
+          const hit = tryPopPresentBalloon(this.balloonState, b.mesh.position, 4.8);
+          if (hit.popped) { popRes = hit; break; }
+        }
+        if (!popRes) {
+          for (const c of this.confettiBursts) {
+            if (c.parent !== this.exteriorGroup) continue;
+            const hit = tryPopPresentBalloon(this.balloonState, c.burst.position, 7);
+            if (hit.popped) { popRes = hit; break; }
+          }
+        }
+        if (!popRes && (this.player.y || 0) > 2.4) {
+          const hit = tryPopPresentBalloon(
+            this.balloonState,
+            { x: this.player.x, y: (this.player.y || 0) + 1.2, z: this.player.z },
+            4.8,
+          );
+          if (hit.popped) popRes = hit;
+        }
+        if (popRes?.popped) {
+          this.balloonState = popRes.state;
+          this.cash = earnCash(this.cash, popRes.reward);
+          saveJSON('w3d-cash', this.cash);
+          this.collection = recordBalloonPop(this.collection).state;
+          this._saveCollection();
+          audio.play('confetti');
+          audio.play('pickup');
+          this._petHeartSeq += 1;
+          this._showLocalBubble(`🎈 +💵 ${popRes.reward}!`);
+          this.cb.onToast?.(`🎁 Bắn trúng Bóng Bay Quà Tặng! +💵 ${popRes.reward}!`);
+          this._emitHud();
+        }
+      }
+
+      for (const spot of FAST_TRAVEL_SPOTS) {
+        if (this.collection.landmarks.includes(spot.id)) continue;
+        if (Math.hypot(this.player.x - spot.x, this.player.z - spot.z) <= 16) {
+          const visitRes = recordLandmarkVisit(this.collection, spot.id);
+          if (visitRes.isNew) {
+            this.collection = visitRes.state;
+            this._saveCollection();
+            audio.play('wishChime');
+            this.cb.onToast?.(`🗺️ Khám phá địa danh mới: ${spot.name} (${visitRes.landmarksVisited}/${FAST_TRAVEL_SPOTS.length})!`);
+          }
+          break;
+        }
+      }
+    }
+
+    this._petPos = stepPetFollow(
+      this._petPos,
+      this.player,
+      this.player.yaw,
+      dt,
+      Boolean(this.inCar || this.ridingCar || this.ridingPeerId || this.activeRide || this.activeDoorBuilding),
+    );
+
+    this.activitiesSys?.update?.(dt, this.elapsed, {
+      timeMode: stepPal.mode,
+      indoors: Boolean(this.activeDoorBuilding),
+      fishing: this.fishingState,
+      playerPos: this.player,
+      playerYaw: this.player.yaw,
+      inVehicle: Boolean(this.inCar || this.ridingCar || this.ridingPeerId || this.activeRide),
+      critters: this.critters,
+      activeRide: this.activeRide ? { id: this.activeRide.id, elapsed: this.activeRide.elapsed } : null,
+      presentBalloon: this.balloonState,
+      petId: this.petId,
+      petPos: this._petPos,
+      petHeartSeq: this._petHeartSeq,
+      fireworkSalvoSeq: this._fireworkSalvoSeq,
+      fireworkOrigin: this._fireworkOrigin,
+    });
+
+    // 8. Ambient World Animations (Roller Coaster, Observatory, Ferris Wheel, Cruise Ship)
     this.wanted = stepWanted(this.wanted, dt);
     if (this.sirenCooldown > 0) this.sirenCooldown -= dt;
     if (this.ferris) this.ferris.wheel.rotation.z = this.elapsed * 0.22;
     if (this.rollerCoaster) this.rollerCoaster.update(this.elapsed);
     if (this.observatory) this.observatory.update(this.elapsed);
-    if (this.sunGroup) this.sunGroup.rotation.z = this.elapsed * 0.25;
-    if (this.ocean) this.ocean.position.y = -0.05 + Math.sin(this.elapsed * 2) * 0.08;
-    if (this.shoreFoam) this.shoreFoam.position.x = 205 + Math.sin(this.elapsed * 2.3) * 0.85;
     if (this.cruiseShip) this.cruiseShip.position.y = 0.1 + Math.sin(this.elapsed * 1.4) * 0.18;
-
-    for (const c of this.clouds) {
-      c.position.x += dt * 1.2;
-      if (c.position.x > 400) c.position.x = -360;
-    }
-    for (const g of this.seagulls) {
-      g.angle += dt * 0.42;
-      g.group.position.set(g.cx + Math.cos(g.angle) * g.radius, g.height + Math.sin(this.elapsed * 2 + g.angle) * 1.2, g.cz + Math.sin(g.angle) * g.radius);
-      g.group.rotation.y = -g.angle;
-      const flap = Math.sin(this.elapsed * 9 + g.angle) * 0.45;
-      g.wingL.rotation.z = flap;
-      g.wingR.rotation.z = -flap;
-    }
 
     // 9. Co-Op Network Tick (multi-seat, interiors, accessories, driven vehicle state + Nitro/Drift flags!)
     const activeVeh = this.inCar || this.ridingCar;
@@ -3767,44 +4260,101 @@ export class World3D {
       drifting: Boolean(this.inCar?.drifting),
     }, { timePhase: this.timePhase });
 
-    // 10. Third-Person Mèowami Camera Follow (Normal / Wide / Lookback / Free Photo Orbit) + Nitro FOV Kick + LOD!
-    const indoors = !!this.activeDoorBuilding || (!this.inCar && !this.ridingCar && !!findInteriorBuilding(this.player.x, this.player.z, this.player.y));
-    const camVeh = this.inCar || this.ridingCar;
-    let camDist;
-    if (this.photoMode) {
-      camDist = this.photoOrbitDist;
-    } else if (indoors) {
-      camDist = 5.4;
-    } else if (camVeh) {
-      const baseVehDist = camVeh.kind === 'heli' || camVeh.kind === 'plane' ? 18 : 13.5;
-      camDist = this.cameraMode === 'wide' ? baseVehDist * 1.32 : baseVehDist;
+    // 10. Mèowami Camera Follow (Normal / Wide / Scenic / First-Person / Lookback / Scenic Ride / Photo Orbit) + Outside Vista + Weather!
+    this._syncLocalPlayerVisibility();
+    if (this.activeRide && !this.photoMode) {
+      const elapsedForRide = (this.activeRide.id === 'ferris' || this.activeRide.id === 'coaster')
+        ? this.elapsed
+        : this.activeRide.elapsed;
+      const pose = computeRidePose(
+        this.activeRide.id,
+        elapsedForRide,
+        this.activeRide.viewYaw,
+        this.activeRide.viewPitch,
+      );
+      this._lastRidePose = pose;
+      this._camTarget.set(pose.camPos.x, pose.camPos.y, pose.camPos.z);
+      this.camera.position.lerp(this._camTarget, Math.min(1, dt * 14));
+      this.camera.lookAt(pose.lookAt.x, pose.lookAt.y, pose.lookAt.z);
+
+      const targetFov = pose.fov ?? this.baseFov;
+      if (Math.abs(this.camera.fov - targetFov) > 0.08) {
+        this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 6);
+        this.camera.updateProjectionMatrix();
+      }
     } else {
-      camDist = this.cameraMode === 'wide' ? 12.2 : 9.0;
+      const indoors = !!this.activeDoorBuilding || (!this.inCar && !this.ridingCar && !!findInteriorBuilding(this.player.x, this.player.z, this.player.y));
+      const camVeh = this.inCar || this.ridingCar;
+      const orbitFocus = (this.photoMode && this.activeRide && this._lastRidePose)
+        ? this._lastRidePose.seatPos
+        : this.player;
+      let camDist;
+      if (this.photoMode) {
+        camDist = this.photoOrbitDist;
+      } else if (indoors) {
+        camDist = this.cameraMode === 'firstperson' ? 0.25 : 5.4;
+      } else if (this.cameraMode === 'firstperson') {
+        camDist = 0.25;
+      } else if (this.cameraMode === 'scenic') {
+        camDist = camVeh ? 24 : 17;
+      } else if (camVeh) {
+        const baseVehDist = camVeh.kind === 'heli' || camVeh.kind === 'plane' ? 18 : 13.5;
+        camDist = this.cameraMode === 'wide' ? baseVehDist * 1.32 : baseVehDist;
+      } else {
+        camDist = this.cameraMode === 'wide' ? 12.2 : 9.0;
+      }
+
+      const camTargetY = (indoors ? 1.9 : camVeh ? 2.2 : 2.3) + (orbitFocus.y || 0);
+      const pitch = this.photoMode
+        ? this.cameraPitch
+        : indoors
+          ? Math.min(this.cameraPitch, 0.32)
+          : this.cameraMode === 'scenic'
+            ? Math.min(0.88, this.cameraPitch + 0.14)
+            : this.cameraMode === 'wide'
+              ? Math.min(0.88, this.cameraPitch + 0.08)
+              : this.cameraPitch;
+
+      let desiredX = orbitFocus.x + Math.sin(this.cameraYaw) * Math.cos(pitch) * camDist;
+      let desiredY = Math.max(0.8, camTargetY + Math.sin(pitch) * camDist);
+      let desiredZ = orbitFocus.z + Math.cos(this.cameraYaw) * Math.cos(pitch) * camDist;
+      if (this.activeDoorBuilding) {
+        desiredX = Math.max(-7.0, Math.min(7.0, desiredX));
+        desiredY = Math.max(1.4, Math.min(5.0, desiredY));
+        desiredZ = Math.max(-6.0, Math.min(6.1, desiredZ));
+      }
+      this._camTarget.set(desiredX, desiredY, desiredZ);
+      const lerpRate = this.photoMode ? 12 : (this.cameraMode === 'firstperson' ? 28 : 8);
+      this.camera.position.lerp(this._camTarget, Math.min(1, dt * lerpRate));
+      this.camera.lookAt(orbitFocus.x, camTargetY, orbitFocus.z);
+
+      // Smooth Nitro & Camera FOV kick (baseFov -> baseFov + 8 during boost!)
+      const targetFov = this.inCar?.boosting
+        ? this.baseFov + 8
+        : (this.cameraMode === 'wide' || this.cameraMode === 'scenic' ? this.baseFov + 4 : this.baseFov);
+      if (Math.abs(this.camera.fov - targetFov) > 0.08) {
+        this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 6);
+        this.camera.updateProjectionMatrix();
+      }
     }
 
-    const camTargetY = (indoors ? 1.9 : camVeh ? 2.2 : 2.3) + (this.player.y || 0);
-    const pitch = this.photoMode
-      ? this.cameraPitch
-      : (indoors ? Math.min(this.cameraPitch, 0.32) : (this.cameraMode === 'wide' ? Math.min(0.88, this.cameraPitch + 0.08) : this.cameraPitch));
+    const wAnchor = (this.activeRide && this._lastRidePose) ? this._lastRidePose.camPos : this.player;
+    this.weatherSys?.update?.(dt, this.elapsed, {
+      indoors: Boolean(this.activeDoorBuilding),
+      anchorX: wAnchor.x,
+      anchorY: wAnchor.y || 0,
+      anchorZ: wAnchor.z,
+      nightFactor: this.nightFactor,
+      weather: this.weatherState.active,
+      reducedMotion: this._reducedMotion,
+    });
 
-    let desiredX = this.player.x + Math.sin(this.cameraYaw) * Math.cos(pitch) * camDist;
-    let desiredY = Math.max(0.8, camTargetY + Math.sin(pitch) * camDist);
-    let desiredZ = this.player.z + Math.cos(this.cameraYaw) * Math.cos(pitch) * camDist;
-    if (this.activeDoorBuilding) {
-      desiredX = Math.max(-7.0, Math.min(7.0, desiredX));
-      desiredY = Math.max(1.4, Math.min(5.0, desiredY));
-      desiredZ = Math.max(-6.0, Math.min(6.1, desiredZ));
-    }
-    this._camTarget.set(desiredX, desiredY, desiredZ);
-    this.camera.position.lerp(this._camTarget, Math.min(1, dt * (this.photoMode ? 12 : 8)));
-    this.camera.lookAt(this.player.x, camTargetY, this.player.z);
-
-    // Smooth Nitro FOV kick (baseFov -> baseFov + 8 during boost!)
-    const targetFov = this.inCar?.boosting ? this.baseFov + 8 : (this.cameraMode === 'wide' ? this.baseFov + 4 : this.baseFov);
-    if (Math.abs(this.camera.fov - targetFov) > 0.08) {
-      this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 6);
-      this.camera.updateProjectionMatrix();
-    }
+    this.outsideVista?.update?.(dt, this.elapsed, {
+      camera: this.camera,
+      timePhase: this.timePhase,
+      rainbowAlpha: this._lastAtmos?.rainbowAlpha ?? 0,
+      reducedMotion: this._reducedMotion,
+    });
 
     // Distance LOD toggle for all 180 buildings (throttled ~5 Hz)
     this._lodTick += dt;
@@ -3883,6 +4433,24 @@ export class World3D {
       ? findNearestDoorBuilding(this.player.x, this.player.z, this.player.y)
       : null;
 
+    const nearRide = (onFoot && !this.activeDoorBuilding && !this.activeRide)
+      ? findNearestScenicRide(this.player.x, this.player.z, this.player.y || 0)
+      : null;
+
+    const nearFishingSpot = (onFoot && !this.activeDoorBuilding && !this.activeRide)
+      ? findNearestFishingSpot(this.player.x, this.player.z, this.player.y || 0)
+      : null;
+
+    const nearCritter = (onFoot && !this.activeDoorBuilding && !this.activeRide)
+      ? findNearestCritter(this.player.x, this.player.z, this.player.y || 0, this.critters)
+      : null;
+
+    const nearFireworkStand = (onFoot && !this.activeDoorBuilding && !this.activeRide
+      && Math.abs((this.player.y || 0) - (FIREWORK_STAND_POS.y || 0)) <= 4.0
+      && Math.hypot(this.player.x - FIREWORK_STAND_POS.x, this.player.z - FIREWORK_STAND_POS.z) <= 4.5)
+      ? FIREWORK_STAND_POS
+      : null;
+
     const nearKiosk = (onFoot && !this.activeDoorBuilding && !nearShop && !nearDoor)
       ? this.findNearestKiosk(this.player.x, this.player.z, this.player.y)
       : null;
@@ -3924,7 +4492,10 @@ export class World3D {
     const activeToyId = this.toyState?.activeId || 'confetti';
     const activeToyObj = getToyItem(activeToyId);
     const rawCd = this.toyState?.cooldowns?.[activeToyId] || 0;
-    const maxCd = activeToyObj?.cooldownSec || 1;
+    const maxCd = activeToyObj?.cooldown || 1;
+
+    const pal = getTimeOfDayPalette(this.timePhase);
+    const atmos = this._lastAtmos || getWeatherAtmosphere(this.weatherState, pal);
 
     this.cb.onHud?.({
       collected: this.prizes.filter((p) => p.collected).length,
@@ -3940,6 +4511,10 @@ export class World3D {
       nearShop,
       nearDoor,
       nearKiosk,
+      nearRide,
+      nearFishingSpot,
+      nearCritter,
+      nearFireworkStand,
       activeAccessory: this.accessory,
       activeInterior: this.activeDoorBuilding
         ? { id: this.activeDoorBuilding.id, label: this.activeDoorBuilding.label, theme: this.activeDoorBuilding.roomTheme }
@@ -3960,7 +4535,25 @@ export class World3D {
       photoMode: this.photoMode,
       cameraMode: this.cameraMode,
       streetEvent,
-      timeLabel: getTimeOfDayPalette(this.timePhase).label,
+      timeLabel: pal.label,
+      weather: {
+        mode: this.weatherState.mode,
+        active: this.weatherState.active,
+        icon: atmos.weatherIcon,
+        label: atmos.weatherLabel,
+        rainbowActive: atmos.rainbowAlpha > 0.35,
+      },
+      nowPlaying: audio.getNowPlayingLabel(),
+      fishing: {
+        phase: this.fishingState.phase,
+        spotId: this.fishingState.spot?.id || null,
+        spotName: this.fishingState.spot?.name || '',
+      },
+      activeRide: this.activeRide
+        ? { id: this.activeRide.id, name: this.activeRide.ride.name, emoji: this.activeRide.ride.emoji }
+        : null,
+      petId: this.petId,
+      collection: getCollectionSummary(this.collection),
       district,
       peersCount: this.remotePlayers.size,
       hints: getPrizeHints(refPos.x, refPos.z, this.prizes),

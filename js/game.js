@@ -6,7 +6,7 @@ import { paintBackground } from './backgrounds.js';
 import { FACE_W, FACE_H, OUTSIDE_PAD } from './face.js';
 import { crayon, blob, wobRect, starPath, setBoil, handText, wob, INK } from './crayon.js';
 import { addBruise, bruiseColor, bulgeFace, colorBruises } from './bruises.js?v=6';
-import * as audio from './audio.js?v=16';
+import * as audio from './audio.js?v=17';
 
 const { Engine, Bodies, Body, Composite, Constraint, Events, Query } = window.Matter;
 

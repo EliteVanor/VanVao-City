@@ -1,29 +1,53 @@
 // All sounds are synthesized with WebAudio, so the repo ships no copyrighted meme audio.
 // Players can upload their own meme sounds (hit sounds and per-reward sounds).
 
+import {
+  getAcArrangement,
+  resolveAcMood,
+  formatNowPlaying,
+  createAcBgmEngine,
+  createAmbientSoundscape,
+} from './bgm-ac.js?v=17';
+import { loadJSON, saveJSON } from './storage.js?v=17';
+
 let ctx = null;
 let master = null;
 let bgmGain = null;
 let noiseBuf = null;
+let acEngine = null;
+let ambientScape = null;
 let enabled = true;
 const customHitBuffers = [];
 const bufferCache = new Map();
 
+const isDocHidden = () => typeof document !== 'undefined' && Boolean(document.hidden);
+
+function readSetting(key, fallback) {
+  if (typeof localStorage === 'undefined') return fallback;
+  return loadJSON(key, fallback);
+}
+
+function writeSetting(key, value) {
+  if (typeof localStorage === 'undefined') return;
+  saveJSON(key, value);
+}
+
 export function setSoundEnabled(on) {
-  enabled = on;
+  enabled = Boolean(on);
   syncBgm();
 }
 export function isSoundEnabled() { return enabled; }
 
 function ac() {
   if (!ctx) {
+    if (typeof window === 'undefined') return null;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
     master = ctx.createGain();
     master.gain.value = 0.55;
     bgmGain = ctx.createGain();
-    bgmGain.gain.value = BGM_VOL;
+    bgmGain.gain.value = getTargetBgmGain();
     bgmGain.connect(master);
     const comp = ctx.createDynamicsCompressor();
     master.connect(comp);
@@ -289,6 +313,81 @@ const SFX = {
       tone({ type: 'triangle', f0: f, dur: i === 3 ? 0.55 : 0.2, vol: 0.32, t, attack: 0.005 });
     });
   },
+  // Cozy fishing rod swish + water bobber plop
+  fishingCast() {
+    hiss({ dur: 0.14, vol: 0.22, type: 'bandpass', freq: 520, freq1: 2200, q: 1.8 });
+    tone({ type: 'sine', f0: 420, f1: 780, dur: 0.12, vol: 0.22, attack: 0.008 });
+    tone({ type: 'sine', f0: 340, f1: 620, dur: 0.08, vol: 0.32, t: 0.18, attack: 0.003 });
+    hiss({ dur: 0.12, vol: 0.24, type: 'bandpass', freq: 950, freq1: 420, q: 1.5, t: 0.18 });
+  },
+  // Urgent double splash + bright alert ping when a fish bites
+  fishingBite() {
+    hiss({ dur: 0.14, vol: 0.36, type: 'bandpass', freq: 1850, freq1: 680, q: 1.4 });
+    tone({ type: 'sine', f0: 520, f1: 980, dur: 0.07, vol: 0.32, attack: 0.003 });
+    tone({ type: 'triangle', f0: 880, dur: 0.16, vol: 0.3, t: 0.04, attack: 0.003 });
+    tone({ type: 'sine', f0: 1318.5, dur: 0.22, vol: 0.32, t: 0.11, attack: 0.003 });
+  },
+  // Celebratory splash + bright 4-note catch jingle
+  fishingCatch() {
+    hiss({ dur: 0.22, vol: 0.34, type: 'bandpass', freq: 2200, freq1: 580, q: 1.2 });
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const t = 0.04 + i * 0.068;
+      tone({ type: 'triangle', f0: f, dur: i === 3 ? 0.45 : 0.18, vol: 0.3, t, attack: 0.004 });
+      tone({ type: 'sine', f0: f * 2, dur: i === 3 ? 0.34 : 0.12, vol: 0.1, t, attack: 0.004 });
+    });
+  },
+  // Crisp net swish + sparkling flutter for catching a butterfly/firefly
+  bugCatch() {
+    hiss({ dur: 0.1, vol: 0.24, type: 'bandpass', freq: 720, freq1: 2800, q: 1.9 });
+    [659.25, 880, 1174.66].forEach((f, i) => {
+      const t = 0.05 + i * 0.055;
+      tone({ type: 'sine', f0: f, dur: i === 2 ? 0.34 : 0.15, vol: 0.26, t, attack: 0.003 });
+      tone({ type: 'triangle', f0: f * 1.5, dur: 0.1, vol: 0.08, t, attack: 0.003 });
+    });
+  },
+  // Rising rocket whistle + gentle fuse fizzle
+  fireworkLaunch() {
+    tone({ type: 'sine', f0: 420, f1: 1880, dur: 0.48, vol: 0.24, attack: 0.02, vibrato: 22, vibratoRate: 22 });
+    hiss({ dur: 0.44, vol: 0.16, type: 'bandpass', freq: 2600, freq1: 4200, q: 2.2, attack: 0.02 });
+  },
+  // Warm sky burst + crackling stardust sparkles
+  fireworkBoom() {
+    tone({ type: 'sine', f0: 122, f1: 38, dur: 0.4, vol: 0.72, attack: 0.004 });
+    hiss({ dur: 0.48, vol: 0.46, type: 'lowpass', freq: 2400, freq1: 220, attack: 0.004 });
+    [1318.5, 1760, 2093, 2637].forEach((f, i) => {
+      tone({ type: 'sine', f0: f, f1: f * 0.94, dur: 0.18, vol: 0.11, t: 0.07 + i * 0.06, attack: 0.004 });
+    });
+  },
+  // Cheerful twin tram/ride bell chime
+  rideBell() {
+    [0, 0.16].forEach((t, idx) => {
+      const base = idx === 0 ? 987.77 : 1318.5;
+      tone({ type: 'sine', f0: base, dur: 0.48, vol: 0.28, t, attack: 0.003 });
+      tone({ type: 'triangle', f0: base * 2, dur: 0.26, vol: 0.1, t, attack: 0.002 });
+      tone({ type: 'sine', f0: base * 3, dur: 0.14, vol: 0.05, t, attack: 0.002 });
+    });
+  },
+  // Playful happy pet chirp
+  petHappy() {
+    tone({ type: 'triangle', f0: 540, f1: 920, dur: 0.095, vol: 0.26, attack: 0.006 });
+    tone({ type: 'triangle', f0: 680, f1: 1120, dur: 0.115, vol: 0.28, t: 0.1, attack: 0.006 });
+    tone({ type: 'sine', f0: 880, f1: 1174.66, dur: 0.14, vol: 0.18, t: 0.21, attack: 0.006 });
+  },
+  // Dreamy shooting-star / rainbow harp shimmer
+  wishChime() {
+    [523.25, 587.33, 659.25, 783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => {
+      const t = i * 0.055;
+      tone({ type: 'sine', f0: f, dur: 0.48, vol: 0.2, t, attack: 0.006 });
+      tone({ type: 'triangle', f0: f * 2, dur: 0.22, vol: 0.06, t, attack: 0.005 });
+    });
+  },
+  // Soft atmospheric breeze + wind-chime triad for weather shifts
+  weatherChange() {
+    hiss({ dur: 0.42, vol: 0.18, type: 'bandpass', freq: 420, freq1: 1350, q: 1.4, attack: 0.04 });
+    [587.33, 739.99, 880].forEach((f, i) => {
+      tone({ type: 'sine', f0: f, dur: 0.42, vol: 0.16, t: 0.05 + i * 0.075, attack: 0.008 });
+    });
+  },
 };
 
 export function play(name) {
@@ -333,8 +432,8 @@ export function playCustomHit(chance = 0.5) {
   return true;
 }
 
-// ---- Synthesized playful BGM (8-bar C-major loop, no copyrighted audio) ----
-const BGM_VOL = 0.24;
+// ---- Synthesized playful BGM (AC cozy radio + 8-bar legacy stations, no copyrighted audio) ----
+const BGM_MAX_GAIN = 0.32; // at default bgmVolume = 0.75 => 0.24
 const BGM_STEP_SEC = 60 / 126 / 2; // 8th-note at 126 BPM
 // MIDI note helper (0 = rest)
 const midi = (n) => 440 * 2 ** ((n - 69) / 12);
@@ -477,20 +576,117 @@ const RADIO_STATIONS = {
   },
 };
 
-let radioStation = 'pop'; // 'pop' | 'meo' | 'chill' | 'off'
+function normalizeStation(station) {
+  const normalized = station === 'vice' ? 'meo' : station;
+  return (normalized === 'ac' || normalized === 'pop' || normalized === 'meo' || normalized === 'chill' || normalized === 'off')
+    ? normalized
+    : 'ac';
+}
+
+function normalizeVolume(v) {
+  if (v === null || v === undefined || v === '') return 0.75;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return 0.75;
+  return Math.max(0, Math.min(1, n));
+}
+
+let radioStation = normalizeStation(readSetting('w3d-radio', 'ac')); // 'ac' | 'pop' | 'meo' | 'chill' | 'off'
+let bgmVolume = normalizeVolume(readSetting('w3d-bgm-vol', 0.75));
+const savedAmbient = readSetting('w3d-ambient', true);
+let ambientEnabled = savedAmbient == null ? true : Boolean(savedAmbient);
+
+const bgmMoodContext = { timeMode: 'day', weather: 'sunny', nearWater: false };
+let currentAcMood = resolveAcMood(bgmMoodContext);
+
+function getTargetBgmGain() {
+  const active = enabled && bgmWanted && radioStation !== 'off' && !isDocHidden();
+  return active && !bgmDucked ? Math.max(0.0001, BGM_MAX_GAIN * bgmVolume) : 0.0001;
+}
 
 export function setRadioStation(station) {
-  const normalized = station === 'vice' ? 'meo' : station;
-  radioStation = (normalized === 'pop' || normalized === 'meo' || normalized === 'chill' || normalized === 'off')
-    ? normalized
-    : 'pop';
+  const next = normalizeStation(station);
+  if (next !== radioStation) {
+    radioStation = next;
+    bgmStep = 0;
+    if (radioStation !== 'ac') acEngine?.stop();
+  }
+  writeSetting('w3d-radio', radioStation);
   syncBgm();
 }
 export function getRadioStation() { return radioStation; }
 
+export function setBgmMood(opts = {}) {
+  if (typeof opts === 'string') {
+    bgmMoodContext.timeMode = opts;
+  } else if (opts && typeof opts === 'object') {
+    if ('timeMode' in opts && opts.timeMode != null) bgmMoodContext.timeMode = opts.timeMode;
+    if ('weather' in opts && opts.weather != null) bgmMoodContext.weather = opts.weather;
+    if ('nearWater' in opts && opts.nearWater != null) bgmMoodContext.nearWater = Boolean(opts.nearWater);
+  }
+  currentAcMood = resolveAcMood(bgmMoodContext);
+  syncAmbient();
+}
+
+export function getBgmMood() { return currentAcMood; }
+
+export function setBgmVolume(v) {
+  bgmVolume = normalizeVolume(v);
+  writeSetting('w3d-bgm-vol', bgmVolume);
+  syncBgm();
+}
+
+export function getBgmVolume() { return bgmVolume; }
+
+export function setAmbientEnabled(on) {
+  ambientEnabled = Boolean(on);
+  writeSetting('w3d-ambient', ambientEnabled);
+  syncAmbient();
+}
+
+export function isAmbientEnabled() { return ambientEnabled; }
+
+export function getNowPlayingLabel() {
+  return formatNowPlaying(radioStation, currentAcMood);
+}
+
+function syncAmbient() {
+  if (!ctx) return;
+  const running = ctx.state === 'running';
+  const shouldInit = enabled && bgmWanted && !isDocHidden() && running && ambientEnabled && !bgmDucked;
+  if (!ambientScape) {
+    if (!shouldInit) return;
+    ambientScape = createAmbientSoundscape(ctx, master, noise());
+  }
+  ambientScape.update({
+    enabled,
+    active: bgmWanted && !isDocHidden() && running,
+    timeMode: bgmMoodContext.timeMode,
+    weather: bgmMoodContext.weather,
+    nearWater: bgmMoodContext.nearWater,
+    ducked: bgmDucked,
+    ambientEnabled,
+  });
+  if (!enabled || !bgmWanted || isDocHidden()) {
+    ambientScape.stop();
+  }
+}
+
 function scheduleBgm() {
-  if (!ctx || ctx.state !== 'running' || !enabled || !bgmWanted || radioStation === 'off' || document.hidden) return;
+  if (!ctx || ctx.state !== 'running' || !enabled || !bgmWanted || radioStation === 'off' || bgmDucked || isDocHidden()) return;
   if (bgmNextTime < ctx.currentTime) bgmNextTime = ctx.currentTime + 0.05;
+
+  if (radioStation === 'ac') {
+    if (!acEngine) acEngine = createAcBgmEngine(ctx, bgmGain, noise());
+    const arr = getAcArrangement(currentAcMood);
+    const stepSec = 60 / arr.bpm / 2;
+    while (bgmNextTime < ctx.currentTime + 0.22) {
+      acEngine.scheduleStep(bgmStep, bgmNextTime, currentAcMood);
+      bgmStep = (bgmStep + 1) % arr.stepCount;
+      bgmNextTime += stepSec;
+    }
+    return;
+  }
+
   const st = RADIO_STATIONS[radioStation] || RADIO_STATIONS.pop;
   while (bgmNextTime < ctx.currentTime + 0.22) {
     const s = bgmStep % st.melody.length;
@@ -532,21 +728,29 @@ function scheduleBgm() {
 }
 
 function syncBgm() {
-  const active = enabled && bgmWanted && radioStation !== 'off' && !document.hidden;
+  const musicActive = enabled && bgmWanted && radioStation !== 'off' && !isDocHidden();
+  const anyAudioActive = enabled && bgmWanted && !isDocHidden() && (radioStation !== 'off' || ambientEnabled);
   if (bgmGain && ctx) {
-    const target = active && !bgmDucked ? BGM_VOL : 0.0001;
+    const target = getTargetBgmGain();
     bgmGain.gain.cancelScheduledValues(ctx.currentTime);
     bgmGain.gain.setTargetAtTime(target, ctx.currentTime, 0.06);
   }
-  if (active && !bgmTimer) {
+  if (!musicActive || bgmDucked || radioStation !== 'ac') {
+    acEngine?.stop();
+  }
+  if (anyAudioActive && !bgmDucked && !ctx) {
+    if (!ac()) return;
+  }
+  if (musicActive && !bgmDucked && !bgmTimer) {
     if (!ac()) return;
     bgmNextTime = ctx.currentTime + 0.05;
     scheduleBgm();
     bgmTimer = setInterval(scheduleBgm, 80);
-  } else if (!active && bgmTimer) {
+  } else if ((!musicActive || bgmDucked) && bgmTimer) {
     clearInterval(bgmTimer);
     bgmTimer = null;
   }
+  syncAmbient();
 }
 
 export function startBgm() {
@@ -560,7 +764,7 @@ export function stopBgm() {
 }
 
 export function setBgmDucked(ducked) {
-  bgmDucked = ducked;
+  bgmDucked = Boolean(ducked);
   syncBgm();
 }
 

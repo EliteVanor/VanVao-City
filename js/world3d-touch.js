@@ -12,6 +12,7 @@ export function createTouchController({
   onOpenShop,
   onDoorAction,
   onKioskAction,
+  onContextAction,
 }) {
   const resets = [];
 
@@ -290,6 +291,9 @@ export function createTouchController({
   });
 
   // 3. On-foot & context action buttons
+  $('w3d-touch-act')?.addEventListener('click', () => {
+    onContextAction?.();
+  });
   $('w3d-touch-shop')?.addEventListener('click', () => {
     const openedShop = onOpenShop?.();
     if (!openedShop) onKioskAction?.();

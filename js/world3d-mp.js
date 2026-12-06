@@ -2,11 +2,14 @@
 // Star topology: Host opens peer ID `vanngu-3d-<CODE>`, friends join via code or ?room=<CODE> link.
 // Syncs players, outfits, accessories, interiors, multi-seat vehicles, nitro/drift states, toys, confetti, tasks, emotes, time-of-day, and shared 3-prize unlocks!
 
-import { normalizeRoomCode, generateRoomCode } from './world3d-logic.js?v=16';
+import { normalizeRoomCode, generateRoomCode } from './world3d-logic.js?v=17';
 
 const PEER_PREFIX = 'vanngu-3d-';
 const ALLOWED_TOYS = new Set(['confetti', 'balloon', 'boombox', 'skate']);
-const ALLOWED_ACCESSORIES = new Set(['none', 'crown', 'shades', 'cowboy', 'shark', 'halo', 'jetpack', 'cat_ears']);
+const ALLOWED_ACCESSORIES = new Set([
+  'none', 'crown', 'shades', 'cowboy', 'shark', 'halo', 'jetpack', 'cat_ears',
+  'butterfly_crown', 'star_wings',
+]);
 const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
 const PEER_EVENT_COOLDOWN_MS = 300;
 let peerJsPromise = null;
