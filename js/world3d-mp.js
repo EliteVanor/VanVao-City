@@ -2,10 +2,28 @@
 // Star topology: Host opens peer ID `vanngu-3d-<CODE>`, friends join via code or ?room=<CODE> link.
 // Syncs players, outfits, accessories, interiors, multi-seat vehicles, nitro/drift states, toys, confetti, tasks, emotes, time-of-day, and shared 3-prize unlocks!
 
-import { normalizeRoomCode, generateRoomCode } from './world3d-logic.js?v=15';
+import { normalizeRoomCode, generateRoomCode } from './world3d-logic.js?v=16';
 
 const PEER_PREFIX = 'vanngu-3d-';
+const ALLOWED_TOYS = new Set(['confetti', 'balloon', 'boombox', 'skate']);
+const ALLOWED_ACCESSORIES = new Set(['none', 'crown', 'shades', 'cowboy', 'shark', 'halo', 'jetpack', 'cat_ears']);
+const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
+const PEER_EVENT_COOLDOWN_MS = 300;
 let peerJsPromise = null;
+
+function clampNum(v, min, max, fallback = 0) {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : fallback;
+}
+
+function cleanStr(v, maxLen = 24, fallback = '') {
+  if (typeof v !== 'string') return fallback;
+  const trimmed = v.trim().slice(0, maxLen);
+  return trimmed || fallback;
+}
+
+function cleanHex(v) {
+  return typeof v === 'string' && HEX_COLOR_RE.test(v) ? v : null;
+}
 
 function loadPeerJS() {
   if (window.Peer) return Promise.resolve(window.Peer);
@@ -13,8 +31,17 @@ function loadPeerJS() {
     peerJsPromise = new Promise((resolve, reject) => {
       const s = document.createElement('script');
       s.src = 'vendor/peerjs.min.js';
-      s.onload = () => (window.Peer ? resolve(window.Peer) : reject(new Error('PeerJS missing')));
-      s.onerror = () => reject(new Error('Could not load PeerJS'));
+      s.onload = () => {
+        if (window.Peer) resolve(window.Peer);
+        else {
+          peerJsPromise = null;
+          reject(new Error('PeerJS missing'));
+        }
+      };
+      s.onerror = () => {
+        peerJsPromise = null;
+        reject(new Error('Could not load PeerJS'));
+      };
       document.head.appendChild(s);
     });
   }
@@ -32,6 +59,7 @@ export class WorldMultiplayer {
     this.myName = 'Văn ngu';
     this.conns = new Map(); // host: peerId -> DataConnection; guest: 'host' -> DataConnection
     this.peers = new Map(); // peerId -> { id, name, skin, ... }
+    this._peerRate = new Map();
     this.sendTimer = 0;
     this.worldTimer = 0;
     this.connected = false;
@@ -63,7 +91,7 @@ export class WorldMultiplayer {
     const code = normalizeRoomCode(customCode) || generateRoomCode();
     this.isHost = true;
     this.roomCode = code;
-    this._status(`⏳ Đang tạo phòng ${code}...`);
+    this._status(`⏳ Đang tạo phòng ${code}…`);
 
     return new Promise((resolve, reject) => {
       const peer = new Peer(PEER_PREFIX + code, { debug: 0 });
@@ -81,7 +109,8 @@ export class WorldMultiplayer {
 
       peer.on('error', (err) => {
         if (!this.connected) {
-          this._status(`🔴 Lỗi tạo phòng: ${err.type || 'mất mạng'}`);
+          this.leave(true);
+          this._status('🔴 Không tạo được phòng. Kiểm tra mạng rồi thử lại nhé.');
           reject(err);
         }
       });
@@ -95,23 +124,34 @@ export class WorldMultiplayer {
     const Peer = await loadPeerJS();
     this.isHost = false;
     this.roomCode = code;
-    this._status(`⏳ Đang vào phòng ${code}...`);
+    this._status(`⏳ Đang vào phòng ${code}…`);
 
     return new Promise((resolve, reject) => {
       const peer = new Peer({ debug: 0 });
       this.peer = peer;
+      let settled = false;
+
+      const failJoin = (msg, err) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        this.leave(true);
+        this._status(msg);
+        reject(err);
+      };
+
+      const timeout = setTimeout(() => {
+        failJoin(`🔴 Không tìm thấy phòng ${code}. Kiểm tra mã phòng hoặc mạng rồi thử lại.`, new Error('timeout'));
+      }, 9000);
 
       peer.on('open', (id) => {
+        if (settled || this.peer !== peer) return;
         this.myId = id;
-        const conn = peer.connect(PEER_PREFIX + code, { reliable: false });
-        const timeout = setTimeout(() => {
-          if (!this.connected) {
-            this._status(`🔴 Không tìm thấy phòng ${code}`);
-            reject(new Error('timeout'));
-          }
-        }, 9000);
+        const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
 
         conn.on('open', () => {
+          if (settled || this.peer !== peer) return;
+          settled = true;
           clearTimeout(timeout);
           this.connected = true;
           this.conns.set('host', conn);
@@ -122,21 +162,20 @@ export class WorldMultiplayer {
 
         conn.on('data', (msg) => this._handleMessage('host', msg));
         conn.on('close', () => {
-          this._status('⚪ Chủ phòng đã rời đi');
-          this.leave();
+          if (!settled) {
+            failJoin(`🔴 Mất kết nối với phòng ${code}. Thử vào lại nhé.`, new Error('closed'));
+            return;
+          }
+          this._status('⚪ Chủ phòng đã rời đi. Tạo phòng mới hoặc nhập mã khác nhé.');
+          this.leave(true);
         });
         conn.on('error', (err) => {
-          clearTimeout(timeout);
-          this._status(`🔴 Không kết nối được phòng ${code}`);
-          reject(err);
+          failJoin(`🔴 Không kết nối được phòng ${code}. Kiểm tra mã phòng và mạng nhé.`, err);
         });
       });
 
       peer.on('error', (err) => {
-        if (!this.connected) {
-          this._status(`🔴 Lỗi kết nối: ${err.type || 'mất mạng'}`);
-          reject(err);
-        }
+        failJoin('🔴 Lỗi kết nối Co-Op. Kiểm tra mạng rồi thử lại nhé.', err);
       });
     });
   }
@@ -144,104 +183,164 @@ export class WorldMultiplayer {
   _attachHostConn(conn) {
     conn.on('open', () => {
       this.conns.set(conn.peer, conn);
-      // Send welcome packet with current co-op prize progress & time-of-day!
+      // Gửi gói chào mừng kèm tiến độ quà & thời gian hiện tại!
       const snap = this.hooks.getLocalSnapshot?.();
       if (snap) {
         conn.send({
           t: 'welcome',
           hostId: this.myId,
-          prizes: snap.collectedPrizes || [],
-          timePhase: snap.timePhase ?? 0.15,
+          prizes: Array.isArray(snap.collectedPrizes) ? snap.collectedPrizes : [],
+          timePhase: clampNum(snap.timePhase, 0, 1, 0.15),
         });
       }
       this.hooks.onRoster?.(this.getPlayerList());
     });
 
     conn.on('data', (msg) => this._handleMessage(conn.peer, msg));
-    conn.on('close', () => {
+    const cleanupConn = () => {
       this.conns.delete(conn.peer);
       this.peers.delete(conn.peer);
+      this._peerRate.delete(conn.peer);
       this.hooks.onPeerLeft?.(conn.peer);
       this._broadcast({ t: 'left', id: conn.peer }, conn.peer);
       this.hooks.onRoster?.(this.getPlayerList());
-    });
+    };
+    conn.on('close', cleanupConn);
+    conn.on('error', cleanupConn);
+  }
+
+  _allowPeerEvent(pid, type) {
+    const key = `${pid}:${type}`;
+    const now = Date.now();
+    const prev = this._peerRate.get(key) || 0;
+    if (now - prev < PEER_EVENT_COOLDOWN_MS) return false;
+    this._peerRate.set(key, now);
+    if (this._peerRate.size > 256) {
+      const oldestKey = this._peerRate.keys().next().value;
+      if (oldestKey) this._peerRate.delete(oldestKey);
+    }
+    return true;
   }
 
   _handleMessage(fromId, msg) {
     if (!msg || typeof msg !== 'object') return;
     if (msg.t === 'welcome') {
+      if (this.isHost) return;
       if (Array.isArray(msg.prizes)) {
-        for (const idx of msg.prizes) this.hooks.onPrizeUnlock?.(idx, 'Chủ phòng', true);
+        for (const rawIdx of msg.prizes) {
+          if (Number.isInteger(rawIdx) && rawIdx >= 0 && rawIdx <= 2) {
+            this.hooks.onPrizeUnlock?.(rawIdx, 'Chủ phòng', true);
+          }
+        }
       }
-      if (typeof msg.timePhase === 'number') this.hooks.onWorldSync?.({ timePhase: msg.timePhase });
+      if (typeof msg.timePhase === 'number' && Number.isFinite(msg.timePhase)) {
+        this.hooks.onWorldSync?.({ timePhase: ((msg.timePhase % 1) + 1) % 1 });
+      }
       return;
     }
 
     if (msg.t === 'state') {
-      const pid = msg.id || fromId;
+      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
       if (pid === this.myId) return;
+      const prev = this.peers.get(pid);
+      const seatRaw = msg.seatIndex;
+      const seatIndex = Number.isInteger(seatRaw) && seatRaw >= 0 && seatRaw <= 5 ? seatRaw : null;
+      const hasCarPos = typeof msg.carX === 'number' && Number.isFinite(msg.carX) &&
+        typeof msg.carZ === 'number' && Number.isFinite(msg.carZ);
       const cleanState = {
-        ...msg,
+        t: 'state',
         id: pid,
-        inCarId: msg.inCarId ?? null,
-        seatIndex: Number.isInteger(msg.seatIndex) ? msg.seatIndex : (msg.seatIndex ?? null),
-        interiorId: msg.interiorId ?? null,
-        accessory: msg.accessory || 'none',
-        carX: msg.carX ?? null,
-        carY: msg.carY ?? null,
-        carZ: msg.carZ ?? null,
-        carYaw: msg.carYaw ?? null,
-        carSpeed: msg.carSpeed ?? 0,
-        carColor: msg.carColor ?? null,
-        boosting: !!msg.boosting,
-        drifting: !!msg.drifting,
+        name: cleanStr(msg.name, 16, 'Bạn chơi'),
+        isHost: this.isHost ? false : Boolean(msg.isHost),
+        x: clampNum(msg.x, -420, 440, 0),
+        y: clampNum(msg.y, -5, 120, 0),
+        z: clampNum(msg.z, -420, 420, 0),
+        yaw: clampNum(msg.yaw, -100, 100, 0),
+        moving: Boolean(msg.moving),
+        skin: cleanStr(msg.skin, 20, 'bale'),
+        accessory: ALLOWED_ACCESSORIES.has(msg.accessory) ? msg.accessory : 'none',
+        inCarId: typeof msg.inCarId === 'string' ? cleanStr(msg.inCarId, 32, null) : null,
+        seatIndex,
+        interiorId: typeof msg.interiorId === 'string' ? cleanStr(msg.interiorId, 40, null) : null,
+        carX: hasCarPos ? clampNum(msg.carX, -420, 440, 0) : null,
+        carY: hasCarPos ? clampNum(msg.carY, -5, 120, 0) : null,
+        carZ: hasCarPos ? clampNum(msg.carZ, -420, 420, 0) : null,
+        carYaw: hasCarPos ? clampNum(msg.carYaw, -100, 100, 0) : null,
+        carSpeed: hasCarPos ? clampNum(msg.carSpeed, -100, 100, 0) : 0,
+        carColor: cleanHex(msg.carColor),
+        boosting: Boolean(msg.boosting),
+        drifting: Boolean(msg.drifting),
       };
-      const isNew = !this.peers.has(pid);
       this.peers.set(pid, cleanState);
       this.hooks.onRemoteState?.(pid, cleanState);
-      if (isNew) this.hooks.onRoster?.(this.getPlayerList());
+      if (!prev || prev.name !== cleanState.name) this.hooks.onRoster?.(this.getPlayerList());
       if (this.isHost) this._broadcast(cleanState, fromId);
       return;
     }
 
     if (msg.t === 'left') {
-      this.peers.delete(msg.id);
-      this.hooks.onPeerLeft?.(msg.id);
+      if (this.isHost) return;
+      const pid = cleanStr(msg.id, 64, '');
+      if (!pid) return;
+      this.peers.delete(pid);
+      this._peerRate.delete(pid);
+      this.hooks.onPeerLeft?.(pid);
       this.hooks.onRoster?.(this.getPlayerList());
       return;
     }
 
     if (msg.t === 'prize') {
-      this.hooks.onPrizeUnlock?.(msg.index, msg.by || 'Bạn chơi', false);
-      if (this.isHost) this._broadcast(msg, fromId);
+      const idx = msg.index;
+      if (!Number.isInteger(idx) || idx < 0 || idx > 2) return;
+      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
+      const byName = cleanStr(msg.by, 16, 'Bạn chơi');
+      const packet = { t: 'prize', id: pid, index: idx, by: byName };
+      this.hooks.onPrizeUnlock?.(idx, byName, false);
+      if (this.isHost) this._broadcast(packet, fromId);
       return;
     }
 
     if (msg.t === 'emote') {
-      this.hooks.onEmote?.(msg.id || fromId, msg.text);
-      if (this.isHost) this._broadcast(msg, fromId);
+      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
+      if (!this._allowPeerEvent(pid, 'emote')) return;
+      const text = cleanStr(msg.text, 40, '');
+      if (!text) return;
+      const packet = { t: 'emote', id: pid, text };
+      this.hooks.onEmote?.(pid, text);
+      if (this.isHost) this._broadcast(packet, fromId);
       return;
     }
 
     if (msg.t === 'confetti') {
-      const pid = msg.id || fromId;
-      if (pid && pid === this.myId) return;
-      const packet = { ...msg, id: pid };
+      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
+      if (pid === this.myId || !this._allowPeerEvent(pid, 'confetti')) return;
+      const packet = {
+        t: 'confetti',
+        id: pid,
+        x: clampNum(msg.x, -420, 440, 0),
+        y: clampNum(msg.y, -5, 120, 1),
+        z: clampNum(msg.z, -420, 420, 0),
+        interiorId: typeof msg.interiorId === 'string' ? cleanStr(msg.interiorId, 40, null) : null,
+      };
       this.hooks.onConfetti?.(packet);
       if (this.isHost) this._broadcast(packet, fromId);
       return;
     }
 
     if (msg.t === 'toy') {
-      const pid = msg.id || fromId;
-      if (pid && pid === this.myId) return;
+      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
+      if (pid === this.myId || !this._allowPeerEvent(pid, 'toy')) return;
+      const rawToy = String(msg.toyId || 'confetti');
+      const toyId = ALLOWED_TOYS.has(rawToy) ? rawToy : 'confetti';
       const packet = {
-        ...msg,
+        t: 'toy',
         id: pid,
-        toyId: String(msg.toyId || 'confetti'),
-        x: typeof msg.x === 'number' ? msg.x : 0,
-        y: typeof msg.y === 'number' ? msg.y : 0,
-        z: typeof msg.z === 'number' ? msg.z : 0,
+        toyId,
+        x: clampNum(msg.x, -420, 440, 0),
+        y: clampNum(msg.y, -5, 120, 0),
+        z: clampNum(msg.z, -420, 420, 0),
+        yaw: clampNum(msg.yaw, -100, 100, 0),
+        interiorId: typeof msg.interiorId === 'string' ? cleanStr(msg.interiorId, 40, null) : null,
       };
       this.hooks.onToy?.(packet);
       if (this.isHost) this._broadcast(packet, fromId);
@@ -249,16 +348,24 @@ export class WorldMultiplayer {
     }
 
     if (msg.t === 'task') {
-      const pid = msg.id || fromId;
-      if (pid && pid === this.myId) return;
-      const packet = { ...msg, id: pid, by: msg.by || 'Bạn chơi' };
+      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
+      if (pid === this.myId || !this._allowPeerEvent(pid, 'task')) return;
+      const packet = {
+        t: 'task',
+        id: pid,
+        by: cleanStr(msg.by, 16, 'Bạn chơi'),
+        summary: cleanStr(msg.summary, 64, 'Hoàn thành nhiệm vụ'),
+      };
       this.hooks.onRemoteTask?.(packet);
       if (this.isHost) this._broadcast(packet, fromId);
       return;
     }
 
     if (msg.t === 'world') {
-      this.hooks.onWorldSync?.(msg);
+      if (this.isHost) return;
+      if (typeof msg.timePhase === 'number' && Number.isFinite(msg.timePhase)) {
+        this.hooks.onWorldSync?.({ timePhase: ((msg.timePhase % 1) + 1) % 1 });
+      }
     }
   }
 
@@ -308,7 +415,7 @@ export class WorldMultiplayer {
 
   broadcastPrize(index) {
     if (!this.connected) return;
-    this._broadcast({ t: 'prize', index, by: this.myName });
+    this._broadcast({ t: 'prize', id: this.myId, index, by: this.myName });
   }
 
   sendEmote(text) {
@@ -334,13 +441,14 @@ export class WorldMultiplayer {
     this._broadcast({ t: 'task', id: this.myId, by: this.myName, summary });
   }
 
-  leave() {
+  leave(silentStatus = false) {
     for (const conn of this.conns.values()) {
       try { conn.close(); } catch { /* ignore */ }
     }
     this.conns.clear();
     for (const pid of this.peers.keys()) this.hooks.onPeerLeft?.(pid);
     this.peers.clear();
+    this._peerRate.clear();
     if (this.peer) {
       try { this.peer.destroy(); } catch { /* ignore */ }
       this.peer = null;
@@ -349,7 +457,9 @@ export class WorldMultiplayer {
     this.isHost = false;
     this.roomCode = '';
     this.hooks.onRoster?.([]);
-    this._status('⚪ Chơi một mình (Chưa vào phòng)');
+    if (!silentStatus) {
+      this._status('⚪ Chơi một mình (Chưa vào phòng)');
+    }
   }
 
   _status(msg) {

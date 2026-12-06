@@ -1,7 +1,7 @@
 // Hệ thống Nhiệm Vụ Bút Sáp thuần túy cho Thành Phố Mèowami 3D.
 // Không phụ thuộc DOM hay Three.js; dùng chung dữ liệu địa danh từ world3d-logic.js.
 
-import { BUILDINGS, DISTRICTS, BUILDING_INTERACTIONS } from './world3d-logic.js?v=15';
+import { BUILDINGS, DISTRICTS, BUILDING_INTERACTIONS } from './world3d-logic.js?v=16';
 
 export const TASK_TYPES = ['delivery', 'taxi', 'checkpoint', 'treasure', 'secret_drop'];
 
@@ -364,6 +364,13 @@ export function stepActiveTask(task, ctx = {}, dt = 0) {
     const atTarget = (dist <= 6.5 && dy <= 5) || insideTargetBuilding;
     if (canCarryVip && atTarget) {
       if (task.stage === 'pickup') {
+        const hasOpenSeat =
+          typeof ctx.passengerCount !== 'number' ||
+          typeof ctx.inCar?.seatCount !== 'number' ||
+          ctx.passengerCount < ctx.inCar.seatCount - 1;
+        if (!hasOpenSeat) {
+          return { task: { ...task, timeLeft: nextTime }, event: 'taxi_full', rewardCash: 0 };
+        }
         return {
           task: {
             ...task,
@@ -374,6 +381,9 @@ export function stepActiveTask(task, ctx = {}, dt = 0) {
           event: 'picked_up',
           rewardCash: 0,
         };
+      }
+      if (typeof ctx.hasTaxiVip === 'boolean' && !ctx.hasTaxiVip) {
+        return { task: { ...task, timeLeft: nextTime }, event: 'taxi_missing_vip', rewardCash: 0 };
       }
       return { task: null, event: 'completed', rewardCash: task.baseReward || 190 };
     }

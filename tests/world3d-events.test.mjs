@@ -4,10 +4,10 @@ import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, STREET_EVENT_SPOTS, createStreetEventState, spawnStreetEvent, stepStreetEvent,
-  PHOTO_FILTERS, createPhotoPost,
+  PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
 } from '../js/world3d-events.js';
 import {
-  BUILDINGS, PLATFORMS, STUNT_RAMPS, isWaterPoint, resolveBuildingCollisions,
+  BUILDINGS, PLATFORMS, HOTEL_PLATFORMS, STUNT_RAMPS, isWaterPoint, resolveBuildingCollisions,
 } from '../js/world3d-logic.js';
 
 // === 1. CRAYON TOY WHEEL ===
@@ -321,4 +321,73 @@ test('createPhotoPost builds clean MeoGram posts across all filters with zero GT
   const fallback = createPhotoPost({ filter: 'invalid-filter' });
   assert.equal(fallback.filter, 'none');
   assert.equal(fallback.districtName, 'Trung Tâm Mèowami');
+
+  // Unsafe / non-image data URLs are stripped
+  assert.equal(createPhotoPost({ imageDataUrl: 'javascript:alert(1)' }).imageDataUrl, '');
+  assert.equal(createPhotoPost({ imageDataUrl: 'data:text/html;base64,PHNjcmlwdD4=' }).imageDataUrl, '');
 });
+
+test('hotel stairs (isHotelStair) never count as stunt jump ramps', () => {
+  const stair = HOTEL_PLATFORMS[0];
+  const st = createStuntState();
+  stepStuntJump(st, { x: (stair.minX + stair.maxX) / 2, y: 3.0, z: (stair.minZ + stair.maxZ) / 2, grounded: true }, 0.05, PLATFORMS);
+  stepStuntJump(st, { x: stair.maxX + 6, y: 5.5, z: stair.maxZ + 6, grounded: false }, 0.4, PLATFORMS);
+  const landed = stepStuntJump(st, { x: stair.maxX + 18, y: 0, z: stair.maxZ + 18, grounded: true }, 0.05, PLATFORMS);
+  assert.equal(landed.completed, false);
+  assert.equal(landed.reward, 0);
+});
+
+test('golden_cat street event flees away when player approaches within 18m while staying in bounds', () => {
+  const evt = spawnStreetEvent({ x: 56, z: 56 }, { preferredType: 'golden_cat' });
+  assert.equal(evt.type, 'golden_cat');
+  // Place player 10m west of the cat (outside pickup radius 7m, inside flee radius 18m)
+  const res = stepStreetEvent(evt, { px: evt.x - 10, pz: evt.z }, 0.05);
+  assert.equal(res.fleeing, true);
+  assert.ok(res.event);
+  assert.ok(res.event.x !== evt.x || res.event.z !== evt.z, 'golden cat should move when approached');
+  assert.ok(res.distance >= 9.5, 'golden cat should move away from nearby player');
+});
+
+// === 5. STADIUM SOCCER MINI-GAME ===
+
+test('SOCCER_PITCH, createSoccerState, and stepSoccerBall handle kicks, bounces, and scoring goals', () => {
+  let state = createSoccerState();
+  assert.equal(state.x, SOCCER_PITCH.cx);
+  assert.equal(state.z, SOCCER_PITCH.cz);
+  assert.equal(state.goals, 0);
+
+  // Player runs eastward through center into the ball -> kicks ball eastward
+  const kickRes = stepSoccerBall(
+    state,
+    [{ x: SOCCER_PITCH.cx - 0.5, z: SOCCER_PITCH.cz, vx: 6, vz: 0, radius: 0.78 }],
+    0.016,
+  );
+  assert.equal(kickRes.kicked, true);
+  assert.equal(kickRes.scored, false);
+  assert.ok(kickRes.state.vx > 8);
+  state = kickRes.state;
+
+  // Ball bounces off northern sideline (minZ)
+  const topBounce = stepSoccerBall(
+    { ...state, x: SOCCER_PITCH.cx, z: SOCCER_PITCH.minZ + 0.2, vx: 0, vz: -12 },
+    [],
+    0.02,
+  );
+  assert.ok(topBounce.state.vz > 0, 'sideline should deflect ball back onto pitch');
+  assert.ok(topBounce.state.z >= SOCCER_PITCH.minZ + SOCCER_PITCH.radius);
+
+  // Ball crosses east goal mouth -> scores +50 cash, increments goals, resets ball & sets celebrateTimer
+  const goalRes = stepSoccerBall(
+    { ...state, x: SOCCER_PITCH.maxX - 0.2, z: SOCCER_PITCH.cz, vx: 15, vz: 0 },
+    [],
+    0.02,
+  );
+  assert.equal(goalRes.scored, true);
+  assert.equal(goalRes.side, 'east');
+  assert.equal(goalRes.goals, 1);
+  assert.equal(goalRes.rewardCash, 50);
+  assert.equal(goalRes.state.x, SOCCER_PITCH.cx);
+  assert.equal(goalRes.state.z, SOCCER_PITCH.cz);
+  assert.ok(goalRes.state.celebrateTimer > 1.0);
+});
+

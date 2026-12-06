@@ -627,7 +627,7 @@ export const SHOPS = [
     z: -39.5,
     workerPos: { x: 80, z: -43.0 },
     items: [
-      { id: 'gold-card', name: '💳 Thẻ VIP Kim Cương (30s Boost)', price: 130, effect: 'vip' },
+      { id: 'gold-card', name: '💳 Thẻ VIP Kim Cương (Tăng tốc 30s)', price: 130, effect: 'vip' },
       { id: 'lucky-coin', name: '🪙 Đồng Xu May Mắn', price: 70, effect: 'speed' },
     ],
     helpLabel: '💼 Đếm tiền két sắt VIP (+💵 90)',
@@ -707,7 +707,7 @@ const CORE_DOOR_INTERACTION_SPECS = {
     workerQuote: 'Lên nhạc xập xình cùng ánh đèn neon Mèowami nào!',
     items: [
       { id: 'palm-smoothie', name: '🍹 Sinh Tố Neon (Chạy nhanh)', price: 50, effect: 'speed' },
-      { id: 'palm-vip', name: '🪩 Vé VIP Sàn Nhảy (30s Boost)', price: 115, effect: 'vip' },
+      { id: 'palm-vip', name: '🪩 Vé VIP Sàn Nhảy (Tăng tốc 30s)', price: 115, effect: 'vip' },
     ],
     helpLabel: '💼 Chỉnh bàn nhạc phụ CLB (+💵 60)',
     helpReward: 60,
@@ -844,7 +844,7 @@ const CORE_DOOR_INTERACTION_SPECS = {
   'meo-uni-main': {
     name: '🎓 Đại Học Mèowami',
     workerName: 'Mèo Mướp',
-    workerQuote: 'Học giỏi có thưởng Bút Sáp Cash siêu hậu hĩnh nha!',
+    workerQuote: 'Học giỏi có thưởng Tiền bút sáp siêu hậu hĩnh nha!',
     items: [
       { id: 'uni-coffee', name: '☕ Cà Phê Ôn Thi (Chạy nhanh)', price: 40, effect: 'speed' },
       { id: 'uni-book', name: '📘 Sổ Tay Thiên Tài (Nhảy cao)', price: 50, effect: 'jump' },
@@ -1287,7 +1287,7 @@ const THEME_TEMPLATES = {
   rooftop_lounge: {
     items: [
       { suffix: 'mocktail', name: '🍹 Mocktail Hoàng Hôn (Chạy nhanh)', price: 55, effect: 'speed' },
-      { suffix: 'vip', name: '✨ Gói Tầng Thượng VIP (30s Boost)', price: 120, effect: 'vip' },
+      { suffix: 'vip', name: '✨ Gói Tầng Thượng VIP (Tăng tốc 30s)', price: 120, effect: 'vip' },
     ],
     helpLabel: '💼 Chuẩn bị tiệc tầng thượng (+💵 80)',
     helpReward: 80,
@@ -1440,73 +1440,88 @@ export function getBuildingInteraction(buildingId) {
 export const SPATIAL_CELL_SIZE = 40;
 
 function cellKey(cx, cz) {
-  return `${cx},${cz}`;
+  return ((cx + 1024) << 12) | ((cz + 1024) & 0xfff);
 }
 
-const BUILDING_GRID = new Map();
-const DOOR_GRID = new Map();
+const SPATIAL_INDEX_CACHE = new WeakMap();
+const SHARED_CANDIDATES = [];
 
-BUILDINGS.forEach((b, idx) => {
-  const minCx = Math.floor((b.x - b.w / 2) / SPATIAL_CELL_SIZE);
-  const maxCx = Math.floor((b.x + b.w / 2) / SPATIAL_CELL_SIZE);
-  const minCz = Math.floor((b.z - b.d / 2) / SPATIAL_CELL_SIZE);
-  const maxCz = Math.floor((b.z + b.d / 2) / SPATIAL_CELL_SIZE);
-  for (let cx = minCx; cx <= maxCx; cx++) {
-    for (let cz = minCz; cz <= maxCz; cz++) {
-      const k = cellKey(cx, cz);
-      let bucket = BUILDING_GRID.get(k);
-      if (!bucket) {
-        bucket = [];
-        BUILDING_GRID.set(k, bucket);
+function getSpatialIndex(buildings) {
+  let entry = SPATIAL_INDEX_CACHE.get(buildings);
+  if (entry) return entry;
+
+  const buildingGrid = new Map();
+  const doorGrid = new Map();
+
+  for (let idx = 0; idx < buildings.length; idx++) {
+    const b = buildings[idx];
+    const minCx = Math.floor((b.x - b.w / 2) / SPATIAL_CELL_SIZE);
+    const maxCx = Math.floor((b.x + b.w / 2) / SPATIAL_CELL_SIZE);
+    const minCz = Math.floor((b.z - b.d / 2) / SPATIAL_CELL_SIZE);
+    const maxCz = Math.floor((b.z + b.d / 2) / SPATIAL_CELL_SIZE);
+    for (let cx = minCx; cx <= maxCx; cx++) {
+      for (let cz = minCz; cz <= maxCz; cz++) {
+        const k = cellKey(cx, cz);
+        let bucket = buildingGrid.get(k);
+        if (!bucket) {
+          bucket = [];
+          buildingGrid.set(k, bucket);
+        }
+        bucket.push(idx);
       }
-      bucket.push(idx);
+    }
+
+    if (b.doorEnterable) {
+      const doorX = b.x;
+      const doorZ = b.z + b.d / 2 + 1.4;
+      const dcx = Math.floor(doorX / SPATIAL_CELL_SIZE);
+      const dcz = Math.floor(doorZ / SPATIAL_CELL_SIZE);
+      const dk = cellKey(dcx, dcz);
+      let dBucket = doorGrid.get(dk);
+      if (!dBucket) {
+        dBucket = [];
+        doorGrid.set(dk, dBucket);
+      }
+      dBucket.push(idx);
     }
   }
 
-  if (b.doorEnterable) {
-    const doorX = b.x;
-    const doorZ = b.z + b.d / 2 + 1.4;
-    const dcx = Math.floor(doorX / SPATIAL_CELL_SIZE);
-    const dcz = Math.floor(doorZ / SPATIAL_CELL_SIZE);
-    const dk = cellKey(dcx, dcz);
-    let dBucket = DOOR_GRID.get(dk);
-    if (!dBucket) {
-      dBucket = [];
-      DOOR_GRID.set(dk, dBucket);
-    }
-    dBucket.push(idx);
-  }
-});
+  entry = {
+    buildingGrid,
+    doorGrid,
+    seen: new Uint32Array(buildings.length),
+    stamp: 1,
+  };
+  SPATIAL_INDEX_CACHE.set(buildings, entry);
+  return entry;
+}
 
-const SPATIAL_SEEN = new Uint32Array(BUILDINGS.length);
-let spatialStamp = 1;
-
-function nextSpatialStamp() {
-  spatialStamp += 1;
-  if (spatialStamp >= 0xffffffff) {
-    SPATIAL_SEEN.fill(0);
-    spatialStamp = 1;
+function nextSpatialStamp(index) {
+  index.stamp += 1;
+  if (index.stamp >= 0xffffffff) {
+    index.seen.fill(0);
+    index.stamp = 1;
   }
-  return spatialStamp;
+  return index.stamp;
 }
 
 // Cầu thang, ban công & sân thượng Khách Sạn Meo (Quà 3)
 export const HOTEL_PLATFORMS = [
-  { id: 'hotel-ramp-1', minX: 15, maxX: 29, minZ: -36, maxZ: -32.2, y0: 0, y1: 6.5, axis: 'x', color: '#ffe14d' },
-  { id: 'hotel-balc-1', minX: 29, maxX: 36, minZ: -36, maxZ: -29, y: 6.5, color: '#ff9ebb' },
-  { id: 'hotel-ramp-2', minX: 21, maxX: 35, minZ: -32.2, maxZ: -29, y0: 13.5, y1: 6.5, axis: 'x', color: '#7ce8c8' },
-  { id: 'hotel-balc-2', minX: 15, maxX: 21, minZ: -36, maxZ: -29, y: 13.5, color: '#ff9ebb' },
-  { id: 'hotel-ramp-3', minX: 21, maxX: 36, minZ: -36, maxZ: -32.2, y0: 13.5, y1: 22, axis: 'x', color: '#ffe14d' },
-  { id: 'hotel-roof-bridge', minX: 35, maxX: 41, minZ: -36.5, maxZ: -32.2, y: 22, color: '#ff9ebb' },
-  { id: 'hotel-rooftop', minX: 14, maxX: 42, minZ: -46, maxZ: -36, y: 22, color: '#ffe14d' },
+  { id: 'hotel-ramp-1', minX: 15, maxX: 29, minZ: -36, maxZ: -32.2, y0: 0, y1: 6.5, axis: 'x', color: '#ffe14d', isHotelStair: true },
+  { id: 'hotel-balc-1', minX: 29, maxX: 36, minZ: -36, maxZ: -29, y: 6.5, color: '#ff9ebb', isHotelStair: true },
+  { id: 'hotel-ramp-2', minX: 21, maxX: 35, minZ: -32.2, maxZ: -29, y0: 13.5, y1: 6.5, axis: 'x', color: '#7ce8c8', isHotelStair: true },
+  { id: 'hotel-balc-2', minX: 15, maxX: 21, minZ: -36, maxZ: -29, y: 13.5, color: '#ff9ebb', isHotelStair: true },
+  { id: 'hotel-ramp-3', minX: 21, maxX: 36, minZ: -36, maxZ: -32.2, y0: 13.5, y1: 22, axis: 'x', color: '#ffe14d', isHotelStair: true },
+  { id: 'hotel-roof-bridge', minX: 35, maxX: 41, minZ: -36.5, maxZ: -32.2, y: 22, color: '#ff9ebb', isHotelStair: true },
+  { id: 'hotel-rooftop', minX: 14, maxX: 42, minZ: -46, maxZ: -36, y: 22, color: '#ffe14d', isHotelStair: true },
 ];
 
 // 4 Cầu Nhảy Nhào Lộn tại Công Viên Nhào Lộn & Bãi Biển Mèo Vàng!
 export const STUNT_RAMPS = [
-  { id: 'stunt-ramp-north', minX: -196, maxX: -182, minZ: -198, maxZ: -176, w: 14, d: 22, y0: 0, y1: 6.5, axis: 'z', color: '#ff7eb6', label: 'Cầu Nhảy Hồng' },
-  { id: 'stunt-ramp-east', minX: -170, maxX: -144, minZ: -176, maxZ: -162, w: 26, d: 14, y0: 0, y1: 7.5, axis: 'x', color: '#ffe14d', label: 'Cầu Nhảy Vàng' },
-  { id: 'stunt-ramp-west', minX: -198, maxX: -174, minZ: -148, maxZ: -134, w: 24, d: 14, y0: 6.0, y1: 0, axis: 'x', color: '#4df5ff', label: 'Cầu Nhảy Xanh' },
-  { id: 'beach-jump-ramp', minX: 182, maxX: 202, minZ: 18, maxZ: 28, w: 20, d: 10, y0: 0, y1: 4.8, axis: 'x', color: '#ff944d', label: 'Cầu Nhảy Biển Vàng' },
+  { id: 'stunt-ramp-north', minX: -196, maxX: -182, minZ: -198, maxZ: -176, w: 14, d: 22, y0: 0, y1: 6.5, axis: 'z', color: '#ff7eb6', label: 'Cầu Nhảy Hồng', isStuntRamp: true },
+  { id: 'stunt-ramp-east', minX: -170, maxX: -144, minZ: -176, maxZ: -162, w: 26, d: 14, y0: 0, y1: 7.5, axis: 'x', color: '#ffe14d', label: 'Cầu Nhảy Vàng', isStuntRamp: true },
+  { id: 'stunt-ramp-west', minX: -198, maxX: -174, minZ: -148, maxZ: -134, w: 24, d: 14, y0: 6.0, y1: 0, axis: 'x', color: '#4df5ff', label: 'Cầu Nhảy Xanh', isStuntRamp: true },
+  { id: 'beach-jump-ramp', minX: 184, maxX: 194, minZ: 16, maxZ: 36, w: 10, d: 20, y0: 0, y1: 4.8, axis: 'z', color: '#ff944d', label: 'Cầu Nhảy Biển Vàng', isStuntRamp: true },
 ];
 
 export const PLATFORMS = [...HOTEL_PLATFORMS, ...STUNT_RAMPS];
@@ -1660,6 +1675,16 @@ export function isWaterPoint(x, z) {
   return false;
 }
 
+const LAND_BOX_SPECS = [
+  { box: { minX: WORLD.minX, maxX: WORLD.maxX, minZ: WORLD.minZ, maxZ: WORLD.maxZ }, padMinX: 1, padMaxX: 1, padMinZ: 1, padMaxZ: 1 },
+  { box: WORLD.pier, padMinX: 0, padMaxX: 0, padMinZ: 1, padMaxZ: 1 },
+  { box: WORLD.keysNorth, padMinX: 1, padMaxX: 1, padMinZ: 1, padMaxZ: 1 },
+  { box: WORLD.keysBridge, padMinX: 1, padMaxX: 1, padMinZ: 0, padMaxZ: 0 },
+  { box: WORLD.keysSouth, padMinX: 1, padMaxX: 1, padMinZ: 1, padMaxZ: 1 },
+  { box: WORLD.amusementPier, padMinX: 0, padMaxX: 1, padMinZ: 1, padMaxZ: 1 },
+  { box: WORLD.portPier, padMinX: 0, padMaxX: 1, padMinZ: 1, padMaxZ: 1 },
+];
+
 /** Giữ vị trí đi bộ trên đất liền (đất liền chính + cầu gỗ + Đảo Đôi Mèo Con + cầu treo + Bến Giải Trí + Cảng Mèowami). */
 export function clampToWorld(x, z, radius = 0.72, { allowWater = false } = {}) {
   if (allowWater) {
@@ -1670,24 +1695,20 @@ export function clampToWorld(x, z, radius = 0.72, { allowWater = false } = {}) {
   }
 
   const r = Math.max(0, radius);
-  const landBoxes = [
-    { minX: WORLD.minX + r, maxX: WORLD.maxX - r, minZ: WORLD.minZ + r, maxZ: WORLD.maxZ - r },
-    { minX: WORLD.pier.minX, maxX: WORLD.pier.maxX, minZ: WORLD.pier.minZ + r, maxZ: WORLD.pier.maxZ - r },
-    { minX: WORLD.keysNorth.minX + r, maxX: WORLD.keysNorth.maxX - r, minZ: WORLD.keysNorth.minZ + r, maxZ: WORLD.keysNorth.maxZ - r },
-    { minX: WORLD.keysBridge.minX + r, maxX: WORLD.keysBridge.maxX - r, minZ: WORLD.keysBridge.minZ, maxZ: WORLD.keysBridge.maxZ },
-    { minX: WORLD.keysSouth.minX + r, maxX: WORLD.keysSouth.maxX - r, minZ: WORLD.keysSouth.minZ + r, maxZ: WORLD.keysSouth.maxZ - r },
-    { minX: WORLD.amusementPier.minX, maxX: WORLD.amusementPier.maxX - r, minZ: WORLD.amusementPier.minZ + r, maxZ: WORLD.amusementPier.maxZ - r },
-    { minX: WORLD.portPier.minX, maxX: WORLD.portPier.maxX - r, minZ: WORLD.portPier.minZ + r, maxZ: WORLD.portPier.maxZ - r },
-  ];
-
   let bestX = x;
   let bestZ = z;
   let bestDistSq = Infinity;
 
-  for (const b of landBoxes) {
-    if (b.minX > b.maxX || b.minZ > b.maxZ) continue;
-    const cx = Math.max(b.minX, Math.min(b.maxX, x));
-    const cz = Math.max(b.minZ, Math.min(b.maxZ, z));
+  for (let i = 0; i < LAND_BOX_SPECS.length; i++) {
+    const spec = LAND_BOX_SPECS[i];
+    const b = spec.box;
+    const minX = b.minX + spec.padMinX * r;
+    const maxX = b.maxX - spec.padMaxX * r;
+    const minZ = b.minZ + spec.padMinZ * r;
+    const maxZ = b.maxZ - spec.padMaxZ * r;
+    if (minX > maxX || minZ > maxZ) continue;
+    const cx = x < minX ? minX : (x > maxX ? maxX : x);
+    const cz = z < minZ ? minZ : (z > maxZ ? maxZ : z);
     const dx = x - cx;
     const dz = z - cz;
     const dSq = dx * dx + dz * dz;
@@ -1782,23 +1803,25 @@ export function resolveBuildingCollisions(x, z, radius, buildings = BUILDINGS, y
   let rz = z;
   let hit = false;
 
-  if (buildings === BUILDINGS) {
+  if (buildings === BUILDINGS || buildings.length >= 100) {
+    const index = getSpatialIndex(buildings);
     const pad = Math.max(0, radius) + 1.5;
     const minCx = Math.floor((rx - pad) / SPATIAL_CELL_SIZE);
     const maxCx = Math.floor((rx + pad) / SPATIAL_CELL_SIZE);
     const minCz = Math.floor((rz - pad) / SPATIAL_CELL_SIZE);
     const maxCz = Math.floor((rz + pad) / SPATIAL_CELL_SIZE);
-    const stamp = nextSpatialStamp();
-    const candidates = [];
+    const stamp = nextSpatialStamp(index);
+    const candidates = SHARED_CANDIDATES;
+    candidates.length = 0;
 
     for (let cx = minCx; cx <= maxCx; cx++) {
       for (let cz = minCz; cz <= maxCz; cz++) {
-        const bucket = BUILDING_GRID.get(cellKey(cx, cz));
+        const bucket = index.buildingGrid.get(cellKey(cx, cz));
         if (!bucket) continue;
         for (let i = 0; i < bucket.length; i++) {
           const idx = bucket[i];
-          if (SPATIAL_SEEN[idx] === stamp) continue;
-          SPATIAL_SEEN[idx] = stamp;
+          if (index.seen[idx] === stamp) continue;
+          index.seen[idx] = stamp;
           candidates.push(idx);
         }
       }
@@ -1806,7 +1829,7 @@ export function resolveBuildingCollisions(x, z, radius, buildings = BUILDINGS, y
 
     if (candidates.length > 1) candidates.sort((a, b) => a - b);
     for (let i = 0; i < candidates.length; i++) {
-      const r = resolveSingleBuilding(rx, rz, radius, BUILDINGS[candidates[i]], y, solidEnterable);
+      const r = resolveSingleBuilding(rx, rz, radius, buildings[candidates[i]], y, solidEnterable);
       if (r.hit) { rx = r.x; rz = r.z; hit = true; }
     }
   } else {
@@ -1823,11 +1846,12 @@ export function resolveBuildingCollisions(x, z, radius, buildings = BUILDINGS, y
 /** Trả về tòa nhà `enterable: true` mà người chơi đang đứng bên trong, hoặc null. */
 export function findInteriorBuilding(x, z, y = 0, buildings = BUILDINGS) {
   if (y > 6) return null;
-  if (buildings === BUILDINGS) {
-    const bucket = BUILDING_GRID.get(cellKey(Math.floor(x / SPATIAL_CELL_SIZE), Math.floor(z / SPATIAL_CELL_SIZE)));
+  if (buildings === BUILDINGS || buildings.length >= 100) {
+    const index = getSpatialIndex(buildings);
+    const bucket = index.buildingGrid.get(cellKey(Math.floor(x / SPATIAL_CELL_SIZE), Math.floor(z / SPATIAL_CELL_SIZE)));
     if (!bucket) return null;
     for (let i = 0; i < bucket.length; i++) {
-      const b = BUILDINGS[bucket[i]];
+      const b = buildings[bucket[i]];
       if (!b.enterable) continue;
       if (x >= b.x - b.w / 2 && x <= b.x + b.w / 2 && z >= b.z - b.d / 2 && z <= b.z + b.d / 2) {
         return b;
@@ -1862,7 +1886,8 @@ export function findNearestDoorBuilding(px, pz, py = 0, buildings = BUILDINGS) {
   let best = null;
   let bestD = Infinity;
 
-  if (buildings === BUILDINGS) {
+  if (buildings === BUILDINGS || buildings.length >= 100) {
+    const index = getSpatialIndex(buildings);
     const minCx = Math.floor((px - 5.6) / SPATIAL_CELL_SIZE);
     const maxCx = Math.floor((px + 5.6) / SPATIAL_CELL_SIZE);
     const minCz = Math.floor((pz - 5.6) / SPATIAL_CELL_SIZE);
@@ -1871,11 +1896,11 @@ export function findNearestDoorBuilding(px, pz, py = 0, buildings = BUILDINGS) {
 
     for (let cx = minCx; cx <= maxCx; cx++) {
       for (let cz = minCz; cz <= maxCz; cz++) {
-        const bucket = DOOR_GRID.get(cellKey(cx, cz));
+        const bucket = index.doorGrid.get(cellKey(cx, cz));
         if (!bucket) continue;
         for (let i = 0; i < bucket.length; i++) {
           const idx = bucket[i];
-          const b = BUILDINGS[idx];
+          const b = buildings[idx];
           const doorX = b.x;
           const doorZ = b.z + b.d / 2 + 1.4;
           const d = Math.hypot(doorX - px, doorZ - pz);
@@ -1973,11 +1998,14 @@ export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) 
   let nitro = Math.max(0, Math.min(100, car.nitro ?? 100));
 
   const throttle = input.throttle || 0;
-  const boosting = Boolean(input.nitro) && nitro > 1 && (Math.abs(speed) > 1 || throttle > 0.05);
+  const minNitroToBoost = car.boosting ? 1 : 15;
+  const wantsBoost = typeof input.nitro === 'boolean' ? input.nitro : false;
+  const boosting = wantsBoost && nitro > minNitroToBoost && (Math.abs(speed) > 1 || throttle > 0.05);
   const drifting = Boolean(input.drift) && isGround && Math.abs(speed) > 6;
 
-  const maxSpdMul = boosting ? 1.45 : (input.boost ? 1.28 : 1);
-  const accelMul = boosting ? 1.8 : (input.boost ? 1.35 : 1);
+  const legacyBoost = typeof input.nitro === 'boolean' ? false : Boolean(input.boost);
+  const maxSpdMul = boosting ? 1.45 : (legacyBoost ? 1.28 : 1);
+  const accelMul = boosting ? 1.8 : (legacyBoost ? 1.35 : 1);
   const maxSpd = (car.maxSpeed || 26) * maxSpdMul;
   const accel = (car.accel || 22) * accelMul;
 
@@ -2000,7 +2028,7 @@ export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) 
   }
 
   if (drifting) {
-    speed *= 0.985;
+    speed *= Math.pow(0.985, step * 60);
   }
 
   if (input.handbrake && kind !== 'heli' && kind !== 'plane') {
@@ -2015,7 +2043,7 @@ export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) 
     yaw += (input.steer || 0) * (car.turnSpeed || 2.2) * step;
     const climb = input.climb || 0;
     y = Math.max(0, Math.min(54, y + climb * 16 * step));
-    if (y < 0.4 && Math.abs(speed) > 2) speed *= 0.85;
+    if (y < 0.4 && Math.abs(speed) > 2) speed *= Math.pow(0.85, step * 60);
   } else if (kind === 'plane') {
     if (Math.abs(speed) > 2) {
       yaw += (input.steer || 0) * (car.turnSpeed || 1.75) * Math.min(1, Math.abs(speed) / 14) * step;
@@ -2040,9 +2068,23 @@ export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) 
   let fx = col.x;
   let fz = col.z;
   let hitWall = col.hit;
-  if (kind === 'boat' && !car.airboat && fx < WORLD.oceanStartX - 2) {
-    fx = WORLD.oceanStartX - 2;
-    hitWall = true;
+  if (kind === 'boat' && !car.airboat) {
+    if (fx < WORLD.oceanStartX - 2) {
+      fx = WORLD.oceanStartX - 2;
+      hitWall = true;
+    }
+    // Ngăn ca nô & du thuyền trườn lên đảo Đôi Mèo Con, Bến Giải Trí và cầu cảng đất liền
+    if (fx > WORLD.oceanStartX + 1.5 && !isWaterPoint(fx, fz)) {
+      if (isWaterPoint(car.x, fz)) {
+        fx = car.x;
+      } else if (isWaterPoint(fx, car.z)) {
+        fz = car.z;
+      } else {
+        fx = car.x;
+        fz = car.z;
+      }
+      hitWall = true;
+    }
   }
   if (hitWall) speed *= -0.25;
 
@@ -2066,12 +2108,13 @@ export function lerpAngle(a, b, t) {
   return a + d * t;
 }
 
-export function findNearestCar(px, pz, cars, maxDist = PLAYER_RULES.enterCarRadius) {
+export function findNearestCar(px, pz, cars, maxDist = PLAYER_RULES.enterCarRadius, py = 0) {
   let best = null;
   let bestD = maxDist;
   for (const car of cars) {
     if (car.remoteDriverId) continue; // Không cướp xe bạn đang lái (hãy ngồi ghế phụ!)
     if (Array.isArray(car.seatsState) && car.seatsState[0] != null) continue;
+    if (Math.abs((car.y || 0) - py) > 4.5) continue;
     const d = Math.hypot(car.x - px, car.z - pz);
     if (d < bestD) { bestD = d; best = car; }
   }
@@ -2138,10 +2181,11 @@ export function getSeatWorldPos(car, seatIndex = 0) {
   };
 }
 
-export function findNearestBoardableCar(px, pz, cars, maxDist = PLAYER_RULES.enterCarRadius + 1.5) {
+export function findNearestBoardableCar(px, pz, cars, maxDist = PLAYER_RULES.enterCarRadius + 1.5, py = 0) {
   let best = null;
   let bestD = maxDist;
   for (const car of cars) {
+    if (Math.abs((car.y || 0) - py) > 4.5) continue;
     let hasOpenPassenger = false;
     if (Array.isArray(car.seatsState)) {
       hasOpenPassenger = car.seatsState.some((occ, idx) => idx >= 1 && occ == null);

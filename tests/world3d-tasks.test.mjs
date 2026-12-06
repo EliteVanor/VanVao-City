@@ -262,3 +262,49 @@ test('skipped and cancelled task events reset streak without awarding cash', () 
   assert.equal(cancelled.finalReward, 0);
   assert.equal(cancelled.state.streak, 0);
 });
+
+test('taxi task returns taxi_full when vehicle lacks open passenger seats and taxi_missing_vip without passenger', () => {
+  const taxiTask = generateRandomTask({ x: 0, z: 14 }, { preferredType: 'taxi' });
+  const fullCarRes = stepActiveTask(
+    taxiTask,
+    {
+      px: taxiTask.pickup.x,
+      py: taxiTask.pickup.y || 0,
+      pz: taxiTask.pickup.z,
+      inCar: { id: 'mini-convertible', seatCount: 2 },
+      passengerCount: 1,
+    },
+    0.05,
+  );
+  assert.equal(fullCarRes.event, 'taxi_full');
+  assert.equal(fullCarRes.task?.stage, 'pickup');
+
+  const picked = stepActiveTask(
+    taxiTask,
+    {
+      px: taxiTask.pickup.x,
+      py: taxiTask.pickup.y || 0,
+      pz: taxiTask.pickup.z,
+      inCar: { id: 'mini-convertible', seatCount: 2 },
+      passengerCount: 0,
+    },
+    0.05,
+  );
+  assert.equal(picked.event, 'picked_up');
+  assert.equal(picked.task?.stage, 'dropoff');
+
+  const missingVip = stepActiveTask(
+    picked.task,
+    {
+      px: taxiTask.dropoff.x,
+      py: taxiTask.dropoff.y || 0,
+      pz: taxiTask.dropoff.z,
+      inCar: { id: 'mini-convertible', seatCount: 2 },
+      hasTaxiVip: false,
+    },
+    0.05,
+  );
+  assert.equal(missingVip.event, 'taxi_missing_vip');
+  assert.equal(missingVip.task?.stage, 'dropoff');
+});
+

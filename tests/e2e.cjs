@@ -101,7 +101,10 @@ const URL = process.argv[2] || 'http://localhost:8080/';
 
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix } = await import('./js/world3d-logic.js?v=15');
+    const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod] = await Promise.all([
+      import('./js/world3d-logic.js?v=16'),
+      import('./js/world3d-art.js?v=16'),
+    ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
     return {
@@ -119,9 +122,17 @@ const URL = process.argv[2] || 'http://localhost:8080/';
       interiorThemes: INTERIOR_THEMES.length,
       prizes: w?.prizes?.length,
       taskUnlockedInitially: w?.getTaskSnapshot?.()?.unlocked,
+      hasViceSignExport: 'buildViceCitySign3D' in artMod,
+      friendBillboards: w?.friendBillboards?.length || 0,
+      kiosks: w?.kiosks?.length || 0,
+      hasSoccerBall: Boolean(w?.soccerBallMesh),
     };
   });
   assert.equal(w3dInfo.running, true, '3D world should be running');
+  assert.equal(w3dInfo.hasViceSignExport, false, 'world3d-art should not export removed buildViceCitySign3D');
+  assert.equal(w3dInfo.friendBillboards, 5, 'should have 5 friend-face rooftop billboards');
+  assert.ok(w3dInfo.kiosks >= 18, `should track >= 18 interactive kiosks (saw ${w3dInfo.kiosks})`);
+  assert.equal(w3dInfo.hasSoccerBall, true, 'stadium should have interactive soccer ball');
   assert.equal(w3dInfo.cars, 18, `3D world should have 18 vehicles (saw ${w3dInfo.cars})`);
   assert.equal(w3dInfo.busSeats, 6, 'Meowami bus should have 6 seats');
   assert.ok(w3dInfo.npcs >= 85, `3D world should have >= 85 lively NPCs (saw ${w3dInfo.npcs})`);
@@ -164,10 +175,13 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.click('#w3d-toy-wheel [data-toy="skate"]');
   await page.waitForSelector('#w3d-toy-wheel[hidden]', { timeout: 10000 });
 
-  // Verify MeoGram Photo Mode overlay (#w3d-photo-ui)
+  // Verify MeoGram Photo Mode overlay (#w3d-photo-ui), Polaroid snap preview, and feed upload
   await page.click('#w3d-btn-photo');
   await page.waitForSelector('#w3d-photo-ui:not([hidden])', { timeout: 10000 });
   assert.equal(await page.locator('#w3d-photo-ui [data-photo-filter]').count(), 4, 'Photo Mode has 4 filters');
+  await page.click('#w3d-photo-snap');
+  await page.waitForSelector('#w3d-polaroid:not([hidden])', { timeout: 10000 });
+  assert.ok((await page.locator('#w3d-feed-list .meogram-photo').count()) >= 1, 'MeoGram feed should show captured photo');
   await page.click('#w3d-photo-exit');
   await page.waitForSelector('#w3d-photo-ui[hidden]', { timeout: 10000 });
 

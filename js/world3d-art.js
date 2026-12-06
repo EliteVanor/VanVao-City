@@ -2,7 +2,7 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=15';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=16';
 
 export const INK_HEX = 0x26221f;
 const INK_STR = '#26221f';
@@ -12,8 +12,12 @@ const texCache = new Map();
 const matCache = new Map();
 const geoCache = new Map();
 const edgesCache = new WeakMap();
+const playerFaceCache = new WeakMap();
 const npcPhotoPromises = new Map();
+const BADGE_CACHE_MAX = 96;
+const badgeCacheOrder = [];
 const INK_LINE_MAT = new THREE.LineBasicMaterial({ color: INK_HEX });
+INK_LINE_MAT.userData.shared = true;
 
 function seededRand(seed) {
   let s = (seed >>> 0) || 1;
@@ -33,6 +37,7 @@ function getBoxGeo(w, h, d) {
   let geo = geoCache.get(key);
   if (!geo) {
     geo = new THREE.BoxGeometry(rw, rh, rd);
+    geo.userData.shared = true;
     geoCache.set(key, geo);
   }
   return geo;
@@ -44,6 +49,19 @@ function getCylGeo(rt, rb, h, segs) {
   let geo = geoCache.get(key);
   if (!geo) {
     geo = new THREE.CylinderGeometry(r1, r2, rh, segs);
+    geo.userData.shared = true;
+    geoCache.set(key, geo);
+  }
+  return geo;
+}
+
+function getOpenCylGeo(rt, rb, h, segs = 12) {
+  const r1 = roundDim(rt), r2 = roundDim(rb), rh = roundDim(h);
+  const key = `ocyl|${r1}|${r2}|${rh}|${segs}`;
+  let geo = geoCache.get(key);
+  if (!geo) {
+    geo = new THREE.CylinderGeometry(r1, r2, rh, segs, 1, true);
+    geo.userData.shared = true;
     geoCache.set(key, geo);
   }
   return geo;
@@ -55,6 +73,19 @@ function getPlaneGeo(w, h) {
   let geo = geoCache.get(key);
   if (!geo) {
     geo = new THREE.PlaneGeometry(rw, rh);
+    geo.userData.shared = true;
+    geoCache.set(key, geo);
+  }
+  return geo;
+}
+
+function getRingGeo(inner, outer, segs = 20) {
+  const ri = roundDim(inner), ro = roundDim(outer);
+  const key = `ring|${ri}|${ro}|${segs}`;
+  let geo = geoCache.get(key);
+  if (!geo) {
+    geo = new THREE.RingGeometry(ri, ro, segs);
+    geo.userData.shared = true;
     geoCache.set(key, geo);
   }
   return geo;
@@ -66,6 +97,7 @@ function getConeGeo(r, h, segs) {
   let geo = geoCache.get(key);
   if (!geo) {
     geo = new THREE.ConeGeometry(rr, rh, segs);
+    geo.userData.shared = true;
     geoCache.set(key, geo);
   }
   return geo;
@@ -77,6 +109,19 @@ function getSphereGeo(r, ws = 10, hs = 8) {
   let geo = geoCache.get(key);
   if (!geo) {
     geo = new THREE.SphereGeometry(rr, ws, hs);
+    geo.userData.shared = true;
+    geoCache.set(key, geo);
+  }
+  return geo;
+}
+
+function getDomeGeo(r, ws = 10, hs = 8, thetaLen = Math.PI * 0.55) {
+  const rr = roundDim(r), tl = roundDim(thetaLen);
+  const key = `dome|${rr}|${ws}|${hs}|${tl}`;
+  let geo = geoCache.get(key);
+  if (!geo) {
+    geo = new THREE.SphereGeometry(rr, ws, hs, 0, Math.PI * 2, 0, tl);
+    geo.userData.shared = true;
     geoCache.set(key, geo);
   }
   return geo;
@@ -89,6 +134,7 @@ function getWheelGeo(radius, width, segs = 12) {
   if (!geo) {
     geo = new THREE.CylinderGeometry(rr, rr, rw, segs);
     geo.rotateZ(Math.PI / 2);
+    geo.userData.shared = true;
     geoCache.set(key, geo);
   }
   return geo;
@@ -100,6 +146,7 @@ function getTorusGeo(r, tube, rSegs = 8, tSegs = 16) {
   let geo = geoCache.get(key);
   if (!geo) {
     geo = new THREE.TorusGeometry(rr, rt, rSegs, tSegs);
+    geo.userData.shared = true;
     geoCache.set(key, geo);
   }
   return geo;
@@ -162,13 +209,16 @@ export function crayonTexture(color, seed = 1, opts = {}) {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   if (opts.repeat) tex.repeat.set(opts.repeat, opts.repeat);
+  tex.userData.shared = true;
   texCache.set(key, tex);
   return tex;
 }
 
 /** Building facade texture: crayon wall + wobbly hand-drawn windows + archetype styling. */
-export function buildingFacadeTexture(color, accent, style = 'deco', seed = 7) {
-  const key = `facade|${color}|${accent}|${style}|${seed}`;
+export function buildingFacadeTexture(color, accent, style = 'deco', seed = 7, opts = {}) {
+  const tintable = !!opts.tintable;
+  const wallCol = tintable ? '#ffffff' : color;
+  const key = tintable ? `facadeTint|${style}|${seed}` : `facade|${color}|${accent}|${style}|${seed}`;
   if (texCache.has(key)) return texCache.get(key);
   const c = document.createElement('canvas');
   c.width = 256;
@@ -177,10 +227,10 @@ export function buildingFacadeTexture(color, accent, style = 'deco', seed = 7) {
   const rand = seededRand(seed + 99);
 
   if (style === 'glass') {
-    // Sleek pastel glass skyscraper curtain wall with glossy crayon diagonal sky reflections
-    paintCrayonFill(g, 256, 256, color, seed, { border: true, stripes: 90 });
-    g.fillStyle = '#bfe9ff';
-    g.globalAlpha = 0.45;
+    // Sleek glass skyscraper curtain wall with glossy crayon diagonal sky reflections
+    paintCrayonFill(g, 256, 256, wallCol, seed, { border: true, stripes: 90 });
+    g.fillStyle = tintable ? '#f5fbff' : '#bfe9ff';
+    g.globalAlpha = 0.42;
     g.fillRect(8, 8, 240, 240);
     g.globalAlpha = 1;
 
@@ -189,7 +239,9 @@ export function buildingFacadeTexture(color, accent, style = 'deco', seed = 7) {
     const padX = 12, padY = 14;
     const cellW = (256 - padX * 2) / cols;
     const cellH = (256 - padY * 2) / rows;
-    const glassTints = ['#9be4ff', '#b8f2eb', '#d2c8ff', '#dff6ff'];
+    const glassTints = tintable
+      ? ['#eef9ff', '#ffffff', '#f3efff', '#fff8d8']
+      : ['#9be4ff', '#b8f2eb', '#d2c8ff', '#dff6ff'];
 
     for (let r = 0; r < rows; r++) {
       for (let col = 0; col < cols; col++) {
@@ -201,7 +253,7 @@ export function buildingFacadeTexture(color, accent, style = 'deco', seed = 7) {
         g.fillRect(wx, wy, ww, wh);
 
         // Diagonal glossy crayon highlight
-        g.strokeStyle = 'rgba(255,255,255,0.68)';
+        g.strokeStyle = 'rgba(255,255,255,0.72)';
         g.lineWidth = 4;
         g.beginPath();
         g.moveTo(wx + 5, wy + wh - 6);
@@ -214,15 +266,21 @@ export function buildingFacadeTexture(color, accent, style = 'deco', seed = 7) {
       }
     }
 
-    // Accent spandrel band
-    g.fillStyle = accent;
-    g.globalAlpha = 0.78;
-    g.fillRect(6, 8, 244, 12);
-    g.fillRect(6, 236, 244, 12);
-    g.globalAlpha = 1;
+    if (!tintable) {
+      g.fillStyle = accent;
+      g.globalAlpha = 0.78;
+      g.fillRect(6, 8, 244, 12);
+      g.fillRect(6, 236, 244, 12);
+      g.globalAlpha = 1;
+    } else {
+      g.strokeStyle = INK_STR;
+      g.lineWidth = 2.5;
+      g.strokeRect(6, 8, 244, 10);
+      g.strokeRect(6, 238, 244, 10);
+    }
   } else if (style === 'industrial') {
     // Corrugated pastel warehouse ribs + high clerestory factory windows
-    paintCrayonFill(g, 256, 256, color, seed, { border: true, stripes: 110 });
+    paintCrayonFill(g, 256, 256, wallCol, seed, { border: true, stripes: 110 });
     g.strokeStyle = 'rgba(38,34,31,0.22)';
     g.lineWidth = 2;
     for (let x = 16; x < 244; x += 14) {
@@ -234,7 +292,7 @@ export function buildingFacadeTexture(color, accent, style = 'deco', seed = 7) {
     // High warehouse strip windows
     for (let col = 0; col < 4; col++) {
       const wx = 18 + col * 56;
-      g.fillStyle = rand() > 0.3 ? '#dff4ff' : '#ffe89c';
+      g.fillStyle = rand() > 0.3 ? '#f2fbff' : '#fff2ba';
       g.fillRect(wx, 28, 44, 34);
       g.strokeStyle = INK_STR;
       g.lineWidth = 3;
@@ -244,23 +302,29 @@ export function buildingFacadeTexture(color, accent, style = 'deco', seed = 7) {
       g.moveTo(wx + 22, 28); g.lineTo(wx + 22, 62);
       g.stroke();
     }
-    // Lower hazard accent stripe
-    g.fillStyle = accent;
-    g.globalAlpha = 0.85;
-    g.fillRect(6, 212, 244, 22);
-    g.globalAlpha = 1;
+    if (!tintable) {
+      g.fillStyle = accent;
+      g.globalAlpha = 0.85;
+      g.fillRect(6, 212, 244, 22);
+      g.globalAlpha = 1;
+    }
     g.strokeStyle = INK_STR;
     g.lineWidth = 3;
     g.strokeRect(6, 212, 244, 22);
   } else {
-    paintCrayonFill(g, 256, 256, color, seed, { border: true, stripes: 140 });
+    paintCrayonFill(g, 256, 256, wallCol, seed, { border: true, stripes: 140 });
 
-    // Pastel Art-Deco stripes
-    g.fillStyle = accent;
-    g.globalAlpha = 0.85;
-    g.fillRect(6, 12, 244, 16);
-    g.fillRect(6, 224, 244, 18);
-    g.globalAlpha = 1;
+    if (!tintable) {
+      g.fillStyle = accent;
+      g.globalAlpha = 0.85;
+      g.fillRect(6, 12, 244, 16);
+      g.fillRect(6, 224, 244, 18);
+      g.globalAlpha = 1;
+    } else {
+      g.fillStyle = 'rgba(255,253,245,0.45)';
+      g.fillRect(6, 12, 244, 16);
+      g.fillRect(6, 224, 244, 18);
+    }
     g.strokeStyle = INK_STR;
     g.lineWidth = 3;
     g.strokeRect(6, 12, 244, 16);
@@ -274,8 +338,8 @@ export function buildingFacadeTexture(color, accent, style = 'deco', seed = 7) {
         g.moveTo(x, 26); g.lineTo(x + 12, 14); g.lineTo(x + 24, 26);
       }
       g.stroke();
-      g.fillStyle = accent;
-      g.globalAlpha = 0.55;
+      g.fillStyle = tintable ? 'rgba(255,253,245,0.4)' : accent;
+      g.globalAlpha = tintable ? 1 : 0.55;
       g.fillRect(8, 30, 12, 192);
       g.fillRect(236, 30, 12, 192);
       g.globalAlpha = 1;
@@ -294,7 +358,7 @@ export function buildingFacadeTexture(color, accent, style = 'deco', seed = 7) {
         const wy = padY + r * cellH + 6 + (rand() - 0.5) * 2;
         const ww = cellW - 18;
         const wh = cellH - 14;
-        g.fillStyle = rand() > 0.25 ? '#dff4ff' : '#fff4b8';
+        g.fillStyle = rand() > 0.25 ? (tintable ? '#f0faff' : '#dff4ff') : '#fff6c6';
         g.fillRect(wx, wy, ww, wh);
         g.strokeStyle = INK_STR;
         g.lineWidth = 3;
@@ -328,6 +392,7 @@ export function buildingFacadeTexture(color, accent, style = 'deco', seed = 7) {
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData.shared = true;
   texCache.set(key, tex);
   return tex;
 }
@@ -511,6 +576,7 @@ export function muralTexture(seed = 1) {
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData.shared = true;
   texCache.set(key, tex);
   return tex;
 }
@@ -537,23 +603,24 @@ function stripedAwningTexture(colorA = '#ff7eb6', colorB = '#fffdf5', seed = 1) 
   g.strokeRect(2, 2, 124, 124);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData.shared = true;
   texCache.set(key, tex);
   return tex;
 }
 
-/** Cached vertical neon blade sign texture for Art Deco / downtown facades. */
+/** Cached vertical neon blade sign texture for Art Deco / downtown facades (64x128). */
 function verticalSignTexture(text, bg = '#241c3b', fg = '#fffdf5', neon = '#4df5ff') {
   const key = `vsign|${text}|${bg}|${fg}|${neon}`;
   if (texCache.has(key)) return texCache.get(key);
   const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 256;
+  c.width = 64;
+  c.height = 128;
   const g = c.getContext('2d');
-  paintCrayonFill(g, 128, 256, bg, text.length * 11 + 5, { border: true, stripes: 55 });
+  paintCrayonFill(g, 64, 128, bg, text.length * 11 + 5, { border: true, stripes: 32 });
 
   g.strokeStyle = neon;
-  g.lineWidth = 7;
-  g.strokeRect(11, 11, 106, 234);
+  g.lineWidth = 3.5;
+  g.strokeRect(6, 6, 52, 116);
 
   const clean = String(text || 'MEO').trim().toUpperCase();
   g.fillStyle = fg;
@@ -561,17 +628,98 @@ function verticalSignTexture(text, bg = '#241c3b', fg = '#fffdf5', neon = '#4df5
   g.textBaseline = 'middle';
 
   const chars = [...clean.replace(/\s+/g, '')].slice(0, 8);
-  const step = 204 / Math.max(chars.length, 1);
-  const fontSize = Math.min(34, Math.max(20, Math.floor(step * 0.85)));
+  const step = 102 / Math.max(chars.length, 1);
+  const fontSize = Math.min(18, Math.max(11, Math.floor(step * 0.85)));
   g.font = `bold ${fontSize}px Pangolin, 'Comic Sans MS', cursive`;
   chars.forEach((ch, i) => {
-    g.fillText(ch, 64, 28 + step * (i + 0.5), 88);
+    g.fillText(ch, 32, 14 + step * (i + 0.5), 44);
   });
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData.shared = true;
   texCache.set(key, tex);
   return tex;
+}
+
+const FRIEND_BILLBOARD_SPECS = {
+  'crayon-mart': { title: 'SIÊU SAO BÚT SÁP ★', sub: 'VĂN NGU ĐẠI SỨ MÈOWAMI', bg: '#ffe14d', fg: '#26221f', accent: '#ff5d73' },
+  'cinema-6d': { title: 'PHIM 6D MÈOWAMI ★', sub: 'BOM TẤN HÈ NÀY!', bg: '#271e4c', fg: '#4df5ff', accent: '#ff4fd8' },
+  'ocean-mall': { title: 'BIỂN VÀNG CHILL ★', sub: 'CHECK-IN MÈOGRAM!', bg: '#4da6ff', fg: '#fffdf5', accent: '#ffe14d' },
+  'night-market-mall': { title: 'CHỢ ĐÊM ĐÈN LỒNG ★', sub: 'TRÀ SỮA & PHỞ 24H', bg: '#ff7eb6', fg: '#fffdf5', accent: '#ffe14d' },
+  'stadium-gate': { title: 'SIÊU TIỀN ĐẠO ★', sub: 'SÚT BÓNG +💵 50!', bg: '#7ce8c8', fg: '#26221f', accent: '#ff5d73' },
+};
+
+/** Paint the player's own 2D face photo onto signature Mèowami City rooftop billboards! */
+export function applyFriendBillboardFace(slots = [], faceCanvas = null) {
+  if (!faceCanvas || !Array.isArray(slots) || !slots.length) return;
+  slots.forEach((slot, idx) => {
+    if (!slot?.mat || !slot?.spec) return;
+    const sp = slot.spec;
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 256;
+    const g = c.getContext('2d');
+    paintCrayonFill(g, 512, 256, sp.bg, (idx + 1) * 31, { border: true, stripes: 95 });
+
+    g.strokeStyle = sp.accent;
+    g.lineWidth = 9;
+    g.strokeRect(14, 14, 484, 228);
+
+    // Yellow starburst frame behind portrait on left
+    const cx = 98;
+    const cy = 128;
+    g.fillStyle = '#fffdf5';
+    g.strokeStyle = INK_STR;
+    g.lineWidth = 4;
+    g.beginPath();
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2;
+      const r = i % 2 === 0 ? 80 : 66;
+      if (i === 0) g.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      else g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    }
+    g.closePath();
+    g.fill();
+    g.stroke();
+
+    // Circular friend face portrait
+    g.save();
+    g.beginPath();
+    g.arc(cx, cy, 58, 0, Math.PI * 2);
+    g.fillStyle = '#f2c29b';
+    g.fill();
+    g.clip();
+    try {
+      g.drawImage(faceCanvas, cx - 58, cy - 58, 116, 116);
+    } catch {}
+    g.restore();
+
+    g.strokeStyle = INK_STR;
+    g.lineWidth = 5.5;
+    g.beginPath();
+    g.arc(cx, cy, 58, 0, Math.PI * 2);
+    g.stroke();
+
+    // Vietnamese headline & slogan on right
+    g.fillStyle = sp.fg;
+    g.font = "bold 35px Pangolin, 'Comic Sans MS', cursive";
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(sp.title, 330, 96, 286);
+
+    g.fillStyle = sp.accent;
+    g.font = "bold 24px Pangolin, 'Comic Sans MS', cursive";
+    g.fillText(sp.sub, 330, 162, 286);
+
+    if (slot.customTex) slot.customTex.dispose();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.userData.shared = true;
+    slot.customTex = tex;
+    slot.mat.map = tex;
+    slot.mat.needsUpdate = true;
+  });
 }
 
 /** Cached Mèowami neon rooftop billboard texture (100% original Mèowami artwork). */
@@ -611,6 +759,7 @@ function billboardTexture(seed = 1) {
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData.shared = true;
   texCache.set(key, tex);
   return tex;
 }
@@ -636,6 +785,7 @@ function checkerFloorTexture(colorA = '#ffd9e8', colorB = '#fff9ef', seed = 1) {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(5, 5);
+  tex.userData.shared = true;
   texCache.set(key, tex);
   return tex;
 }
@@ -702,6 +852,7 @@ function cinemaScreenTexture() {
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData.shared = true;
   texCache.set(key, tex);
   return tex;
 }
@@ -726,6 +877,7 @@ function soundwaveTexture() {
   });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData.shared = true;
   texCache.set(key, tex);
   return tex;
 }
@@ -764,6 +916,7 @@ function catFaceTexture() {
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData.shared = true;
   texCache.set(key, tex);
   return tex;
 }
@@ -786,6 +939,7 @@ function hoverDeckTexture() {
   g.strokeRect(42, 8, 44, 240);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData.shared = true;
   texCache.set(key, tex);
   return tex;
 }
@@ -795,22 +949,45 @@ export function signTexture(text, bg = '#ffe14d', fg = '#26221f') {
   const key = `sign|${text}|${bg}|${fg}`;
   if (texCache.has(key)) return texCache.get(key);
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 128;
+  c.width = 256;
+  c.height = 64;
   const g = c.getContext('2d');
-  paintCrayonFill(g, 512, 128, bg, text.length * 17 + 3, { border: true, stripes: 90 });
+  paintCrayonFill(g, 256, 64, bg, text.length * 17 + 3, { border: true, stripes: 55 });
   g.fillStyle = fg;
-  g.font = "bold 46px Pangolin, 'Comic Sans MS', cursive";
+  g.font = "bold 23px Pangolin, 'Comic Sans MS', cursive";
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(text, 256, 66, 470);
+  g.fillText(text, 128, 33, 235);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData.shared = true;
   texCache.set(key, tex);
   return tex;
 }
 
-/** Floating sprite badge (for emojis, speech bubbles, landmarks). */
+function touchBadgeLru(texKey) {
+  const idx = badgeCacheOrder.indexOf(texKey);
+  if (idx >= 0) badgeCacheOrder.splice(idx, 1);
+  badgeCacheOrder.push(texKey);
+  while (badgeCacheOrder.length > BADGE_CACHE_MAX) {
+    const oldKey = badgeCacheOrder.shift();
+    const oldTex = texCache.get(oldKey);
+    if (oldTex) {
+      oldTex.dispose();
+      texCache.delete(oldKey);
+    }
+    for (const dt of [true, false]) {
+      const mKey = `smat|${oldKey}|${dt}`;
+      const oldMat = matCache.get(mKey);
+      if (oldMat) {
+        oldMat.dispose();
+        matCache.delete(mKey);
+      }
+    }
+  }
+}
+
+/** Floating sprite badge (for emojis, speech bubbles, landmarks), bounded by 96-entry LRU. */
 export function badgeSprite(text, { bg = '#fff7d6', size = 2.4, fontSize = 58, depthTest = false } = {}) {
   const texKey = `badge|${text}|${bg}|${fontSize}`;
   let tex = texCache.get(texKey);
@@ -842,14 +1019,17 @@ export function badgeSprite(text, { bg = '#fff7d6', size = 2.4, fontSize = 58, d
 
     tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
+    tex.userData.shared = true;
     texCache.set(texKey, tex);
   }
   const matKey = `smat|${texKey}|${depthTest}`;
   let mat = matCache.get(matKey);
   if (!mat) {
     mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest });
+    mat.userData.shared = true;
     matCache.set(matKey, mat);
   }
+  touchBadgeLru(texKey);
   const sprite = new THREE.Sprite(mat);
   sprite.scale.set(size * 2, size, 1);
   return sprite;
@@ -865,6 +1045,7 @@ export function addInkOutline(mesh, threshold = 24) {
   let edges = perGeo.get(threshold);
   if (!edges) {
     edges = new THREE.EdgesGeometry(mesh.geometry, threshold);
+    edges.userData.shared = true;
     perGeo.set(threshold, edges);
   }
   const line = new THREE.LineSegments(edges, INK_LINE_MAT);
@@ -893,7 +1074,10 @@ export function crayonMat(color, seed = 1, extra = {}) {
   };
   if (extra.color !== undefined) matOpts.color = extra.color;
   const mat = new THREE.MeshToonMaterial(matOpts);
-  if (canCache) matCache.set(key, mat);
+  if (canCache) {
+    mat.userData.shared = true;
+    matCache.set(key, mat);
+  }
   return mat;
 }
 
@@ -908,6 +1092,7 @@ function getGlassMat(color = '#bfe9ff', opacity = 0.42) {
       depthWrite: false,
       side: THREE.DoubleSide,
     });
+    mat.userData.shared = true;
     matCache.set(key, mat);
   }
   return mat;
@@ -922,17 +1107,25 @@ function getBasicMat(color, opts = {}) {
   let mat = matCache.get(key);
   if (!mat) {
     mat = new THREE.MeshBasicMaterial({ color, transparent, opacity, side, depthWrite });
+    mat.userData.shared = true;
     matCache.set(key, mat);
   }
   return mat;
 }
 
-/** Shared exterior neon glow material (deduplicated into nightGlowList for 176+ buildings). */
-function getNightGlowMat(color, glowList = null, baseOpacity = 0.35) {
-  const key = `nglow|${color}`;
+/** Shared exterior/toy neon glow material with configurable day/night opacity bounds. */
+function getNightGlowMat(color, glowList = null, optsOrOpacity = 0.35) {
+  const isObj = optsOrOpacity && typeof optsOrOpacity === 'object';
+  const baseOpacity = isObj ? (optsOrOpacity.opacity ?? 0.35) : (Number(optsOrOpacity) || 0.35);
+  const minOpacity = isObj ? (optsOrOpacity.minOpacity ?? 0.25) : 0.25;
+  const maxOpacity = isObj ? (optsOrOpacity.maxOpacity ?? 1.0) : 1.0;
+  const key = `nglow|${color}|${minOpacity}|${maxOpacity}`;
   let mat = matCache.get(key);
   if (!mat) {
     mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: baseOpacity });
+    mat.userData.minOpacity = minOpacity;
+    mat.userData.maxOpacity = maxOpacity;
+    mat.userData.shared = true;
     matCache.set(key, mat);
   }
   if (glowList && !glowList.includes(mat)) glowList.push(mat);
@@ -945,6 +1138,7 @@ function getSignMat(text, bg = '#ffe14d', fg = '#26221f') {
   let mat = matCache.get(key);
   if (!mat) {
     mat = new THREE.MeshBasicMaterial({ map: signTexture(text, bg, fg) });
+    mat.userData.shared = true;
     matCache.set(key, mat);
   }
   return mat;
@@ -957,6 +1151,7 @@ function getAwningMat(colorA = '#ff7eb6', colorB = '#fffdf5', seed = 1) {
   let mat = matCache.get(key);
   if (!mat) {
     mat = new THREE.MeshToonMaterial({ map: stripedAwningTexture(colorA, colorB, s) });
+    mat.userData.shared = true;
     matCache.set(key, mat);
   }
   return mat;
@@ -972,12 +1167,12 @@ function box(w, h, d, color, seed = 1, matOpts = {}) {
 }
 
 /** Build a lightweight detail 3D crayon box (castShadow = false for high-density 60 FPS!). */
-function detailBox(w, h, d, color, seed = 1, matOpts = {}) {
+function detailBox(w, h, d, color, seed = 1, matOpts = {}, outline = true) {
   const geo = getBoxGeo(w, h, d);
   const mesh = new THREE.Mesh(geo, crayonMat(color, seed, matOpts));
   mesh.castShadow = false;
   mesh.receiveShadow = true;
-  return addInkOutline(mesh);
+  return outline ? addInkOutline(mesh) : mesh;
 }
 
 /** Build a 3D crayon cylinder with ink outlines. */
@@ -990,12 +1185,12 @@ function cyl(rt, rb, h, segs, color, seed = 1, matOpts = {}) {
 }
 
 /** Build a lightweight detail 3D crayon cylinder (castShadow = false for high-density 60 FPS!). */
-function detailCyl(rt, rb, h, segs, color, seed = 1, matOpts = {}) {
+function detailCyl(rt, rb, h, segs, color, seed = 1, matOpts = {}, outline = true) {
   const geo = getCylGeo(rt, rb, h, segs);
   const mesh = new THREE.Mesh(geo, crayonMat(color, seed, matOpts));
   mesh.castShadow = false;
   mesh.receiveShadow = true;
-  return addInkOutline(mesh, 35);
+  return outline ? addInkOutline(mesh, 35) : mesh;
 }
 
 /**
@@ -1080,10 +1275,21 @@ export function buildPlayer3D(skin, faceCanvas, tone = '#f2c29b') {
   const hairMat = crayonMat('#2b2320', 2);
   let frontMat = sideMat;
   if (faceCanvas) {
-    const fc = fitOvalFaceToSquare(faceCanvas, tone, 256);
-    const fTex = new THREE.CanvasTexture(fc);
-    fTex.colorSpace = THREE.SRGBColorSpace;
-    frontMat = new THREE.MeshBasicMaterial({ map: fTex });
+    let byTone = playerFaceCache.get(faceCanvas);
+    if (!byTone) {
+      byTone = new Map();
+      playerFaceCache.set(faceCanvas, byTone);
+    }
+    frontMat = byTone.get(tone);
+    if (!frontMat) {
+      const fc = fitOvalFaceToSquare(faceCanvas, tone, 256);
+      const fTex = new THREE.CanvasTexture(fc);
+      fTex.colorSpace = THREE.SRGBColorSpace;
+      fTex.userData.shared = true;
+      frontMat = new THREE.MeshBasicMaterial({ map: fTex });
+      frontMat.userData.shared = true;
+      byTone.set(tone, frontMat);
+    }
   }
 
   const headMesh = new THREE.Mesh(
@@ -1428,10 +1634,12 @@ export function buildCar3D(spec, nightGlowList = null) {
     paintTargets.push(sideWall);
   }
 
-  // Side racing / accent stripe
-  const stripe = box(wid + 0.05, 0.16, len - 0.1, spec.accent || '#ffe14d', accentSeed);
-  stripe.position.y = 0.82;
-  chassis.add(stripe);
+  // Side racing / accent stripes (exterior sides only so cabin & seats stay clear)
+  for (const sx of [-(wid / 2 + 0.01), wid / 2 + 0.01]) {
+    const stripe = detailBox(0.06, 0.16, len - 0.1, spec.accent || '#ffe14d', accentSeed);
+    stripe.position.set(sx, 0.82, 0);
+    chassis.add(stripe);
+  }
 
   // Dashboard inside front of cabin
   const dash = box(wid - 0.52, 0.32, 0.38, '#3a3538', 2);
@@ -1686,12 +1894,14 @@ function getNpcFaceMaterial(variant, seed = 1) {
       drawDefaultNpcFace(fc.getContext('2d'), 128, faceBucket);
       faceTex = new THREE.CanvasTexture(fc);
       faceTex.colorSpace = THREE.SRGBColorSpace;
+      faceTex.userData.shared = true;
       texCache.set(faceKey, faceTex);
     }
     const faceMatKey = `npcFaceMat|${faceBucket}`;
     let faceMat = matCache.get(faceMatKey);
     if (!faceMat) {
       faceMat = new THREE.MeshBasicMaterial({ map: faceTex });
+      faceMat.userData.shared = true;
       matCache.set(faceMatKey, faceMat);
     }
     return faceMat;
@@ -1708,9 +1918,11 @@ function getNpcFaceMaterial(variant, seed = 1) {
 
   const tex = new THREE.CanvasTexture(fc);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData.shared = true;
   texCache.set(texKey, tex);
 
   const mat = new THREE.MeshBasicMaterial({ map: tex });
+  mat.userData.shared = true;
   matCache.set(matKey, mat);
 
   if (!npcPhotoPromises.has(variant.id)) {
@@ -1719,14 +1931,28 @@ function getNpcFaceMaterial(variant, seed = 1) {
       const img = new Image();
       img.onload = () => {
         g.clearRect(0, 0, 256, 256);
-        g.drawImage(img, 0, 0, 256, 256);
+        const sq = Math.min(img.width, img.height);
+        g.drawImage(
+          img,
+          (img.width - sq) / 2,
+          (img.height - sq) / 2,
+          sq,
+          sq,
+          0,
+          0,
+          256,
+          256,
+        );
         g.strokeStyle = INK_STR;
         g.lineWidth = 6;
         g.strokeRect(3, 3, 250, 250);
         tex.needsUpdate = true;
         resolve(true);
       };
-      img.onerror = () => resolve(false);
+      img.onerror = () => {
+        npcPhotoPromises.delete(variant.id);
+        resolve(false);
+      };
       img.src = url;
     });
     npcPhotoPromises.set(variant.id, promise);
@@ -1748,17 +1974,17 @@ export function preloadNpcFaces() {
 export function buildNpc3D(shirtColor, pantsColor, hatColor, seed = 1, opts = {}) {
   const root = new THREE.Group();
   const s = propSeed(seed, 5);
-  const legL = box(0.24, 0.68, 0.24, pantsColor, s);
+  const legL = detailBox(0.24, 0.68, 0.24, pantsColor, s);
   legL.position.set(-0.18, 0.34, 0);
-  const legR = box(0.24, 0.68, 0.24, pantsColor, propSeed(seed + 1, 5));
+  const legR = detailBox(0.24, 0.68, 0.24, pantsColor, propSeed(seed + 1, 5));
   legR.position.set(0.18, 0.34, 0);
 
   const torso = box(0.72, 0.82, 0.44, shirtColor, propSeed(seed + 2, 5));
   torso.position.y = 1.08;
 
-  const armL = box(0.22, 0.68, 0.22, shirtColor, propSeed(seed + 3, 5));
+  const armL = detailBox(0.22, 0.68, 0.22, shirtColor, propSeed(seed + 3, 5));
   armL.position.set(-0.5, 1.1, 0);
-  const armR = box(0.22, 0.68, 0.22, shirtColor, propSeed(seed + 4, 5));
+  const armR = detailBox(0.22, 0.68, 0.22, shirtColor, propSeed(seed + 4, 5));
   armR.position.set(0.5, 1.1, 0);
 
   const variant = opts?.faceVariant !== undefined
@@ -1775,10 +2001,10 @@ export function buildNpc3D(shirtColor, pantsColor, hatColor, seed = 1, opts = {}
     [skinMat, skinMat, hairMat, skinMat, faceMat, hairMat],
   );
   head.position.y = 1.85;
-  head.castShadow = true;
+  head.castShadow = false;
   addInkOutline(head);
 
-  const hat = box(0.76, 0.2, 0.76, hatColor, propSeed(seed + 1, 4));
+  const hat = detailBox(0.76, 0.2, 0.76, hatColor, propSeed(seed + 1, 4));
   hat.position.y = 2.26;
 
   root.userData.faceId = variant.id;
@@ -1915,7 +2141,7 @@ export function buildPrize3D(prize) {
   group.add(gift);
 
   const ringMat = new THREE.MeshBasicMaterial({ color: prize.beaconColor, transparent: true, opacity: 0.7, side: THREE.DoubleSide });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(2.1, 2.7, 24), ringMat);
+  const ring = new THREE.Mesh(getRingGeo(2.1, 2.7, 24), ringMat);
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.08;
   group.add(ring);
@@ -1927,7 +2153,7 @@ export function buildPrize3D(prize) {
     depthWrite: false,
     side: THREE.DoubleSide,
   });
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 1.25, 48, 12, 1, true), beamMat);
+  const beam = new THREE.Mesh(getOpenCylGeo(0.45, 1.25, 48, 12), beamMat);
   beam.position.y = 24;
   group.add(beam);
 
@@ -1981,12 +2207,14 @@ export function buildBuilding3D(b, indexOrGlow = 0, nightGlowList = null) {
   if (arch === 'glass_tower') facadeStyle = 'glass';
   else if (arch === 'industrial') facadeStyle = 'industrial';
   else if (arch === 'art_deco' && facadeStyle !== 'graffiti') facadeStyle = 'art_deco';
-
-  const facadeTex = buildingFacadeTexture(b.color, accent, facadeStyle, wallSeed * 7);
-  const facadeMatKey = `fmat|${b.color}|${accent}|${facadeStyle}|${wallSeed}`;
+  const singleBucket = facadeStyle === 'glass' || facadeStyle === 'industrial' || facadeStyle === 'house';
+  const facadeBucket = propSeed(wallSeed, singleBucket ? 1 : 2);
+  const facadeTex = buildingFacadeTexture('#ffffff', '#ffe14d', facadeStyle, facadeBucket, { tintable: true });
+  const facadeMatKey = `fmat|${b.color}|${facadeStyle}|${facadeBucket}`;
   let facadeMat = matCache.get(facadeMatKey);
   if (!facadeMat) {
-    facadeMat = new THREE.MeshToonMaterial({ map: facadeTex });
+    facadeMat = new THREE.MeshToonMaterial({ map: facadeTex, color: b.color });
+    facadeMat.userData.shared = true;
     matCache.set(facadeMatKey, facadeMat);
   }
   const roofMat = crayonMat(accent, roofSeed);
@@ -2132,7 +2360,7 @@ export function buildBuilding3D(b, indexOrGlow = 0, nightGlowList = null) {
   let roofBaseY = b.h;
   let roofW = b.w;
   let roofD = b.d;
-  const flatRoofFeatures = new Set(['pool', 'helipad', 'garden', 'billboard', 'ac_units', 'water_tower']);
+  const flatRoofFeatures = new Set(['pool', 'helipad', 'garden', 'billboard', 'ac_units', 'water_tower', 'neon_crown']);
   const needsFlatRoof = !!(b.roofFeature && flatRoofFeatures.has(b.roofFeature));
 
   if (arch === 'art_deco' && !isHotel) {
@@ -2169,8 +2397,8 @@ export function buildBuilding3D(b, indexOrGlow = 0, nightGlowList = null) {
       roofD = b.d * 0.54;
     }
   } else if (arch === 'glass_tower' && !isHotel) {
-    // Sleek stepped modern podium belt + corner piers (keeps doorway completely open!)
-    const podiumY = Math.min(3.85, b.h * 0.35);
+    // Sleek stepped modern podium belt + corner piers (clears walk-in doorway!)
+    const podiumY = b.enterable ? 5.55 : Math.min(3.85, b.h * 0.35);
     const belt = detailBox(b.w + 0.42, 0.44, b.d + 0.42, '#eef5fa', 1);
     belt.position.y = podiumY;
     g.add(belt);
@@ -2339,9 +2567,15 @@ export function buildBuilding3D(b, indexOrGlow = 0, nightGlowList = null) {
     glowRim.position.set(0, b.h + 0.05, 0.18);
     g.add(glowRim);
 
-    const ledge = detailBox(Math.min(b.w * 0.82, 4.6), 0.24, 0.65, '#ffe14d', 1);
-    ledge.position.set(0, 1.05, b.d / 2 + 0.35);
-    detailGroup.add(ledge);
+    if (b.doorEnterable) {
+      const ledge = detailBox(0.65, 0.24, Math.min(b.d * 0.72, 3.6), '#ffe14d', 1, {}, false);
+      ledge.position.set(b.w / 2 + 0.32, 1.05, 0);
+      detailGroup.add(ledge);
+    } else {
+      const ledge = detailBox(Math.min(b.w * 0.82, 4.6), 0.24, 0.65, '#ffe14d', 1, {}, false);
+      ledge.position.set(0, 1.05, b.d / 2 + 0.35);
+      detailGroup.add(ledge);
+    }
     roofBaseY = b.h + 0.56;
   } else if (b.style === 'house' && !isHotel) {
     // Legacy fallback for house style without explicit arch
@@ -2358,8 +2592,8 @@ export function buildBuilding3D(b, indexOrGlow = 0, nightGlowList = null) {
   // MODULAR URBAN ADD-ONS: VERTICAL SIGN, BALCONIES, PATIO, MURALS, NEON & ROOF FEATURES
   // =========================================================================
 
-  // Glowing neon trim strips around building roof edge (shared cached material per color!)
-  if (b.neon) {
+  // Glowing neon trim strips around building roof edge (art_deco already has dual bands)
+  if (b.neon && arch !== 'art_deco') {
     const nMat = getNightGlowMat(b.neon, glowList, 0.34);
     const strip = new THREE.Mesh(getBoxGeo(b.w + 0.3, 0.4, b.d + 0.3), nMat);
     strip.position.y = b.h - 0.35;
@@ -2377,6 +2611,7 @@ export function buildBuilding3D(b, indexOrGlow = 0, nightGlowList = null) {
     let vsFaceMat = matCache.get(vsMatKey);
     if (!vsFaceMat) {
       vsFaceMat = new THREE.MeshBasicMaterial({ map: vsTex });
+      vsFaceMat.userData.shared = true;
       matCache.set(vsMatKey, vsFaceMat);
     }
     const vsBorderMat = getNightGlowMat(vsNeon, glowList, 0.5);
@@ -2393,35 +2628,36 @@ export function buildBuilding3D(b, indexOrGlow = 0, nightGlowList = null) {
 
     // Twin iron mounting struts
     for (const dy of [-vsH * 0.32, vsH * 0.32]) {
-      const strut = detailBox(0.32, 0.14, 0.14, '#26221f', 1);
+      const strut = detailBox(0.32, 0.14, 0.14, '#26221f', 1, {}, false);
       strut.position.set(b.w / 2 + 0.14, vsY + dy, b.d / 2 - 0.55);
       g.add(strut);
     }
     g.add(blade, glowBorder);
   }
 
-  // Upper balconies with crisp ink railings & planter boxes (in LOD detailGroup!)
-  if (b.hasBalcony && !isHotel && b.h >= 7.0) {
+  // Upper balconies with crisp ink railings & planter boxes (in LOD detailGroup; skip civic portico!)
+  if (b.hasBalcony && !isHotel && arch !== 'civic' && b.h >= 7.0) {
     const balW = Math.min(b.w * 0.64, 7.2);
     const balD = 0.85;
-    const balLevels = b.h >= 13.5 ? [5.6, 9.8] : [5.6];
+    const startY = b.enterable ? 6.1 : 5.6;
+    const balLevels = b.h >= 13.5 ? [startY, startY + 4.0] : [startY];
     for (const by of balLevels) {
       if (by + 1.4 > b.h) continue;
       const slab = detailBox(balW, 0.22, balD, '#fbf7ec', 1);
       slab.position.set(0, by, b.d / 2 + balD / 2);
-      const railTop = detailBox(balW, 0.1, 0.1, '#26221f', 1);
+      const railTop = detailBox(balW, 0.1, 0.1, '#26221f', 1, {}, false);
       railTop.position.set(0, by + 0.88, b.d / 2 + balD - 0.06);
       const railGlass = new THREE.Mesh(getPlaneGeo(balW - 0.2, 0.72), getGlassMat('#bfe9ff', 0.38));
       railGlass.position.set(0, by + 0.48, b.d / 2 + balD - 0.06);
       detailGroup.add(slab, railTop, railGlass);
 
       for (const px of [-balW / 2 + 0.08, 0, balW / 2 - 0.08]) {
-        const post = detailBox(0.1, 0.84, 0.1, '#26221f', 1);
+        const post = detailBox(0.1, 0.84, 0.1, '#26221f', 1, {}, false);
         post.position.set(px, by + 0.46, b.d / 2 + balD - 0.06);
         detailGroup.add(post);
       }
       // Cute balcony planter box
-      const planter = detailBox(Math.min(1.6, balW * 0.32), 0.26, 0.28, '#d49a6a', 2);
+      const planter = detailBox(Math.min(1.6, balW * 0.32), 0.26, 0.28, '#d49a6a', 2, {}, false);
       planter.position.set(-balW * 0.26, by + 0.24, b.d / 2 + balD - 0.24);
       const shrub = new THREE.Mesh(getSphereGeo(0.24, 6, 5), crayonMat('#59c959', 1));
       shrub.position.set(-balW * 0.26, by + 0.48, b.d / 2 + balD - 0.24);
@@ -2459,6 +2695,7 @@ export function buildBuilding3D(b, indexOrGlow = 0, nightGlowList = null) {
     let mMat = matCache.get(mKey);
     if (!mMat) {
       mMat = new THREE.MeshToonMaterial({ map: mTex });
+      mMat.userData.shared = true;
       matCache.set(mKey, mMat);
     }
     const mural = new THREE.Mesh(getPlaneGeo(mW, mH), mMat);
@@ -2546,11 +2783,19 @@ export function buildBuilding3D(b, indexOrGlow = 0, nightGlowList = null) {
       const bbH = Math.min(4.6, bbW * 0.48);
       const bbZ = b.label ? -roofD * 0.16 : 0;
       const bbTex = billboardTexture(index + 1);
-      const bbKey = `bbMat|${propSeed(index + 1, 6)}`;
-      let bbMat = matCache.get(bbKey);
-      if (!bbMat) {
+      const friendSpec = FRIEND_BILLBOARD_SPECS[b.id] || null;
+      let bbMat;
+      if (friendSpec) {
         bbMat = new THREE.MeshBasicMaterial({ map: bbTex });
-        matCache.set(bbKey, bbMat);
+        g.userData.friendBillboard = { mat: bbMat, spec: friendSpec, tex: bbTex };
+      } else {
+        const bbKey = `bbMat|${propSeed(index + 1, 6)}`;
+        bbMat = matCache.get(bbKey);
+        if (!bbMat) {
+          bbMat = new THREE.MeshBasicMaterial({ map: bbTex });
+          bbMat.userData.shared = true;
+          matCache.set(bbKey, bbMat);
+        }
       }
       const frameMat = crayonMat('#26221f', 1);
       const board = new THREE.Mesh(
@@ -2566,7 +2811,7 @@ export function buildBuilding3D(b, indexOrGlow = 0, nightGlowList = null) {
       neonBar.position.set(0, roofBaseY + bbH + 1.65, bbZ);
       g.add(board, neonBar);
       for (const sx of [-bbW * 0.34, bbW * 0.34]) {
-        const leg = detailBox(0.32, 1.75, 0.32, '#3a3538', 1);
+        const leg = detailBox(0.32, 1.75, 0.32, '#3a3538', 1, {}, false);
         leg.position.set(sx, roofBaseY + 0.85, bbZ);
         detailGroup.add(leg);
       }
@@ -2575,7 +2820,7 @@ export function buildBuilding3D(b, indexOrGlow = 0, nightGlowList = null) {
         const ux = (k === 0 ? -1 : 1) * Math.min(1.6, rMaxW * 0.24);
         const unit = detailBox(1.85, 1.1, 1.55, '#dcd8cf', k + 1);
         unit.position.set(ux, roofBaseY + 0.55, -rMaxD * 0.14);
-        const vent = detailBox(1.3, 0.65, 0.1, '#4c494d', 1);
+        const vent = detailBox(1.3, 0.65, 0.1, '#4c494d', 1, {}, false);
         vent.position.set(ux, roofBaseY + 0.58, -rMaxD * 0.14 + 0.78);
         detailGroup.add(unit, vent);
       }
@@ -2583,13 +2828,13 @@ export function buildBuilding3D(b, indexOrGlow = 0, nightGlowList = null) {
       const tx = -rMaxW * 0.2;
       const tz = -rMaxD * 0.16;
       for (const [lx, lz] of [[-0.65, -0.65], [0.65, -0.65], [-0.65, 0.65], [0.65, 0.65]]) {
-        const leg = detailBox(0.22, 2.2, 0.22, '#8b5e3c', 1);
+        const leg = detailBox(0.22, 2.2, 0.22, '#8b5e3c', 1, {}, false);
         leg.position.set(tx + lx, roofBaseY + 1.1, tz + lz);
         detailGroup.add(leg);
       }
       const barrel = detailCyl(1.15, 1.15, 2.1, 10, '#c98a4b', 2);
       barrel.position.set(tx, roofBaseY + 3.15, tz);
-      const hoop = detailCyl(1.2, 1.2, 0.16, 10, '#3a3538', 1);
+      const hoop = detailCyl(1.2, 1.2, 0.16, 10, '#3a3538', 1, {}, false);
       hoop.position.set(tx, roofBaseY + 3.15, tz);
       const cap = new THREE.Mesh(getConeGeo(1.35, 1.1, 10), crayonMat('#504e54', 1));
       cap.position.set(tx, roofBaseY + 4.75, tz);
@@ -2624,7 +2869,7 @@ export function buildBuilding3D(b, indexOrGlow = 0, nightGlowList = null) {
       const hR = new THREE.Mesh(getPlaneGeo(0.45 * hScale, 2.8 * hScale), hMat);
       hR.rotation.x = -Math.PI / 2; hR.position.set(0.95 * hScale, roofBaseY + 0.24, -0.15);
       const hMid = new THREE.Mesh(getPlaneGeo(1.9 * hScale, 0.45 * hScale), hMat);
-      hMid.rotation.x = -Math.PI / 2; hMid.position.set(0, roofBaseY + 0.24, -0.15);
+      hMid.rotation.x = -Math.PI / 2; hMid.position.set(0, roofBaseY + 0.246, -0.15);
       g.add(pad, hL, hR, hMid);
       const bMat = getNightGlowMat('#4df5ff', glowList, 0.55);
       for (const [bx, bz] of [[-padR * 0.72, -padR * 0.72], [padR * 0.72, -padR * 0.72], [-padR * 0.72, padR * 0.72], [padR * 0.72, padR * 0.72]]) {
@@ -2681,10 +2926,18 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
   };
   const pal = THEME_PALETTES[theme] || THEME_PALETTES.shop;
 
-  // Floor (checkered crayon tile for bakery!)
-  const floorMat = theme === 'bakery'
-    ? new THREE.MeshToonMaterial({ map: checkerFloorTexture('#ffd4e5', '#fff9ef', 1) })
-    : crayonMat(pal.floor, 1, { border: false, repeat: theme === 'arcade' ? 1 : 4 });
+  // Floor (checkered crayon tile for bakery, cached!)
+  let floorMat;
+  if (theme === 'bakery') {
+    floorMat = matCache.get('bakeryFloorMat');
+    if (!floorMat) {
+      floorMat = new THREE.MeshToonMaterial({ map: checkerFloorTexture('#ffd4e5', '#fff9ef', 1) });
+      floorMat.userData.shared = true;
+      matCache.set('bakeryFloorMat', floorMat);
+    }
+  } else {
+    floorMat = crayonMat(pal.floor, 1, { border: false, repeat: theme === 'arcade' ? 1 : 4 });
+  }
   const floor = new THREE.Mesh(getPlaneGeo(W, D), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
@@ -2728,10 +2981,9 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
   const shade = new THREE.Mesh(getConeGeo(0.95, 0.55, 10), crayonMat(pal.trim, 2));
   shade.position.set(0, H - 0.95, 0);
   addInkOutline(shade, 35);
-  const bulbMat = new THREE.MeshBasicMaterial({ color: pal.lamp, transparent: true, opacity: 0.9 });
+  const bulbMat = getNightGlowMat(pal.lamp, nightGlowList, { opacity: 0.9, minOpacity: 0.72, maxOpacity: 1.0 });
   const bulb = new THREE.Mesh(getSphereGeo(0.28, 8, 6), bulbMat);
   bulb.position.set(0, H - 1.22, 0);
-  if (nightGlowList) nightGlowList.push(bulbMat);
   group.add(cord, shade, bulb);
 
   // South exit doorway frame at z = 6.4..6.85 + glowing green exit mat at z = 5.4
@@ -2753,24 +3005,23 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
   );
   exitMat.rotation.x = -Math.PI / 2;
   exitMat.position.set(0, 0.03, 5.4);
-  const exitTex = signTexture('🚪 RA NGOÀI', '#a3ff9e', '#26221f');
   const exitSignMesh = new THREE.Mesh(
     getPlaneGeo(3.4, 0.85),
-    new THREE.MeshBasicMaterial({ map: exitTex }),
+    getSignMat('🚪 RA NGOÀI', '#a3ff9e', '#26221f'),
   );
   exitSignMesh.position.set(0, 4.25, 6.72);
   exitSignMesh.rotation.y = Math.PI;
   addInkOutline(exitSignMesh);
   group.add(frameL, frameR, frameTop, exitDoor, exitMat, exitSignMesh);
 
-  // Back wall title banner (raised cleanly above screen for cinema rooms)
+  // Back wall title banner (raised cleanly above lower wall boards & cinema screen)
   if (b?.label) {
     const isCinema = theme === 'cinema';
     const banner = new THREE.Mesh(
-      getBoxGeo(isCinema ? 5.6 : 6.4, isCinema ? 0.9 : 1.35, 0.14),
+      getBoxGeo(isCinema ? 5.6 : 6.4, isCinema ? 0.9 : 1.15, 0.14),
       getSignMat(b.label, pal.trim, INK_STR),
     );
-    banner.position.set(0, isCinema ? 5.15 : 4.5, -D / 2 + 0.12);
+    banner.position.set(0, isCinema ? 5.15 : 5.05, -D / 2 + 0.12);
     addInkOutline(banner);
     group.add(banner);
   }
@@ -2794,7 +3045,7 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
 
     const menuBoard = new THREE.Mesh(
       getBoxGeo(4.6, 1.4, 0.16),
-      new THREE.MeshBasicMaterial({ map: signTexture('☕ MENU TRÀ SỮA & CÀ PHÊ', '#26221f', '#ffe14d') }),
+      getSignMat('☕ MENU TRÀ SỮA & CÀ PHÊ', '#26221f', '#ffe14d'),
     );
     menuBoard.position.set(0, 3.25, -D / 2 + 0.14);
     addInkOutline(menuBoard);
@@ -2824,7 +3075,7 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
 
     const promo = new THREE.Mesh(
       getBoxGeo(4.4, 1.3, 0.16),
-      new THREE.MeshBasicMaterial({ map: signTexture('🛍️ SIÊU SALE BÚT SÁP ★', '#ff5d73', '#fffdf5') }),
+      getSignMat('🛍️ SIÊU SALE BÚT SÁP ★', '#ff5d73', '#fffdf5'),
     );
     promo.position.set(0, 3.15, -D / 2 + 0.14);
     addInkOutline(promo);
@@ -2891,7 +3142,7 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
 
     const board = new THREE.Mesh(
       getBoxGeo(4.8, 1.8, 0.16),
-      new THREE.MeshBasicMaterial({ map: signTexture('📊 TRỤ SỞ MÈOWAMI', '#2d6a4f', '#fffdf5') }),
+      getSignMat('📊 TRỤ SỞ MÈOWAMI', '#2d6a4f', '#fffdf5'),
     );
     board.position.set(0, 3.05, -D / 2 + 0.14);
     addInkOutline(board);
@@ -2935,10 +3186,9 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
       cab.rotation.y = rot;
       const body = box(1.3, 2.6, 1.15, cabCols[i], i + 1);
       body.position.y = 1.3;
-      const scrMat = new THREE.MeshBasicMaterial({ color: cabCols[(i + 1) % 4], transparent: true, opacity: 0.85 });
+      const scrMat = getBasicMat(cabCols[(i + 1) % 4], { transparent: true, opacity: 0.92 });
       const scr = new THREE.Mesh(getPlaneGeo(0.95, 0.75), scrMat);
       scr.position.set(0, 1.8, 0.59);
-      if (nightGlowList) nightGlowList.push(scrMat);
       const joy = cyl(0.05, 0.05, 0.25, 6, '#ffe14d', 1);
       joy.position.set(-0.2, 1.25, 0.65);
       cab.add(body, scr, joy);
@@ -2958,7 +3208,7 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
     addCounter('#4da6ff', 4.6, -1.35);
     const flag = new THREE.Mesh(
       getBoxGeo(4.4, 1.5, 0.14),
-      new THREE.MeshBasicMaterial({ map: signTexture('★ CỜ MÈOWAMI CITY ★', '#ff7eb6', '#ffe14d') }),
+      getSignMat('★ CỜ MÈOWAMI CITY ★', '#ff7eb6', '#ffe14d'),
     );
     flag.position.set(-2.5, 3.15, -D / 2 + 0.14);
     addInkOutline(flag);
@@ -3084,17 +3334,16 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
     const ovenBase = box(2.8, 1.3, 2.2, '#e07a5f', 1);
     ovenBase.position.set(-5.6, 0.65, -4.8);
     const ovenDome = new THREE.Mesh(
-      new THREE.SphereGeometry(1.3, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
+      getDomeGeo(1.3, 10, 8, Math.PI * 0.55),
       crayonMat('#d46a4e', 2),
     );
     ovenDome.position.set(-5.6, 1.28, -4.8);
     addInkOutline(ovenDome, 35);
     const chimney = cyl(0.28, 0.32, 2.6, 8, '#c95e42', 1);
     chimney.position.set(-5.6, 3.6, -4.8);
-    const fireMat = new THREE.MeshBasicMaterial({ color: '#ff8c2b', transparent: true, opacity: 0.92 });
+    const fireMat = getBasicMat('#ff8c2b', { transparent: true, opacity: 0.94 });
     const fireGlow = new THREE.Mesh(getBoxGeo(1.05, 0.72, 0.16), fireMat);
     fireGlow.position.set(-5.6, 1.55, -3.65);
-    if (nightGlowList) nightGlowList.push(fireMat);
     group.add(ovenBase, ovenDome, chimney, fireGlow);
 
     // Back-wall menu sign + right pastry display shelf
@@ -3209,10 +3458,14 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
     // Giant glowing crayon movie screen on north back wall with velvet crimson curtains!
     const screenFrame = box(10.6, 3.55, 0.18, '#26221f', 1);
     screenFrame.position.set(0, 2.75, -D / 2 + 0.12);
-    const scrMat = new THREE.MeshBasicMaterial({ map: cinemaScreenTexture(), transparent: true, opacity: 0.96 });
+    let scrMat = matCache.get('cinemaScreenMat');
+    if (!scrMat) {
+      scrMat = new THREE.MeshBasicMaterial({ map: cinemaScreenTexture(), transparent: true, opacity: 0.96 });
+      scrMat.userData.shared = true;
+      matCache.set('cinemaScreenMat', scrMat);
+    }
     const movieScreen = new THREE.Mesh(getPlaneGeo(10.1, 3.15), scrMat);
     movieScreen.position.set(0, 2.75, -D / 2 + 0.24);
-    if (nightGlowList) nightGlowList.push(scrMat);
     group.add(screenFrame, movieScreen);
 
     for (const cx of [-5.85, 5.85]) {
@@ -3274,10 +3527,9 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
     group.add(consoleTop);
     const eqCols = ['#4df5ff', '#ff4fd8', '#ffe14d', '#7cff6b'];
     for (let i = 0; i < 6; i++) {
-      const eqMat = new THREE.MeshBasicMaterial({ color: eqCols[i % eqCols.length], transparent: true, opacity: 0.9 });
+      const eqMat = getBasicMat(eqCols[i % eqCols.length], { transparent: true, opacity: 0.92 });
       const slider = new THREE.Mesh(getBoxGeo(0.32, 0.08, 0.48), eqMat);
       slider.position.set(-1.5 + i * 0.6, 1.34, -1.35);
-      if (nightGlowList) nightGlowList.push(eqMat);
       group.add(slider);
     }
     for (const sx of [-2.85, 2.85]) {
@@ -3292,11 +3544,15 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
     }
 
     // Glowing soundwave wall art on north back wall
-    const swMat = new THREE.MeshBasicMaterial({ map: soundwaveTexture(), transparent: true, opacity: 0.95 });
+    let swMat = matCache.get('studioSwMat');
+    if (!swMat) {
+      swMat = new THREE.MeshBasicMaterial({ map: soundwaveTexture(), transparent: true, opacity: 0.96 });
+      swMat.userData.shared = true;
+      matCache.set('studioSwMat', swMat);
+    }
     const swArt = new THREE.Mesh(getBoxGeo(5.8, 1.65, 0.14), swMat);
     swArt.position.set(0, 3.05, -D / 2 + 0.14);
     addInkOutline(swArt);
-    if (nightGlowList) nightGlowList.push(swMat);
     group.add(swArt);
 
     // Synth keyboard on stand on West side
@@ -3338,9 +3594,8 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
       group.add(star);
     }
 
-    // Glowing crisscrossed string lights overhead
-    const stringBulbMat = new THREE.MeshBasicMaterial({ color: '#ffe885', transparent: true, opacity: 0.92 });
-    if (nightGlowList) nightGlowList.push(stringBulbMat);
+    // Glowing crisscrossed string lights overhead (stay warm & bright!)
+    const stringBulbMat = getBasicMat('#ffe885', { transparent: true, opacity: 0.92 });
     for (const [x0, z0, x1, z1] of [[-6.8, -5.0, 6.8, 5.0], [6.8, -5.0, -6.8, 5.0]]) {
       for (let s = 1; s < 8; s++) {
         const u = s / 8;
@@ -3355,10 +3610,9 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
 
     // Glowing neon cocktail / boba sky bar counter
     addCounter('#4a3573', 4.8, -1.35);
-    const barNeonMat = new THREE.MeshBasicMaterial({ color: '#4df5ff', transparent: true, opacity: 0.9 });
+    const barNeonMat = getBasicMat('#4df5ff', { transparent: true, opacity: 0.92 });
     const barNeon = new THREE.Mesh(getBoxGeo(4.86, 0.18, 1.02), barNeonMat);
     barNeon.position.set(0, 1.12, -1.35);
-    if (nightGlowList) nightGlowList.push(barNeonMat);
     group.add(barNeon);
     const drinkCols = ['#ff4fd8', '#4df5ff', '#ffe14d', '#7cff6b'];
     drinkCols.forEach((col, i) => {
@@ -3415,7 +3669,7 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
     const crossH = box(1.15, 0.34, 0.14, '#ff5d73', 1);
     crossH.position.set(-4.6, 3.1, -D / 2 + 0.14);
     const crossV = box(0.34, 1.15, 0.14, '#ff5d73', 1);
-    crossV.position.set(-4.6, 3.1, -D / 2 + 0.14);
+    crossV.position.set(-4.6, 3.1, -D / 2 + 0.16);
     group.add(heartBanner, crossH, crossV);
 
     // Cozy pet / chill beds on West & East sides
@@ -3928,10 +4182,9 @@ export function buildFerrisWheel3D(nightGlowList = null) {
 
   const wheel = new THREE.Group();
   wheel.position.set(0, 22, 0);
-  const rimMat = new THREE.MeshBasicMaterial({ color: '#ff4fd8' });
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(15, 0.45, 8, 24), rimMat);
+  const rimMat = getNightGlowMat('#ff4fd8', nightGlowList, { opacity: 0.85, minOpacity: 0.45, maxOpacity: 1.0 });
+  const rim = new THREE.Mesh(getTorusGeo(15, 0.45, 8, 24), rimMat);
   wheel.add(rim);
-  if (nightGlowList) nightGlowList.push(rimMat);
 
   const podColors = ['#ffe14d', '#4df5ff', '#ff7eb6', '#7cff6b', '#ffb36b', '#b892ff'];
   for (let i = 0; i < 12; i++) {
@@ -3970,14 +4223,13 @@ export function buildLifeguardTower3D() {
 /** Crayon Street Lamp whose lantern glows warmly at Sunset & Night! */
 export function buildStreetLamp3D(nightGlowList = null) {
   const g = new THREE.Group();
-  const pole = cyl(0.14, 0.18, 6.2, 6, '#3a3538', 1);
+  const pole = detailCyl(0.14, 0.18, 6.2, 6, '#3a3538', 1, {}, false);
   pole.position.y = 3.1;
-  const arm = box(1.4, 0.18, 0.18, '#3a3538', 1);
+  const arm = detailBox(1.4, 0.18, 0.18, '#3a3538', 1, {}, false);
   arm.position.set(0.65, 6.1, 0);
-  const bulbMat = new THREE.MeshBasicMaterial({ color: '#fff3a1', transparent: true, opacity: 0.45 });
+  const bulbMat = getNightGlowMat('#fff3a1', nightGlowList, 0.45);
   const bulb = new THREE.Mesh(getSphereGeo(0.42, 8, 6), bulbMat);
   bulb.position.set(1.25, 5.85, 0);
-  if (nightGlowList) nightGlowList.push(bulbMat);
   g.add(pole, arm, bulb);
   return g;
 }
@@ -4034,7 +4286,7 @@ export function buildHelipad3D() {
   const hBarR = box(0.7, 0.08, 4.4, '#ffe14d', 1);
   hBarR.position.set(1.5, 0.26, 0);
   const hMid = box(3.0, 0.08, 0.7, '#ffe14d', 1);
-  hMid.position.set(0, 0.26, 0);
+  hMid.position.set(0, 0.268, 0);
   g.add(pad, hBarL, hBarR, hMid);
   return g;
 }
@@ -4166,8 +4418,6 @@ export function buildMeowamiSign3D(nightGlowList = null) {
   return g;
 }
 
-export const buildViceCitySign3D = buildMeowamiSign3D;
-
 /** Beach Boardwalk Upgrade: Outdoor Beach Gym, Basketball Court & Neon Arches! */
 export function buildBoardwalkProps3D(nightGlowList = null) {
   const g = new THREE.Group();
@@ -4207,29 +4457,28 @@ export function buildBoardwalkProps3D(nightGlowList = null) {
   g.add(pullBar, bench, barbell);
 
   // 3. Glowing Neon Boardwalk Arches
+  const topMat = getNightGlowMat('#4df5ff', nightGlowList, 0.45);
   for (const az of [-36, -6, 22]) {
     const pL = box(0.55, 5.2, 0.55, '#ff7eb6', 1);
     pL.position.set(66.5, 2.6, az - 2.6);
     const pR = box(0.55, 5.2, 0.55, '#ff7eb6', 1);
     pR.position.set(66.5, 2.6, az + 2.6);
-    const topMat = new THREE.MeshBasicMaterial({ color: '#4df5ff', transparent: true, opacity: 0.45 });
     const top = new THREE.Mesh(getBoxGeo(0.7, 0.6, 5.8), topMat);
     top.position.set(66.5, 5.3, az);
-    if (nightGlowList) nightGlowList.push(topMat);
     g.add(pL, pR, top);
   }
 
   return g;
 }
 
-/** Working Intersection Traffic Light with cycling Red/Yellow/Green lamps! */
+/** Working Intersection Traffic Light with cycling Red/Yellow/Green lamps on both faces! */
 export function buildTrafficLight3D() {
   const g = new THREE.Group();
-  const pole = detailCyl(0.16, 0.2, 6.0, 6, '#3a3538', 1);
+  const pole = detailCyl(0.16, 0.2, 6.0, 6, '#3a3538', 1, {}, false);
   pole.position.y = 3.0;
   const housing = detailBox(0.72, 1.9, 0.68, '#26221f', 1);
   housing.position.y = 5.4;
-  const capTrim = detailBox(0.8, 0.14, 0.76, '#ffe14d', 1);
+  const capTrim = detailBox(0.8, 0.14, 0.76, '#ffe14d', 1, {}, false);
   capTrim.position.y = 6.38;
 
   const lampGeo = getSphereGeo(0.22, 8, 6);
@@ -4237,21 +4486,27 @@ export function buildTrafficLight3D() {
   const yellowMat = new THREE.MeshBasicMaterial({ color: '#ffe14d' });
   const greenMat = new THREE.MeshBasicMaterial({ color: '#44ff66' });
 
-  const red = new THREE.Mesh(lampGeo, redMat);
-  red.position.set(0, 5.9, 0.34);
-  const yellow = new THREE.Mesh(lampGeo, yellowMat);
-  yellow.position.set(0, 5.4, 0.34);
-  const green = new THREE.Mesh(lampGeo, greenMat);
-  green.position.set(0, 4.9, 0.34);
+  let red = null;
+  let yellow = null;
+  let green = null;
+  for (const zDir of [1, -1]) {
+    const r = new THREE.Mesh(lampGeo, redMat);
+    r.position.set(0, 5.9, zDir * 0.34);
+    const y = new THREE.Mesh(lampGeo, yellowMat);
+    y.position.set(0, 5.4, zDir * 0.34);
+    const gr = new THREE.Mesh(lampGeo, greenMat);
+    gr.position.set(0, 4.9, zDir * 0.34);
+    g.add(r, y, gr);
+    if (zDir === 1) { red = r; yellow = y; green = gr; }
 
-  // Cute visors above each traffic lamp
-  for (const ly of [6.1, 5.6, 5.1]) {
-    const visor = detailBox(0.5, 0.08, 0.28, '#26221f', 1);
-    visor.position.set(0, ly, 0.44);
-    g.add(visor);
+    for (const ly of [6.1, 5.6, 5.1]) {
+      const visor = detailBox(0.5, 0.08, 0.28, '#26221f', 1, {}, false);
+      visor.position.set(0, ly, zDir * 0.44);
+      g.add(visor);
+    }
   }
 
-  g.add(pole, housing, capTrim, red, yellow, green);
+  g.add(pole, housing, capTrim);
   g.userData.lights = { redMat, yellowMat, greenMat };
   return { group: g, red, yellow, green, lights: g.userData.lights, userData: g.userData };
 }
@@ -4405,6 +4660,7 @@ export function buildRollerCoaster3D(nightGlowList = null) {
   const tmpPt = new THREE.Vector3();
   const tmpTan = new THREE.Vector3();
   const tmpLook = new THREE.Vector3();
+  const tmpInward = new THREE.Vector3();
   const worldUp = new THREE.Vector3(0, 1, 0);
   const loopCenter = new THREE.Vector3(0, 7.3, -8.0);
 
@@ -4417,10 +4673,10 @@ export function buildRollerCoaster3D(nightGlowList = null) {
 
       const inLoop = tmpPt.z < -6.4 && tmpPt.x > -5.5 && tmpPt.x < 5.5 && tmpPt.y > 3.2;
       if (inLoop) {
-        const inward = loopCenter.clone().sub(tmpPt);
-        inward.z = 0;
-        if (inward.lengthSq() > 0.01) {
-          cars[i].up.copy(inward.normalize());
+        tmpInward.copy(loopCenter).sub(tmpPt);
+        tmpInward.z = 0;
+        if (tmpInward.lengthSq() > 0.01) {
+          cars[i].up.copy(tmpInward.normalize());
         } else {
           cars[i].up.copy(worldUp);
         }
@@ -4543,10 +4799,9 @@ export function buildSuspensionBridge3D(nightGlowList = null) {
       col.position.set(tx, 7.1, tz);
       const cap = box(1.35, 0.85, 1.35, '#ffe14d', 2);
       cap.position.set(tx, 14.4, tz);
-      const beaconMat = new THREE.MeshBasicMaterial({ color: '#4df5ff', transparent: true, opacity: 0.45 });
+      const beaconMat = getNightGlowMat('#4df5ff', nightGlowList, 0.45);
       const beacon = new THREE.Mesh(getSphereGeo(0.45, 8, 6), beaconMat);
       beacon.position.set(tx, 15.2, tz);
-      if (nightGlowList) nightGlowList.push(beaconMat);
       group.add(col, cap, beacon);
     }
     const crossTop = box(13.6, 1.0, 0.9, '#ffe14d', 1);
@@ -4606,9 +4861,8 @@ export function buildLanternGarland3D(width = 16, nightGlowList = null) {
   group.add(cord);
 
   const count = Math.max(5, Math.round(width / 2.6));
-  const redMat = new THREE.MeshBasicMaterial({ color: '#ff3b5c', transparent: true, opacity: 0.72 });
-  const goldMat = new THREE.MeshBasicMaterial({ color: '#ffe14d', transparent: true, opacity: 0.72 });
-  if (nightGlowList) nightGlowList.push(redMat, goldMat);
+  const redMat = getNightGlowMat('#ff3b5c', nightGlowList, 0.72);
+  const goldMat = getNightGlowMat('#ffe14d', nightGlowList, 0.72);
 
   for (let i = 1; i < count; i++) {
     const u = i / count;
@@ -4641,7 +4895,7 @@ export function buildStadium3D(nightGlowList = null) {
   addInkOutline(pitch);
   group.add(pitch);
 
-  // White pitch markings
+  // White pitch markings (staggered slightly in Y to prevent coplanar Z-fighting)
   const lineMat = getBasicMat('#fffdf5');
   const markY = 0.22;
   const lineN = new THREE.Mesh(getPlaneGeo(31, 0.32), lineMat);
@@ -4649,13 +4903,13 @@ export function buildStadium3D(nightGlowList = null) {
   const lineS = new THREE.Mesh(getPlaneGeo(31, 0.32), lineMat);
   lineS.rotation.x = -Math.PI / 2; lineS.position.set(0, markY, 9.5);
   const lineW = new THREE.Mesh(getPlaneGeo(0.32, 19.3), lineMat);
-  lineW.rotation.x = -Math.PI / 2; lineW.position.set(-15.5, markY, 0);
+  lineW.rotation.x = -Math.PI / 2; lineW.position.set(-15.5, markY + 0.002, 0);
   const lineE = new THREE.Mesh(getPlaneGeo(0.32, 19.3), lineMat);
-  lineE.rotation.x = -Math.PI / 2; lineE.position.set(15.5, markY, 0);
+  lineE.rotation.x = -Math.PI / 2; lineE.position.set(15.5, markY + 0.002, 0);
   const midLine = new THREE.Mesh(getPlaneGeo(0.32, 19.0), lineMat);
-  midLine.rotation.x = -Math.PI / 2; midLine.position.set(0, markY, 0);
-  const centerCircle = new THREE.Mesh(new THREE.RingGeometry(3.0, 3.3, 24), lineMat);
-  centerCircle.rotation.x = -Math.PI / 2; centerCircle.position.set(0, markY, 0);
+  midLine.rotation.x = -Math.PI / 2; midLine.position.set(0, markY + 0.005, 0);
+  const centerCircle = new THREE.Mesh(getRingGeo(3.0, 3.3, 24), lineMat);
+  centerCircle.rotation.x = -Math.PI / 2; centerCircle.position.set(0, markY + 0.008, 0);
   group.add(lineN, lineS, lineW, lineE, midLine, centerCircle);
 
   // 2 Soccer Goals
@@ -4685,17 +4939,16 @@ export function buildStadium3D(nightGlowList = null) {
   }
 
   // 4 Tall Floodlight Towers
+  const bulbMat = getNightGlowMat('#fff8c8', nightGlowList, 0.45);
   for (const [fx, fz] of [[-18.5, -13.5], [18.5, -13.5], [-18.5, 13.5], [18.5, 13.5]]) {
     const pole = cyl(0.28, 0.42, 13.5, 6, '#504e54', 1);
     pole.position.set(fx, 6.75, fz);
     const head = box(2.8, 1.2, 0.5, '#26221f', 1);
     head.position.set(fx, 13.6, fz);
     head.lookAt(0, 0, 0);
-    const bulbMat = new THREE.MeshBasicMaterial({ color: '#fff8c8', transparent: true, opacity: 0.45 });
     const bulb = new THREE.Mesh(getBoxGeo(2.4, 0.85, 0.16), bulbMat);
     bulb.position.set(0, 0, 0.28);
     head.add(bulb);
-    if (nightGlowList) nightGlowList.push(bulbMat);
     group.add(pole, head);
   }
 
@@ -4850,7 +5103,7 @@ export function buildBriefcase3D() {
   caseMesh.add(body, handle, claspL, claspR, star);
 
   const halo = new THREE.Mesh(
-    new THREE.RingGeometry(1.1, 1.5, 20),
+    getRingGeo(1.1, 1.5, 20),
     getBasicMat('#ffe14d', { transparent: true, opacity: 0.65, side: THREE.DoubleSide }),
   );
   halo.rotation.x = -Math.PI / 2;
@@ -5003,7 +5256,7 @@ export function buildFoodKiosk3D(seed = 1, nightGlowList = null) {
 
   // 2 colorful round crayon stools in front
   for (const [sx, ci] of [[-0.78, 1], [0.78, 2]]) {
-    const leg = detailCyl(0.08, 0.12, 0.56, 6, '#3a3538', 1);
+    const leg = detailCyl(0.08, 0.12, 0.56, 6, '#3a3538', 1, {}, false);
     leg.position.set(sx, 0.28, 1.48);
     const seat = detailCyl(0.32, 0.32, 0.14, 8, ci === 1 ? '#ffe14d' : '#7ce8c8', ci);
     seat.position.set(sx, 0.58, 1.48);
@@ -5025,17 +5278,17 @@ export function buildCafePatio3D(seed = 1) {
   const chairCol = chairCols[s - 1];
 
   // Round crayon table + pedestal
-  const leg = detailCyl(0.1, 0.28, 0.86, 8, '#5c463c', 1);
+  const leg = detailCyl(0.1, 0.28, 0.86, 8, '#5c463c', 1, {}, false);
   leg.position.y = 0.43;
   const top = detailCyl(0.86, 0.86, 0.12, 12, '#fffdf5', 1);
   top.position.y = 0.9;
   // Tiny tabletop drink cup
-  const cup = detailCyl(0.09, 0.07, 0.24, 7, umbCol, 1);
+  const cup = detailCyl(0.09, 0.07, 0.24, 7, umbCol, 1, {}, false);
   cup.position.set(0.28, 1.08, 0.14);
   g.add(leg, top, cup);
 
   // Striped pastel crayon umbrella
-  const pole = detailCyl(0.06, 0.06, 2.45, 6, '#d49a6a', 1);
+  const pole = detailCyl(0.06, 0.06, 2.45, 6, '#d49a6a', 1, {}, false);
   pole.position.y = 1.65;
   const canopy = new THREE.Mesh(
     getConeGeo(1.55, 0.62, 8),
@@ -5049,11 +5302,11 @@ export function buildCafePatio3D(seed = 1) {
 
   // 2 cute crayon bistro chairs
   for (const sx of [-1.1, 1.1]) {
-    const seat = detailBox(0.52, 0.12, 0.52, chairCol, sx > 0 ? 1 : 2);
+    const seat = detailBox(0.52, 0.12, 0.52, chairCol, sx > 0 ? 1 : 2, {}, false);
     seat.position.set(sx, 0.54, 0);
-    const back = detailBox(0.12, 0.54, 0.52, chairCol, sx > 0 ? 1 : 2);
+    const back = detailBox(0.12, 0.54, 0.52, chairCol, sx > 0 ? 1 : 2, {}, false);
     back.position.set(sx + (sx > 0 ? 0.22 : -0.22), 0.84, 0);
-    const cLeg = detailCyl(0.08, 0.14, 0.52, 6, '#3a3538', 1);
+    const cLeg = detailCyl(0.08, 0.14, 0.52, 6, '#3a3538', 1, {}, false);
     cLeg.position.set(sx, 0.26, 0);
     g.add(seat, back, cLeg);
   }
@@ -5127,13 +5380,13 @@ export function buildFoodTruck3D(nightGlowList = null) {
 
   // Cheerful sky event beacon & ground halo ring
   const halo = new THREE.Mesh(
-    new THREE.RingGeometry(3.4, 4.1, 24),
+    getRingGeo(3.4, 4.1, 24),
     getBasicMat('#ffe14d', { transparent: true, opacity: 0.65, side: THREE.DoubleSide }),
   );
   halo.rotation.x = -Math.PI / 2;
   halo.position.y = 0.08;
   const beam = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.45, 1.3, 40, 12, 1, true),
+    getOpenCylGeo(0.45, 1.3, 40, 12),
     getBasicMat('#ffe14d', { transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }),
   );
   beam.position.y = 20;
@@ -5172,7 +5425,12 @@ export function buildGoldenCat3D() {
 
   // Cute golden head with smiling cat face texture on +Z front!
   const sideMat = crayonMat('#ffd84a', 2);
-  const faceMat = new THREE.MeshBasicMaterial({ map: catFaceTexture() });
+  let faceMat = matCache.get('goldenCatFaceMat');
+  if (!faceMat) {
+    faceMat = new THREE.MeshBasicMaterial({ map: catFaceTexture() });
+    faceMat.userData.shared = true;
+    matCache.set('goldenCatFaceMat', faceMat);
+  }
   const head = new THREE.Mesh(
     getBoxGeo(1.06, 0.96, 0.98),
     [sideMat, sideMat, sideMat, sideMat, faceMat, sideMat],
@@ -5219,14 +5477,14 @@ export function buildGoldenCat3D() {
 
   // Glowing golden ground aura ring & tall golden sky beam
   const halo = new THREE.Mesh(
-    new THREE.RingGeometry(1.5, 2.3, 24),
+    getRingGeo(1.5, 2.3, 24),
     getBasicMat('#ffe14d', { transparent: true, opacity: 0.78, side: THREE.DoubleSide }),
   );
   halo.rotation.x = -Math.PI / 2;
   halo.position.y = 0.08;
 
   const beam = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.45, 1.45, 44, 12, 1, true),
+    getOpenCylGeo(0.45, 1.45, 44, 12),
     getBasicMat('#ffd84a', { transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }),
   );
   beam.position.y = 22;
@@ -5259,11 +5517,11 @@ export function buildDanceRing3D(nightGlowList = null) {
   pad.position.y = 0.08;
   g.add(pad);
 
-  // Colorful glowing disco tiles in radial pattern
+  // Colorful glowing disco tiles in radial pattern (stay vivid in daylight!)
   const tileCols = ['#ff4fd8', '#4df5ff', '#ffe14d', '#7cff6b', '#b892ff'];
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    const tMat = getNightGlowMat(tileCols[i % tileCols.length], nightGlowList, 0.65);
+    const tMat = getNightGlowMat(tileCols[i % tileCols.length], nightGlowList, { opacity: 0.78, minOpacity: 0.78, maxOpacity: 1.0 });
     const tile = new THREE.Mesh(getPlaneGeo(1.75, 1.75), tMat);
     tile.rotation.x = -Math.PI / 2;
     tile.rotation.z = a;
@@ -5271,15 +5529,15 @@ export function buildDanceRing3D(nightGlowList = null) {
     g.add(tile);
   }
   const centerStar = new THREE.Mesh(
-    new THREE.RingGeometry(0.9, 1.55, 16),
-    getNightGlowMat('#ffe14d', nightGlowList, 0.75),
+    getRingGeo(0.9, 1.55, 16),
+    getNightGlowMat('#ffe14d', nightGlowList, { opacity: 0.82, minOpacity: 0.78, maxOpacity: 1.0 }),
   );
   centerStar.rotation.x = -Math.PI / 2;
   centerStar.position.y = 0.19;
   g.add(centerStar);
 
   // Outer glowing neon torus ring
-  const outerRingMat = getNightGlowMat('#ff4fd8', nightGlowList, 0.8);
+  const outerRingMat = getNightGlowMat('#ff4fd8', nightGlowList, { opacity: 0.85, minOpacity: 0.78, maxOpacity: 1.0 });
   const outerRing = new THREE.Mesh(getTorusGeo(radius + 0.05, 0.22, 8, 28), outerRingMat);
   outerRing.rotation.x = Math.PI / 2;
   outerRing.position.y = 0.28;
@@ -5292,7 +5550,10 @@ export function buildDanceRing3D(nightGlowList = null) {
     const pz = Math.sin(a) * (radius + 0.1);
     const post = detailCyl(0.12, 0.15, 4.6, 6, '#3a3538', 1);
     post.position.set(px, 2.3, pz);
-    const bulb = new THREE.Mesh(getSphereGeo(0.28, 7, 5), getNightGlowMat(tileCols[i % tileCols.length], nightGlowList, 0.85));
+    const bulb = new THREE.Mesh(
+      getSphereGeo(0.28, 7, 5),
+      getNightGlowMat(tileCols[i % tileCols.length], nightGlowList, { opacity: 0.88, minOpacity: 0.78, maxOpacity: 1.0 }),
+    );
     bulb.position.set(px, 4.72, pz);
     g.add(post, bulb);
   }
@@ -5301,12 +5562,15 @@ export function buildDanceRing3D(nightGlowList = null) {
   discoBall.position.set(0, 5.2, 0);
   const ball = new THREE.Mesh(getSphereGeo(0.88, 12, 10), crayonMat('#e6f7ff', 1));
   addInkOutline(ball, 18);
-  const ballHalo = new THREE.Mesh(getTorusGeo(1.18, 0.1, 6, 18), getNightGlowMat('#4df5ff', nightGlowList, 0.78));
+  const ballHalo = new THREE.Mesh(
+    getTorusGeo(1.18, 0.1, 6, 18),
+    getNightGlowMat('#4df5ff', nightGlowList, { opacity: 0.84, minOpacity: 0.78, maxOpacity: 1.0 }),
+  );
   ballHalo.rotation.x = Math.PI / 2;
   discoBall.add(ball, ballHalo);
 
   const beam = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.45, 1.5, 38, 12, 1, true),
+    getOpenCylGeo(0.45, 1.5, 38, 12),
     getBasicMat('#ff4fd8', { transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }),
   );
   beam.position.y = 19;
@@ -5348,7 +5612,7 @@ export function buildBoombox3D(nightGlowList = null) {
   // Center cassette deck window & glowing EQ strip
   const deck = detailBox(0.44, 0.32, 0.08, '#241c3b', 1);
   deck.position.set(0, 0.4, 0.24);
-  const eqMat = getNightGlowMat('#4df5ff', nightGlowList, 0.85);
+  const eqMat = getNightGlowMat('#4df5ff', nightGlowList, { opacity: 0.85, minOpacity: 0.78, maxOpacity: 1.0 });
   const eqStrip = new THREE.Mesh(getBoxGeo(0.42, 0.1, 0.06), eqMat);
   eqStrip.position.set(0, 0.62, 0.25);
 
@@ -5359,7 +5623,7 @@ export function buildBoombox3D(nightGlowList = null) {
     spk.position.set(sx, 0.4, 0.25);
     const rim = new THREE.Mesh(getTorusGeo(0.21, 0.045, 7, 14), getBasicMat('#ffe14d'));
     addInkOutline(rim, 40);
-    const cone = detailCyl(0.19, 0.12, 0.08, 12, '#26221f', 1);
+    const cone = detailCyl(0.19, 0.12, 0.08, 12, '#26221f', 1, {}, false);
     cone.rotation.x = Math.PI / 2;
     const cap = new THREE.Mesh(getSphereGeo(0.08, 7, 5), getBasicMat('#4df5ff'));
     cap.position.z = 0.04;
@@ -5370,8 +5634,8 @@ export function buildBoombox3D(nightGlowList = null) {
 
   // Glowing ground groove ring
   const pulseRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.95, 1.32, 20),
-    getNightGlowMat('#ffe14d', nightGlowList, 0.58),
+    getRingGeo(0.95, 1.32, 20),
+    getNightGlowMat('#ffe14d', nightGlowList, { opacity: 0.68, minOpacity: 0.62, maxOpacity: 1.0 }),
   );
   pulseRing.rotation.x = -Math.PI / 2;
   pulseRing.position.y = 0.05;
@@ -5427,7 +5691,7 @@ export function buildSplashBurst3D() {
     side: THREE.DoubleSide,
     depthWrite: false,
   });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.85, 20), ringMat);
+  const ring = new THREE.Mesh(getRingGeo(0.45, 0.85, 20), ringMat);
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.1;
   group.add(ring);
@@ -5452,7 +5716,7 @@ export function buildSplashBurst3D() {
     age = 0;
     group.visible = true;
     ring.scale.setScalar(0.5);
-    ringMat.opacity = 0.85;
+    ring.material.opacity = 0.85;
     for (const d of drops) {
       d.position.set(0, 0.35, 0);
       d.scale.setScalar(1);
@@ -5465,7 +5729,7 @@ export function buildSplashBurst3D() {
     age += step;
     const tNorm = Math.min(1, age / 0.95);
     ring.scale.setScalar(0.5 + tNorm * 3.4);
-    ringMat.opacity = Math.max(0, 0.85 * (1 - tNorm));
+    ring.material.opacity = Math.max(0, 0.85 * (1 - tNorm));
 
     for (const d of drops) {
       const v = d.userData.vel;
@@ -5493,8 +5757,13 @@ export function buildSplashBurst3D() {
 export function buildHoverSkate3D(nightGlowList = null) {
   const g = new THREE.Group();
 
-  // Main hover-deck with pastel neon racing stripe top
-  const deckTopMat = new THREE.MeshToonMaterial({ map: hoverDeckTexture() });
+  // Main hover-deck with pastel neon racing stripe top (cached shared material)
+  let deckTopMat = matCache.get('hoverDeckMat');
+  if (!deckTopMat) {
+    deckTopMat = new THREE.MeshToonMaterial({ map: hoverDeckTexture() });
+    deckTopMat.userData.shared = true;
+    matCache.set('hoverDeckMat', deckTopMat);
+  }
   const deckSideMat = crayonMat('#ff4fd8', 1);
   const deck = new THREE.Mesh(
     getBoxGeo(0.72, 0.11, 1.56),
@@ -5511,11 +5780,11 @@ export function buildHoverSkate3D(nightGlowList = null) {
   tail.position.set(0, 0.2, -0.9);
   tail.rotation.x = 0.35;
 
-  // Twin glowing cyan hover-thruster rings underneath deck
+  // Twin glowing cyan hover-thruster rings underneath deck (stay bright even in daytime!)
   const thrusters = [];
-  const thrMat = getNightGlowMat('#4df5ff', nightGlowList, 0.88);
+  const thrMat = getNightGlowMat('#4df5ff', nightGlowList, { opacity: 0.88, minOpacity: 0.78, maxOpacity: 1.0 });
   for (const tz of [0.46, -0.46]) {
-    const pad = detailCyl(0.24, 0.28, 0.08, 10, '#26221f', 1);
+    const pad = detailCyl(0.24, 0.28, 0.08, 10, '#26221f', 1, {}, false);
     pad.position.set(0, 0.06, tz);
     const glow = new THREE.Mesh(getTorusGeo(0.25, 0.055, 6, 14), thrMat);
     glow.rotation.x = Math.PI / 2;
@@ -5547,3 +5816,32 @@ export function buildHoverSkate3D(nightGlowList = null) {
   return g;
 }
 
+/**
+ * Chunky kid-crayon soccer ball (0.44m radius) with pentagonal spots for Sân Vận Động!
+ */
+export function buildSoccerBall3D() {
+  const g = new THREE.Group();
+  const ball = new THREE.Mesh(getSphereGeo(0.44, 12, 10), crayonMat('#fffdf5', 1, { border: false }));
+  ball.castShadow = true;
+  ball.receiveShadow = true;
+  addInkOutline(ball, 28);
+  g.add(ball);
+
+  const patchGeo = getCylGeo(0.14, 0.14, 0.06, 5);
+  const patchMat = crayonMat('#26221f', 1, { border: false });
+  const spots = [
+    [0, 0.42, 0, 0, 0],
+    [0, -0.42, 0, 0, 0],
+    [0.42, 0, 0, 0, Math.PI / 2],
+    [-0.42, 0, 0, 0, Math.PI / 2],
+    [0, 0, 0.42, Math.PI / 2, 0],
+    [0, 0, -0.42, Math.PI / 2, 0],
+  ];
+  for (const [x, y, z, rx, rz] of spots) {
+    const patch = new THREE.Mesh(patchGeo, patchMat);
+    patch.position.set(x, y, z);
+    patch.rotation.set(rx, 0, rz);
+    g.add(patch);
+  }
+  return g;
+}

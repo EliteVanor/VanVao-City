@@ -726,3 +726,42 @@ test('pickNpcFaceVariant distributes evenly over 0..39 and handles negative, str
   assert.equal(pickNpcFaceVariant(null).id, 'default');
 });
 
+test('findNearestCar and findNearestBoardableCar ignore ground vehicles when player is on a high rooftop (py=14)', () => {
+  const sampleCars = [
+    { id: 'c1', name: 'Xe Thử', x: 10, y: 0, z: 10, yaw: 0, seatsState: [null, null], seatCount: 2, remoteDriverId: null },
+    { id: 'c2', name: 'Xe Bạn', x: 11, y: 0, z: 10, yaw: 0, seatsState: ['host', null], seatCount: 2, remoteDriverId: 'host' },
+  ];
+  assert.equal(findNearestCar(10, 10, sampleCars, PLAYER_RULES.enterCarRadius, 0)?.id, 'c1');
+  assert.equal(findNearestBoardableCar(11, 10, sampleCars, PLAYER_RULES.enterCarRadius + 1.5, 0)?.id, 'c2');
+  assert.equal(findNearestCar(10, 10, sampleCars, PLAYER_RULES.enterCarRadius, 14), null);
+  assert.equal(findNearestBoardableCar(10, 10, sampleCars, PLAYER_RULES.enterCarRadius + 1.5, 14), null);
+});
+
+test('resolveBuildingCollisions caches spatial grid per custom building array via WeakMap', () => {
+  const customBuildings = [
+    { id: 'custom-box', x: 2, z: 2, w: 4, d: 4, h: 6 },
+  ];
+  const hitCustom = resolveBuildingCollisions(2, 2, 0.7, customBuildings, 0);
+  assert.equal(hitCustom.hit, true);
+
+  // Even when a second custom array sits at the same coordinates, each array resolves independently
+  const emptyCustom = [];
+  const missEmpty = resolveBuildingCollisions(2, 2, 0.7, emptyCustom, 0);
+  assert.equal(missEmpty.hit, false);
+});
+
+test('BUILDING_INTERACTIONS contains zero English Boost or Bút Sáp Cash leftovers', () => {
+  for (const interaction of BUILDING_INTERACTIONS) {
+    const visibleText = [
+      interaction.name,
+      interaction.workerName,
+      interaction.workerQuote,
+      interaction.helpLabel,
+      ...(interaction.items || []).map((i) => i.name),
+    ].join(' | ');
+    assert.equal(/\bBoost\b/i.test(visibleText), false, `found "Boost" in ${interaction.buildingId}`);
+    assert.equal(/Bút Sáp Cash/i.test(visibleText), false, `found "Bút Sáp Cash" in ${interaction.buildingId}`);
+  }
+});
+
+
