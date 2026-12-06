@@ -20,20 +20,20 @@ import {
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
   stepWanted, addWantedStar, lerpAngle, getTimeOfDayPalette, spendCash, earnCash,
   pickNpcFaceVariant,
-} from './world3d-logic.js?v=15';
+} from './world3d-logic.js?v=16';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=15';
+} from './world3d-tasks.js?v=16';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
-  PHOTO_FILTERS, createPhotoPost,
-} from './world3d-events.js?v=15';
+  PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
+} from './world3d-events.js?v=16';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
-  buildPlayer3D, setPlayerAccessory3D, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
+  buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
   buildPalmTree, buildUmbrella, buildPrize3D, buildBuilding3D, buildInteriorRoom3D,
   buildHotelClimb3D, buildFountain3D, buildFerrisWheel3D, buildRollerCoaster3D,
   buildObservatory3D, buildSuspensionBridge3D, buildLanternGarland3D, buildStadium3D,
@@ -44,10 +44,27 @@ import {
   buildCheckpointRing3D, buildBriefcase3D, buildConfettiBurst3D,
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
-  buildHoverSkate3D,
-} from './world3d-art.js?v=15';
-import { WorldMultiplayer } from './world3d-mp.js?v=15';
-import * as audio from './audio.js';
+  buildHoverSkate3D, buildSoccerBall3D,
+} from './world3d-art.js?v=16';
+import { WorldMultiplayer } from './world3d-mp.js?v=16';
+import * as audio from './audio.js?v=16';
+
+const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
+
+function disposeTransientGroup(obj) {
+  if (!obj) return;
+  obj.traverse((child) => {
+    if (child.geometry && !child.geometry.userData?.shared) {
+      child.geometry.dispose();
+    }
+    const mats = Array.isArray(child.material) ? child.material : child.material ? [child.material] : [];
+    for (const m of mats) {
+      if (!m || m.userData?.shared) continue;
+      if (m.map && !m.map.userData?.shared) m.map.dispose();
+      m.dispose();
+    }
+  });
+}
 
 const TRAFFIC_LOOPS = {
   outerCW: [[115.5, 115.5], [3.5, 115.5], [3.5, -115.5], [115.5, -115.5]],
@@ -198,7 +215,10 @@ export class World3D {
     this.interiorState = null;
     this.exteriorReturnPos = null;
     this._doorBusy = false;
-    this._interiorGlowStart = 0;
+    this._doorToken = 0;
+    this.interiorGlowList = [];
+    this.friendBillboards = [];
+    this.kiosks = [];
 
     this.wanted = { stars: 0, timer: 0 };
     this.prizes = [];
@@ -222,12 +242,15 @@ export class World3D {
     this.hoverSkateMesh = null;
     this.remotePlayers = new Map();
 
-    // Toys, Stunts, Street Events & Photo Mode state
+    // Toys, Stunts, Street Events, Stadium Soccer & Photo Mode state
     this.toyState = createToyState('confetti');
     this.stuntState = createStuntState();
     this.streetEventState = createStreetEventState();
     this.streetEventMesh = null;
     this._streetEventTimer = 36;
+    this.soccerState = createSoccerState();
+    this.soccerBallMesh = null;
+    this._prevKickEntityPos = null;
 
     this.taskState = createTaskState(loadJSON('w3d-tasks', null));
     this._lastTaskType = null;
@@ -264,10 +287,23 @@ export class World3D {
     this._nitroSfxCd = 0;
     this._driftSfxCd = 0;
     this._puffSpawnCd = 0;
+    this._camTarget = new THREE.Vector3();
+    this._mapTick = 0;
+    this._lastSunSnap = '';
+    this._lastTrafficKey = '';
+    this._goldenCatPuffCd = 0;
+    this._kioskCooldown = 0;
 
     this._initScene();
     this._initMultiplayer();
     this._bindEvents();
+  }
+
+  getWorldAnchorPos() {
+    if (this.activeDoorBuilding) {
+      return { x: this.activeDoorBuilding.x, y: 0, z: this.activeDoorBuilding.z };
+    }
+    return { x: this.player.x, y: this.player.y || 0, z: this.player.z };
   }
 
   _initScene() {
@@ -620,6 +656,10 @@ export class World3D {
     stadium.position.set(56, 0, 180);
     ext.add(stadium);
 
+    this.soccerBallMesh = buildSoccerBall3D();
+    this.soccerBallMesh.position.set(SOCCER_PITCH.cx, 0.52, SOCCER_PITCH.cz);
+    ext.add(this.soccerBallMesh);
+
     // 10. Expanded City Road Grid + Raised Sidewalk Curbs + Instanced Dashes & Crosswalks + Dual-Axis Traffic Lights!
     const roadMat = new THREE.MeshToonMaterial({ map: crayonTexture('#58555c', 4, { border: false, repeat: 28 }) });
     const dashMat = new THREE.MeshBasicMaterial({ color: '#ffe14d' });
@@ -784,11 +824,15 @@ export class World3D {
     ext.add(buildFountain3D(56, 56));
 
     this.buildingLodItems = [];
+    this.friendBillboards = [];
     BUILDINGS.forEach((b, i) => {
       const mesh = buildBuilding3D(b, i, this.nightGlowList);
       ext.add(mesh);
       if (mesh.userData?.detailGroup) {
         this.buildingLodItems.push({ x: b.x, z: b.z, detailGroup: mesh.userData.detailGroup });
+      }
+      if (mesh.userData?.friendBillboard) {
+        this.friendBillboards.push(mesh.userData.friendBillboard);
       }
     });
     ext.add(buildHotelClimb3D(HOTEL_PLATFORMS));
@@ -830,6 +874,7 @@ export class World3D {
       [38, 40, 0.7], [74, 40, -0.7], [38, 72, 2.4], [74, 72, -2.4],
       [-56, -98, 0], [56, -98, 0], [-56, 98, Math.PI], [56, 98, Math.PI],
     ];
+    this.kiosks = [];
     let kioskCount = 0;
     for (const [kx, kz, rot] of kioskCandidates) {
       if (kioskCount >= 18) break;
@@ -838,6 +883,7 @@ export class World3D {
       kiosk.position.set(kx, 0, kz);
       kiosk.rotation.y = rot;
       ext.add(kiosk);
+      this.kiosks.push({ x: kx, z: kz });
       placedProps.push([kx, kz]);
       kioskCount++;
     }
@@ -852,6 +898,7 @@ export class World3D {
             kiosk.position.set(kx, 0, z);
             kiosk.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
             ext.add(kiosk);
+            this.kiosks.push({ x: kx, z });
             placedProps.push([kx, z]);
             kioskCount++;
           }
@@ -1007,16 +1054,25 @@ export class World3D {
       let waypointIdx = 0;
       if (aiActive && loopName && TRAFFIC_LOOPS[loopName]) {
         const pts = TRAFFIC_LOOPS[loopName];
-        const fx = Math.sin(spec.yaw || 0);
-        const fz = Math.cos(spec.yaw || 0);
-        let bestScore = -Infinity;
-        pts.forEach(([px, pz], idx) => {
-          const dx = px - spec.x;
-          const dz = pz - spec.z;
-          const d = Math.hypot(dx, dz) || 1;
-          const dot = (dx * fx + dz * fz) / d;
-          if (dot > bestScore) { bestScore = dot; waypointIdx = idx; }
-        });
+        if (extraRoute?.entryPt) {
+          const [ex, ez] = extraRoute.entryPt;
+          let bestDist = Infinity;
+          pts.forEach(([px, pz], idx) => {
+            const d = Math.hypot(px - ex, pz - ez);
+            if (d < bestDist) { bestDist = d; waypointIdx = idx; }
+          });
+        } else {
+          const fx = Math.sin(spec.yaw || 0);
+          const fz = Math.cos(spec.yaw || 0);
+          let bestScore = -Infinity;
+          pts.forEach(([px, pz], idx) => {
+            const dx = px - spec.x;
+            const dz = pz - spec.z;
+            const d = Math.hypot(dx, dz) || 1;
+            const dot = (dx * fx + dz * fz) / d;
+            if (dot > bestScore) { bestScore = dot; waypointIdx = idx; }
+          });
+        }
       }
 
       return {
@@ -1156,8 +1212,12 @@ export class World3D {
     this.tone = tone || '#f2c29b';
     this.skin = skin;
     this._rebuildPlayerMesh();
+    applyFriendBillboardFace(this.friendBillboards, this.face);
 
-    for (const pm of this.prizeMeshes) this.exteriorGroup.remove(pm.group);
+    for (const pm of this.prizeMeshes) {
+      this.exteriorGroup.remove(pm.group);
+      disposeTransientGroup(pm.group);
+    }
     this.prizes = createWorldPrizes(rewards);
     this.prizeMeshes = this.prizes.map((p) => {
       const pm = buildPrize3D(p);
@@ -1169,6 +1229,7 @@ export class World3D {
     this.resize();
     this._snapCamera();
     this._emitHud();
+    if (this.minimap) this._drawMap(this.minimap);
   }
 
   _snapCamera() {
@@ -1194,10 +1255,15 @@ export class World3D {
     this._rebuildPlayerMesh();
   }
 
-  setAccessory(acc) {
-    this.accessory = acc || 'none';
+  setAccessory(acc, { force = false } = {}) {
+    if (!force && acc && acc !== 'none' && this.accessory === acc) {
+      this.accessory = 'none';
+    } else {
+      this.accessory = acc || 'none';
+    }
     saveJSON('w3d-accessory', this.accessory);
     setPlayerAccessory3D(this.playerMesh, this.accessory);
+    if (this.cars) this._emitHud();
   }
 
   setTimeMode(mode) {
@@ -1234,6 +1300,7 @@ export class World3D {
       this.toggleVehicle();
     }
 
+    const token = ++this._doorToken;
     this._doorBusy = true;
     this.exteriorReturnPos = {
       x: b.x,
@@ -1242,79 +1309,100 @@ export class World3D {
       yaw: 0,
     };
 
-    this.cb.onDoorFade?.(true);
-    audio.play('door');
-    await new Promise((r) => setTimeout(r, 180));
+    try {
+      this.cb.onDoorFade?.(true);
+      audio.play('door');
+      await new Promise((r) => setTimeout(r, 180));
+      if (!this.running || this._doorToken !== token) return false;
 
-    while (this.interiorGroup.children.length) {
-      this.interiorGroup.remove(this.interiorGroup.children[0]);
+      while (this.interiorGroup.children.length) {
+        const child = this.interiorGroup.children[0];
+        this.interiorGroup.remove(child);
+        disposeTransientGroup(child);
+      }
+      this.interiorGlowList = [];
+      this.stuntState = createStuntState();
+
+      const interaction = getBuildingInteraction(b.id) || {};
+      this.interiorState = buildInteriorRoom3D(b.roomTheme || 'shop', b, interaction, this.interiorGlowList);
+      this.interiorGroup.add(this.interiorState.group);
+      this.activeDoorBuilding = b;
+
+      this.exteriorGroup.visible = false;
+      this.interiorGroup.visible = true;
+
+      this.player = {
+        ...this.player,
+        x: 0,
+        y: 0,
+        z: 2.4,
+        vy: 0,
+        yaw: Math.PI,
+        moving: false,
+        speed: 0,
+      };
+      if (this.playerMesh) {
+        this.playerMesh.root.position.set(0, 0, 2.4);
+        this.playerMesh.root.rotation.y = Math.PI;
+        this.playerMesh.root.scale.set(1, 1, 1);
+        this.playerMesh.legL.rotation.x = 0;
+        this.playerMesh.legR.rotation.x = 0;
+      }
+
+      this.cameraYaw = 0;
+      this.cameraPitch = Math.min(this.cameraPitch, 0.28);
+      this._applyTimeOfDay(true);
+      this._snapCamera();
+
+      this.cb.onToast?.(`🚪 Chào mừng vào ${interaction.name || b.label}!`);
+      this._emitHud();
+      return true;
+    } finally {
+      if (this._doorToken === token) {
+        this._doorBusy = false;
+        this.cb.onDoorFade?.(false);
+      }
     }
-    this._interiorGlowStart = this.nightGlowList.length;
-
-    const interaction = getBuildingInteraction(b.id) || {};
-    this.interiorState = buildInteriorRoom3D(b.roomTheme || 'shop', b, interaction, this.nightGlowList);
-    this.interiorGroup.add(this.interiorState.group);
-    this.activeDoorBuilding = b;
-
-    this.exteriorGroup.visible = false;
-    this.interiorGroup.visible = true;
-
-    this.player = {
-      ...this.player,
-      x: 0,
-      y: 0,
-      z: 2.4,
-      vy: 0,
-      yaw: Math.PI,
-      moving: false,
-      speed: 0,
-    };
-    if (this.playerMesh) {
-      this.playerMesh.root.position.set(0, 0, 2.4);
-      this.playerMesh.root.rotation.y = Math.PI;
-      this.playerMesh.root.scale.set(1, 1, 1);
-      this.playerMesh.legL.rotation.x = 0;
-      this.playerMesh.legR.rotation.x = 0;
-    }
-
-    this.cameraYaw = 0;
-    this.cameraPitch = Math.min(this.cameraPitch, 0.28);
-    this._applyTimeOfDay(true);
-    this._snapCamera();
-
-    this.cb.onDoorFade?.(false);
-    this._doorBusy = false;
-    this.cb.onToast?.(`🚪 Chào mừng vào ${interaction.name || b.label}!`);
-    this._emitHud();
-    return true;
   }
 
   /** Exit the active interior room back to the exterior Mèowami street. */
   async exitDoorBuilding() {
     if (!this.activeDoorBuilding || this._doorBusy) return false;
+    const token = ++this._doorToken;
     this._doorBusy = true;
-    this.cb.onCloseShop?.();
-    this.cb.onDoorFade?.(true);
-    audio.play('door');
-    await new Promise((r) => setTimeout(r, 180));
+    try {
+      this.cb.onCloseShop?.();
+      this.cb.onDoorFade?.(true);
+      audio.play('door');
+      await new Promise((r) => setTimeout(r, 180));
+      if (!this.running || this._doorToken !== token) return false;
 
-    this._resetInteriorImmediate();
-    this._snapCamera();
-    this.cb.onDoorFade?.(false);
-    this._doorBusy = false;
-    this._emitHud();
-    return true;
+      this._resetInteriorImmediate();
+      this._snapCamera();
+      this._emitHud();
+      return true;
+    } finally {
+      if (this._doorToken === token) {
+        this._doorBusy = false;
+        this.cb.onDoorFade?.(false);
+      }
+    }
   }
 
   _resetInteriorImmediate() {
     if (!this.activeDoorBuilding) return;
     const b = this.activeDoorBuilding;
     while (this.interiorGroup.children.length) {
-      this.interiorGroup.remove(this.interiorGroup.children[0]);
+      const child = this.interiorGroup.children[0];
+      this.interiorGroup.remove(child);
+      disposeTransientGroup(child);
     }
-    if (this._interiorGlowStart >= 0 && this.nightGlowList.length > this._interiorGlowStart) {
-      this.nightGlowList.length = this._interiorGlowStart;
-    }
+    this.activeBalloons = this.activeBalloons.filter((item) => item.parent !== this.interiorGroup);
+    this.splashBursts = this.splashBursts.filter((item) => item.parent !== this.interiorGroup);
+    this.activeBoomboxes = this.activeBoomboxes.filter((item) => item.parent !== this.interiorGroup);
+    this.confettiBursts = this.confettiBursts.filter((item) => item.parent !== this.interiorGroup);
+    this.interiorGlowList = [];
+    this.stuntState = createStuntState();
     this.interiorGroup.visible = false;
     this.exteriorGroup.visible = true;
 
@@ -1379,10 +1467,10 @@ export class World3D {
       this.wanted = { stars: 0, timer: 0 };
       this.cb.onToast?.('⭐ Đã bảo lãnh xóa sạch sao truy nã!');
     } else if (item.effect === 'accessory') {
-      this.setAccessory(item.accessory);
+      this.setAccessory(item.accessory, { force: true });
       this.cb.onToast?.(`🛍️ Đã trang bị ${item.name}!`);
     } else if (item.effect === 'paint') {
-      const target = this.inCar || this.lastDrivenCar || findNearestCar(this.player.x, this.player.z, this.cars, 26) || this.cars[0];
+      const target = this.inCar || this.lastDrivenCar || findNearestCar(this.player.x, this.player.z, this.cars, 26, this.player.y) || this.cars[0];
       if (target) {
         target.customColor = item.color;
         repaintVehicle3D(target.mesh, item.color);
@@ -1454,7 +1542,7 @@ export class World3D {
     }
 
     if (inter.specialAction === 'paint') {
-      const target = this.inCar || this.lastDrivenCar || findNearestCar(this.player.x, this.player.z, this.cars, 26) || this.cars[0];
+      const target = this.inCar || this.lastDrivenCar || findNearestCar(this.player.x, this.player.z, this.cars, 26, this.player.y) || this.cars[0];
       if (!target) return false;
       const cols = ['#ff4fd8', '#4df5ff', '#ffe14d', '#7cff6b', '#b892ff'];
       const nextCol = cols[Math.floor(Math.random() * cols.length)];
@@ -1469,7 +1557,7 @@ export class World3D {
     if (inter.specialAction === 'accessory') {
       const choices = ['shades', 'crown', 'cowboy', 'shark'];
       const nextAcc = choices[(choices.indexOf(this.accessory) + 1) % choices.length];
-      this.setAccessory(nextAcc);
+      this.setAccessory(nextAcc, { force: true });
       audio.play('pickup');
       this.cb.onToast?.(`🛍️ Đã thử phụ kiện Mèowami mới cực ngầu!`);
       this._emitHud();
@@ -1479,6 +1567,41 @@ export class World3D {
     return false;
   }
 
+  findNearestKiosk(px = this.player.x, pz = this.player.z, py = this.player.y) {
+    if ((py || 0) > 2.2 || !this.kiosks?.length) return null;
+    let best = null;
+    let bestD = 4.2;
+    for (const k of this.kiosks) {
+      const d = Math.hypot(k.x - px, k.z - pz);
+      if (d <= bestD) { bestD = d; best = k; }
+    }
+    return best;
+  }
+
+  buyStreetSnack() {
+    if (this.activeDoorBuilding || this.inCar || this.ridingCar || this.ridingPeerId) return false;
+    const now = performance.now();
+    if (now < this._kioskCooldown) return false;
+    const kiosk = this.findNearestKiosk();
+    if (!kiosk) return false;
+
+    const res = spendCash(this.cash, 15);
+    if (!res.ok) {
+      this.cb.onToast?.('💸 Thiếu 💵 15 để mua trà sữa vỉa hè rồi!');
+      audio.play('bonk');
+      return false;
+    }
+    this._kioskCooldown = now + 1500;
+    this.cash = res.balance;
+    saveJSON('w3d-cash', this.cash);
+    this.buffs.speed = Math.max(this.buffs.speed, 12);
+    audio.play('pickup');
+    this._showLocalBubble('🧋 Ngon xỉu! ⚡12s');
+    this.cb.onToast?.('🧋 Mua trà sữa vỉa hè (-💵 15) — Chạy nhanh 12s!');
+    this._emitHud();
+    return true;
+  }
+
   _bindEvents() {
     this._onKeyDown = (e) => {
       if (!this.running) return;
@@ -1486,6 +1609,7 @@ export class World3D {
       const k = e.key.toLowerCase();
       if (this.photoMode) return;
       this.keys.add(k);
+      if (e.repeat) return;
       if (k === 'f') {
         e.preventDefault();
         if (this.activeDoorBuilding && this.interiorState) {
@@ -1513,6 +1637,11 @@ export class World3D {
             this.enterDoorBuilding(nearDoor);
             return;
           }
+          const nearKiosk = this.findNearestKiosk(this.player.x, this.player.z, this.player.y);
+          if (nearKiosk) {
+            this.buyStreetSnack();
+            return;
+          }
         }
         this.toggleVehicle();
       } else if (k === 'g') {
@@ -1530,8 +1659,10 @@ export class World3D {
       }
     };
     this._onKeyUp = (e) => this.keys.delete(e.key.toLowerCase());
+    this._onBlur = () => this._clearInputs();
     window.addEventListener('keydown', this._onKeyDown);
     window.addEventListener('keyup', this._onKeyUp);
+    window.addEventListener('blur', this._onBlur);
 
     this.canvas.addEventListener('pointerdown', (e) => {
       if (this.dragPointerId !== null) return;
@@ -1627,6 +1758,7 @@ export class World3D {
     if (this.vfxPuffs.length >= 36) {
       const old = this.vfxPuffs.shift();
       this.exteriorGroup.remove(old.mesh);
+      old.mat.dispose();
     }
     const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.72, depthWrite: false });
     const mesh = new THREE.Mesh(PUFF_GEO, mat);
@@ -1658,21 +1790,28 @@ export class World3D {
       z: this.player.z,
     };
     const yaw = this.inCar ? this.inCar.yaw : this.player.yaw;
+    const interiorId = this.activeDoorBuilding?.id || null;
     this._executeToyEffect(res.toy.id, origin, yaw, true);
-    this.mp?.sendToy?.(res.toy.id, origin.x, origin.z, { y: origin.y, yaw });
+    this.mp?.sendToy?.(res.toy.id, origin.x, origin.z, { y: origin.y, yaw, interiorId });
     this._emitHud();
     return res;
   }
 
   _executeToyEffect(toyId, origin, yaw = 0, isLocal = true) {
-    const targetGroup = this.activeDoorBuilding ? this.interiorGroup : this.exteriorGroup;
+    const inInterior = !!this.activeDoorBuilding;
+    const targetGroup = inInterior ? this.interiorGroup : this.exteriorGroup;
 
     if (toyId === 'confetti') {
-      this.fireConfetti({ x: origin.x, y: (origin.y || 0) + 1.2, z: origin.z }, false);
+      this.fireConfetti({ x: origin.x, y: (origin.y || 0) + 1.2, z: origin.z }, false, targetGroup);
       return;
     }
 
     if (toyId === 'balloon') {
+      while (this.activeBalloons.length >= 12) {
+        const old = this.activeBalloons.shift();
+        old.parent.remove(old.mesh);
+        disposeTransientGroup(old.mesh);
+      }
       const col = Math.random() > 0.5 ? '#4df5ff' : '#ff7eb6';
       const mesh = buildWaterBalloon3D(col);
       mesh.position.set(origin.x + Math.sin(yaw) * 0.9, (origin.y || 0) + 1.6, origin.z + Math.cos(yaw) * 0.9);
@@ -1684,21 +1823,26 @@ export class World3D {
         vy: 7.0,
         vz: Math.cos(yaw) * 18,
         age: 0,
-        inInterior: !!this.activeDoorBuilding,
+        inInterior,
       });
       audio.play('pop');
       return;
     }
 
     if (toyId === 'boombox') {
+      while (this.activeBoomboxes.length >= 4) {
+        const old = this.activeBoomboxes.shift();
+        old.parent.remove(old.mesh);
+        disposeTransientGroup(old.mesh);
+      }
       const bx = origin.x + Math.sin(yaw) * 2.1;
       const bz = origin.z + Math.cos(yaw) * 2.1;
       const by = origin.y || 0;
-      const mesh = buildBoombox3D(this.nightGlowList);
+      const mesh = buildBoombox3D(inInterior ? this.interiorGlowList : this.nightGlowList);
       mesh.position.set(bx, by, bz);
       mesh.rotation.y = yaw + Math.PI;
       targetGroup.add(mesh);
-      this.activeBoomboxes.push({ mesh, parent: targetGroup, x: bx, z: bz, life: 12.0, pulseCd: 1.6 });
+      this.activeBoomboxes.push({ mesh, parent: targetGroup, x: bx, z: bz, life: 12.0, pulseCd: 1.6, inInterior });
       audio.play('boombox');
       if (isLocal) {
         this._showLocalBubble('📻 Lên nhạc Mèowami!');
@@ -1721,6 +1865,7 @@ export class World3D {
 
   _handleRemoteToy(pkt) {
     if (!pkt?.toyId) return;
+    if ((pkt.interiorId || null) !== (this.activeDoorBuilding?.id || null)) return;
     const origin = { x: pkt.x ?? 0, y: pkt.y ?? 0, z: pkt.z ?? 0 };
     this._executeToyEffect(pkt.toyId, origin, pkt.yaw ?? 0, false);
   }
@@ -1745,14 +1890,16 @@ export class World3D {
 
   _clearStreetEventMesh() {
     while (this.streetEventGroup.children.length) {
-      this.streetEventGroup.remove(this.streetEventGroup.children[0]);
+      const child = this.streetEventGroup.children[0];
+      this.streetEventGroup.remove(child);
+      disposeTransientGroup(child);
     }
     this.streetEventMesh = null;
   }
 
   triggerStreetEvent(type = null) {
     this._clearStreetEventMesh();
-    const refPos = this.activeDoorBuilding && this.exteriorReturnPos ? this.exteriorReturnPos : this.player;
+    const refPos = this.getWorldAnchorPos();
     const preferredType = STREET_EVENT_TYPES.includes(type) ? type : null;
     const evt = spawnStreetEvent(refPos, { preferredType, lastType: this.streetEventState.lastType });
     this.streetEventState.activeEvent = evt;
@@ -1826,7 +1973,7 @@ export class World3D {
     if (safeFilter === 'sunset') {
       g.filter = 'saturate(1.28) contrast(1.06) sepia(0.22)';
     } else if (safeFilter === 'neon') {
-      g.filter = 'saturate(1.55) contrast(1.18) hue-rotate(-10deg)';
+      g.filter = 'saturate(1.65) contrast(1.18) brightness(1.04) hue-rotate(14deg)';
     } else if (safeFilter === 'retro') {
       g.filter = 'sepia(0.45) contrast(1.08) brightness(0.96)';
     }
@@ -1886,6 +2033,25 @@ export class World3D {
     });
   }
 
+  _safeVehicleExitPos(car, preferRight = false) {
+    const exitY = Math.max(0, car.y || 0);
+    const cos = Math.cos(car.yaw || 0);
+    const sin = Math.sin(car.yaw || 0);
+    const sides = preferRight ? [1, -1] : [-1, 1];
+    const candidates = [
+      [car.x + sides[0] * cos * 2.5, car.z - sides[0] * sin * 2.5],
+      [car.x + sides[1] * cos * 2.5, car.z - sides[1] * sin * 2.5],
+      [car.x - sin * 3.0, car.z - cos * 3.0],
+    ];
+    for (const [cx, cz] of candidates) {
+      if (car.kind !== 'boat' && isWaterPoint(cx, cz)) continue;
+      const col = resolveBuildingCollisions(cx, cz, 0.5, BUILDINGS, exitY, { solidEnterable: true });
+      if (!col.hit) return { x: col.x, y: exitY, z: col.z };
+    }
+    const fb = resolveBuildingCollisions(candidates[0][0], candidates[0][1], 0.5, BUILDINGS, exitY, { solidEnterable: true });
+    return { x: fb.x, y: exitY, z: fb.z };
+  }
+
   toggleVehicle() {
     if (this.activeDoorBuilding) return;
 
@@ -1893,14 +2059,16 @@ export class World3D {
       const car = this.ridingCar;
       if (car) {
         car.seatsState = releaseVehicleSeat(car.seatsState, 'local').seatsState;
-        this.player.x = car.x + Math.cos(car.yaw) * 2.5;
-        this.player.z = car.z - Math.sin(car.yaw) * 2.5;
-        this.player.y = Math.max(0, car.y || 0);
+        const safe = this._safeVehicleExitPos(car, true);
+        this.player.x = safe.x;
+        this.player.z = safe.z;
+        this.player.y = safe.y;
         this.player.vy = 0;
       }
       this.ridingCar = null;
       this.ridingSeatIndex = null;
       this.ridingPeerId = null;
+      this.stuntState = createStuntState();
       if (this.playerMesh) {
         this.playerMesh.root.scale.set(1, 1, 1);
         this.playerMesh.root.visible = true;
@@ -1916,12 +2084,14 @@ export class World3D {
       const car = this.inCar;
       car.speed = 0;
       car.seatsState = releaseVehicleSeat(car.seatsState, 'local').seatsState;
-      this.player.x = car.x - Math.cos(car.yaw) * 2.5;
-      this.player.z = car.z + Math.sin(car.yaw) * 2.5;
-      this.player.y = Math.max(0, car.y || 0);
+      const safe = this._safeVehicleExitPos(car, false);
+      this.player.x = safe.x;
+      this.player.z = safe.z;
+      this.player.y = safe.y;
       this.player.vy = 0;
       this.inCar = null;
       this.ridingSeatIndex = null;
+      this.stuntState = createStuntState();
       if (this.playerMesh) {
         this.playerMesh.root.scale.set(1, 1, 1);
         this.playerMesh.root.visible = true;
@@ -1933,12 +2103,13 @@ export class World3D {
       return;
     }
 
-    const near = findNearestCar(this.player.x, this.player.z, this.cars);
+    const near = findNearestCar(this.player.x, this.player.z, this.cars, PLAYER_RULES.enterCarRadius, this.player.y);
     if (!near) return;
     const seatRes = assignVehicleSeat(near.seatsState, 'local', true);
     if (!seatRes.ok || seatRes.seatIndex !== 0) return;
     near.seatsState = seatRes.seatsState;
 
+    this.stuntState = createStuntState();
     this.inCar = near;
     this.lastDrivenCar = near;
     this.ridingSeatIndex = 0;
@@ -2004,12 +2175,13 @@ export class World3D {
     }
 
     // Case A: On foot -> find nearest boardable car (peer-driven OR parked multi-seat vehicle)
-    const car = findNearestBoardableCar(this.player.x, this.player.z, this.cars);
+    const car = findNearestBoardableCar(this.player.x, this.player.z, this.cars, PLAYER_RULES.enterCarRadius, this.player.y);
     if (!car) return;
     const res = assignVehicleSeat(car.seatsState, 'local', false);
     if (!res.ok) return;
     car.seatsState = res.seatsState;
 
+    this.stuntState = createStuntState();
     this.ridingCar = car;
     this.ridingSeatIndex = res.seatIndex;
     this.ridingPeerId = car.remoteDriverId || null;
@@ -2046,17 +2218,23 @@ export class World3D {
   }
 
   /** Spawn a joyful crayon confetti burst at player/car location and sync over Co-Op! */
-  fireConfetti(atPos = null, broadcast = true) {
+  fireConfetti(atPos = null, broadcast = true, parentGroup = null) {
+    while (this.confettiBursts.length >= 10) {
+      const old = this.confettiBursts.shift();
+      (old.parent || this.scene).remove(old.burst);
+      disposeTransientGroup(old.burst);
+    }
     const origin = atPos || {
       x: this.player.x,
       y: (this.player.y || 0) + 1.2,
       z: this.player.z,
     };
+    const targetParent = parentGroup || (this.activeDoorBuilding ? this.interiorGroup : this.exteriorGroup);
     const burst = buildConfettiBurst3D();
     burst.reset();
     burst.position.set(origin.x, origin.y, origin.z);
-    this.scene.add(burst);
-    this.confettiBursts.push({ burst, life: 1.8 });
+    targetParent.add(burst);
+    this.confettiBursts.push({ burst, parent: targetParent, life: 1.8 });
     audio.play('confetti');
     if (broadcast) this.mp.sendConfetti(origin);
   }
@@ -2157,7 +2335,7 @@ export class World3D {
     }
 
     this._clearTaskVipFromCars();
-    const origin = this.activeDoorBuilding && this.exteriorReturnPos ? this.exteriorReturnPos : this.player;
+    const origin = this.getWorldAnchorPos();
     const task = generateRandomTask(origin, { preferredType, lastType: this._lastTaskType });
     this._lastTaskType = task.type;
     this.taskState.activeTask = task;
@@ -2183,7 +2361,7 @@ export class World3D {
 
   getTaskSnapshot() {
     const activeTask = this.taskState.activeTask;
-    const refPos = this.activeDoorBuilding && this.exteriorReturnPos ? this.exteriorReturnPos : this.player;
+    const refPos = this.getWorldAnchorPos();
     const dx = activeTask?.target ? activeTask.target.x - refPos.x : 0;
     const dz = activeTask?.target ? activeTask.target.z - refPos.z : 0;
     return {
@@ -2201,6 +2379,7 @@ export class World3D {
         const p = car.npcPassengers[i];
         if (!p.isTaxiVip) continue;
         this.exteriorGroup.remove(p.mesh.root);
+        disposeTransientGroup(p.mesh.root);
         car.npcPassengers.splice(i, 1);
       }
       car.seatsState = releaseVehicleSeat(car.seatsState, 'taxi-vip').seatsState;
@@ -2214,7 +2393,9 @@ export class World3D {
     this._taskVisualKey = key;
 
     while (this.taskVisualGroup.children.length) {
-      this.taskVisualGroup.remove(this.taskVisualGroup.children[0]);
+      const child = this.taskVisualGroup.children[0];
+      this.taskVisualGroup.remove(child);
+      disposeTransientGroup(child);
     }
     this._taskAnimators = [];
     this._taxiVipNpc = null;
@@ -2319,6 +2500,9 @@ export class World3D {
         if (prevCar.remoteDriverId === id) {
           prevCar.remoteDriverId = null;
           prevCar.remoteTarget = null;
+          prevCar.speed = 0;
+          prevCar.boosting = false;
+          prevCar.drifting = false;
         }
       }
     }
@@ -2379,6 +2563,7 @@ export class World3D {
         } else if (car.remoteDriverId === id && rp.seatIndex !== 0) {
           car.remoteDriverId = null;
           car.remoteTarget = null;
+          car.speed = 0;
           car.boosting = false;
           car.drifting = false;
         }
@@ -2409,12 +2594,14 @@ export class World3D {
         if (car.remoteDriverId === id) {
           car.remoteDriverId = null;
           car.remoteTarget = null;
+          car.speed = 0;
           car.boosting = false;
           car.drifting = false;
         }
       }
     }
     this.scene.remove(rp.mesh.root);
+    disposeTransientGroup(rp.mesh.root);
     this.remotePlayers.delete(id);
     if (this.ridingPeerId === id) this.ridingPeerId = null;
   }
@@ -2432,7 +2619,12 @@ export class World3D {
   teleportToPrize(index) {
     const p = this.prizes[index];
     if (!p) return;
-    if (this.activeDoorBuilding) this._resetInteriorImmediate();
+    if (this.activeDoorBuilding) {
+      this._doorToken++;
+      this._doorBusy = false;
+      this.cb.onDoorFade?.(false);
+      this._resetInteriorImmediate();
+    }
     if (this.ridingCar) this.toggleVehicle();
     if (this.inCar && (p.y || 0) > 0) this.toggleVehicle();
     if (this.inCar) {
@@ -2440,6 +2632,7 @@ export class World3D {
       this.inCar.z = p.z;
       this.inCar.speed = 0;
     }
+    this.stuntState = createStuntState();
     this.player.x = p.x;
     this.player.z = p.z;
     this.player.y = p.y || 0;
@@ -2474,10 +2667,28 @@ export class World3D {
     this.raf = requestAnimationFrame(tick);
   }
 
+  _clearInputs() {
+    this.keys.clear();
+    this.touchMove.x = 0;
+    this.touchMove.y = 0;
+    this.touchDrive.steer = 0;
+    this.touchDrive.throttle = 0;
+    this.touchDrive.climb = 0;
+    this.touchDrive.nitro = false;
+    this.touchDrive.drift = false;
+    this.touchSprint = false;
+    this.touchJump = false;
+    this.dragging = false;
+    this.dragPointerId = null;
+  }
+
   stop() {
     this.running = false;
     cancelAnimationFrame(this.raf);
-    this.keys.clear();
+    this._doorToken++;
+    this._doorBusy = false;
+    this.cb.onDoorFade?.(false);
+    this._clearInputs();
   }
 
   _readInput() {
@@ -2523,8 +2734,14 @@ export class World3D {
     this.hemiLight.groundColor.set(pal.hemiGround);
     this.hemiLight.intensity = pal.hemiIntensity;
     if (this.sunGroup) this.sunGroup.visible = pal.mode !== 'night';
-    for (const m of this.nightGlowList) {
-      if ('opacity' in m && m.transparent) m.opacity = 0.25 + pal.nightFactor * 0.75;
+    for (const list of [this.nightGlowList, this.interiorGlowList]) {
+      for (const m of list) {
+        if ('opacity' in m && m.transparent) {
+          const minOp = m.userData?.minOpacity ?? 0.25;
+          const maxOp = m.userData?.maxOpacity ?? 1.0;
+          m.opacity = minOp + pal.nightFactor * (maxOp - minOp);
+        }
+      }
     }
     for (const p of this.nightPuddles) {
       p.opacity = 0.06 + pal.nightFactor * 0.42;
@@ -2644,7 +2861,7 @@ export class World3D {
         nitro: inp.nitro,
         drift: inp.drift,
         handbrake: false,
-        boost: inp.nitro,
+        boost: false,
         climb: inp.climb,
       }, dt);
       Object.assign(car, next);
@@ -2742,20 +2959,33 @@ export class World3D {
         car.mesh.chassis.rotation.z = inp.right * 0.28 * Math.min(1, Math.abs(car.speed) / 10);
       }
     } else {
-      const skateMul = this.toyState.skateActive ? 1.65 : 1;
+      const skateMul = this.toyState.speedMultiplier || (this.toyState.skateActive ? 1.65 : 1);
       const buffMul = this.buffs.speed > 0 ? 1.5 : 1;
+      const haloMul = this.accessory === 'halo' ? 1.12 : 1;
       const next = stepPlayer(this.player, {
         forward: inp.forward,
         right: inp.right,
         sprint: inp.sprint,
         jump: inp.jump,
         cameraYaw: this.cameraYaw,
-        speedMul: buffMul * skateMul,
-        jumpMul: (this.buffs.jump > 0 ? 1.5 : 1) * (this.toyState.skateActive ? 1.18 : 1),
+        speedMul: buffMul * skateMul * haloMul,
+        jumpMul: (this.buffs.jump > 0 ? 1.5 : 1) * (this.toyState.skateActive ? 1.18 : 1) * haloMul,
       }, dt);
       if (next.jumped) audio.play('jump');
       const floorY = getGroundHeight(next.x, next.y, next.z, PLATFORMS);
       next.grounded = next.y <= floorY + 0.18 && (next.vy || 0) <= 0.1;
+      if (this.accessory === 'jetpack' && !next.grounded && inp.jump && (next.vy || 0) < -3.2) {
+        next.vy = -3.2;
+        if (this._puffSpawnCd <= 0) {
+          this._puffSpawnCd = 0.08;
+          this._spawnPuff(next.x, next.y + 0.9, next.z, {
+            color: Math.random() > 0.5 ? '#4df5ff' : '#ffe14d',
+            vy: -0.9,
+            scale: 0.65,
+            life: 0.28,
+          });
+        }
+      }
       this.player = next;
 
       if (this.playerMesh) {
@@ -2809,13 +3039,17 @@ export class World3D {
     else { nsLight = 'red'; ewLight = 'yellow'; }
     this.trafficCycle = { ns: nsLight, ew: ewLight };
 
-    for (const tl of this.trafficLights) {
-      const state = tl.axis === 'ew' ? ewLight : nsLight;
-      const lights = tl.group?.userData?.lights || tl.lights;
-      if (lights) {
-        lights.redMat.color.setHex(state === 'red' ? 0xff2244 : 0x3b1118);
-        lights.yellowMat.color.setHex(state === 'yellow' ? 0xffe14d : 0x3b3511);
-        lights.greenMat.color.setHex(state === 'green' ? 0x44ff66 : 0x113b1a);
+    const tlKey = `${nsLight}|${ewLight}`;
+    if (tlKey !== this._lastTrafficKey) {
+      this._lastTrafficKey = tlKey;
+      for (const tl of this.trafficLights) {
+        const state = tl.axis === 'ew' ? ewLight : nsLight;
+        const lights = tl.group?.userData?.lights || tl.lights;
+        if (lights) {
+          lights.redMat.color.setHex(state === 'red' ? 0xff2244 : 0x3b1118);
+          lights.yellowMat.color.setHex(state === 'yellow' ? 0xffe14d : 0x3b3511);
+          lights.greenMat.color.setHex(state === 'green' ? 0x44ff66 : 0x113b1a);
+        }
       }
     }
 
@@ -2908,6 +3142,15 @@ export class World3D {
         car.boosting = false;
         car.drifting = false;
         car.braking = false;
+        const groundY = car.kind === 'boat' ? 0 : getGroundHeight(car.x, car.y || 0, car.z, PLATFORMS);
+        if ((car.y || 0) > groundY + 0.05) {
+          car.vy = (car.vy || 0) - 20 * dt;
+          car.y = Math.max(groundY, (car.y || 0) + car.vy * dt);
+          if (car.y <= groundY) {
+            car.vy = 0;
+            car.grounded = true;
+          }
+        }
       }
 
       // Apply Vehicle Nitro Flames, Headlights (Night/Sunset), & Taillights (Brake/Drift)!
@@ -2992,17 +3235,21 @@ export class World3D {
       const dCamSq = (npc.x - camX) * (npc.x - camX) + (npc.z - camZ) * (npc.z - camZ);
       if (dCamSq > npcLodSq) continue;
 
-      // Check if an active Boombox toy is nearby (<= 16m): turn toward boombox & dance!
-      let nearBoombox = null;
+      // Check if an active exterior Boombox (<= 16m) or dance_flashmob ring (<= 18m) is nearby: turn & dance!
+      let nearDance = null;
       for (const bb of this.activeBoomboxes) {
-        if (Math.hypot(bb.x - npc.x, bb.z - npc.z) <= 16) {
-          nearBoombox = bb;
+        if (!bb.inInterior && Math.hypot(bb.x - npc.x, bb.z - npc.z) <= 16) {
+          nearDance = bb;
           break;
         }
       }
+      if (!nearDance && this.streetEventState?.activeEvent?.type === 'dance_flashmob') {
+        const fe = this.streetEventState.activeEvent;
+        if (Math.hypot(fe.x - npc.x, fe.z - npc.z) <= 18) nearDance = fe;
+      }
 
-      if (nearBoombox) {
-        npc.yaw = lerpAngle(npc.yaw, Math.atan2(nearBoombox.x - npc.x, nearBoombox.z - npc.z), Math.min(1, dt * 6));
+      if (nearDance) {
+        npc.yaw = lerpAngle(npc.yaw, Math.atan2(nearDance.x - npc.x, nearDance.z - npc.z), Math.min(1, dt * 6));
       } else if (npc.role === 'walker' || npc.role === 'beachgoer') {
         npc.turnTimer -= dt;
         if (npc.turnTimer <= 0) {
@@ -3051,8 +3298,8 @@ export class World3D {
         }
       }
 
-      npc.walkPhase += dt * (nearBoombox || npc.role === 'dancer' ? 11 : 7);
-      if (nearBoombox || npc.role === 'dancer') {
+      npc.walkPhase += dt * (nearDance || npc.role === 'dancer' ? 11 : 7);
+      if (nearDance || npc.role === 'dancer') {
         const bounce = Math.abs(Math.sin(npc.walkPhase)) * 0.26;
         const wave = Math.sin(npc.walkPhase * 1.2) * 0.9;
         npc.mesh.root.position.set(npc.x, npc.y + bounce, npc.z);
@@ -3139,7 +3386,8 @@ export class World3D {
     });
 
     if (!this.activeDoorBuilding) {
-      const collected = checkPrizePickup(this.player.x, this.player.z, this.prizes, PLAYER_RULES.prizePickupRadius, this.player.y);
+      const pickupRad = PLAYER_RULES.prizePickupRadius + (this.accessory === 'cat_ears' ? 1.5 : 0);
+      const collected = checkPrizePickup(this.player.x, this.player.z, this.prizes, pickupRad, this.player.y);
       if (collected) {
         audio.play('pickup');
         this.cash = earnCash(this.cash, 300);
@@ -3162,6 +3410,7 @@ export class World3D {
     // 6. Active Endless Randomized Task Tick + 3D Task Visuals
     if (this.taskState.activeTask) {
       const curTask = this.taskState.activeTask;
+      const anchor = this.getWorldAnchorPos();
       const nearBldg = this.activeDoorBuilding
         ? this.activeDoorBuilding
         : (findNearestDoorBuilding(this.player.x, this.player.z, this.player.y) || findInteriorBuilding(this.player.x, this.player.z, this.player.y));
@@ -3174,11 +3423,13 @@ export class World3D {
       }
 
       const activeCar = this.inCar || this.ridingCar;
+      const hasTaxiVip = Boolean(this.inCar && this.inCar.npcPassengers.some((p) => p.isTaxiVip));
       const stepRes = stepActiveTask(curTask, {
-        px: this.activeDoorBuilding && this.exteriorReturnPos ? this.exteriorReturnPos.x : this.player.x,
+        px: anchor.x,
         py: this.activeDoorBuilding ? 0 : this.player.y,
-        pz: this.activeDoorBuilding && this.exteriorReturnPos ? this.exteriorReturnPos.z : this.player.z,
+        pz: anchor.z,
         inCar: this.inCar || null,
+        hasTaxiVip,
         passengerCount: activeCar ? activeCar.seatsState.filter((occ, idx) => idx >= 1 && occ != null).length : 0,
         nearBuildingId: nearBldg?.id || null,
         activeDoorBuildingId: this.activeDoorBuilding?.id || null,
@@ -3187,7 +3438,17 @@ export class World3D {
 
       this.taskState.activeTask = stepRes.task;
 
-      if (stepRes.event === 'checkpoint') {
+      if (stepRes.event === 'taxi_full') {
+        if (this._taxiFootWarnCooldown <= 0) {
+          this._taxiFootWarnCooldown = 4.0;
+          this.cb.onToast?.('🪑 Xe đang kín chỗ! Hãy đổi xe khác có ghế trống để đón VIP!');
+        }
+      } else if (stepRes.event === 'taxi_missing_vip') {
+        if (this._taxiFootWarnCooldown <= 0) {
+          this._taxiFootWarnCooldown = 4.0;
+          this.cb.onToast?.('🚕 Bạn cần lái đúng chiếc xe đang chở khách VIP tới đích!');
+        }
+      } else if (stepRes.event === 'checkpoint') {
         audio.play('pop');
         this.cb.onToast?.(`🏁 Checkpoint ${stepRes.checkpointIndex}/${curTask.checkpoints?.length || 4}!`);
       } else if (stepRes.event === 'picked_up') {
@@ -3233,7 +3494,7 @@ export class World3D {
         this.mp.broadcastTaskDone(`${curTask.title} (+💵 ${applied.finalReward})`);
 
         if (applied.newlyUnlockedAccessory) {
-          this.setAccessory(applied.newlyUnlockedAccessory.accessory);
+          this.setAccessory(applied.newlyUnlockedAccessory.accessory, { force: true });
           this.cb.onToast?.(`🎁 Mốc ${applied.newlyUnlockedAccessory.at} nhiệm vụ! Mở khóa & đeo ${applied.newlyUnlockedAccessory.name}! (+💵 ${applied.finalReward})`);
         } else {
           this.cb.onToast?.(`🎉 Hoàn thành ${curTask.title}! +💵 ${applied.finalReward} (Chuỗi ${this.taskState.streak}🔥)!`);
@@ -3259,7 +3520,8 @@ export class World3D {
       this._taxiVipNpc.armL.rotation.x = -2.4 - Math.sin(this.elapsed * 6) * 0.4;
     }
 
-    // 6b. Dynamic Random Street Events (auto-spawn ~50s, update mesh, complete/expire!)
+    // 6b. Dynamic Random Street Events (auto-spawn ~50s, update fleeing Mèo Vàng, complete/expire!)
+    if (this._goldenCatPuffCd > 0) this._goldenCatPuffCd = Math.max(0, this._goldenCatPuffCd - dt);
     if (!this.streetEventState.activeEvent) {
       if (!this.activeDoorBuilding && !this.photoMode) {
         this._streetEventTimer -= dt;
@@ -3270,11 +3532,17 @@ export class World3D {
     } else {
       if (this.streetEventMesh) this.streetEventMesh.update?.(this.elapsed);
       if (!this.activeDoorBuilding) {
-        const evRes = stepStreetEvent(this.streetEventState.activeEvent, {
+        const curEv = this.streetEventState.activeEvent;
+        const nearBoom = this.activeBoomboxes.some(
+          (bb) => !bb.inInterior && Math.hypot(bb.x - curEv.x, bb.z - curEv.z) <= 16,
+        );
+        const reachPad = this.accessory === 'cat_ears' ? 1.5 : 0;
+        const evInput = reachPad > 0 ? { ...curEv, radius: (curEv.radius || 7) + reachPad } : curEv;
+        const evRes = stepStreetEvent(evInput, {
           px: this.player.x,
           pz: this.player.z,
-          boomboxActive: this.toyState.boomboxActive || this.activeBoomboxes.length > 0,
-          confetti: this.confettiBursts.length > 0,
+          boomboxActive: nearBoom,
+          confetti: this.confettiBursts.some((c) => c.parent === this.exteriorGroup),
         }, dt);
 
         if (evRes.completed) {
@@ -3288,18 +3556,74 @@ export class World3D {
           audio.play('stunt');
           this.fireConfetti();
           this.cb.onToast?.(evRes.message);
-          this.cb.onStreetEvent?.(evRes);
+          this.cb.onStreetEvent?.({ status: 'completed', event: null, rewardCash: evRes.rewardCash, type: evRes.type, title: evRes.title });
           this._emitHud();
         } else if (evRes.expired) {
           this.streetEventState.activeEvent = null;
           this._clearStreetEventMesh();
           this._streetEventTimer = 50;
           this.cb.onToast?.(evRes.message);
-          this.cb.onStreetEvent?.(evRes);
+          this.cb.onStreetEvent?.({ status: 'expired', event: null, type: evRes.type, title: evRes.title });
           this._emitHud();
-        } else {
+        } else if (evRes.event) {
+          if (reachPad > 0) evRes.event.radius = curEv.radius;
           this.streetEventState.activeEvent = evRes.event;
+          if (this.streetEventMesh && evRes.event.type === 'golden_cat') {
+            this.streetEventMesh.position.set(evRes.event.x, evRes.event.y || 0, evRes.event.z);
+            this.streetEventMesh.rotation.y = evRes.event.yaw || 0;
+            if (evRes.fleeing && this._goldenCatPuffCd <= 0) {
+              this._goldenCatPuffCd = 0.18;
+              this._spawnPuff(evRes.event.x, 0.7, evRes.event.z, { color: '#ffe14d', vy: 1.4, scale: 0.78, life: 0.35 });
+            }
+          }
         }
+      }
+    }
+
+    // 6c. Stadium Soccer Ball Mini-Game at Sân Vận Động (56, 180)
+    if (this.soccerBallMesh && !this.activeDoorBuilding && !this.photoMode) {
+      const entity = this.inCar || this.player;
+      const distPitch = Math.hypot(entity.x - SOCCER_PITCH.cx, entity.z - SOCCER_PITCH.cz);
+      const ballMoving = Math.hypot(this.soccerState.vx || 0, this.soccerState.vz || 0) > 0.05 || (this.soccerState.celebrateTimer || 0) > 0;
+      if (distPitch < 26 || ballMoving) {
+        const kickers = [];
+        const prev = this._prevKickEntityPos || { x: entity.x, z: entity.z };
+        const invDt = dt > 0.002 ? 1 / dt : 60;
+        const evx = Math.max(-30, Math.min(30, (entity.x - prev.x) * invDt));
+        const evz = Math.max(-30, Math.min(30, (entity.z - prev.z) * invDt));
+        this._prevKickEntityPos = { x: entity.x, z: entity.z };
+        if ((this.player.y || 0) < 2.2) {
+          kickers.push({ x: entity.x, z: entity.z, vx: evx, vz: evz, radius: this.inCar ? 1.55 : 0.78 });
+        }
+        for (const npc of this.npcs) {
+          if (npc.seatedCarId) continue;
+          if (npc.x >= SOCCER_PITCH.minX - 1 && npc.x <= SOCCER_PITCH.maxX + 1 && npc.z >= SOCCER_PITCH.minZ - 1 && npc.z <= SOCCER_PITCH.maxZ + 1) {
+            kickers.push({ x: npc.x, z: npc.z, vx: Math.sin(npc.yaw) * (npc.speed || 0), vz: Math.cos(npc.yaw) * (npc.speed || 0), radius: 0.7 });
+          }
+        }
+        const sRes = stepSoccerBall(this.soccerState, kickers, dt);
+        this.soccerState = sRes.state;
+        this.soccerBallMesh.position.set(this.soccerState.x, 0.52, this.soccerState.z);
+        this.soccerBallMesh.rotation.z -= (this.soccerState.vx || 0) * dt * 2.2;
+        this.soccerBallMesh.rotation.x += (this.soccerState.vz || 0) * dt * 2.2;
+        if (sRes.kicked) audio.play('kickBall');
+        if (sRes.scored) {
+          audio.play('goal');
+          this.cash = earnCash(this.cash, sRes.rewardCash);
+          saveJSON('w3d-cash', this.cash);
+          this.fireConfetti({ x: SOCCER_PITCH.cx, y: 1.8, z: SOCCER_PITCH.cz });
+          this.cb.onStuntJump?.({
+            title: '⚽ VÀO RỒI!! SIÊU PHẨM MÈOWAMI!',
+            distance: sRes.goals,
+            airTime: 0,
+            reward: sRes.rewardCash,
+            isGoal: true,
+          });
+          this.cb.onToast?.(`⚽ VÀO RỒI! Bàn thắng #${sRes.goals} tại Sân Vận Động (+💵 ${sRes.rewardCash})!`);
+          this._emitHud();
+        }
+      } else {
+        this._prevKickEntityPos = null;
       }
     }
 
@@ -3309,7 +3633,8 @@ export class World3D {
       item.burst.update(dt);
       item.life -= dt;
       if (item.life <= 0) {
-        this.scene.remove(item.burst);
+        (item.parent || this.scene).remove(item.burst);
+        disposeTransientGroup(item.burst);
         this.confettiBursts.splice(i, 1);
       }
     }
@@ -3326,8 +3651,14 @@ export class World3D {
         const sx = b.mesh.position.x;
         const sz = b.mesh.position.z;
         b.parent.remove(b.mesh);
+        disposeTransientGroup(b.mesh);
         this.activeBalloons.splice(i, 1);
 
+        while (this.splashBursts.length >= 12) {
+          const oldSplash = this.splashBursts.shift();
+          oldSplash.parent.remove(oldSplash.splash);
+          disposeTransientGroup(oldSplash.splash);
+        }
         const splash = buildSplashBurst3D();
         splash.reset();
         splash.position.set(sx, 0.08, sz);
@@ -3351,6 +3682,7 @@ export class World3D {
       const s = this.splashBursts[i];
       if (!s.splash.update(dt)) {
         s.parent.remove(s.splash);
+        disposeTransientGroup(s.splash);
         this.splashBursts.splice(i, 1);
       }
     }
@@ -3366,6 +3698,7 @@ export class World3D {
       }
       if (bb.life <= 0) {
         bb.parent.remove(bb.mesh);
+        disposeTransientGroup(bb.mesh);
         this.activeBoomboxes.splice(i, 1);
       }
     }
@@ -3462,7 +3795,8 @@ export class World3D {
       desiredY = Math.max(1.4, Math.min(5.0, desiredY));
       desiredZ = Math.max(-6.0, Math.min(6.1, desiredZ));
     }
-    this.camera.position.lerp(new THREE.Vector3(desiredX, desiredY, desiredZ), Math.min(1, dt * (this.photoMode ? 12 : 8)));
+    this._camTarget.set(desiredX, desiredY, desiredZ);
+    this.camera.position.lerp(this._camTarget, Math.min(1, dt * (this.photoMode ? 12 : 8)));
     this.camera.lookAt(this.player.x, camTargetY, this.player.z);
 
     // Smooth Nitro FOV kick (baseFov -> baseFov + 8 during boost!)
@@ -3482,18 +3816,26 @@ export class World3D {
     // Keep shadow frustum snapped cleanly around the player across the 705m city
     const sx = Math.round(this.player.x / 8) * 8;
     const sz = Math.round(this.player.z / 8) * 8;
-    this.sunLight.position.set(sx + 90, 140, sz + 70);
-    this.sunLight.target.position.set(sx, 0, sz);
-    this.sunLight.target.updateMatrixWorld();
+    const sunKey = `${sx}|${sz}`;
+    if (sunKey !== this._lastSunSnap) {
+      this._lastSunSnap = sunKey;
+      this.sunLight.position.set(sx + 90, 140, sz + 70);
+      this.sunLight.target.position.set(sx, 0, sz);
+      this.sunLight.target.updateMatrixWorld();
+    }
 
-    // 11. HUD & Minimap Refresh
+    // 11. HUD (~8.3 Hz) & Minimap Refresh (~15 Hz)
     this.hudTick += dt;
     if (this.hudTick >= 0.12) {
       this.hudTick = 0;
       this._emitHud();
     }
-    this._drawMap(this.minimap);
-    if (this.fullMapCanvas) this._drawMap(this.fullMapCanvas);
+    this._mapTick += dt;
+    if (this._mapTick >= 0.066) {
+      this._mapTick = 0;
+      this._drawMap(this.minimap);
+      if (this.fullMapCanvas) this._drawMap(this.fullMapCanvas);
+    }
   }
 
   _triggerWanted() {
@@ -3508,7 +3850,7 @@ export class World3D {
   _emitHud() {
     const onFoot = !this.inCar && !this.ridingCar && !this.ridingPeerId;
     const nearCar = (onFoot && !this.activeDoorBuilding)
-      ? findNearestCar(this.player.x, this.player.z, this.cars)
+      ? findNearestCar(this.player.x, this.player.z, this.cars, PLAYER_RULES.enterCarRadius, this.player.y)
       : null;
 
     let nearPeerCar = null;
@@ -3517,7 +3859,7 @@ export class World3D {
       if (peer) {
         nearPeerCar = peer.name;
       } else {
-        const boardable = findNearestBoardableCar(this.player.x, this.player.z, this.cars);
+        const boardable = findNearestBoardableCar(this.player.x, this.player.z, this.cars, PLAYER_RULES.enterCarRadius, this.player.y);
         if (boardable && boardable.seatsState?.[0] != null) {
           nearPeerCar = boardable.name;
         }
@@ -3541,6 +3883,10 @@ export class World3D {
       ? findNearestDoorBuilding(this.player.x, this.player.z, this.player.y)
       : null;
 
+    const nearKiosk = (onFoot && !this.activeDoorBuilding && !nearShop && !nearDoor)
+      ? this.findNearestKiosk(this.player.x, this.player.z, this.player.y)
+      : null;
+
     const nearInteriorExit = Boolean(
       this.activeDoorBuilding && this.interiorState && this.player.z >= (this.interiorState.exitPos?.z ?? 5.4) - 1.5,
     );
@@ -3555,7 +3901,7 @@ export class World3D {
       : 0;
     const seatCount = activeVeh ? (activeVeh.seatCount || activeVeh.seatsState?.length || 2) : 0;
 
-    const refPos = this.activeDoorBuilding && this.exteriorReturnPos ? this.exteriorReturnPos : this.player;
+    const refPos = this.getWorldAnchorPos();
     const district = this.activeDoorBuilding
       ? getDistrictAt(this.activeDoorBuilding.x, this.activeDoorBuilding.z)
       : getDistrictAt(this.player.x, this.player.z);
@@ -3577,6 +3923,8 @@ export class World3D {
 
     const activeToyId = this.toyState?.activeId || 'confetti';
     const activeToyObj = getToyItem(activeToyId);
+    const rawCd = this.toyState?.cooldowns?.[activeToyId] || 0;
+    const maxCd = activeToyObj?.cooldownSec || 1;
 
     this.cb.onHud?.({
       collected: this.prizes.filter((p) => p.collected).length,
@@ -3591,6 +3939,8 @@ export class World3D {
       nearPeerCar,
       nearShop,
       nearDoor,
+      nearKiosk,
+      activeAccessory: this.accessory,
       activeInterior: this.activeDoorBuilding
         ? { id: this.activeDoorBuilding.id, label: this.activeDoorBuilding.label, theme: this.activeDoorBuilding.roomTheme }
         : null,
@@ -3604,7 +3954,8 @@ export class World3D {
       drifting: Boolean(this.inCar?.drifting),
       activeToy: activeToyId,
       activeToyIcon: activeToyObj.icon,
-      toyCooldown: Number((this.toyState?.cooldowns?.[activeToyId] || 0).toFixed(1)),
+      toyCooldown: Number(rawCd.toFixed(1)),
+      toyCooldownRatio: Math.max(0, Math.min(1, rawCd / maxCd)),
       steerMode: this.steerMode,
       photoMode: this.photoMode,
       cameraMode: this.cameraMode,
@@ -3737,11 +4088,14 @@ export class World3D {
       g.stroke();
     }
 
-    // Remote Co-Op Friends
+    // Remote Co-Op Friends (map indoor peers to their building exterior position!)
     for (const rp of this.remotePlayers.values()) {
+      const b = rp.interiorId ? BUILDING_BY_ID.get(rp.interiorId) : null;
+      const rx = b ? b.x : rp.x;
+      const rz = b ? b.z : rp.z;
       g.fillStyle = '#4df5ff';
       g.beginPath();
-      g.arc(mx(rp.x), mz(rp.z), 3.6, 0, Math.PI * 2);
+      g.arc(mx(rx), mz(rz), 3.6, 0, Math.PI * 2);
       g.fill();
       g.stroke();
     }

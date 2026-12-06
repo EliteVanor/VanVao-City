@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Đấm Mặt</title>
   <meta name="description" content="Trò chơi đấm mặt bạn thân, vẽ bằng bút sáp.">
   <link rel="icon" type="image/png" href="assets/favicon.png">
@@ -12,9 +12,9 @@
   <meta property="og:image" content="https://elitevanor.github.io/VanVao-City/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=15">
+  <link rel="stylesheet" href="css/style.css?v=16">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=15"></script>
+  <script type="module" src="js/main.js?v=16"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -107,7 +107,7 @@
     <div class="w3d-corner">
       <button id="w3d-btn-toy" class="icon-btn w3d-toy-btn" data-key="Q" type="button" aria-label="Vòng chọn đồ chơi (Phím Q)" aria-expanded="false">🎉</button>
       <button id="w3d-btn-photo" class="icon-btn w3d-photo-btn" data-key="K" type="button" aria-label="Chế độ chụp ảnh MeoGram (Phím K)">📸</button>
-      <button id="w3d-btn-phone" class="icon-btn w3d-phone-btn" data-key="P" type="button" aria-label="Mở điện thoại MeoOS (Phím P)">📱</button>
+      <button id="w3d-btn-phone" class="icon-btn w3d-phone-btn" data-key="P" type="button" aria-label="Mở điện thoại MeoOS (Phím P)" aria-expanded="false">📱</button>
       <button id="w3d-btn-hints" class="icon-btn" type="button" aria-label="Ẩn hoặc hiện gợi ý" aria-pressed="true">🗺️</button>
       <button id="w3d-btn-sound" class="icon-btn" type="button" aria-label="Bật âm thanh">🔊</button>
       <button id="w3d-btn-wardrobe" class="icon-btn" type="button" aria-label="Đổi đồ">👕</button>
@@ -162,12 +162,22 @@
         <span class="w3d-vf-reticle"></span>
         <div class="w3d-vf-tag">📸 MeoGram</div>
       </div>
+      <div id="w3d-polaroid" class="w3d-polaroid" hidden role="region" aria-label="Ảnh vừa chụp">
+        <button id="w3d-polaroid-close" class="icon-btn small-icon w3d-polaroid-close" type="button" aria-label="Đóng ảnh xem trước">✖️</button>
+        <img id="w3d-polaroid-img" class="w3d-polaroid-img" alt="Ảnh vừa chụp tại Thành Phố Mèowami">
+        <div id="w3d-polaroid-caption" class="w3d-polaroid-caption"></div>
+        <div id="w3d-polaroid-meta" class="w3d-polaroid-meta"></div>
+        <div class="w3d-polaroid-actions">
+          <button id="w3d-polaroid-save" class="btn" type="button">💾 Lưu ảnh</button>
+          <button id="w3d-polaroid-feed" class="btn primary-btn" type="button">📸 Xem MeoGram</button>
+        </div>
+      </div>
       <div class="w3d-photo-bar">
         <div class="w3d-photo-filters" role="radiogroup" aria-label="Bộ lọc màu">
           <button class="chip-sm active" data-photo-filter="none" type="button" aria-pressed="true">✨ Gốc</button>
           <button class="chip-sm" data-photo-filter="sunset" type="button" aria-pressed="false">🌅 Hoàng hôn</button>
           <button class="chip-sm" data-photo-filter="neon" type="button" aria-pressed="false">🌈 Neon</button>
-          <button class="chip-sm" data-photo-filter="retro" type="button" aria-pressed="false">🎞️ Retro</button>
+          <button class="chip-sm" data-photo-filter="retro" type="button" aria-pressed="false">🎞️ Cổ điển</button>
         </div>
         <div class="w3d-photo-actions">
           <button id="w3d-photo-snap" class="btn primary-btn w3d-photo-snap" type="button">📸 Chụp &amp; Đăng MeoGram</button>
@@ -183,15 +193,15 @@
         <button id="w3d-phone-close" class="icon-btn small-icon" type="button" aria-label="Đóng điện thoại">✖️</button>
       </div>
       <div class="w3d-phone-tabs" role="tablist">
-        <button class="w3d-tab active" data-tab="coop" role="tab" aria-selected="true" type="button">👥 Co-Op</button>
-        <button class="w3d-tab" data-tab="tasks" role="tab" aria-selected="false" type="button">🎯 Nhiệm vụ</button>
-        <button class="w3d-tab" data-tab="feed" role="tab" aria-selected="false" type="button">📸 Feed</button>
-        <button class="w3d-tab" data-tab="radio" role="tab" aria-selected="false" type="button">📻 Đài</button>
-        <button class="w3d-tab" data-tab="map" role="tab" aria-selected="false" type="button">🗺️ Map</button>
+        <button id="tab-coop" class="w3d-tab active" data-tab="coop" role="tab" aria-selected="true" aria-controls="pane-coop" type="button">👥 Co-Op</button>
+        <button id="tab-tasks" class="w3d-tab" data-tab="tasks" role="tab" aria-selected="false" aria-controls="pane-tasks" type="button">🎯 Nhiệm vụ</button>
+        <button id="tab-feed" class="w3d-tab" data-tab="feed" role="tab" aria-selected="false" aria-controls="pane-feed" type="button">📸 Feed</button>
+        <button id="tab-radio" class="w3d-tab" data-tab="radio" role="tab" aria-selected="false" aria-controls="pane-radio" type="button">📻 Đài</button>
+        <button id="tab-map" class="w3d-tab" data-tab="map" role="tab" aria-selected="false" aria-controls="pane-map" type="button">🗺️ Map</button>
       </div>
       <div class="w3d-phone-body">
         <!-- Tab 1: Co-Op Multiplayer -->
-        <div class="w3d-pane active" data-pane="coop">
+        <div id="pane-coop" class="w3d-pane active" data-pane="coop" role="tabpanel" aria-labelledby="tab-coop">
           <div id="mp-status" class="mp-status">⚪ Chơi một mình (Chưa vào phòng)</div>
           <label class="mp-label">Tên của bạn
             <input id="mp-name" type="text" maxlength="16" placeholder="Văn ngu">
@@ -218,7 +228,7 @@
         </div>
 
         <!-- Tab 2: Mèowami City Tasks & Milestones -->
-        <div class="w3d-pane" data-pane="tasks">
+        <div id="pane-tasks" class="w3d-pane" data-pane="tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden>
           <div id="task-lock-note" class="task-lock-note">🔒 Tìm đủ 3/3 phần thưởng để mở khóa Nhiệm Vụ Thành Phố Mèowami!</div>
           <div id="task-stats" class="task-stats task-panel">
             <div class="task-stat-row">
@@ -232,9 +242,9 @@
           </div>
           <div id="task-milestones" class="task-milestones task-panel">
             <div class="task-panel-title">🎁 Quà mốc nhiệm vụ</div>
-            <div class="task-milestone-item" data-accessory="halo" data-at="3"><span>😇 Vòng Hào Quang</span><span class="task-ms-req">3 NV</span></div>
-            <div class="task-milestone-item" data-accessory="jetpack" data-at="6"><span>🚀 Ba Lô Tên Lửa</span><span class="task-ms-req">6 NV</span></div>
-            <div class="task-milestone-item" data-accessory="cat_ears" data-at="10"><span>🐱 Tai Mèo Neon</span><span class="task-ms-req">10 NV</span></div>
+            <button type="button" class="task-milestone-item" data-accessory="halo" data-at="3" aria-pressed="false" disabled><span>😇 Vòng Hào Quang</span><span class="task-ms-req">3 NV</span></button>
+            <button type="button" class="task-milestone-item" data-accessory="jetpack" data-at="6" aria-pressed="false" disabled><span>🚀 Ba Lô Tên Lửa</span><span class="task-ms-req">6 NV</span></button>
+            <button type="button" class="task-milestone-item" data-accessory="cat_ears" data-at="10" aria-pressed="false" disabled><span>🐱 Tai Mèo Neon</span><span class="task-ms-req">10 NV</span></button>
           </div>
           <div id="task-active-box" class="task-active-box task-panel">
             <div id="task-active-summary" class="task-active-summary">Chưa có nhiệm vụ nào. Bấm nút dưới để bắt đầu!</div>
@@ -246,7 +256,7 @@
         </div>
 
         <!-- Tab 3: MeoGram Social Feed -->
-        <div class="w3d-pane" data-pane="feed">
+        <div id="pane-feed" class="w3d-pane" data-pane="feed" role="tabpanel" aria-labelledby="tab-feed" hidden>
           <div class="mp-emote-title">📸 MeoGram</div>
           <div id="meogram-list" class="meogram-list">
             <div id="w3d-feed-list" class="w3d-feed-list"></div>
@@ -254,31 +264,31 @@
         </div>
 
         <!-- Tab 4: Radio, Sky Time-of-Day & Driving Controls -->
-        <div class="w3d-pane" data-pane="radio">
+        <div id="pane-radio" class="w3d-pane" data-pane="radio" role="tabpanel" aria-labelledby="tab-radio" hidden>
           <div class="mp-emote-title">📻 Đài Meo FM</div>
           <div class="mp-row" id="w3d-radio-btns">
-            <button class="chip-sm active" data-radio="pop" type="button">🖍️ Bút Sáp Pop</button>
-            <button class="chip-sm" data-radio="meo" type="button">🌆 Meo FM 80s</button>
-            <button class="chip-sm" data-radio="chill" type="button">🌴 Mèo Chill Đảo</button>
-            <button class="chip-sm" data-radio="off" type="button">🔇 Tắt nhạc</button>
+            <button class="chip-sm active" data-radio="pop" aria-pressed="true" type="button">🖍️ Bút Sáp Pop</button>
+            <button class="chip-sm" data-radio="meo" aria-pressed="false" type="button">🌆 Meo FM 80s</button>
+            <button class="chip-sm" data-radio="chill" aria-pressed="false" type="button">🌴 Mèo Chill Đảo</button>
+            <button class="chip-sm" data-radio="off" aria-pressed="false" type="button">🔇 Tắt nhạc</button>
           </div>
           <div class="mp-emote-title">🌤️ Thời gian trong ngày</div>
           <div class="mp-row" id="w3d-time-btns">
-            <button class="chip-sm active" data-time="auto" type="button">🔄 Tự động</button>
-            <button class="chip-sm" data-time="day" type="button">☀️ Ngày</button>
-            <button class="chip-sm" data-time="sunset" type="button">🌅 Hoàng hôn</button>
-            <button class="chip-sm" data-time="night" type="button">🌃 Đêm Neon</button>
+            <button class="chip-sm active" data-time="auto" aria-pressed="true" type="button">🔄 Tự động</button>
+            <button class="chip-sm" data-time="day" aria-pressed="false" type="button">☀️ Ngày</button>
+            <button class="chip-sm" data-time="sunset" aria-pressed="false" type="button">🌅 Hoàng hôn</button>
+            <button class="chip-sm" data-time="night" aria-pressed="false" type="button">🌃 Đêm Neon</button>
           </div>
           <div class="mp-emote-title">🎮 Kiểu lái xe cảm ứng</div>
           <div class="mp-row" id="w3d-steer-choices">
-            <button class="chip-sm active" data-steer-choice="arrows" type="button">◀▶ Nút bấm</button>
-            <button class="chip-sm" data-steer-choice="wheel" type="button"><svg class="steer-wheel-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.8" stroke="#26221f" stroke-width="2.4"/><path d="M3.8 12 H9 M15 12 H20.2 M12 15 V20.4" stroke="#26221f" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="3" fill="#ffe14d" stroke="#26221f" stroke-width="2"/></svg> Vô lăng</button>
-            <button class="chip-sm" data-steer-choice="stick" type="button">🕹️ Cần gạt</button>
+            <button class="chip-sm active" data-steer-choice="arrows" aria-pressed="true" type="button">◀▶ Nút bấm</button>
+            <button class="chip-sm" data-steer-choice="wheel" aria-pressed="false" type="button"><svg class="steer-wheel-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.8" stroke="#26221f" stroke-width="2.4"/><path d="M3.8 12 H9 M15 12 H20.2 M12 15 V20.4" stroke="#26221f" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="3" fill="#ffe14d" stroke="#26221f" stroke-width="2"/></svg> Vô lăng</button>
+            <button class="chip-sm" data-steer-choice="stick" aria-pressed="false" type="button">🕹️ Cần gạt</button>
           </div>
         </div>
 
         <!-- Tab 5: Full Mèowami Map -->
-        <div class="w3d-pane" data-pane="map">
+        <div id="pane-map" class="w3d-pane" data-pane="map" role="tabpanel" aria-labelledby="tab-map" hidden>
           <canvas id="w3d-full-map" width="260" height="260"></canvas>
           <div class="mp-map-legend">🔴 Bạn • 🔵 Bạn chơi • 🟡 Quà • 🎯 Nhiệm vụ • 🎡 Bến giải trí • 🐊 Đầm lầy</div>
         </div>
@@ -302,7 +312,7 @@
               <button id="w3d-steer-left" class="touch-btn circle-btn steer-btn" type="button" aria-label="Rẽ trái">◀</button>
               <button id="w3d-steer-right" class="touch-btn circle-btn steer-btn" type="button" aria-label="Rẽ phải">▶</button>
             </div>
-            <div id="w3d-steer-wheel" class="w3d-steer-wheel" role="slider" aria-label="Vô lăng cảm ứng" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+            <div id="w3d-steer-wheel" class="w3d-steer-wheel" role="slider" tabindex="0" aria-label="Vô lăng cảm ứng" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
               <svg viewBox="0 0 120 120" aria-hidden="true">
                 <circle class="sw-rim-bg" cx="60" cy="60" r="46"/>
                 <circle class="sw-rim" cx="60" cy="60" r="46"/>
@@ -312,7 +322,7 @@
                 <circle class="sw-hub-dot" cx="60" cy="60" r="6"/>
               </svg>
             </div>
-            <div id="w3d-steer-stick" class="w3d-steer-stick" aria-label="Cần gạt lái xe">
+            <div id="w3d-steer-stick" class="w3d-steer-stick" role="slider" tabindex="0" aria-label="Cần gạt lái xe" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
               <span class="w3d-stick-mark left" aria-hidden="true">◀</span>
               <span class="w3d-stick-mark right" aria-hidden="true">▶</span>
               <div id="w3d-steer-stick-knob" class="w3d-steer-stick-knob"></div>
@@ -364,7 +374,7 @@
     </div>
   </section>
 
-  <!-- 3D Shop & Building Modal (12 walk-in shops + 46 door-enterable buildings + NPC workers + Crayon Cash) -->
+  <!-- 3D Shop & Building Modal (12 walk-in shops + 168 door-enterable buildings + NPC workers + Crayon Cash) -->
   <dialog id="w3d-shop" class="sheet small" aria-labelledby="shop-title">
     <header class="bar">
       <h2 id="shop-title">🛍️ Cửa hàng</h2>

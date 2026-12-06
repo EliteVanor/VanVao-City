@@ -2,7 +2,7 @@
 // Sự Kiện Đường Phố Động (Dynamic Street Events) và Bài Đăng MeoGram thuần túy.
 // Hoàn toàn không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { PLATFORMS, getGroundHeight, getDistrictAt } from './world3d-logic.js?v=15';
+import { PLATFORMS, getGroundHeight, getDistrictAt, resolveBuildingCollisions, clampToWorld } from './world3d-logic.js?v=16';
 
 // === 1. BÁNH XE ĐỒ CHƠI BÚT SÁP (4 MÓN ĐỒ CHƠI THÂN THIỆN) ===
 
@@ -138,7 +138,8 @@ export function stepToyState(state, dt = 0) {
 // === 2. PHÁT HIỆN CÚ NHẢY NHÀO LỘN (STUNT JUMP DETECTOR) ===
 
 function isRampPlatform(p) {
-  return Boolean(p && (p.axis === 'x' || p.axis === 'z' || (typeof p.y0 === 'number' && typeof p.y1 === 'number' && p.y0 !== p.y1)));
+  if (!p || p.isHotelStair) return false;
+  return Boolean(p.isStuntRamp === true || p.axis === 'x' || p.axis === 'z' || (typeof p.y0 === 'number' && typeof p.y1 === 'number' && p.y0 !== p.y1));
 }
 
 function findNearbyRamp(x, z, platforms, margin = 6.0) {
@@ -416,6 +417,7 @@ export function stepStreetEvent(event, ctx = {}, dt = 0) {
       progress: 0,
       distance: Infinity,
       rewardCash: 0,
+      fleeing: false,
       message: '',
     };
   }
@@ -424,10 +426,14 @@ export function stepStreetEvent(event, ctx = {}, dt = 0) {
   const nextTime = (event.timeLeft ?? event.timeLimitSec ?? 60) - step;
   const px = ctx.px ?? 0;
   const pz = ctx.pz ?? 0;
-  const dist = Math.hypot(px - event.x, pz - event.z);
+  let evX = event.x;
+  let evZ = event.z;
+  let evYaw = event.yaw || 0;
+  let dist = Math.hypot(px - evX, pz - evZ);
   const radius = event.radius || 7;
   const targetProgress = event.targetProgress || 1;
   let progress = event.progress || 0;
+  let fleeing = false;
 
   if (dist <= radius) {
     if (event.type === 'dance_flashmob') {
@@ -446,11 +452,35 @@ export function stepStreetEvent(event, ctx = {}, dt = 0) {
         progress: 1,
         distance: Math.round(dist),
         rewardCash: event.rewardCash || 100,
+        fleeing: false,
         title: event.title,
         type: event.type,
         message: `🎉 Hoàn thành ${event.title} (+💵 ${event.rewardCash || 100})!`,
       };
     }
+  } else if (event.type === 'golden_cat' && dist < 18 && step > 0) {
+    // Mèo Vàng tinh nghịch chạy trốn khi bạn lại gần (vẫn có thể rượt bắt bằng Ván Turbo hoặc xe!)
+    const awayX = evX - px;
+    const awayZ = evZ - pz;
+    const len = Math.hypot(awayX, awayZ) || 1;
+    const ux = awayX / len;
+    const uz = awayZ / len;
+    const wobble = Math.sin(nextTime * 4.2) * 0.4;
+    const moveX = ux - uz * wobble;
+    const moveZ = uz + ux * wobble;
+    const mLen = Math.hypot(moveX, moveZ) || 1;
+    const speed = 6.8 * Math.min(step, 0.05);
+    const col = resolveBuildingCollisions(evX + (moveX / mLen) * speed, evZ + (moveZ / mLen) * speed, 0.7, undefined, 0);
+    const landed = clampToWorld(col.x, col.z, 1.0, { allowWater: false });
+    const dx = landed.x - evX;
+    const dz = landed.z - evZ;
+    if (Math.hypot(dx, dz) > 0.001) {
+      evYaw = Math.atan2(dx, dz);
+    }
+    evX = landed.x;
+    evZ = landed.z;
+    dist = Math.hypot(px - evX, pz - evZ);
+    fleeing = true;
   }
 
   if (nextTime <= 0) {
@@ -462,6 +492,7 @@ export function stepStreetEvent(event, ctx = {}, dt = 0) {
       progress: Math.min(1, progress / targetProgress),
       distance: Math.round(dist),
       rewardCash: 0,
+      fleeing: false,
       title: event.title,
       type: event.type,
       message: `⏰ Sự kiện ${event.title} đã kết thúc!`,
@@ -471,6 +502,9 @@ export function stepStreetEvent(event, ctx = {}, dt = 0) {
   return {
     event: {
       ...event,
+      x: evX,
+      z: evZ,
+      yaw: evYaw,
       timeLeft: nextTime,
       progress,
     },
@@ -480,6 +514,7 @@ export function stepStreetEvent(event, ctx = {}, dt = 0) {
     progress: Math.min(1, progress / targetProgress),
     distance: Math.round(dist),
     rewardCash: 0,
+    fleeing,
     title: event.title,
     type: event.type,
     message: '',
@@ -491,10 +526,10 @@ export function stepStreetEvent(event, ctx = {}, dt = 0) {
 export const PHOTO_FILTERS = ['none', 'sunset', 'neon', 'retro'];
 
 const PHOTO_FILTER_LABELS = {
-  none: '✨ Tự Nhiên',
-  sunset: '🌅 Hoàng Hôn',
-  neon: '🌃 Đêm Neon',
-  retro: '🎞️ Cổ Điển',
+  none: '✨ Gốc',
+  sunset: '🌅 Hoàng hôn',
+  neon: '🌈 Neon',
+  retro: '🎞️ Cổ điển',
 };
 
 const PHOTO_FILTER_CAPTIONS = {
@@ -503,6 +538,8 @@ const PHOTO_FILTER_CAPTIONS = {
   neon: 'Săn ánh đèn neon lung linh ở',
   retro: 'Góc ảnh hoài niệm sáp màu tại',
 };
+
+const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(?:png|jpeg|webp);base64,/i;
 
 export function createPhotoPost({
   districtName = 'Trung Tâm Mèowami',
@@ -519,17 +556,140 @@ export function createPhotoPost({
   const createdAt = typeof nowMs === 'number' && Number.isFinite(nowMs) ? nowMs : Date.now();
   const safeId = id || `photo-${createdAt.toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
   const finalCaption = String(caption || '').trim() || `${PHOTO_FILTER_CAPTIONS[safeFilter]} ${cleanDistrict}! 📸`;
+  const cleanImage = typeof imageDataUrl === 'string' && SAFE_IMAGE_DATA_URL_RE.test(imageDataUrl) ? imageDataUrl : '';
 
   return {
     id: safeId,
     districtName: cleanDistrict,
     filter: safeFilter,
     filterLabel: PHOTO_FILTER_LABELS[safeFilter],
-    imageDataUrl: typeof imageDataUrl === 'string' ? imageDataUrl : '',
+    imageDataUrl: cleanImage,
     timeLabel: cleanTime,
     caption: finalCaption,
     likes: 18 + (cleanDistrict.length * 3) % 45,
     tags: ['#Meowami', '#ButSap3D', `#${safeFilter === 'none' ? 'CheckIn' : safeFilter}`],
     createdAt,
+  };
+}
+
+// === 5. BÓNG ĐÁ SÂN VẬN ĐỘNG MÈOWAMI (STADIUM SOCCER MINI-GAME) ===
+
+export const SOCCER_PITCH = {
+  cx: 56,
+  cz: 180,
+  minX: 40,
+  maxX: 72,
+  minZ: 170,
+  maxZ: 190,
+  goalHalfZ: 2.9,
+  radius: 0.65,
+};
+
+export function createSoccerState() {
+  return {
+    x: SOCCER_PITCH.cx,
+    y: SOCCER_PITCH.radius,
+    z: SOCCER_PITCH.cz,
+    vx: 0,
+    vz: 0,
+    goals: 0,
+    celebrateTimer: 0,
+  };
+}
+
+export function stepSoccerBall(state, kickers = [], dt = 0.016) {
+  const base = state || createSoccerState();
+  const step = Math.max(0, Math.min(Number(dt) || 0, 0.05));
+  let x = base.x ?? SOCCER_PITCH.cx;
+  let z = base.z ?? SOCCER_PITCH.cz;
+  let vx = base.vx || 0;
+  let vz = base.vz || 0;
+  let goals = base.goals || 0;
+  let celebrateTimer = Math.max(0, (base.celebrateTimer || 0) - step);
+  let kicked = false;
+
+  if (celebrateTimer <= 0 && Array.isArray(kickers)) {
+    for (const k of kickers) {
+      if (!k) continue;
+      const kx = k.x || 0;
+      const kz = k.z || 0;
+      const kRad = k.radius || 0.72;
+      const minD = kRad + SOCCER_PITCH.radius;
+      const dx = x - kx;
+      const dz = z - kz;
+      const d = Math.hypot(dx, dz);
+      if (d < minD) {
+        const nx = d > 1e-4 ? dx / d : 1;
+        const nz = d > 1e-4 ? dz / d : 0;
+        const kSpeed = Math.hypot(k.vx || 0, k.vz || 0);
+        const kickPower = Math.max(10.5, Math.min(26, kSpeed * 1.35 + 8.5));
+        vx = nx * kickPower + (k.vx || 0) * 0.35;
+        vz = nz * kickPower + (k.vz || 0) * 0.35;
+        x = kx + nx * (minD + 0.08);
+        z = kz + nz * (minD + 0.08);
+        kicked = true;
+      }
+    }
+  }
+
+  x += vx * step;
+  z += vz * step;
+  const drag = Math.pow(0.96, step * 60);
+  vx *= drag;
+  vz *= drag;
+  if (Math.hypot(vx, vz) < 0.05) {
+    vx = 0;
+    vz = 0;
+  }
+
+  // Giữ bóng bật lại ở hai biên dọc Z
+  if (z < SOCCER_PITCH.minZ + SOCCER_PITCH.radius) {
+    z = SOCCER_PITCH.minZ + SOCCER_PITCH.radius;
+    vz = Math.abs(vz) * 0.75;
+  } else if (z > SOCCER_PITCH.maxZ - SOCCER_PITCH.radius) {
+    z = SOCCER_PITCH.maxZ - SOCCER_PITCH.radius;
+    vz = -Math.abs(vz) * 0.75;
+  }
+
+  const inGoalMouth = Math.abs(z - SOCCER_PITCH.cz) <= SOCCER_PITCH.goalHalfZ;
+  if (inGoalMouth && celebrateTimer <= 0 && (x <= SOCCER_PITCH.minX + 0.4 || x >= SOCCER_PITCH.maxX - 0.4)) {
+    const side = x < SOCCER_PITCH.cx ? 'west' : 'east';
+    goals += 1;
+    const next = {
+      x: SOCCER_PITCH.cx,
+      y: SOCCER_PITCH.radius,
+      z: SOCCER_PITCH.cz,
+      vx: 0,
+      vz: 0,
+      goals,
+      celebrateTimer: 1.6,
+    };
+    return { state: next, kicked, scored: true, side, goals, rewardCash: 50 };
+  }
+
+  // Bật lại ở đường biên ngang ngoài khung thành
+  if (x < SOCCER_PITCH.minX + SOCCER_PITCH.radius) {
+    x = SOCCER_PITCH.minX + SOCCER_PITCH.radius;
+    vx = Math.abs(vx) * 0.75;
+  } else if (x > SOCCER_PITCH.maxX - SOCCER_PITCH.radius) {
+    x = SOCCER_PITCH.maxX - SOCCER_PITCH.radius;
+    vx = -Math.abs(vx) * 0.75;
+  }
+
+  return {
+    state: {
+      x,
+      y: SOCCER_PITCH.radius,
+      z,
+      vx,
+      vz,
+      goals,
+      celebrateTimer,
+    },
+    kicked,
+    scored: false,
+    side: null,
+    goals,
+    rewardCash: 0,
   };
 }

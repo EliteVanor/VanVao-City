@@ -6,11 +6,11 @@ import { loadJSON, saveJSON } from './storage.js';
 import { loadFriendFace } from './face.js';
 import { SKINS, SKIN_ORDER, layout } from './bodies.js';
 import { BACKGROUNDS, BG_ORDER } from './backgrounds.js';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=10';
-import { Entrance } from './entrance.js';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=16';
+import { Entrance } from './entrance.js?v=16';
 import { setBoil } from './crayon.js';
-import { loadRewards, RewardPopup } from './rewards.js?v=7';
-import * as audio from './audio.js';
+import { loadRewards, RewardPopup } from './rewards.js?v=16';
+import * as audio from './audio.js?v=16';
 
 const $ = (id) => document.getElementById(id);
 // v3 key: ballet became the default outfit, so v2 settings are carried over without the outfit.
@@ -25,10 +25,16 @@ const fontsReady = document.fonts.load('40px Pangolin', 'Bốp văn ngu').catch(
 const friend = loadFriendFace().catch((err) => { console.error(err); return null; });
 
 let world3d = null;
+let inviteTimer = null;
 
 // ---------- screens ----------
 function show(name) {
-  document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === `screen-${name}`));
+  document.querySelectorAll('.screen').forEach((s) => {
+    const on = s.id === `screen-${name}`;
+    s.classList.toggle('active', on);
+    s.inert = !on;
+  });
+  if (name !== '3d') touchCtrl?.resetTouchInputs?.();
   if (name === 'game') {
     entrance.stop();
     world3d?.stop();
@@ -41,6 +47,7 @@ function show(name) {
     entrance.start();
   }
 }
+document.querySelectorAll('.screen').forEach((s) => { s.inert = !s.classList.contains('active'); });
 
 let toastTimer;
 function toast(msg) {
@@ -69,6 +76,7 @@ document.addEventListener('keydown', unlockOnce, true);
 
 let started = false;
 $('enter-btn').addEventListener('click', async () => {
+  if (inviteTimer) { clearTimeout(inviteTimer); inviteTimer = null; }
   audio.unlockAudio();
   const btn = $('enter-btn');
   btn.setAttribute('aria-busy', 'true');
@@ -94,23 +102,27 @@ $('enter-btn').addEventListener('click', async () => {
 $('btn-home').addEventListener('click', () => show('entrance'));
 
 let started3d = false;
+let launching3d = false;
 let logic3dMod = null;
 let events3dMod = null;
 async function launch3dWorld(autoRoom = '') {
+  if (launching3d) return;
+  launching3d = true;
+  if (inviteTimer) { clearTimeout(inviteTimer); inviteTimer = null; }
   audio.unlockAudio();
   const btn = $('enter-3d-btn');
   btn.setAttribute('aria-busy', 'true');
   try {
-    const [f, mod, lmod, emod] = await Promise.all([
+    const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=15'),
-      import('./world3d-logic.js?v=15'),
-      import('./world3d-events.js?v=15'),
+      import('./world3d.js?v=16'),
+      import('./world3d-logic.js?v=16'),
+      import('./world3d-events.js?v=16'),
+      import('./world3d-touch.js?v=16'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    btn.removeAttribute('aria-busy');
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -125,9 +137,6 @@ async function launch3dWorld(autoRoom = '') {
         onMpStatus: (msg) => { $('mp-status').textContent = msg; },
         onMpRoster: (list) => renderMpRoster(list),
         onStuntJump: (res) => showStuntBanner(res),
-        onStreetEvent: (ev) => {
-          if (ev?.message) toast(ev.message);
-        },
       });
       world3d.setup({
         face: f.face,
@@ -136,11 +145,30 @@ async function launch3dWorld(autoRoom = '') {
         rewards: loadRewards(),
       });
       // Collapse hints by default on small phone/landscape screens so the 3D viewport stays clean
-      if (window.innerWidth <= 760 || window.innerHeight <= 500) {
+      if (isTouchLayout) {
         $('w3d-hints').hidden = true;
         $('w3d-btn-hints').setAttribute('aria-pressed', 'false');
       }
-      wire3dTouchControls();
+      touchCtrl = tmod.createTouchController({
+        $,
+        getWorld3D: () => world3d,
+        audio,
+        STEER_MODES,
+        applySteerMode,
+        getSteerMode: () => currentSteerMode,
+        onOpenShop: () => {
+          if (!currentNearShop) return false;
+          openShopModal(currentNearShop);
+          return true;
+        },
+        onDoorAction: () => {
+          if (inInteriorRoom) world3d?.exitDoorBuilding?.();
+          else if (currentNearDoor) world3d?.enterDoorBuilding?.(currentNearDoor);
+        },
+        onKioskAction: () => {
+          if (currentNearKiosk) world3d?.buyStreetSnack?.();
+        },
+      });
       wire3dPhone();
       wire3dInteractiveOverlays();
     } else {
@@ -151,7 +179,7 @@ async function launch3dWorld(autoRoom = '') {
     audio.startBgm();
     if (autoRoom) {
       $('mp-code-input').value = autoRoom;
-      $('w3d-phone').hidden = false;
+      openPhoneTab('coop');
       world3d.mp.joinRoom(autoRoom).then(() => {
         $('mp-copy').hidden = false;
         $('mp-leave').hidden = false;
@@ -162,15 +190,18 @@ async function launch3dWorld(autoRoom = '') {
     }
   } catch (err) {
     console.error(err);
-    btn.removeAttribute('aria-busy');
     toast('Không mở được thế giới 3D 😵');
+  } finally {
+    launching3d = false;
+    btn.removeAttribute('aria-busy');
   }
 }
 $('enter-3d-btn').addEventListener('click', () => launch3dWorld());
 $('w3d-btn-home').addEventListener('click', () => {
   exitPhotoModeUI();
   toggleToyWheel(false);
-  $('w3d-phone').hidden = true;
+  setPhoneOpenFn(false);
+  touchCtrl?.resetTouchInputs?.();
   if ($('w3d-stunt-banner')) $('w3d-stunt-banner').hidden = true;
   if ($('w3d-event-banner')) $('w3d-event-banner').hidden = true;
   world3d?.setFullMapCanvas?.(null);
@@ -183,7 +214,10 @@ $('w3d-btn-home').addEventListener('click', () => {
 // Auto-open 3D world and join room if opened via a friend's ?room=CODE invite link!
 const inviteRoom = new URLSearchParams(window.location.search).get('room');
 if (inviteRoom) {
-  setTimeout(() => launch3dWorld(inviteRoom), 250);
+  inviteTimer = setTimeout(() => {
+    inviteTimer = null;
+    launch3dWorld(inviteRoom);
+  }, 250);
 }
 
 // ---------- 2. game ----------
@@ -410,14 +444,19 @@ function renderTasksPane(tasks, hud = {}) {
 
   const unlockedSet = new Set(tState.unlockedAccessories || []);
   const completed = tState.completedCount || 0;
+  const activeAcc = hud.activeAccessory || world3d?.accessory || 'none';
   milestonesEl?.querySelectorAll('[data-accessory]').forEach((el) => {
     const acc = el.dataset.accessory;
     const at = Number(el.dataset.at) || 0;
     const earned = unlockedSet.has(acc) || completed >= at;
+    const equipped = earned && activeAcc === acc;
     el.classList.toggle('unlocked', earned);
     el.classList.toggle('active', earned);
+    el.classList.toggle('equipped', equipped);
+    el.setAttribute('aria-pressed', String(equipped));
+    if ('disabled' in el) el.disabled = !earned;
     const reqEl = el.querySelector('.task-ms-req');
-    if (reqEl) reqEl.textContent = earned ? '✅ Đã mở' : `${at} NV`;
+    if (reqEl) reqEl.textContent = equipped ? '✨ Đang đeo' : earned ? '✅ Đã mở' : `${at} NV`;
   });
 
   if (summaryEl) {
@@ -437,9 +476,15 @@ function renderTasksPane(tasks, hud = {}) {
 let allFoundNotified = false;
 let currentNearShop = null;
 let currentNearDoor = null;
+let currentNearKiosk = null;
 let inInteriorRoom = false;
 let currentStreetEvent = null;
 let currentActiveToy = 'confetti';
+let touchCtrl = null;
+let lastHintsKey = '';
+const touchMql = window.matchMedia?.('(pointer: coarse), (max-width: 760px), (max-height: 500px) and (max-width: 960px)');
+let isTouchLayout = Boolean(touchMql?.matches);
+touchMql?.addEventListener?.('change', (e) => { isTouchLayout = e.matches; });
 let currentSteerMode = loadJSON('w3d-steer-mode', 'arrows');
 if (!['arrows', 'wheel', 'stick'].includes(currentSteerMode)) currentSteerMode = 'arrows';
 
@@ -504,8 +549,10 @@ function applySteerMode(mode, notifyWorld = true) {
 }
 
 function update3dHud(h) {
+  lastHudSnap = h;
   currentNearShop = h.nearShop || null;
   currentNearDoor = h.nearDoor || null;
+  currentNearKiosk = h.nearKiosk || null;
   inInteriorRoom = !!h.activeInterior;
   currentStreetEvent = h.streetEvent || null;
 
@@ -557,9 +604,16 @@ function update3dHud(h) {
   if (nitroBar) nitroBar.style.width = `${nitroPct}%`;
   if (touchNitro) touchNitro.classList.toggle('boosting', !!h.boosting);
 
-  // Sync active toy & steering mode from engine HUD state
+  // Sync active toy, toy cooldown ring & steering mode from engine HUD state
   if (h.activeToy && h.activeToy !== currentActiveToy) {
     syncToySelectionUI(h.activeToy);
+  }
+  const cdRatio = Math.max(0, Math.min(1, h.toyCooldownRatio ?? 0));
+  const cdPct = Math.round(cdRatio * 100);
+  for (const toyBtn of [$('w3d-btn-toy'), $('w3d-touch-toy')]) {
+    if (!toyBtn) continue;
+    toyBtn.classList.toggle('cooling', cdPct > 0);
+    toyBtn.style.setProperty('--cd-pct', String(cdPct));
   }
   if (h.steerMode && h.steerMode !== currentSteerMode && STEER_MODES.includes(h.steerMode)) {
     applySteerMode(h.steerMode, false);
@@ -581,8 +635,11 @@ function update3dHud(h) {
 
   // Smart context-switching mobile controls!
   const touchEl = $('w3d-touch');
-  const nextMode = (h.vehicleKind === 'heli' || h.vehicleKind === 'plane') ? 'heli' : h.inCar ? 'drive' : 'foot';
-  if (touchEl.dataset.mode !== nextMode) touchEl.dataset.mode = nextMode;
+  const nextMode = h.inCar ? ((h.vehicleKind === 'heli' || h.vehicleKind === 'plane') ? 'heli' : 'drive') : 'foot';
+  if (touchEl.dataset.mode !== nextMode) {
+    touchEl.dataset.mode = nextMode;
+    touchCtrl?.onModeChange?.(nextMode);
+  }
   const carBtn = $('w3d-touch-car');
   if (carBtn) {
     carBtn.textContent = (h.inCar || isPassenger) ? '🚪' : '🚗';
@@ -591,76 +648,94 @@ function update3dHud(h) {
     carBtn.classList.toggle('highlight', highlightCar);
   }
   $('w3d-touch-pass').hidden = !((onFoot && h.nearPeerCar) || (h.inCar && h.nearNpcForRide));
-  $('w3d-touch-shop').hidden = !(onFoot && h.nearShop);
+  const shopBtn = $('w3d-touch-shop');
+  if (shopBtn) {
+    const showShopOrKiosk = Boolean(onFoot && (h.nearShop || h.nearKiosk));
+    shopBtn.hidden = !showShopOrKiosk;
+    if (showShopOrKiosk) {
+      const isKiosk = !h.nearShop && Boolean(h.nearKiosk);
+      shopBtn.textContent = isKiosk ? '🧋' : '🛍️';
+      shopBtn.setAttribute('aria-label', isKiosk ? 'Mua trà sữa vỉa hè' : 'Mở cửa hàng');
+    }
+  }
   const doorBtn = $('w3d-touch-door');
   if (doorBtn) doorBtn.hidden = !(onFoot && (h.nearDoor || h.activeInterior));
 
-  const isTouch = window.matchMedia?.('(pointer: coarse), (max-width: 760px), (max-height: 500px) and (max-width: 960px)').matches;
   const prompt = $('w3d-prompt');
   if (isPassenger) {
     const rideLabel = h.ridingPeer || h.ridingCar || 'Xe bạn';
     prompt.hidden = false;
-    prompt.textContent = isTouch
+    prompt.textContent = isTouchLayout
       ? `🪑 Ngồi nhờ ${rideLabel} • Chạm 🚪 để xuống`
       : `🪑 Đang ngồi xe của ${rideLabel} • Bấm F để xuống`;
   } else if (h.inCar) {
     if (h.nearNpcForRide) {
       const npcName = typeof h.nearNpcForRide === 'string' ? h.nearNpcForRide : (h.nearNpcForRide.name || 'bạn');
       prompt.hidden = false;
-      prompt.textContent = isTouch
+      prompt.textContent = isTouchLayout
         ? `🪑 Chạm 🪑 để mời ${npcName} lên xe! • 🚪: Xuống`
         : `🪑 Bấm G để mời ${npcName} lên xe! • F: Xuống`;
     } else {
-      prompt.hidden = isTouch;
+      prompt.hidden = isTouchLayout;
       prompt.textContent = (h.vehicleKind === 'heli' || h.vehicleKind === 'plane')
         ? '✈️ Space: Bay lên • Shift: Hạ xuống • F: Xuống'
         : '🔥 Shift: Nitro • Space: Drift • C: Camera • F: Xuống xe';
     }
   } else if (h.nearInteriorExit) {
     prompt.hidden = false;
-    prompt.textContent = isTouch
+    prompt.textContent = isTouchLayout
       ? '🚪 Chạm 🚪 hoặc đi vào thảm xanh để ra phố'
       : '🚪 Bấm F hoặc đi vào thảm xanh để ra phố';
   } else if (h.nearDoor) {
     const doorLabel = h.nearDoor.label || h.nearDoor.name || 'Tòa nhà';
     prompt.hidden = false;
-    prompt.textContent = isTouch
+    prompt.textContent = isTouchLayout
       ? `🚪 Chạm 🚪 để vào ${doorLabel}`
       : `🚪 Bấm F để vào ${doorLabel}`;
   } else if (h.nearShop) {
     prompt.hidden = false;
-    prompt.textContent = isTouch
+    prompt.textContent = isTouchLayout
       ? `🛍️ Chạm 🛍️ để gặp ${h.nearShop.workerName}`
       : `🛍️ Bấm F để nói chuyện với ${h.nearShop.workerName}`;
+  } else if (h.nearKiosk) {
+    prompt.hidden = false;
+    prompt.textContent = isTouchLayout
+      ? '🧋 Chạm 🧋 để mua trà sữa (-💵 15)'
+      : '🧋 Bấm F để mua trà sữa vỉa hè (-💵 15)';
   } else if (h.nearPeerCar) {
     prompt.hidden = false;
-    prompt.textContent = isTouch
+    prompt.textContent = isTouchLayout
       ? `🪑 Chạm 🪑 để ngồi nhờ xe ${h.nearPeerCar}`
       : `🪑 Bấm G để ngồi nhờ xe ${h.nearPeerCar}`;
   } else if (h.nearCar) {
     const nearCarLabel = typeof h.nearCar === 'string' ? h.nearCar : 'xe';
     prompt.hidden = false;
-    prompt.textContent = isTouch
+    prompt.textContent = isTouchLayout
       ? `🚗 Chạm 🚗 để lái ${nearCarLabel}`
       : `🚗 Bấm F để lái ${nearCarLabel}`;
   } else {
     prompt.hidden = true;
   }
 
-  const list = $('w3d-hint-list');
-  list.replaceChildren(...(h.hints || []).map((item) => {
-    const li = document.createElement('li');
-    if (item.collected) li.className = 'done';
-    const text = document.createElement('span');
-    text.textContent = item.collected
-      ? `✅ ${item.title}`
-      : `${item.emoji} ${item.hint}`;
-    const dist = document.createElement('span');
-    dist.className = 'w3d-hint-dist';
-    dist.textContent = item.collected ? 'Đã nhận' : item.locked ? 'Khóa' : `${item.arrow} ${item.dist}m`;
-    li.append(text, dist);
-    return li;
-  }));
+  const hints = h.hints || [];
+  const hintsKey = hints.map((it) => `${it.collected ? 1 : 0}:${it.locked ? 1 : 0}:${it.arrow || ''}:${it.dist ?? ''}:${it.title || ''}`).join('|');
+  if (hintsKey !== lastHintsKey) {
+    lastHintsKey = hintsKey;
+    const list = $('w3d-hint-list');
+    list.replaceChildren(...hints.map((item) => {
+      const li = document.createElement('li');
+      if (item.collected) li.className = 'done';
+      const text = document.createElement('span');
+      text.textContent = item.collected
+        ? `✅ ${item.title}`
+        : `${item.emoji} ${item.hint}`;
+      const dist = document.createElement('span');
+      dist.className = 'w3d-hint-dist';
+      dist.textContent = item.collected ? 'Đã nhận' : item.locked ? 'Khóa' : `${item.arrow} ${item.dist}m`;
+      li.append(text, dist);
+      return li;
+    }));
+  }
 
   // Active task HUD card
   const taskCard = $('w3d-task-card');
@@ -679,7 +754,9 @@ function update3dHud(h) {
     }
   }
 
-  renderTasksPane(h.tasks, h);
+  if (!$('w3d-phone').hidden) {
+    renderTasksPane(h.tasks, h);
+  }
 
   if (h.total > 0 && h.collected === h.total && !allFoundNotified) {
     allFoundNotified = true;
@@ -771,6 +848,9 @@ $('w3d-btn-hints').addEventListener('click', () => {
 let stuntBannerTimer = null;
 let photoModeOpen = false;
 let activePhotoFilter = 'none';
+let lastFocusEl = null;
+let lastPolaroidPost = null;
+const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(?:png|jpeg|webp);base64,/i;
 
 function showStuntBanner(res) {
   const banner = $('w3d-stunt-banner');
@@ -782,7 +862,9 @@ function showStuntBanner(res) {
     const dist = typeof res.distance === 'number' ? res.distance : (res.distance ?? 0);
     const air = typeof res.airTime === 'number' ? res.airTime : (res.airTime ?? 0);
     const rew = res.reward ?? 0;
-    statsEl.textContent = `${dist}m • ${air}s • +💵 ${rew}`;
+    statsEl.textContent = res.isGoal
+      ? `Bàn #${dist} • +💵 ${rew}`
+      : `${dist}m • ${air}s • +💵 ${rew}`;
   }
   banner.hidden = true;
   void banner.offsetWidth;
@@ -796,11 +878,21 @@ function toggleToyWheel(forceOpen) {
   const btn = $('w3d-btn-toy');
   if (!wheel) return;
   const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : wheel.hidden;
+  if (nextOpen === !wheel.hidden) return;
+  if (nextOpen) {
+    lastFocusEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
   wheel.hidden = !nextOpen;
   if (btn) btn.setAttribute('aria-expanded', String(nextOpen));
   if (nextOpen) {
     syncToySelectionUI(currentActiveToy);
     audio.play('pop');
+    const activeSlot = wheel.querySelector(`[data-toy="${currentActiveToy}"]`) || $('w3d-toy-close');
+    activeSlot?.focus?.();
+  } else {
+    const target = lastFocusEl;
+    lastFocusEl = null;
+    if (target?.isConnected) target.focus();
   }
 }
 
@@ -808,15 +900,13 @@ function enterPhotoModeUI() {
   if (photoModeOpen) return;
   photoModeOpen = true;
   toggleToyWheel(false);
-  const phone = $('w3d-phone');
-  if (phone && !phone.hidden) {
-    phone.hidden = true;
-    world3d?.setFullMapCanvas?.(null);
-  }
+  setPhoneOpenFn(false);
   world3d?.enterPhotoMode?.();
   $('screen-3d')?.classList.add('photo-mode');
   const ui = $('w3d-photo-ui');
   if (ui) ui.hidden = false;
+  const polaroid = $('w3d-polaroid');
+  if (polaroid) polaroid.hidden = true;
   const canvas = $('world3d-canvas');
   if (canvas) canvas.dataset.photoFilter = activePhotoFilter;
   audio.play('pop');
@@ -824,6 +914,8 @@ function enterPhotoModeUI() {
 
 function exitPhotoModeUI() {
   const ui = $('w3d-photo-ui');
+  const polaroid = $('w3d-polaroid');
+  if (polaroid) polaroid.hidden = true;
   if (!photoModeOpen && (!ui || ui.hidden)) return;
   photoModeOpen = false;
   world3d?.exitPhotoMode?.();
@@ -852,7 +944,7 @@ function renderMeogramFeed() {
     head.append(userEl, timeEl);
     card.append(head);
 
-    if (post.imageDataUrl) {
+    if (typeof post.imageDataUrl === 'string' && SAFE_IMAGE_DATA_URL_RE.test(post.imageDataUrl)) {
       const img = document.createElement('img');
       img.className = 'meogram-photo';
       img.src = post.imageDataUrl;
@@ -871,11 +963,13 @@ function renderMeogramFeed() {
     like.type = 'button';
     like.className = 'feed-like';
     if (post._liked) like.classList.add('liked');
+    like.setAttribute('aria-pressed', String(Boolean(post._liked)));
     like.textContent = `❤️ ${post.likes ?? 0}`;
     like.addEventListener('click', () => {
       post._liked = !post._liked;
       post.likes = (post.likes ?? 0) + (post._liked ? 1 : -1);
       like.classList.toggle('liked', post._liked);
+      like.setAttribute('aria-pressed', String(post._liked));
       like.textContent = `❤️ ${post.likes}`;
       audio.play('pop');
     });
@@ -885,10 +979,14 @@ function renderMeogramFeed() {
 }
 
 let openPhoneTab = () => {};
+let setPhoneOpenFn = () => {};
+let togglePhoneFn = () => {};
+let lastHudSnap = null;
 
 function wire3dPhone() {
   const phone = $('w3d-phone');
   let activeTab = 'coop';
+  let lastPhoneFocus = null;
 
   const selectPhoneTab = (target) => {
     activeTab = target;
@@ -897,34 +995,60 @@ function wire3dPhone() {
       t.classList.toggle('active', on);
       t.setAttribute('aria-selected', String(on));
     });
-    phone.querySelectorAll('.w3d-pane').forEach((p) => p.classList.toggle('active', p.dataset.pane === target));
+    phone.querySelectorAll('.w3d-pane').forEach((p) => {
+      const on = p.dataset.pane === target;
+      p.classList.toggle('active', on);
+      p.hidden = !on;
+    });
     world3d?.setFullMapCanvas?.(!phone.hidden && target === 'map' ? $('w3d-full-map') : null);
+    if (!phone.hidden && target === 'tasks' && lastHudSnap) {
+      renderTasksPane(lastHudSnap.tasks, lastHudSnap);
+    }
+  };
+
+  setPhoneOpenFn = (open) => {
+    const next = Boolean(open);
+    if (next === !phone.hidden) return;
+    if (next) {
+      lastPhoneFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
+    phone.hidden = !next;
+    $('w3d-btn-phone')?.setAttribute('aria-expanded', String(next));
+    world3d?.setFullMapCanvas?.(next && activeTab === 'map' ? $('w3d-full-map') : null);
+    if (next) {
+      if (activeTab === 'tasks' && lastHudSnap) {
+        renderTasksPane(lastHudSnap.tasks, lastHudSnap);
+      }
+      const focusTarget = phone.querySelector('.w3d-tab.active') || $('w3d-phone-close');
+      focusTarget?.focus?.();
+    } else {
+      const restore = lastPhoneFocus;
+      lastPhoneFocus = null;
+      if (restore?.isConnected) restore.focus();
+    }
   };
 
   openPhoneTab = (target) => {
-    phone.hidden = false;
+    if (photoModeOpen) exitPhotoModeUI();
+    setPhoneOpenFn(true);
     selectPhoneTab(target);
     audio.play('pop');
   };
 
-  const togglePhone = () => {
+  togglePhoneFn = () => {
     if (photoModeOpen) return;
-    phone.hidden = !phone.hidden;
-    world3d?.setFullMapCanvas?.(!phone.hidden && activeTab === 'map' ? $('w3d-full-map') : null);
+    setPhoneOpenFn(phone.hidden);
     audio.play('pop');
   };
-  $('w3d-btn-phone').addEventListener('click', togglePhone);
-  $('w3d-phone-close').addEventListener('click', () => {
-    phone.hidden = true;
-    world3d?.setFullMapCanvas?.(null);
-  });
+
+  $('w3d-btn-phone').addEventListener('click', togglePhoneFn);
+  $('w3d-phone-close').addEventListener('click', () => setPhoneOpenFn(false));
 
   // Tap-to-expand Minimap -> toggles MeoOS directly to full Map tab
   const toggleMinimapExpand = () => {
     if (photoModeOpen) return;
     if (!phone.hidden && activeTab === 'map') {
-      phone.hidden = true;
-      world3d?.setFullMapCanvas?.(null);
+      setPhoneOpenFn(false);
       audio.play('pop');
     } else {
       openPhoneTab('map');
@@ -942,14 +1066,20 @@ function wire3dPhone() {
     }
   });
 
-  document.addEventListener('keydown', (e) => {
-    if (e.repeat || !$('screen-3d').classList.contains('active') || e.target.closest('input, textarea, dialog')) return;
-    if (e.key.toLowerCase() === 'p') { e.preventDefault(); e.stopPropagation(); togglePhone(); }
-  });
-
-  // Tabs
-  phone.querySelectorAll('.w3d-tab').forEach((tab) => {
+  // Tabs & Keyboard Arrow Navigation
+  const tabs = [...phone.querySelectorAll('.w3d-tab')];
+  tabs.forEach((tab) => {
     tab.addEventListener('click', () => selectPhoneTab(tab.dataset.tab));
+  });
+  phone.querySelector('.w3d-phone-tabs')?.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const idx = tabs.indexOf(document.activeElement);
+    if (idx < 0) return;
+    e.preventDefault();
+    const nextIdx = (idx + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    const nextTab = tabs[nextIdx];
+    nextTab?.focus();
+    if (nextTab?.dataset?.tab) selectPhoneTab(nextTab.dataset.tab);
   });
 
   // Saved Nickname
@@ -1007,6 +1137,14 @@ function wire3dPhone() {
     });
   });
 
+  // Clickable Milestone Accessories
+  $('task-milestones')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-accessory]');
+    if (!btn || btn.disabled) return;
+    world3d?.setAccessory?.(btn.dataset.accessory);
+    audio.play('pop');
+  });
+
   // MeoOS Tasks controls & HUD task skip
   $('task-btn-start')?.addEventListener('click', () => {
     world3d?.startRandomTask?.();
@@ -1027,7 +1165,9 @@ function wire3dPhone() {
   // Meo FM Radio switcher (pop | meo | chill | off)
   const syncRadioBtns = (station) => {
     $('w3d-radio-btns').querySelectorAll('[data-radio]').forEach((x) => {
-      x.classList.toggle('active', x.dataset.radio === station);
+      const on = x.dataset.radio === station;
+      x.classList.toggle('active', on);
+      x.setAttribute('aria-pressed', String(on));
     });
   };
   syncRadioBtns(audio.getRadioStation?.() || 'pop');
@@ -1042,7 +1182,11 @@ function wire3dPhone() {
   // Time-of-Day switcher
   $('w3d-time-btns').querySelectorAll('[data-time]').forEach((b) => {
     b.addEventListener('click', () => {
-      $('w3d-time-btns').querySelectorAll('[data-time]').forEach((x) => x.classList.toggle('active', x === b));
+      $('w3d-time-btns').querySelectorAll('[data-time]').forEach((x) => {
+        const on = x === b;
+        x.classList.toggle('active', on);
+        x.setAttribute('aria-pressed', String(on));
+      });
       world3d?.setTimeMode(b.dataset.time);
       audio.play('pop');
     });
@@ -1058,17 +1202,32 @@ function wire3dPhone() {
 }
 
 function wire3dInteractiveOverlays() {
-  // 1. Crayon Toy Wheel (#w3d-btn-toy, #w3d-toy-wheel, [data-toy], #w3d-toy-close)
+  // 1. Crayon Toy Wheel (#w3d-btn-toy, #w3d-toy-wheel, [data-toy], #w3d-toy-close) + Focus Trap
   syncToySelectionUI(currentActiveToy);
   $('w3d-btn-toy')?.addEventListener('click', () => {
     if (photoModeOpen) return;
     toggleToyWheel();
   });
   $('w3d-toy-close')?.addEventListener('click', () => toggleToyWheel(false));
-  $('w3d-toy-wheel')?.addEventListener('click', (e) => {
-    if (e.target === $('w3d-toy-wheel')) toggleToyWheel(false);
+  const wheelEl = $('w3d-toy-wheel');
+  wheelEl?.addEventListener('click', (e) => {
+    if (e.target === wheelEl) toggleToyWheel(false);
   });
-  $('w3d-toy-wheel')?.querySelectorAll('[data-toy]').forEach((slot) => {
+  wheelEl?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || wheelEl.hidden) return;
+    const focusables = [...wheelEl.querySelectorAll('button:not([disabled])')];
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+  wheelEl?.querySelectorAll('[data-toy]').forEach((slot) => {
     slot.addEventListener('click', () => {
       const toyId = slot.dataset.toy;
       world3d?.selectToy?.(toyId);
@@ -1088,7 +1247,7 @@ function wire3dInteractiveOverlays() {
     toast(`${ev.icon || ev.emoji || '⚡'} ${ev.title} (${ev.arrow || '📍'} ${Math.round(ev.distance ?? 0)}m)`);
   });
 
-  // 3. MeoGram Photo Mode (#w3d-btn-photo, #w3d-photo-ui, [data-photo-filter], #w3d-photo-snap, #w3d-photo-exit)
+  // 3. MeoGram Photo Mode & Polaroid Preview Card
   $('w3d-btn-photo')?.addEventListener('click', () => {
     if (photoModeOpen) exitPhotoModeUI();
     else enterPhotoModeUI();
@@ -1128,24 +1287,77 @@ function wire3dInteractiveOverlays() {
         text: rawPost.text || rawPost.caption || 'Khoảnh khắc tuyệt đẹp tại Thành Phố Mèowami! 📸',
       };
       MEOGRAM_FEED.unshift(post);
+      if (MEOGRAM_FEED.length > 25) MEOGRAM_FEED.length = 25;
       renderMeogramFeed();
+
+      lastPolaroidPost = post;
+      const polaroid = $('w3d-polaroid');
+      const pImg = $('w3d-polaroid-img');
+      const pCap = $('w3d-polaroid-caption');
+      const pMeta = $('w3d-polaroid-meta');
+      if (pImg) {
+        if (typeof post.imageDataUrl === 'string' && SAFE_IMAGE_DATA_URL_RE.test(post.imageDataUrl)) {
+          pImg.src = post.imageDataUrl;
+          pImg.hidden = false;
+        } else {
+          pImg.removeAttribute('src');
+          pImg.hidden = true;
+        }
+      }
+      if (pCap) pCap.textContent = post.text;
+      if (pMeta) pMeta.textContent = [post.time, post.filterLabel].filter(Boolean).join(' • ');
+      if (polaroid) polaroid.hidden = false;
+
       toast('📸 Đã đăng ảnh lên MeoGram!');
     }
   });
+  $('w3d-polaroid-close')?.addEventListener('click', () => {
+    const polaroid = $('w3d-polaroid');
+    if (polaroid) polaroid.hidden = true;
+  });
+  $('w3d-polaroid-save')?.addEventListener('click', () => {
+    const url = lastPolaroidPost?.imageDataUrl;
+    if (typeof url === 'string' && SAFE_IMAGE_DATA_URL_RE.test(url)) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `meowami-${Date.now()}.png`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      toast('💾 Đã lưu ảnh về máy!');
+    }
+  });
+  $('w3d-polaroid-feed')?.addEventListener('click', () => {
+    exitPhotoModeUI();
+    openPhoneTab('feed');
+  });
 
-  // 4. Keyboard shortcuts (Q: Toy Wheel, E: Use Active Toy, K: Photo Mode, Escape: Close overlay)
+  // 4. Unified 3D Keyboard Router (P: MeoOS, Q: Toy Wheel, E: Use Toy, K: Photo Mode, Escape: Close top overlay)
   document.addEventListener('keydown', (e) => {
-    if (e.repeat || !$('screen-3d').classList.contains('active') || e.target.closest('input, textarea, dialog')) return;
+    if (e.repeat || !$('screen-3d').classList.contains('active')) return;
+    if (document.querySelector('dialog[open]') || !$('reward-layer').hidden) return;
+    if (e.target.closest('input, textarea, select')) return;
     const key = e.key.toLowerCase();
+    const polaroid = $('w3d-polaroid');
+    const wheel = $('w3d-toy-wheel');
+    const phone = $('w3d-phone');
     if (key === 'escape') {
-      if (photoModeOpen) {
+      if (polaroid && !polaroid.hidden) {
+        e.preventDefault();
+        e.stopPropagation();
+        polaroid.hidden = true;
+      } else if (photoModeOpen) {
         e.preventDefault();
         e.stopPropagation();
         exitPhotoModeUI();
-      } else if ($('w3d-toy-wheel') && !$('w3d-toy-wheel').hidden) {
+      } else if (wheel && !wheel.hidden) {
         e.preventDefault();
         e.stopPropagation();
         toggleToyWheel(false);
+      } else if (phone && !phone.hidden) {
+        e.preventDefault();
+        e.stopPropagation();
+        setPhoneOpenFn(false);
       }
       return;
     }
@@ -1157,13 +1369,16 @@ function wire3dInteractiveOverlays() {
       return;
     }
     if (photoModeOpen) return;
-    if (key === 'q') {
+    if (key === 'p') {
+      e.preventDefault();
+      e.stopPropagation();
+      togglePhoneFn();
+    } else if (key === 'q') {
       e.preventDefault();
       e.stopPropagation();
       toggleToyWheel();
     } else if (key === 'e') {
-      const wheel = $('w3d-toy-wheel');
-      if (!wheel || wheel.hidden) {
+      if ((!wheel || wheel.hidden) && (!phone || phone.hidden)) {
         e.preventDefault();
         e.stopPropagation();
         world3d?.useActiveToy?.();
@@ -1172,235 +1387,7 @@ function wire3dInteractiveOverlays() {
   });
 }
 
-function holdBtn(el, onStart, onEnd) {
-  if (!el) return;
-  let activePtr = null;
-  el.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    activePtr = e.pointerId;
-    try { el.setPointerCapture?.(e.pointerId); } catch {}
-    el.classList.add('active');
-    onStart();
-  });
-  const finish = (e) => {
-    if (activePtr !== null && e && e.pointerId !== activePtr) return;
-    activePtr = null;
-    el.classList.remove('active');
-    onEnd();
-  };
-  el.addEventListener('pointerup', finish);
-  el.addEventListener('pointercancel', finish);
-}
 
-function wire3dTouchControls() {
-  // 1. Floating Virtual Joystick (#w3d-joy-zone -> #w3d-joy -> #w3d-joy-knob) with outer-ring auto-sprint
-  const joyZone = $('w3d-joy-zone') || $('w3d-joy');
-  const joy = $('w3d-joy');
-  const knob = $('w3d-joy-knob');
-  let joyPtrId = null;
-  let originX = 0;
-  let originY = 0;
-  let manualSprint = false;
-  let autoSprint = false;
-  const maxR = 44;
-
-  const syncSprint = () => {
-    const activeSprint = manualSprint || autoSprint;
-    joy?.classList.toggle('sprinting', autoSprint);
-    joyZone?.classList.toggle('sprinting', autoSprint);
-    world3d?.setTouchSprint?.(activeSprint);
-  };
-
-  const updateJoy = (e) => {
-    const dx = e.clientX - originX;
-    const dy = e.clientY - originY;
-    const d = Math.hypot(dx, dy);
-    const clamped = Math.min(d, maxR);
-    const nx = d > 0 ? (dx / d) * clamped : 0;
-    const ny = d > 0 ? (dy / d) * clamped : 0;
-    if (knob) knob.style.transform = `translate(${nx}px, ${ny}px)`;
-    const mag = clamped / maxR;
-    if (mag >= 0.82) autoSprint = true;
-    else if (mag < 0.72) autoSprint = false;
-    syncSprint();
-    world3d?.setTouchMove?.(nx / maxR, ny / maxR);
-  };
-
-  joyZone?.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    joyPtrId = e.pointerId;
-    try { joyZone.setPointerCapture?.(joyPtrId); } catch {}
-    const zr = joyZone.getBoundingClientRect();
-    const halfJoy = (joy?.offsetWidth || 104) * 0.5;
-    const pad = Math.min(halfJoy * 0.72, Math.min(zr.width, zr.height) * 0.45);
-    const cx = Math.max(pad, Math.min(zr.width - pad, e.clientX - zr.left));
-    const cy = Math.max(pad, Math.min(zr.height - pad, e.clientY - zr.top));
-    if (joy && joy !== joyZone) {
-      joy.style.left = `${cx}px`;
-      joy.style.top = `${cy}px`;
-    }
-    originX = zr.left + cx;
-    originY = zr.top + cy;
-    updateJoy(e);
-  });
-  joyZone?.addEventListener('pointermove', (e) => { if (e.pointerId === joyPtrId) updateJoy(e); });
-  const resetJoy = (e) => {
-    if (e.pointerId !== joyPtrId) return;
-    joyPtrId = null;
-    autoSprint = false;
-    if (knob) knob.style.transform = '';
-    if (joy && joy !== joyZone) {
-      joy.style.left = '';
-      joy.style.top = '';
-    }
-    syncSprint();
-    world3d?.setTouchMove?.(0, 0);
-  };
-  joyZone?.addEventListener('pointerup', resetJoy);
-  joyZone?.addEventListener('pointercancel', resetJoy);
-
-  // 2. Multi-Style Driving Steering Switcher (arrows | wheel | stick)
-  applySteerMode(currentSteerMode, true);
-  $('w3d-steer-mode-btn')?.addEventListener('click', () => {
-    const next = STEER_MODES[(STEER_MODES.indexOf(currentSteerMode) + 1) % STEER_MODES.length];
-    applySteerMode(next, true);
-    audio.play('pop');
-  });
-
-  // 2a. Arrow Buttons Steering (clean dual-hold tracking)
-  let steerLeft = false;
-  let steerRight = false;
-  const syncArrowSteer = () => {
-    world3d?.setTouchDrive?.({ steer: (steerRight ? 1 : 0) - (steerLeft ? 1 : 0) });
-  };
-  holdBtn($('w3d-steer-left'), () => { steerLeft = true; syncArrowSteer(); }, () => { steerLeft = false; syncArrowSteer(); });
-  holdBtn($('w3d-steer-right'), () => { steerRight = true; syncArrowSteer(); }, () => { steerRight = false; syncArrowSteer(); });
-
-  // 2b. Virtual Rotatable Crayon Steering Wheel (#w3d-steer-wheel)
-  const wheelEl = $('w3d-steer-wheel');
-  let wheelPtrId = null;
-  let wheelCx = 0;
-  let wheelCy = 0;
-  let wheelPrevAngle = 0;
-  let wheelAccum = 0;
-  let wheelStartX = 0;
-  let wheelUsedAngle = false;
-
-  const updateWheel = (e) => {
-    const dx = e.clientX - wheelCx;
-    const dy = e.clientY - wheelCy;
-    const dist = Math.hypot(dx, dy);
-    let steer = 0;
-    if (dist >= 14) {
-      const ang = Math.atan2(dy, dx);
-      if (!wheelUsedAngle) {
-        wheelPrevAngle = ang;
-        wheelUsedAngle = true;
-      } else {
-        const da = Math.atan2(Math.sin(ang - wheelPrevAngle), Math.cos(ang - wheelPrevAngle));
-        wheelAccum = Math.max(-Math.PI * 0.72, Math.min(Math.PI * 0.72, wheelAccum + da));
-        wheelPrevAngle = ang;
-      }
-      steer = Math.max(-1, Math.min(1, wheelAccum / (Math.PI * 0.52)));
-    } else {
-      steer = Math.max(-1, Math.min(1, (e.clientX - wheelStartX) / 48));
-    }
-    const deg = steer * 110;
-    wheelEl.style.setProperty('--steer-angle', `${deg.toFixed(1)}deg`);
-    wheelEl.style.transform = `rotate(${deg.toFixed(1)}deg)`;
-    wheelEl.setAttribute('aria-valuenow', String(Math.round(steer * 100)));
-    world3d?.setTouchDrive?.({ steer });
-  };
-  wheelEl?.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    wheelPtrId = e.pointerId;
-    try { wheelEl.setPointerCapture?.(wheelPtrId); } catch {}
-    const r = wheelEl.getBoundingClientRect();
-    wheelCx = r.left + r.width / 2;
-    wheelCy = r.top + r.height / 2;
-    wheelStartX = e.clientX;
-    wheelAccum = 0;
-    wheelUsedAngle = Math.hypot(e.clientX - wheelCx, e.clientY - wheelCy) >= 14;
-    wheelPrevAngle = Math.atan2(e.clientY - wheelCy, e.clientX - wheelCx);
-  });
-  wheelEl?.addEventListener('pointermove', (e) => { if (e.pointerId === wheelPtrId) updateWheel(e); });
-  const resetWheel = (e) => {
-    if (e.pointerId !== wheelPtrId) return;
-    wheelPtrId = null;
-    wheelAccum = 0;
-    wheelEl.style.setProperty('--steer-angle', '0deg');
-    wheelEl.style.transform = '';
-    wheelEl.setAttribute('aria-valuenow', '0');
-    world3d?.setTouchDrive?.({ steer: 0 });
-  };
-  wheelEl?.addEventListener('pointerup', resetWheel);
-  wheelEl?.addEventListener('pointercancel', resetWheel);
-
-  // 2c. Compact Vehicle Thumbstick (#w3d-steer-stick -> #w3d-steer-stick-knob)
-  const stickEl = $('w3d-steer-stick');
-  const stickKnob = $('w3d-steer-stick-knob');
-  let stickPtrId = null;
-  const updateStick = (e) => {
-    const r = stickEl.getBoundingClientRect();
-    const maxX = Math.max(24, r.width / 2 - 26);
-    const dx = Math.max(-maxX, Math.min(maxX, e.clientX - (r.left + r.width / 2)));
-    if (stickKnob) stickKnob.style.transform = `translateX(${dx}px)`;
-    world3d?.setTouchDrive?.({ steer: dx / maxX });
-  };
-  stickEl?.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    stickPtrId = e.pointerId;
-    try { stickEl.setPointerCapture?.(stickPtrId); } catch {}
-    updateStick(e);
-  });
-  stickEl?.addEventListener('pointermove', (e) => { if (e.pointerId === stickPtrId) updateStick(e); });
-  const resetStick = (e) => {
-    if (e.pointerId !== stickPtrId) return;
-    stickPtrId = null;
-    if (stickKnob) stickKnob.style.transform = '';
-    world3d?.setTouchDrive?.({ steer: 0 });
-  };
-  stickEl?.addEventListener('pointerup', resetStick);
-  stickEl?.addEventListener('pointercancel', resetStick);
-
-  // 3. On-foot & context action buttons
-  $('w3d-touch-shop')?.addEventListener('click', () => { if (currentNearShop) openShopModal(currentNearShop); });
-  $('w3d-touch-door')?.addEventListener('click', () => {
-    if (inInteriorRoom) world3d?.exitDoorBuilding?.();
-    else if (currentNearDoor) world3d?.enterDoorBuilding?.(currentNearDoor);
-  });
-  $('w3d-touch-car')?.addEventListener('click', () => world3d?.toggleVehicle?.());
-  $('w3d-touch-pass')?.addEventListener('click', () => world3d?.togglePassenger?.());
-  $('w3d-touch-honk')?.addEventListener('click', () => world3d?.honk?.());
-  $('w3d-touch-confetti')?.addEventListener('click', () => world3d?.fireConfetti?.());
-  $('w3d-touch-cam')?.addEventListener('click', () => {
-    world3d?.cycleCameraMode?.();
-    audio.play('pop');
-  });
-  $('w3d-touch-toy')?.addEventListener('click', () => world3d?.useActiveToy?.());
-  $('w3d-touch-sprint')?.addEventListener('click', () => {
-    manualSprint = !manualSprint;
-    $('w3d-touch-sprint').setAttribute('aria-pressed', String(manualSprint));
-    syncSprint();
-  });
-  holdBtn($('w3d-touch-jump'), () => world3d?.setTouchJump?.(true), () => world3d?.setTouchJump?.(false));
-
-  // 4. Driving / Boating / Flying pedals, Drift, Nitro & Altitude!
-  let gasHeld = false;
-  let brakeHeld = false;
-  const syncThrottle = () => {
-    world3d?.setTouchDrive?.({ throttle: (gasHeld ? 1 : 0) - (brakeHeld ? 1 : 0) });
-  };
-  holdBtn($('w3d-touch-gas'), () => { gasHeld = true; syncThrottle(); }, () => { gasHeld = false; syncThrottle(); });
-  holdBtn($('w3d-touch-brake'), () => { brakeHeld = true; syncThrottle(); }, () => { brakeHeld = false; syncThrottle(); });
-  holdBtn($('w3d-touch-drift'), () => world3d?.setTouchDrive?.({ drift: true }), () => world3d?.setTouchDrive?.({ drift: false }));
-  holdBtn($('w3d-touch-nitro'), () => world3d?.setTouchDrive?.({ nitro: true }), () => world3d?.setTouchDrive?.({ nitro: false }));
-  holdBtn($('w3d-touch-up'), () => world3d?.setTouchDrive?.({ climb: 1 }), () => world3d?.setTouchDrive?.({ climb: 0 }));
-  holdBtn($('w3d-touch-down'), () => world3d?.setTouchDrive?.({ climb: -1 }), () => world3d?.setTouchDrive?.({ climb: 0 }));
-}
 
 // ---------- buttons + dialogs ----------
 function syncSoundBtn() {

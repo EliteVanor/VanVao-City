@@ -276,6 +276,19 @@ const SFX = {
       tone({ type: 'triangle', f0: f, dur: 0.22, vol: 0.15, t: 0.345, attack: 0.006 });
     });
   },
+  // Bouncy rubber soccer kick SFX
+  kickBall() {
+    tone({ type: 'sine', f0: 155, f1: 58, dur: 0.14, vol: 0.65, attack: 0.003 });
+    hiss({ dur: 0.06, vol: 0.32, type: 'lowpass', freq: 920, freq1: 260 });
+  },
+  // Festive stadium whistle + fanfare chord for scoring a goal
+  goal() {
+    tone({ type: 'sine', f0: 2560, f1: 2820, dur: 0.22, vol: 0.18, attack: 0.01, vibrato: 65, vibratoRate: 32 });
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const t = 0.09 + i * 0.075;
+      tone({ type: 'triangle', f0: f, dur: i === 3 ? 0.55 : 0.2, vol: 0.32, t, attack: 0.005 });
+    });
+  },
 };
 
 export function play(name) {
@@ -405,6 +418,11 @@ const MEO_BASS = [
   41, 41, 53, 41, 41, 41, 53, 41, 40, 40, 52, 40, 43, 43, 55, 43,
 ];
 
+const MEO_CHORDS = [
+  [57, 60, 64], [55, 59, 62], [53, 57, 60], [52, 55, 59],
+  [57, 60, 64], [55, 59, 62], [53, 57, 60], [52, 55, 59],
+];
+
 // Mellow tropical island marimba & groove ('chill')
 const CHILL_MELODY = [
   76, 0, 79, 0, 83, 0, 79, 76,    74, 0, 79, 0, 81, 0, 79, 0,
@@ -423,6 +441,42 @@ const CHILL_CHORDS = [
   [60, 64, 67, 71], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 67],
 ];
 
+const RADIO_STATIONS = {
+  pop: {
+    melody: MELODY,
+    bass: BASS,
+    chords: CHORDS,
+    leadWave: 'triangle',
+    leadVol: 0.22,
+    bassWave: 'sine',
+    bassVol: 0.24,
+    bassDur: 1.6,
+    chillFeel: false,
+  },
+  meo: {
+    melody: MEO_MELODY,
+    bass: MEO_BASS,
+    chords: MEO_CHORDS,
+    leadWave: 'sawtooth',
+    leadVol: 0.16,
+    bassWave: 'triangle',
+    bassVol: 0.18,
+    bassDur: 0.85,
+    chillFeel: false,
+  },
+  chill: {
+    melody: CHILL_MELODY,
+    bass: CHILL_BASS,
+    chords: CHILL_CHORDS,
+    leadWave: 'sine',
+    leadVol: 0.18,
+    bassWave: 'sine',
+    bassVol: 0.2,
+    bassDur: 2.2,
+    chillFeel: true,
+  },
+};
+
 let radioStation = 'pop'; // 'pop' | 'meo' | 'chill' | 'off'
 
 export function setRadioStation(station) {
@@ -437,36 +491,27 @@ export function getRadioStation() { return radioStation; }
 function scheduleBgm() {
   if (!ctx || ctx.state !== 'running' || !enabled || !bgmWanted || radioStation === 'off' || document.hidden) return;
   if (bgmNextTime < ctx.currentTime) bgmNextTime = ctx.currentTime + 0.05;
-  const isMeo = radioStation === 'meo' || radioStation === 'vice';
-  const isChill = radioStation === 'chill';
-  const mel = isMeo ? MEO_MELODY : isChill ? CHILL_MELODY : MELODY;
-  const bas = isMeo ? MEO_BASS : isChill ? CHILL_BASS : BASS;
+  const st = RADIO_STATIONS[radioStation] || RADIO_STATIONS.pop;
   while (bgmNextTime < ctx.currentTime + 0.22) {
-    const s = bgmStep % mel.length;
+    const s = bgmStep % st.melody.length;
     const t = bgmNextTime;
-    const m = mel[s];
+    const m = st.melody[s];
     if (m) {
-      if (isChill) {
-        bgmNote(midi(m), t, BGM_STEP_SEC * 2.1, 0.18, 'sine');
+      if (st.chillFeel) {
+        bgmNote(midi(m), t, BGM_STEP_SEC * 2.1, st.leadVol, st.leadWave);
         bgmNote(midi(m), t, BGM_STEP_SEC * 0.85, 0.09, 'triangle');
       } else {
-        bgmNote(midi(m), t, BGM_STEP_SEC * 1.45, isMeo ? 0.16 : 0.22, isMeo ? 'sawtooth' : 'triangle');
+        bgmNote(midi(m), t, BGM_STEP_SEC * 1.45, st.leadVol, st.leadWave);
         bgmNote(midi(m) * 2, t, BGM_STEP_SEC * 0.5, 0.05, 'sine');
       }
     }
-    const b = bas[s];
+    const b = st.bass[s];
     if (b) {
-      bgmNote(
-        midi(b),
-        t,
-        BGM_STEP_SEC * (isMeo ? 0.85 : isChill ? 2.2 : 1.6),
-        isMeo ? 0.18 : isChill ? 0.2 : 0.24,
-        isMeo ? 'triangle' : 'sine',
-      );
+      bgmNote(midi(b), t, BGM_STEP_SEC * st.bassDur, st.bassVol, st.bassWave);
     }
-    if (isChill) {
+    if (st.chillFeel) {
       if (s % 8 === 2 || s % 8 === 6) {
-        const ch = CHILL_CHORDS[Math.floor(s / 8)];
+        const ch = st.chords[Math.floor(s / 8)];
         ch.forEach((n, idx) => {
           bgmNote(midi(n), t + idx * 0.022, BGM_STEP_SEC * 2.0, 0.055, idx % 2 === 0 ? 'triangle' : 'sine');
         });
@@ -475,7 +520,7 @@ function scheduleBgm() {
       else if (s % 2 === 1) bgmDrum(t, false, true);
     } else {
       if (s % 4 === 2) {
-        const ch = CHORDS[Math.floor(s / 8)];
+        const ch = st.chords[Math.floor(s / 8)];
         for (const n of ch) bgmNote(midi(n), t, BGM_STEP_SEC * 0.9, 0.055, 'sine');
       }
       if (s % 4 === 0) bgmDrum(t, true);
