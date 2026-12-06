@@ -13,24 +13,25 @@ import { loadJSON, saveJSON } from './storage.js';
 import {
   WORLD, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
   INTERIOR_THEMES, STREET_NPC_NAMES,
-  getDistrictAt, getGroundHeight, isWaterPoint, resolveBuildingCollisions,
+  getDistrictAt, getGroundHeight, isWaterPoint, isOceanSwimPoint, resolveBuildingCollisions,
   stepPlayer, stepVehicle, findNearestCar, findInteriorBuilding,
   findNearestShop, findNearestDoorBuilding, getBuildingInteraction,
-  getVehicleSeats, assignVehicleSeat, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
+  getVehicleSeats, assignVehicleSeat, computeCameraRig, stepCameraZoom, CAMERA_ZOOM,
+  vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
   stepWanted, addWantedStar, lerpAngle, getTimeOfDayPalette, spendCash, earnCash,
   pickNpcFaceVariant,
-} from './world3d-logic.js?v=17';
+} from './world3d-logic.js?v=18';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=17';
+} from './world3d-tasks.js?v=18';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=17';
+} from './world3d-events.js?v=18';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -45,15 +46,15 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=17';
-import { WorldMultiplayer } from './world3d-mp.js?v=17';
-import * as audio from './audio.js?v=17';
-import { buildOutsideVista3D } from './world3d-outside.js?v=17';
+} from './world3d-art.js?v=18';
+import { WorldMultiplayer } from './world3d-mp.js?v=18';
+import * as audio from './audio.js?v=18';
+import { buildOutsideVista3D } from './world3d-outside.js?v=18';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=17';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=17';
+} from './world3d-weather-logic.js?v=18';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=18';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -62,8 +63,8 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=17';
-import { buildActivitiesSystem3D } from './world3d-activities.js?v=17';
+} from './world3d-activities-logic.js?v=18';
+import { buildActivitiesSystem3D } from './world3d-activities.js?v=18';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -284,6 +285,9 @@ export class World3D {
     this.cameraMode = 'normal';
     this.cameraYaw = 0;
     this.cameraPitch = 0.34;
+    const savedZoom = Number(loadJSON('w3d-cam-zoom', 1));
+    this.cameraZoom = Number.isFinite(savedZoom) ? Math.max(CAMERA_ZOOM.min, Math.min(CAMERA_ZOOM.max, savedZoom)) : 1;
+    this._pinch = null;
     this.photoMode = false;
     this.photoOrbitDist = 9.5;
     this.dragging = false;
@@ -392,6 +396,7 @@ export class World3D {
     this._buildSky();
     this._buildCity();
     this._buildTraffic();
+    this._attachNpcDrivers();
     this._buildNpcs();
     this.weatherSys = buildWeatherSystem3D(this.exteriorGroup, {
       isMobile: this._isMobile,
@@ -1097,6 +1102,79 @@ export class World3D {
     });
   }
 
+  /** Seat an NPC behind the wheel of every moving AI car (parked cars, boats and aircraft stay empty). */
+  _attachNpcDrivers() {
+    this.ejectedDrivers = [];
+    this.cars.forEach((car, i) => {
+      if (!vehicleGetsNpcDriver(car)) return;
+      const pal = NPC_PALETTE[(i * 5 + 3) % NPC_PALETTE.length];
+      const mesh = buildNpc3D(pal[0], pal[1], pal[2], 700 + i * 13, {
+        faceVariant: pickNpcFaceVariant(40 + i),
+      });
+      mesh.root.scale.set(0.84, 0.84, 0.84);
+      mesh.legL.rotation.x = -1.1;
+      mesh.legR.rotation.x = -1.1;
+      this.exteriorGroup.add(mesh.root);
+      car.npcDriver = { mesh, seed: i };
+    });
+  }
+
+  /** Kick the NPC driver out of the driver's door: tumble, get up, shake a fist, storm off. */
+  _ejectNpcDriver(car, { silent = false } = {}) {
+    const drv = car.npcDriver;
+    if (!drv) return;
+    car.npcDriver = null;
+    const state = createEjectedDriver(car, drv.seed);
+    drv.mesh.root.visible = true;
+    this.ejectedDrivers.push({ mesh: drv.mesh, state });
+    if (!silent) {
+      audio.play('bonk');
+      this._spawnPuff(state.x, state.y + 0.6, state.z, { color: '#fff7e8', vy: 1.8, scale: 1.0, life: 0.5 });
+      const lines = ['😤 Ê! Xe tui mà!', '😡 Trả xe đây!', '🙀 Cướp xe giữa ban ngày!', '😾 Tui méc cảnh sát nha!'];
+      this.cb.onToast?.(`${lines[drv.seed % lines.length]} (tài xế bị mời xuống)`);
+    }
+  }
+
+  _updateEjectedDrivers(dt) {
+    if (!this.ejectedDrivers?.length) return;
+    for (let i = this.ejectedDrivers.length - 1; i >= 0; i--) {
+      const d = this.ejectedDrivers[i];
+      const ground = getGroundHeight(d.state.x, d.state.y + 0.5, d.state.z, PLATFORMS);
+      d.state = stepEjectedDriver(d.state, dt, ground);
+      const st = d.state;
+      const m = d.mesh;
+      if (st.done) {
+        this._spawnPuff(st.x, st.y + 0.9, st.z, { color: '#fff7e8', vy: 1.2, scale: 0.8, life: 0.4 });
+        this.exteriorGroup.remove(m.root);
+        disposeTransientGroup(m.root);
+        this.ejectedDrivers.splice(i, 1);
+        continue;
+      }
+      m.root.position.set(st.x, st.y, st.z);
+      m.root.rotation.set(st.phase === 'tumble' ? st.spin : 0, st.yaw, st.phase === 'tumble' ? st.spin * 0.4 : 0);
+      const shrink = 0.84 * Math.max(0.05, st.opacity);
+      m.root.scale.set(shrink, shrink, shrink);
+      const t = this.elapsed;
+      if (st.phase === 'tumble') {
+        m.armL.rotation.x = -2.6; m.armR.rotation.x = -2.6;
+        m.legL.rotation.x = 0.8; m.legR.rotation.x = -0.8;
+      } else if (st.phase === 'getUp') {
+        m.legL.rotation.x = -0.9; m.legR.rotation.x = -0.2;
+        m.armL.rotation.x = -0.4; m.armR.rotation.x = -0.4;
+      } else if (st.phase === 'angry') {
+        m.legL.rotation.x = 0; m.legR.rotation.x = 0;
+        m.armL.rotation.x = -0.2;
+        m.armR.rotation.x = -2.7 + Math.sin(t * 14) * 0.35; // shaking fist in the air
+        m.root.position.y = st.y + Math.abs(Math.sin(t * 9)) * 0.12; // stomping
+      } else {
+        const sw = Math.sin(t * 12) * 0.7;
+        m.legL.rotation.x = sw; m.legR.rotation.x = -sw;
+        m.armL.rotation.x = -sw * 0.8; m.armR.rotation.x = sw * 0.8;
+        m.root.position.y = st.y + Math.abs(Math.sin(t * 12)) * 0.06;
+      }
+    }
+  }
+
   _buildNpcs() {
     const TARGET_NPCS = 92;
     const placed = [];
@@ -1259,28 +1337,14 @@ export class World3D {
 
     const indoors = !!this.activeDoorBuilding || (!this.inCar && !this.ridingCar && !!findInteriorBuilding(this.player.x, this.player.z, this.player.y));
     const activeCar = this.inCar || this.ridingCar;
-    let camDist;
-    if (indoors) {
-      camDist = this.cameraMode === 'firstperson' ? 0.25 : 5.4;
-    } else if (this.cameraMode === 'firstperson') {
-      camDist = 0.25;
-    } else if (this.cameraMode === 'scenic') {
-      camDist = activeCar ? 24 : 17;
-    } else if (activeCar) {
-      const baseVehDist = activeCar.kind === 'heli' || activeCar.kind === 'plane' ? 18 : 13.5;
-      camDist = this.cameraMode === 'wide' ? baseVehDist * 1.32 : baseVehDist;
-    } else {
-      camDist = this.cameraMode === 'wide' ? 12.2 : 9.0;
-    }
-
-    const camTargetY = (indoors ? 1.9 : activeCar ? 2.2 : 2.3) + (this.player.y || 0);
-    const pitch = indoors
-      ? Math.min(this.cameraPitch, 0.32)
-      : this.cameraMode === 'scenic'
-        ? Math.min(0.88, this.cameraPitch + 0.14)
-        : this.cameraMode === 'wide'
-          ? Math.min(0.88, this.cameraPitch + 0.08)
-          : this.cameraPitch;
+    const rig = computeCameraRig({
+      indoors, mode: this.cameraMode, vehicleKind: activeCar?.kind || null,
+      pitch: this.cameraPitch, zoom: this.cameraZoom, focusY: this.player.y || 0,
+      swimming: Boolean(this.player.swimming),
+    });
+    const camDist = rig.dist;
+    const camTargetY = rig.targetY;
+    const pitch = rig.pitch;
 
     let desiredX = this.player.x + Math.sin(this.cameraYaw) * Math.cos(pitch) * camDist;
     let desiredY = Math.max(0.8, camTargetY + Math.sin(pitch) * camDist);
@@ -2040,10 +2104,36 @@ export class World3D {
     window.addEventListener('pointercancel', endDrag);
 
     this.canvas.addEventListener('wheel', (e) => {
-      if (!this.running || !this.photoMode) return;
+      if (!this.running) return;
       e.preventDefault();
-      this.photoOrbitDist = Math.max(3.5, Math.min(34, this.photoOrbitDist + Math.sign(e.deltaY) * 1.1));
+      if (this.photoMode) {
+        this.photoOrbitDist = Math.max(3.5, Math.min(34, this.photoOrbitDist + Math.sign(e.deltaY) * 1.1));
+        return;
+      }
+      if (this.activeRide || !e.deltaY) return;
+      this.zoomCamera(Math.sign(e.deltaY), Math.min(2, Math.abs(e.deltaY) / 100 || 1));
     }, { passive: false });
+
+    // Pinch-zoom (two fingers on the 3D canvas) mirrors the mouse wheel on touch screens.
+    const touchDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    this.canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) this._pinch = { d: touchDist(e.touches) };
+    }, { passive: true });
+    this.canvas.addEventListener('touchmove', (e) => {
+      if (!this._pinch || e.touches.length !== 2 || !this.running) return;
+      const d = touchDist(e.touches);
+      const delta = d - this._pinch.d;
+      if (Math.abs(delta) < 24) return;
+      this._pinch.d = d;
+      if (this.photoMode) {
+        this.photoOrbitDist = Math.max(3.5, Math.min(34, this.photoOrbitDist - Math.sign(delta) * 1.1));
+      } else if (!this.activeRide) {
+        this.zoomCamera(-Math.sign(delta), 1);
+      }
+    }, { passive: true });
+    const endPinch = (e) => { if (e.touches.length < 2) this._pinch = null; };
+    this.canvas.addEventListener('touchend', endPinch, { passive: true });
+    this.canvas.addEventListener('touchcancel', endPinch, { passive: true });
 
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(this.canvas);
@@ -2066,6 +2156,87 @@ export class World3D {
     const idx = STEER_MODES.indexOf(this.steerMode);
     const next = STEER_MODES[(idx + 1) % STEER_MODES.length];
     return this.setSteerMode(next);
+  }
+
+  // === SWIMMING ===
+  _onSwimChange(swimming) {
+    if (swimming) {
+      if (this.fishingState.phase !== 'idle') this.cancelFishing({ silent: true });
+      if (this.toyState.skateActive) {
+        this.toyState = {
+          ...this.toyState,
+          activeDurations: { ...(this.toyState.activeDurations || {}), skate: 0 },
+          skateActive: false,
+          speedMultiplier: 1,
+        };
+      }
+      audio.play('splash');
+      this._spawnPuff?.(this.player.x, 0.2, this.player.z, { color: '#e8fbff', vy: 2.2, scale: 1.1, life: 0.45 });
+      if (!this._swimToastShown) {
+        this._swimToastShown = true;
+        this.cb.onToast?.('🏊 Đang bơi! Bơi tới ca nô rồi bấm F để lái.');
+      }
+    } else {
+      this._spawnPuff?.(this.player.x, 0.3, this.player.z, { color: '#e8fbff', vy: 1.4, scale: 0.7, life: 0.3 });
+    }
+  }
+
+  _poseSwimmer() {
+    const m = this.playerMesh;
+    const t = this.elapsed;
+    const moving = this.player.moving;
+    const rate = moving ? 6.5 : 2.4;
+    const bob = Math.sin(t * 2.6) * 0.07;
+    m.root.position.y = (this.player.y || 0) - PLAYER_RULES.swimSinkY + bob;
+    // Front crawl: arms windmill out of phase, legs flutter.
+    m.armL.rotation.x = moving ? Math.sin(t * rate) * 2.4 - 0.6 : -1.3 + Math.sin(t * rate) * 0.35;
+    m.armR.rotation.x = moving ? Math.sin(t * rate + Math.PI) * 2.4 - 0.6 : -1.3 + Math.sin(t * rate + Math.PI) * 0.35;
+    m.legL.rotation.x = Math.sin(t * rate * 1.8) * 0.45;
+    m.legR.rotation.x = -Math.sin(t * rate * 1.8) * 0.45;
+    m.body.position.y = 0;
+    if (!this._swimRing) this._buildSwimRing();
+    if (moving && (this._swimWakeCd = (this._swimWakeCd || 0) - 0.016) <= 0) {
+      this._swimWakeCd = 0.22;
+      this._spawnPuff?.(this.player.x - Math.sin(this.player.yaw) * 0.6, 0.1, this.player.z - Math.cos(this.player.yaw) * 0.6, {
+        color: '#ffffff', vy: 0.6, scale: 0.45, life: 0.35,
+      });
+    }
+  }
+
+  _buildSwimRing() {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false });
+    this._swimRing = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.05, 28), mat);
+    this._swimRing.rotation.x = -Math.PI / 2;
+    this._swimRing.renderOrder = 3;
+    this.exteriorGroup.add(this._swimRing);
+  }
+
+  _updateSwimRing() {
+    const ring = this._swimRing;
+    const show = Boolean(this.player.swimming && !this.inCar && !this.ridingCar && !this.activeDoorBuilding);
+    ring.visible = show;
+    if (!show) return;
+    const pulse = (this.elapsed * 0.9) % 1;
+    ring.position.set(this.player.x, 0.12, this.player.z);
+    ring.scale.setScalar(0.9 + pulse * 0.9);
+    ring.material.opacity = 0.6 * (1 - pulse);
+  }
+
+  /** Zoom third-person camera (dir > 0 = farther). Fully zoomed in enters first person; zooming out leaves it. */
+  zoomCamera(dir, amount = 1) {
+    const prevMode = this.cameraMode;
+    const baseMode = prevMode === 'firstperson' ? 'firstperson' : 'normal';
+    const res = stepCameraZoom(this.cameraZoom, dir, baseMode, amount);
+    this.cameraZoom = res.zoom;
+    saveJSON('w3d-cam-zoom', this.cameraZoom);
+    if (res.mode !== baseMode) {
+      this.cameraMode = res.mode;
+      if (res.mode !== 'firstperson') this.cameraPitch = Math.max(0.14, Math.min(0.88, this.cameraPitch));
+      this._syncLocalPlayerVisibility();
+      this.cb.onToast?.(res.mode === 'firstperson' ? '👀 Góc nhìn thứ nhất' : '🎥 Góc nhìn thứ ba');
+      this._emitHud();
+    }
+    return { zoom: this.cameraZoom, mode: this.cameraMode };
   }
 
   cycleCameraMode() {
@@ -2406,9 +2577,13 @@ export class World3D {
       [car.x - sin * 3.0, car.z - cos * 3.0],
     ];
     for (const [cx, cz] of candidates) {
-      if (car.kind !== 'boat' && isWaterPoint(cx, cz)) continue;
+      if (isWaterPoint(cx, cz)) continue;
       const col = resolveBuildingCollisions(cx, cz, 0.5, BUILDINGS, exitY, { solidEnterable: true });
       if (!col.hit) return { x: col.x, y: exitY, z: col.z };
+    }
+    // Boats out at sea: hop overboard and swim instead of teleporting to the nearest shore.
+    if (car.kind === 'boat' && isOceanSwimPoint(candidates[0][0], candidates[0][1])) {
+      return { x: candidates[0][0], y: 0, z: candidates[0][1] };
     }
     const fb = resolveBuildingCollisions(candidates[0][0], candidates[0][1], 0.5, BUILDINGS, exitY, { solidEnterable: true });
     return { x: fb.x, y: exitY, z: fb.z };
@@ -2473,6 +2648,8 @@ export class World3D {
     near.seatsState = seatRes.seatsState;
 
     this.stuntState = createStuntState();
+    if (near.npcDriver) this._ejectNpcDriver(near);
+    this.player.swimming = false;
     this.inCar = near;
     this.lastDrivenCar = near;
     this.ridingSeatIndex = 0;
@@ -2903,6 +3080,7 @@ export class World3D {
           const tspeed = st.carSpeed ?? 0;
           car.remoteDriverId = id;
           car.ai = false;
+          if (car.npcDriver) this._ejectNpcDriver(car, { silent: true });
           car.remoteTarget = {
             x: tx, y: ty, z: tz, yaw: tyaw, speed: tspeed,
             boosting: !!st.boosting,
@@ -3380,8 +3558,10 @@ export class World3D {
         cameraYaw: this.cameraYaw,
         speedMul: buffMul * skateMul * haloMul,
         jumpMul: (this.buffs.jump > 0 ? 1.5 : 1) * (this.toyState.skateActive ? 1.18 : 1) * haloMul,
+        allowSwim: true,
       }, dt);
       if (next.jumped) audio.play('jump');
+      if (next.swimming !== Boolean(this.player.swimming)) this._onSwimChange(next.swimming);
       const floorY = getGroundHeight(next.x, next.y, next.z, PLATFORMS);
       next.grounded = next.y <= floorY + 0.18 && (next.vy || 0) <= 0.1;
       if (this.accessory === 'jetpack' && !next.grounded && inp.jump && (next.vy || 0) < -3.2) {
@@ -3413,8 +3593,11 @@ export class World3D {
         this.playerMesh.body.position.y = onSkate
           ? 0.24 + Math.sin(this.elapsed * 9) * 0.08
           : (this.player.moving ? Math.abs(Math.sin(this.elapsed * 10)) * 0.08 : 0);
+        if (this.player.swimming) this._poseSwimmer(dt);
       }
     }
+    if (this._swimRing) this._updateSwimRing(dt);
+    this._updateEjectedDrivers(dt);
 
     // 1b. Stunt Jump Detector (runs for both ground vehicles & on-foot / hover-skate!)
     if (!this.activeDoorBuilding && !this.photoMode && !this.activeRide && !this.ridingCar && !this.ridingPeerId) {
@@ -3602,6 +3785,17 @@ export class World3D {
         const flash = Math.floor(this.elapsed * 8) % 2 === 0;
         car.mesh.sirenL.material.color.setHex(flash ? 0xff2244 : 0x551122);
         car.mesh.sirenR.material.color.setHex(flash ? 0x112255 : 0x2288ff);
+      }
+
+      if (car.npcDriver) {
+        const dm = car.npcDriver.mesh;
+        const seatPos = getSeatWorldPos(car, 0);
+        dm.root.position.set(seatPos.x, seatPos.y + bob, seatPos.z);
+        dm.root.rotation.y = seatPos.yaw;
+        // Hands on the wheel, steering a little with the road.
+        const steer = Math.sin(this.elapsed * 1.7 + car.npcDriver.seed) * 0.12;
+        dm.armL.rotation.x = -1.15 + steer;
+        dm.armR.rotation.x = -1.15 - steer;
       }
 
       // Position seated NPC/VIP passengers visibly inside their vehicle seats
@@ -4288,32 +4482,15 @@ export class World3D {
       const orbitFocus = (this.photoMode && this.activeRide && this._lastRidePose)
         ? this._lastRidePose.seatPos
         : this.player;
-      let camDist;
-      if (this.photoMode) {
-        camDist = this.photoOrbitDist;
-      } else if (indoors) {
-        camDist = this.cameraMode === 'firstperson' ? 0.25 : 5.4;
-      } else if (this.cameraMode === 'firstperson') {
-        camDist = 0.25;
-      } else if (this.cameraMode === 'scenic') {
-        camDist = camVeh ? 24 : 17;
-      } else if (camVeh) {
-        const baseVehDist = camVeh.kind === 'heli' || camVeh.kind === 'plane' ? 18 : 13.5;
-        camDist = this.cameraMode === 'wide' ? baseVehDist * 1.32 : baseVehDist;
-      } else {
-        camDist = this.cameraMode === 'wide' ? 12.2 : 9.0;
-      }
-
-      const camTargetY = (indoors ? 1.9 : camVeh ? 2.2 : 2.3) + (orbitFocus.y || 0);
-      const pitch = this.photoMode
-        ? this.cameraPitch
-        : indoors
-          ? Math.min(this.cameraPitch, 0.32)
-          : this.cameraMode === 'scenic'
-            ? Math.min(0.88, this.cameraPitch + 0.14)
-            : this.cameraMode === 'wide'
-              ? Math.min(0.88, this.cameraPitch + 0.08)
-              : this.cameraPitch;
+      const rig = computeCameraRig({
+        photoMode: this.photoMode, photoDist: this.photoOrbitDist, indoors,
+        mode: this.cameraMode, vehicleKind: camVeh?.kind || null, pitch: this.cameraPitch,
+        zoom: this.cameraZoom, focusY: orbitFocus.y || 0,
+        swimming: orbitFocus === this.player && Boolean(this.player.swimming),
+      });
+      const camDist = rig.dist;
+      const camTargetY = rig.targetY;
+      const pitch = rig.pitch;
 
       let desiredX = orbitFocus.x + Math.sin(this.cameraYaw) * Math.cos(pitch) * camDist;
       let desiredY = Math.max(0.8, camTargetY + Math.sin(pitch) * camDist);

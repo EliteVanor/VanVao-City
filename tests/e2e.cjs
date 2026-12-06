@@ -102,9 +102,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=17'),
-      import('./js/world3d-art.js?v=17'),
-      import('./js/audio.js?v=17'),
+      import('./js/world3d-logic.js?v=18'),
+      import('./js/world3d-art.js?v=18'),
+      import('./js/audio.js?v=18'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -277,7 +277,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=17');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=18');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -299,7 +299,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=17');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=18');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -385,6 +385,79 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(fwCamRes.firstPersonHidden, true, 'local player mesh should hide in firstperson mode');
   assert.equal(fwCamRes.restoredVisible, true, 'local player mesh should restore after exiting firstperson');
 
+  // V_10: Swim out to the sea boat (shore used to block walkers), board it, hop overboard at sea
+  await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    if (w.inCar || w.ridingCar) w.toggleVehicle();
+    const boat = w.cars.find((c) => c.id === 'ocean-boat');
+    w.player.x = 202; w.player.y = 0; w.player.z = boat.z; w.player.vy = 0;
+    w.cameraYaw = -Math.PI / 2;
+  });
+  await page.keyboard.down('w');
+  await page.waitForFunction(() => {
+    const w = window.__punchFace.getWorld3D();
+    const boat = w.cars.find((c) => c.id === 'ocean-boat');
+    w.cameraYaw = -Math.PI / 2;
+    return w.player.swimming && Math.hypot(w.player.x - boat.x, w.player.z - boat.z) < 4.5;
+  }, null, { timeout: 45000, polling: 50 });
+  await page.keyboard.up('w');
+  const swimRes = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const sinkY = w.playerMesh.root.position.y;
+    const ring = Boolean(w._swimRing?.visible);
+    w.toggleVehicle();
+    const boarded = w.inCar?.id === 'ocean-boat';
+    w.inCar.x = 240; w.inCar.z = 80; // out at open sea
+    w.toggleVehicle();
+    return { sinkY, ring, boarded, exitX: w.player.x, inCar: Boolean(w.inCar) };
+  });
+  assert.ok(swimRes.sinkY < -0.5, `swimmer should sink to chest depth (y=${swimRes.sinkY})`);
+  assert.equal(swimRes.ring, true, 'swim ripple ring should show');
+  assert.equal(swimRes.boarded, true, 'swimmer should board the ocean boat');
+  assert.ok(swimRes.exitX > 225 && !swimRes.inCar, `leaving the boat at sea should drop into the water (x=${swimRes.exitX})`);
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().player.swimming === true, null, { timeout: 10000 });
+  await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/v10_swim.png` : '/dev/null' }).catch(() => {});
+
+  // V_10: AI traffic has NPC drivers; taking the car kicks the driver out
+  const drvRes = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const withDriver = w.cars.filter((c) => c.npcDriver);
+    const car = withDriver.find((c) => c.kind === 'car') || withDriver[0];
+    const noBoatDrivers = w.cars.filter((c) => c.kind === 'boat' || c.kind === 'plane' || c.kind === 'heli').every((c) => !c.npcDriver);
+    car.ai = false; car.speed = 0;
+    w.player.x = car.x + Math.cos(car.yaw) * 2.5; w.player.z = car.z - Math.sin(car.yaw) * 2.5; w.player.y = car.y || 0;
+    w.player.swimming = false;
+    w.toggleVehicle();
+    return {
+      drivers: withDriver.length, noBoatDrivers,
+      tookCar: w.inCar === car, driverGone: car.npcDriver == null, ejected: w.ejectedDrivers.length,
+    };
+  });
+  assert.ok(drvRes.drivers >= 5, `moving AI cars should have NPC drivers (saw ${drvRes.drivers})`);
+  assert.equal(drvRes.noBoatDrivers, true, 'boats and aircraft stay driverless');
+  assert.equal(drvRes.tookCar, true, 'player takes over the AI car');
+  assert.equal(drvRes.driverGone, true, 'the NPC driver leaves the seat');
+  assert.ok(drvRes.ejected >= 1, 'the NPC driver is kicked out');
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().ejectedDrivers.some((d) => d.state.phase === 'angry'), null, { timeout: 30000, polling: 50 });
+  await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/v10_eject.png` : '/dev/null' }).catch(() => {});
+  await page.evaluate(() => window.__punchFace.getWorld3D().toggleVehicle());
+
+  // V_10: Mouse-wheel zoom for third person; zooming all the way in enters first person
+  const box = await page.locator('#world3d-canvas').first().boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const zoom0 = await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.cameraMode = 'normal'; w.cameraZoom = 1; return w.cameraZoom; });
+  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, 120);
+  const zoomOut = await page.evaluate(() => window.__punchFace.getWorld3D().cameraZoom);
+  assert.ok(zoomOut > zoom0, `wheel down should zoom out (${zoom0} -> ${zoomOut})`);
+  for (let i = 0; i < 30; i++) await page.mouse.wheel(0, -120);
+  const zoomIn = await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); return { mode: w.cameraMode, hidden: !w.playerMesh.root.visible }; });
+  assert.equal(zoomIn.mode, 'firstperson', 'zooming all the way in enters first person');
+  assert.equal(zoomIn.hidden, true, 'player mesh hides in first person');
+  await page.mouse.wheel(0, 120);
+  const zoomBack = await page.evaluate(() => window.__punchFace.getWorld3D().cameraMode);
+  assert.equal(zoomBack, 'normal', 'zooming out of first person returns to third person');
+  await page.evaluate(() => { window.__punchFace.getWorld3D().cameraZoom = 1; });
+
   // V_9: MeoOS Phone #pane-radio, #w3d-fast-travel (#pane-map), and #tab-dex (#pane-dex)
   await page.click('#w3d-btn-phone');
   await page.waitForSelector('#w3d-phone:not([hidden])', { timeout: 10000 });
@@ -419,7 +492,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v17 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + MeoOS Dex/Travel, 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v18 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + MeoOS Dex/Travel, 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

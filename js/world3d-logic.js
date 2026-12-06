@@ -1647,6 +1647,8 @@ export const PLAYER_RULES = {
   gravity: 28,
   radius: 0.72,
   enterCarRadius: 5.2,
+  swimSpeedMul: 0.55,
+  swimSinkY: 0.92,
   prizePickupRadius: 3.8,
   shopRadius: 6.0,
   wantedDecaySec: 12,
@@ -1684,6 +1686,11 @@ const LAND_BOX_SPECS = [
   { box: WORLD.amusementPier, padMinX: 0, padMaxX: 1, padMinZ: 1, padMaxZ: 1 },
   { box: WORLD.portPier, padMinX: 0, padMaxX: 1, padMinZ: 1, padMaxZ: 1 },
 ];
+
+/** Điểm biển mở có thể bơi: phía Đông bờ biển, không trên cầu/đảo/bến. Đầm lầy vẫn là đất lội được. */
+export function isOceanSwimPoint(x, z) {
+  return x > WORLD.oceanStartX && x < WORLD.oceanMaxX && isWaterPoint(x, z);
+}
 
 /** Giữ vị trí đi bộ trên đất liền (đất liền chính + cầu gỗ + Đảo Đôi Mèo Con + cầu treo + Bến Giải Trí + Cảng Mèowami). */
 export function clampToWorld(x, z, radius = 0.72, { allowWater = false } = {}) {
@@ -1933,7 +1940,9 @@ export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms =
   const step = Math.min(dt, 0.05);
   const speedMul = input.speedMul || 1;
   const jumpMul = input.jumpMul || 1;
-  const speed = (input.sprint ? PLAYER_RULES.sprintSpeed : PLAYER_RULES.walkSpeed) * speedMul;
+  const wasSwimming = Boolean(player.swimming);
+  const swimMul = wasSwimming ? PLAYER_RULES.swimSpeedMul : 1;
+  const speed = (input.sprint ? PLAYER_RULES.sprintSpeed : PLAYER_RULES.walkSpeed) * speedMul * swimMul;
 
   const sinY = Math.sin(input.cameraYaw || 0);
   const cosY = Math.cos(input.cameraYaw || 0);
@@ -1956,11 +1965,14 @@ export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms =
   let vy = player.vy || 0;
   let y = player.y || 0;
 
-  const col = resolveBuildingCollisions(player.x + mx * speed * step, player.z + mz * speed * step, PLAYER_RULES.radius, buildings, y);
+  const allowSwim = Boolean(input.allowSwim);
+  const col = resolveBuildingCollisions(player.x + mx * speed * step, player.z + mz * speed * step, PLAYER_RULES.radius, buildings, y, { allowWater: allowSwim });
   const floorY = getGroundHeight(col.x, y, col.z, platforms);
+  // Bơi: ở biển mở, không đứng trên sàn/cầu nào, và đã chạm mặt nước.
+  const overOcean = allowSwim && floorY <= 0.01 && isOceanSwimPoint(col.x, col.z);
   const grounded = y <= floorY + 0.15 && vy <= 0.01;
   let jumped = false;
-  if (input.jump && grounded) {
+  if (input.jump && grounded && !(overOcean && wasSwimming)) {
     vy = PLAYER_RULES.jumpVel * jumpMul;
     jumped = true;
   }
@@ -1970,6 +1982,7 @@ export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms =
     y = floorY;
     vy = 0;
   }
+  const swimming = overOcean && y <= 0.05;
 
   return {
     ...player,
@@ -1981,6 +1994,7 @@ export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms =
     moving,
     speed: moving ? speed : 0,
     jumped,
+    swimming,
   };
 }
 
@@ -2389,3 +2403,137 @@ export function pickNpcFaceVariant(key = 0) {
   return NPC_FACE_VARIANTS[0];
 }
 
+
+// === TÀI XẾ NPC: xe AI có người lái, bị "mời" ra khi người chơi cướp lái ===
+
+const DRIVERLESS_KINDS = new Set(['boat', 'plane', 'heli']);
+
+/** Xe AI đang chạy tuyến (không đậu, không phải tàu/máy bay/trực thăng) thì có tài xế NPC. */
+export function vehicleGetsNpcDriver(car) {
+  if (!car || !car.ai || car.parked) return false;
+  return !DRIVERLESS_KINDS.has(car.kind);
+}
+
+export const EJECT_TIMELINE = { tumble: 0.75, getUp: 1.35, angry: 3.1, walk: 9.2, fade: 10.2 };
+
+/**
+ * Tạo trạng thái tài xế bị đá văng ra phía cửa lái (bên trái xe), bay vòng cung rồi đứng dậy.
+ * Trả về vị trí bắt đầu (ở ghế lái), vận tốc bay và hướng bỏ đi (ra xa xe).
+ */
+export function createEjectedDriver(car, seed = 0) {
+  const yaw = car?.yaw || 0;
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
+  const seat = getSeatWorldPos(car, 0);
+  // Bên trái xe (cùng phía cửa lái mà người chơi bước ra).
+  const sideX = -cos;
+  const sideZ = sin;
+  const jitter = ((seed * 9301 + 49297) % 233280) / 233280 - 0.5;
+  const walkYaw = Math.atan2(sideX, sideZ) + jitter * 0.9;
+  return {
+    t: 0,
+    phase: 'tumble',
+    x: seat.x,
+    y: Math.max(seat.y, (car?.y || 0) + 0.6),
+    z: seat.z,
+    vx: sideX * 5.2,
+    vy: 4.6,
+    vz: sideZ * 5.2,
+    spin: 0,
+    yaw: walkYaw,
+    walkYaw,
+    opacity: 1,
+    done: false,
+  };
+}
+
+/** Bước mô phỏng thuần cho tài xế bị đá ra: bay → đứng dậy → giơ nắm đấm → bỏ đi → mờ dần. */
+export function stepEjectedDriver(state, dt, groundY = 0) {
+  const step = Math.min(Math.max(dt, 0), 0.05);
+  const s = { ...state, t: state.t + step };
+  const T = EJECT_TIMELINE;
+  if (s.t < T.tumble) {
+    s.phase = 'tumble';
+    s.vy -= PLAYER_RULES.gravity * step;
+    s.x += s.vx * step;
+    s.y += s.vy * step;
+    s.z += s.vz * step;
+    s.spin += step * 11;
+    if (s.y <= groundY) { s.y = groundY; s.vy = 0; s.vx *= 0.6; s.vz *= 0.6; }
+  } else if (s.t < T.getUp) {
+    s.phase = 'getUp';
+    s.y = groundY;
+    s.spin = 0;
+  } else if (s.t < T.angry) {
+    s.phase = 'angry';
+    s.y = groundY;
+  } else if (s.t < T.fade) {
+    s.phase = 'walk';
+    s.y = groundY;
+    s.yaw = s.walkYaw;
+    s.x += Math.sin(s.walkYaw) * 3.4 * step;
+    s.z += Math.cos(s.walkYaw) * 3.4 * step;
+    s.opacity = s.t < T.walk ? 1 : Math.max(0, 1 - (s.t - T.walk) / (T.fade - T.walk));
+  } else {
+    s.phase = 'done';
+    s.opacity = 0;
+    s.done = true;
+  }
+  return s;
+}
+
+// === ZOOM CAMERA: lăn chuột / chụm hai ngón ===
+
+export const CAMERA_ZOOM = { min: 0.45, max: 2.2, step: 0.12 };
+
+/**
+ * Áp một nấc zoom (dir > 0 = lùi xa, dir < 0 = lại gần). Lại gần quá mức tối thiểu ở góc thứ ba
+ * thì chuyển sang góc nhìn thứ nhất; lùi ra từ góc thứ nhất thì trở về góc thứ ba ở mức gần nhất.
+ */
+export function stepCameraZoom(zoom, dir, mode = 'normal', amount = 1) {
+  const z = Number.isFinite(zoom) ? zoom : 1;
+  const d = Math.sign(dir) * Math.max(0, amount);
+  if (mode === 'firstperson') {
+    if (d > 0) return { zoom: CAMERA_ZOOM.min, mode: 'normal' };
+    return { zoom: z, mode };
+  }
+  const next = Math.max(CAMERA_ZOOM.min, Math.min(CAMERA_ZOOM.max, z * (1 + d * CAMERA_ZOOM.step)));
+  if (d < 0 && z <= CAMERA_ZOOM.min + 1e-6) return { zoom: CAMERA_ZOOM.min, mode: 'firstperson' };
+  return { zoom: next, mode };
+}
+
+/**
+ * Một nguồn duy nhất cho khoảng cách, độ cao nhìn và góc ngẩng của camera góc thứ ba/thứ nhất.
+ * `zoom` nhân vào khoảng cách ở ngoài trời (không áp cho chế độ chụp ảnh, góc thứ nhất hay trong nhà).
+ */
+export function computeCameraRig({
+  photoMode = false, photoDist = 8.8, indoors = false, mode = 'normal',
+  vehicleKind = null, pitch = 0.34, zoom = 1, focusY = 0, swimming = false,
+} = {}) {
+  const inVeh = Boolean(vehicleKind);
+  let dist;
+  if (photoMode) dist = photoDist;
+  else if (mode === 'firstperson') dist = 0.25;
+  else if (indoors) dist = 5.4;
+  else {
+    if (mode === 'scenic') dist = inVeh ? 24 : 17;
+    else if (inVeh) {
+      const base = vehicleKind === 'heli' || vehicleKind === 'plane' ? 18 : 13.5;
+      dist = mode === 'wide' ? base * 1.32 : base;
+    } else dist = mode === 'wide' ? 12.2 : 9.0;
+    const z = Math.max(CAMERA_ZOOM.min, Math.min(CAMERA_ZOOM.max, Number.isFinite(zoom) ? zoom : 1));
+    dist *= z;
+  }
+  let targetY = (indoors ? 1.9 : inVeh ? 2.2 : 2.3) + (focusY || 0);
+  if (swimming && !inVeh) targetY -= PLAYER_RULES.swimSinkY * (mode === 'firstperson' ? 1 : 0.6);
+  const outPitch = photoMode
+    ? pitch
+    : indoors
+      ? Math.min(pitch, 0.32)
+      : mode === 'scenic'
+        ? Math.min(0.88, pitch + 0.14)
+        : mode === 'wide'
+          ? Math.min(0.88, pitch + 0.08)
+          : pitch;
+  return { dist, targetY, pitch: outPitch };
+}
