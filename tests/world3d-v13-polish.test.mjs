@@ -169,3 +169,42 @@ test('running toward the camera never flips the view around', () => {
   // Camera behind a player facing +z is yaw pi; the player turns to face the camera (yaw pi).
   assert.equal(stepFootCameraFollow(Math.PI, Math.PI, 0.1), Math.PI);
 });
+
+// ---------- skid marks ----------
+
+import { SKID_RULES, skidScale } from '../js/world3d-logic.js';
+
+test('skid marks stay full, then shrink away before they are recycled', () => {
+  assert.equal(skidScale(0), 1);
+  assert.equal(skidScale(SKID_RULES.life - SKID_RULES.fade - 0.01), 1);
+  const mid = skidScale(SKID_RULES.life - SKID_RULES.fade / 2);
+  assert.ok(mid > 0 && mid < 1);
+  assert.equal(skidScale(SKID_RULES.life), 0);
+  assert.equal(skidScale(NaN), 0);
+});
+
+// ---------- goal pointer ----------
+
+import { pickGoal, goalBearingDeg } from '../js/world3d-logic.js';
+
+test('the goal pointer prefers the active task, else the nearest unlocked prize still to find', () => {
+  const prizes = [
+    { index: 0, x: 100, z: 0, collected: true, reward: { emoji: '🏖️' } },
+    { index: 1, x: 50, z: 0, collected: false, reward: { emoji: '⛲' } },
+    { index: 2, x: 10, z: 0, collected: false, requires: 2, reward: { emoji: '🏨' } },
+  ];
+  const g = pickGoal(prizes, null, 0, 0);
+  assert.equal(g.kind, 'prize');
+  assert.notEqual(g.emoji, '🏖️', 'collected prizes are skipped');
+  assert.equal(pickGoal(prizes, { target: { x: 5, z: 5 } }, 0, 0).kind, 'task');
+  assert.equal(pickGoal(prizes.map((p) => ({ ...p, collected: true })), null, 0, 0), null);
+});
+
+test('goal bearing is camera-relative: ahead is 0°, right is +90°, behind is ±180°', () => {
+  // Camera yaw 0 sits at +z looking toward -z, so "ahead" is -z and "right" is +x.
+  assert.ok(Math.abs(goalBearingDeg(0, -10, 0)) < 1e-9);
+  assert.ok(Math.abs(goalBearingDeg(10, 0, 0) - 90) < 1e-9);
+  assert.ok(Math.abs(Math.abs(goalBearingDeg(0, 10, 0)) - 180) < 1e-9);
+  // Turning the camera to yaw pi/2 (sitting at +x looking toward -x): -x is now ahead.
+  assert.ok(Math.abs(goalBearingDeg(-10, 0, Math.PI / 2)) < 1e-9);
+});

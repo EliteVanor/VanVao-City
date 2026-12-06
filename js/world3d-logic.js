@@ -1788,6 +1788,16 @@ export function resolvePropCollisions(x, z, r, grid, y = 0) {
 /** Landing feedback: falls faster than this puff dust; the squash is full at `fullSquashSpeed`. */
 export const LANDING_FX = { minFallSpeed: 11, fullSquashSpeed: 22 };
 
+/** Skid marks: a ring buffer of short crayon strokes behind the rear wheels. */
+export const SKID_RULES = { pool: 180, life: 7, fade: 2, interval: 0.045, minSpeed: 7 };
+
+/** Scale of a skid stroke by age: full, then shrinking to nothing over the last `fade` seconds. */
+export function skidScale(age, rules = SKID_RULES) {
+  if (!(age >= 0) || age >= rules.life) return 0;
+  const left = rules.life - age;
+  return left >= rules.fade ? 1 : left / rules.fade;
+}
+
 export const FOOT_CAMERA_FOLLOW = { rate: 1.4, maxOffset: 2.0 };
 
 export function stepFootCameraFollow(cameraYaw, playerYaw, dt, rules = FOOT_CAMERA_FOLLOW) {
@@ -2458,6 +2468,34 @@ export function getPrizeHints(px, pz, prizes) {
       arrow,
     };
   });
+}
+
+/**
+ * Goal pointer (V_13): the active task target, else the nearest unlocked prize still to find.
+ * Returns null when there is nothing to point at.
+ */
+export function pickGoal(prizes = [], activeTask = null, px = 0, pz = 0) {
+  if (activeTask?.target && Number.isFinite(activeTask.target.x)) {
+    return { kind: 'task', emoji: '🎯', x: activeTask.target.x, z: activeTask.target.z };
+  }
+  let best = null;
+  for (const p of prizes) {
+    if (p.collected || !isPrizeUnlocked(p, prizes)) continue;
+    const d = Math.hypot(p.x - px, p.z - pz);
+    if (!best || d < best.d) best = { kind: 'prize', emoji: p.reward?.emoji || '🎁', x: p.x, z: p.z, d };
+  }
+  if (!best) return null;
+  const { d, ...goal } = best;
+  return goal;
+}
+
+/** Direction to (dx, dz) as degrees clockwise from "straight ahead" for a camera at `cameraYaw`. */
+export function goalBearingDeg(dx, dz, cameraYaw = 0) {
+  const rx = Math.cos(cameraYaw);
+  const rz = -Math.sin(cameraYaw);
+  const fx = -Math.sin(cameraYaw);
+  const fz = -Math.cos(cameraYaw);
+  return (Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz) * 180) / Math.PI;
 }
 
 export function compassArrow(dx, dz) {
