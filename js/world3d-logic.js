@@ -2858,3 +2858,22 @@ export function chutePose(t) {
   const dangle = Math.sin(t * 3) * 0.25;
   return { armL: Math.PI, armR: Math.PI, legL: dangle, legR: -dangle };
 }
+
+// ---------- V_15 goal chip label ----------
+
+const GOAL_DIRECTIONS = [
+  'phía trước', 'phía trước bên phải', 'bên phải', 'phía sau bên phải',
+  'phía sau', 'phía sau bên trái', 'bên trái', 'phía trước bên trái',
+];
+
+/** Camera-relative bearing (0° ahead, +90° right) to one of 8 Vietnamese direction words. */
+export function goalDirectionWord(bearingDeg) {
+  const deg = ((bearingDeg % 360) + 360) % 360;
+  return GOAL_DIRECTIONS[Math.round(deg / 45) % 8];
+}
+
+/** Screen-reader label for the goal chip: what, which way, how far. */
+export function goalAriaLabel(goal) {
+  const what = goal.kind === 'task' ? 'Nhiệm vụ' : 'Phần thưởng';
+  return `${what} ở ${goalDirectionWord(goal.bearing)}, cách ${goal.dist} mét`;
+}
