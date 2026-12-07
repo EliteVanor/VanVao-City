@@ -3,7 +3,7 @@
 // Đảo Đôi Mèo Con + Cầu Treo, Cảng Mèowami + Du Thuyền Meo, Sân Bay Meo Air + Bảng Hiệu Đồi,
 // Đầm Lầy Cá Sấu Xanh, Đồi Hoàng Hôn + Đài Thiên Văn, Phố Đêm Đèn Lồng, Khu Đại Học + Sân Vận Động,
 // Sân Đua & Công Viên Nhào Lộn, Phố Sắc Màu Bút Sáp, Trung Tâm Mèowami),
-// 180 interactable buildings (12 walk-in shops + 168 door-enterable 3D rooms across 14 interior themes),
+// 180 interactable buildings (12 walk-in shops + 168 door-enterable 3D rooms furnished as 34 interior kinds (V_20)),
 // 92 lively street NPCs, 18 multi-seat vehicles with Nitro & Drift physics, Crayon Toy Wheel,
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
@@ -43,7 +43,7 @@ import {
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
-  buildPalmTree, buildUmbrella, buildPrize3D, buildBuilding3D, buildInteriorRoom3D,
+  buildPalmTree, buildUmbrella, buildPrize3D, buildBuilding3D, buildInteriorRoom3D, getSignMat,
   buildHotelClimb3D, buildFountain3D, buildFerrisWheel3D, buildRollerCoaster3D,
   buildObservatory3D, buildSuspensionBridge3D, buildLanternGarland3D, buildStadium3D,
   buildStuntRamp3D, buildLifeguardTower3D, buildStreetLamp3D, buildAlligator3D,
@@ -73,6 +73,8 @@ import {
   getCollectionSummary,
 } from './world3d-activities-logic.js?v=26';
 import { buildActivitiesSystem3D } from './world3d-activities.js?v=26';
+import { buildingInteriorLayout, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=26';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=26';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -2068,7 +2070,13 @@ export class World3D {
       this.stuntState = createStuntState();
 
       const interaction = getBuildingInteraction(b.id) || {};
-      this.interiorState = buildInteriorRoom3D(b.roomTheme || 'shop', b, interaction, this.interiorGlowList);
+      // V_20: each building is furnished for what it is (hospital, nail spa, phở shop, ...).
+      const layout = buildingInteriorLayout(b, { lite: this._isMobile });
+      this.interiorState = buildInteriorRoom3D(layout.palette, b, interaction, this.interiorGlowList, { furnished: true, job: layout.job });
+      const furnished = buildInteriorLayout3D(this.interiorState.group, layout, { makeSign: getSignMat });
+      this.interiorState.layout = layout;
+      this.interiorState.colliders = layout.colliders;
+      this.interiorState.anims = furnished.anims;
       this.interiorGroup.add(this.interiorState.group);
       this.activeDoorBuilding = b;
 
@@ -3829,9 +3837,12 @@ export class World3D {
       if (next.jumped) audio.play('jump');
 
       const bounds = this.interiorState.bounds || { minX: -7, maxX: 7, minZ: -6, maxZ: 6 };
-      next.x = Math.max(bounds.minX, Math.min(bounds.maxX, next.x));
-      next.z = Math.max(bounds.minZ, Math.min(bounds.maxZ, next.z));
+      // V_20: walk around the furniture, not through it.
+      const moved = resolveInteriorMove(next.x, next.z, this.interiorState.colliders || [], PLAYER_RADIUS, bounds);
+      next.x = moved.x;
+      next.z = moved.z;
       this.player = next;
+      animateInterior(this.interiorState.anims, this.elapsed, this._reducedMotion);
 
       if (this.playerMesh) {
         this.playerMesh.root.position.set(this.player.x, this.player.y, this.player.z);
