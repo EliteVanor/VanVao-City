@@ -347,3 +347,52 @@ export function stepPatrol(state, route, speed, dt) {
 export function prizeOpensCinema(prize) {
   return Boolean(prize && prize.index === 2 && (prize.reward?.videoSrc || prize.reward?.videoKey));
 }
+
+// ---------------------------------------------------------------------------------------------
+// V_18 roofs you can land on. One walkable surface per building, matching what the renderer
+// draws (js/world3d-art.js): flat roofs at the roof slab, villas with a pitched (pyramid) roof.
+// Rooftop props (crowns, billboards, tanks) are not solid: only the roof surface is.
+// ---------------------------------------------------------------------------------------------
+
+const FLAT_ROOF_FEATURES = new Set(['pool', 'helipad', 'garden', 'billboard', 'ac_units', 'water_tower', 'neon_crown']);
+
+/** Height of the roof slab above b.h for each archetype (the rim the renderer puts on top). */
+export function roofSlabOffset(b) {
+  const flat = Boolean(b.roofFeature && FLAT_ROOF_FEATURES.has(b.roofFeature));
+  switch (b.arch) {
+    case 'shophouse': return 0.48;
+    case 'villa': return flat ? 0.55 : 0;
+    case 'loft': return 0.5;
+    case 'civic': return b.bays ? 0 : 0.22;
+    case 'kiosk': return 0.56;
+    case 'industrial': return flat ? 0 : 0.85;
+    default: return 0;
+  }
+}
+
+/** The villa's pitched roof: a 4-sided cone turned 45°, i.e. a square pyramid (world3d-art.js). */
+export function villaPitch(b) {
+  const flat = Boolean(b.roofFeature && FLAT_ROOF_FEATURES.has(b.roofFeature));
+  if (b.arch !== 'villa' || flat) return null;
+  const pitchH = Math.min(4.6, Math.max(2.6, Math.min(b.w, b.d) * 0.42));
+  const half = (Math.max(b.w, b.d) * 0.75) / Math.SQRT2;
+  return { pitchH, half };
+}
+
+/** Walkable roof platform for one building (world frame), or null for the hotel (it has its own). */
+export function roofPlatform(b) {
+  if (!b || !b.h || b.id === 'hotel-meo') return null;
+  const pitch = villaPitch(b);
+  if (pitch) {
+    return {
+      id: `roof-${b.id}`, roof: true, axis: 'pyramid', cx: b.x, cz: b.z,
+      minX: b.x - pitch.half, maxX: b.x + pitch.half, minZ: b.z - pitch.half, maxZ: b.z + pitch.half,
+      y0: b.h, y1: b.h + pitch.pitchH, half: pitch.half,
+    };
+  }
+  return {
+    id: `roof-${b.id}`, roof: true,
+    minX: b.x - b.w / 2, maxX: b.x + b.w / 2, minZ: b.z - b.d / 2, maxZ: b.z + b.d / 2,
+    y: b.h + roofSlabOffset(b),
+  };
+}

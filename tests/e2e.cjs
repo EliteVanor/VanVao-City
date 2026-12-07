@@ -102,9 +102,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=24'),
-      import('./js/world3d-art.js?v=24'),
-      import('./js/audio.js?v=24'),
+      import('./js/world3d-logic.js?v=25'),
+      import('./js/world3d-art.js?v=25'),
+      import('./js/audio.js?v=25'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -293,7 +293,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=24');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=25');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -315,7 +315,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=24');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=25');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -640,6 +640,30 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const screen3dTextAfter = await page.textContent('#screen-3d');
   assert.equal(/\b(vice|leonida|gta)\b/i.test(screen3dTextAfter || ''), false, 'no Vice/Leonida/GTA branding after rendering V_9 UI');
 
+  // V_18: moving cars have drivers, an NPC takes a car left alone, roofs hold you up.
+  const v18 = await page.evaluate(async () => {
+    const w = window.__punchFace.getWorld3D();
+    if (w.inCar) w.toggleVehicle();
+    const driverless = w.cars.filter((c) => c.ai && !['boat', 'heli', 'plane'].includes(c.kind) && !c.npcDriver && !c.remoteDriverId).map((c) => c.id);
+    const bus = w.cars.find((c) => c.id === 'meowami-bus');
+    // Leave the parked stunt racer in the street, walk away, and skip ahead to the 2-minute mark.
+    const car = w.cars.find((c) => c.id === 'stunt-racer');
+    car.x = 0; car.z = 3.5; car.y = 0; car.ai = false; car.npcDriver = null; car.seatsState = car.seatsState.map(() => null);
+    w.player.x = 60; w.player.z = 60; w.player.y = 0;
+    car.idleS = 119.5;
+    for (let i = 0; i < 80 && !car.ai; i++) await new Promise((r) => setTimeout(r, 100)); // slow frames in CI
+    const taken = { ai: car.ai, driver: Boolean(car.npcDriver), loop: car.loop, idle: car.idleS };
+    // Drop onto the neon tower's roof.
+    const tower = { x: -18, z: -68, h: 26 };
+    w.player.x = tower.x; w.player.z = tower.z; w.player.y = tower.h + 12; w.player.vy = 0;
+    for (let i = 0; i < 150 && !(w.player.y <= 27 && (w.player.vy || 0) === 0); i++) await new Promise((r) => setTimeout(r, 100));
+    return { driverless, busDriver: Boolean(bus?.npcDriver), taken, roofY: w.player.y };
+  });
+  assert.deepEqual(v18.driverless, [], `every moving car has a driver (driverless: ${v18.driverless})`);
+  assert.ok(v18.busDriver, 'the bus has a driver');
+  assert.ok(v18.taken.ai && v18.taken.driver && v18.taken.loop, `an NPC took the abandoned car (${JSON.stringify(v18.taken)})`);
+  assert.ok(v18.roofY >= 25.9 && v18.roofY < 27, `landed on the tower roof (y=${v18.roofY})`);
+
   // V_17: no text selection in the game (drag, Ctrl+A); text fields still select.
   await page.mouse.click(640, 360);
   await page.keyboard.press('Control+A');
@@ -699,7 +723,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v24 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v25 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

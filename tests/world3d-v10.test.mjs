@@ -49,7 +49,9 @@ test('npc drivers: only moving AI ground traffic gets one', () => {
   assert.equal(vehicleGetsNpcDriver({ ai: true, kind: 'car' }), true);
   assert.equal(vehicleGetsNpcDriver({ ai: true, kind: 'bus' }), true);
   assert.equal(vehicleGetsNpcDriver({ ai: false, kind: 'car' }), false);
-  assert.equal(vehicleGetsNpcDriver({ ai: true, kind: 'car', parked: true }), false);
+  // V_18: a car flagged `parked` in its spec that still drives a route (bus, buggy, limo...) needs a driver too.
+  assert.equal(vehicleGetsNpcDriver({ ai: true, kind: 'car', parked: true }), true);
+  assert.equal(vehicleGetsNpcDriver({ ai: false, kind: 'car', parked: true }), false);
   for (const kind of ['boat', 'plane', 'heli']) assert.equal(vehicleGetsNpcDriver({ ai: true, kind }), false);
 });
 
