@@ -258,13 +258,26 @@ button, input, select { font: inherit; color: inherit; }
 .w3d-dock.open .w3d-dock-caret { transform: rotate(90deg); }
 .w3d-dock.fresh .w3d-dock-toggle { animation: dockFresh 0.5s ease-out 2; }
 @keyframes dockFresh { 50% { transform: scale(1.08); } }
+.w3d-dock-panel { position: relative; display: flex; align-items: flex-start; pointer-events: none; animation: dockIn 0.18s ease-out; }
+.w3d-dock-panel[hidden] { display: none; }
+@keyframes dockIn { from { transform: translateX(-24px); opacity: 0; } }
 .w3d-dock-body {
   display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: min(320px, 30vw);
   max-height: calc(100dvh - 260px); overflow-y: auto; overscroll-behavior: contain; pointer-events: auto;
 }
-.w3d-dock-body[hidden] { display: none; }
+/* Edge tab on the open panel: tap to slide it back into the chip. */
+.w3d-dock-retract {
+  order: 2; pointer-events: auto; cursor: pointer; align-self: flex-start; margin-left: -3px; margin-top: 10px;
+  width: 30px; min-height: 52px; padding: 0; border: 3px solid var(--ink); border-left: none; border-radius: 0 14px 14px 0;
+  background: var(--grain), rgba(255, 249, 214, 0.95); box-shadow: 2px 3px 0 rgba(38, 34, 31, 0.85);
+  font: inherit; font-size: 16px; color: var(--ink);
+}
+.w3d-dock-retract:active { transform: translateX(-2px); }
+.w3d-dock-retract:focus-visible { outline: 3px solid #4da6ff; outline-offset: 2px; }
+.w3d-task-head { cursor: pointer; }
 .w3d-dock-body .w3d-event-banner { justify-content: flex-start; border-radius: var(--wobble); animation: none; }
 @media (prefers-reduced-motion: reduce) {
+  .w3d-dock-panel { animation: none; }
   .w3d-dock.fresh .w3d-dock-toggle { animation: none; }
   .w3d-dock-caret { transition: none; }
 }

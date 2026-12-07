@@ -54,7 +54,8 @@ test('V_19 HUD: task, street event and hints sit in one dock that starts closed'
   const body = html.slice(html.indexOf('id="w3d-dock-body"'));
   const end = body.indexOf('<!-- Stunt Jump');
   const dock = body.slice(0, end);
-  assert.match(html, /id="w3d-dock-body" class="w3d-dock-body" hidden/);
+  assert.match(html, /id="w3d-dock-panel" class="w3d-dock-panel" hidden/);
+  assert.match(html, /id="w3d-dock-retract"[^>]*aria-label="Thu gọn/, 'the open panel has a retract tab');
   assert.match(html, /id="w3d-dock-toggle"[^>]*aria-expanded="false"/);
   for (const id of ['w3d-task-card', 'w3d-event-banner', 'w3d-hints']) assert.ok(dock.includes(`id="${id}"`), `${id} is in the dock`);
   assert.ok(!html.includes('w3d-btn-hints'), 'the separate hints button is gone');
