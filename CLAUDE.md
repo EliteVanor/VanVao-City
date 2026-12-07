@@ -22,7 +22,9 @@ Static browser game, no build step. Serve with `npm start`, open http://localhos
 - Touch screens (phones, iPad) hide the goal arrow chip. The vehicle camera snaps behind the car on entry (`vehicleCameraYaw`), and on touch only a moving finger pauses the follow camera (`cameraFollowPaused`).
 - The game blocks text selection (CSS `user-select: none`, `selectstart`, right-click menu, Ctrl/Cmd+A) except in text fields.
 - Parachute: Shift, or the ⚡ toggle on touch, dives at `parachuteDiveFallSpeed`; joystick auto-sprint does not.
-- Cache bust is `?v=24` on every module import, index.html and tests: bump all of them together.
+- Every ground car with a route (`car.ai`) has an NPC driver, even ones flagged `parked` in their spec (`EXTRA_AI_ROUTES`). A land car left away from its starting spot (or former street traffic) for `ABANDONED_CAR_RULES.idleS` (2 min) while the player is 20+ m away gets an NPC who drives it to the nearest traffic loop.
+- Roofs: `ROOF_PLATFORMS` (from `roofPlatform`, flat or villa pyramid) are part of `PLATFORMS`, looked up through a grid in `getGroundHeight`. Walking, parachute, cars, helicopters and planes all land on them. Code that loops `PLATFORMS` for other reasons (prop spots, stunt ramps) must skip `p.roof`.
+- Cache bust is `?v=25` on every module import, index.html and tests: bump all of them together.
 
 - Shipping: the owner gave standing approval to push, open the PR and merge it right away once the work is done and verified (tests, e2e, screenshots). Merge with `merge_method=rebase` so commits keep the EliteVanor noreply author.
 

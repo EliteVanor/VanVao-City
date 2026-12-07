@@ -2,7 +2,7 @@
 // Sự Kiện Đường Phố Động (Dynamic Street Events) và Bài Đăng MeoGram thuần túy.
 // Hoàn toàn không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { PLATFORMS, getGroundHeight, getDistrictAt, resolveBuildingCollisions, clampToWorld } from './world3d-logic.js?v=24';
+import { PLATFORMS, getGroundHeight, getDistrictAt, resolveBuildingCollisions, clampToWorld } from './world3d-logic.js?v=25';
 
 // === 1. BÁNH XE ĐỒ CHƠI BÚT SÁP (4 MÓN ĐỒ CHƠI THÂN THIỆN) ===
 
@@ -138,7 +138,7 @@ export function stepToyState(state, dt = 0) {
 // === 2. PHÁT HIỆN CÚ NHẢY NHÀO LỘN (STUNT JUMP DETECTOR) ===
 
 function isRampPlatform(p) {
-  if (!p || p.isHotelStair) return false;
+  if (!p || p.isHotelStair || p.roof) return false;
   return Boolean(p.isStuntRamp === true || p.axis === 'x' || p.axis === 'z' || (typeof p.y0 === 'number' && typeof p.y1 === 'number' && p.y0 !== p.y1));
 }
 

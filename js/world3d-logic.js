@@ -4,8 +4,8 @@
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
 import {
-  assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots,
-} from './world3d-city-logic.js?v=24';
+  assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
+} from './world3d-city-logic.js?v=25';
 
 export const WORLD = {
   minX: -320,
@@ -1571,7 +1571,9 @@ export const STUNT_RAMPS = [
   { id: 'beach-jump-ramp', minX: 184, maxX: 194, minZ: 16, maxZ: 36, w: 10, d: 20, y0: 0, y1: 4.8, axis: 'z', color: '#ff944d', label: 'Cầu Nhảy Biển Vàng', isStuntRamp: true },
 ];
 
-export const PLATFORMS = [...HOTEL_PLATFORMS, ...STUNT_RAMPS];
+// V_18: every building roof is a platform too (see roofPlatform in world3d-city-logic.js).
+export const ROOF_PLATFORMS = BUILDINGS.map(roofPlatform).filter(Boolean);
+export const PLATFORMS = [...HOTEL_PLATFORMS, ...STUNT_RAMPS, ...ROOF_PLATFORMS];
 
 export const PRIZE_SPOTS = [
   {
@@ -1997,18 +1999,57 @@ export function clampToWorld(x, z, radius = 0.72, { allowWater = false } = {}) {
 }
 
 /** Tính độ cao mặt sàn đi được tại (x, y, z) trên đất, cầu thang Khách Sạn Meo và cầu nhảy nhào lộn. */
+const PLATFORM_PAD = 0.35;
+const PLATFORM_CELL = 32;
+const platformGrids = new WeakMap();
+
+/** Spatial grid of a platform list (built once per list): 190 platforms, checked several times a frame. */
+function platformGrid(platforms) {
+  let grid = platformGrids.get(platforms);
+  if (grid) return grid;
+  grid = new Map();
+  for (const p of platforms) {
+    const x0 = Math.floor((p.minX - PLATFORM_PAD) / PLATFORM_CELL);
+    const x1 = Math.floor((p.maxX + PLATFORM_PAD) / PLATFORM_CELL);
+    const z0 = Math.floor((p.minZ - PLATFORM_PAD) / PLATFORM_CELL);
+    const z1 = Math.floor((p.maxZ + PLATFORM_PAD) / PLATFORM_CELL);
+    for (let cx = x0; cx <= x1; cx++) {
+      for (let cz = z0; cz <= z1; cz++) {
+        const key = cx * 4096 + cz;
+        if (!grid.has(key)) grid.set(key, []);
+        grid.get(key).push(p);
+      }
+    }
+  }
+  platformGrids.set(platforms, grid);
+  return grid;
+}
+
+/** Height of one platform's surface at (x, z) (flat, ramp along x/z, or a villa's pyramid roof). */
+export function platformHeightAt(p, x, z) {
+  if (p.axis === 'x') {
+    const t = Math.max(0, Math.min(1, (x - p.minX) / (p.maxX - p.minX)));
+    return p.y0 + (p.y1 - p.y0) * t;
+  }
+  if (p.axis === 'z') {
+    const t = Math.max(0, Math.min(1, (z - p.minZ) / (p.maxZ - p.minZ)));
+    return p.y0 + (p.y1 - p.y0) * t;
+  }
+  if (p.axis === 'pyramid') {
+    const k = Math.min(1, Math.max(Math.abs(x - p.cx), Math.abs(z - p.cz)) / p.half);
+    return p.y0 + (p.y1 - p.y0) * (1 - k);
+  }
+  return p.y ?? 0;
+}
+
 export function getGroundHeight(x, y, z, platforms = PLATFORMS) {
   let best = 0;
-  for (const p of platforms) {
-    if (x < p.minX - 0.35 || x > p.maxX + 0.35 || z < p.minZ - 0.35 || z > p.maxZ + 0.35) continue;
-    let py = p.y ?? 0;
-    if (p.axis === 'x') {
-      const t = Math.max(0, Math.min(1, (x - p.minX) / (p.maxX - p.minX)));
-      py = p.y0 + (p.y1 - p.y0) * t;
-    } else if (p.axis === 'z') {
-      const t = Math.max(0, Math.min(1, (z - p.minZ) / (p.maxZ - p.minZ)));
-      py = p.y0 + (p.y1 - p.y0) * t;
-    }
+  const list = platforms.length > 24
+    ? (platformGrid(platforms).get(Math.floor(x / PLATFORM_CELL) * 4096 + Math.floor(z / PLATFORM_CELL)) || [])
+    : platforms;
+  for (const p of list) {
+    if (x < p.minX - PLATFORM_PAD || x > p.maxX + PLATFORM_PAD || z < p.minZ - PLATFORM_PAD || z > p.maxZ + PLATFORM_PAD) continue;
+    const py = platformHeightAt(p, x, z);
     if (py <= y + 1.6 && py > best) best = py;
   }
   return best;
@@ -2339,15 +2380,17 @@ export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) 
   if (kind === 'heli') {
     yaw += (input.steer || 0) * (car.turnSpeed || 2.2) * step;
     const climb = input.climb || 0;
-    y = Math.max(0, Math.min(54, y + climb * 16 * step));
-    if (y < 0.4 && Math.abs(speed) > 2) speed *= Math.pow(0.85, step * 60);
+    // V_18: roofs (and the hotel deck) are a floor too, so the helicopter can land up there.
+    const floor = getGroundHeight(car.x, y, car.z);
+    y = Math.max(floor, Math.min(54, y + climb * 16 * step));
+    if (y < floor + 0.4 && Math.abs(speed) > 2) speed *= Math.pow(0.85, step * 60);
   } else if (kind === 'plane') {
     if (Math.abs(speed) > 2) {
       yaw += (input.steer || 0) * (car.turnSpeed || 1.75) * Math.min(1, Math.abs(speed) / 14) * step;
     }
     const climb = input.climb || 0;
     if (Math.abs(speed) > 12 || y > 0.5) {
-      y = Math.max(0, Math.min(62, y + climb * 18 * step));
+      y = Math.max(getGroundHeight(car.x, y, car.z), Math.min(62, y + climb * 18 * step));
     }
   } else if (Math.abs(speed) > 0.4) {
     const dir = speed >= 0 ? 1 : -1;
@@ -2737,10 +2780,59 @@ export function pickNpcFaceVariant(key = 0) {
 
 const DRIVERLESS_KINDS = new Set(['boat', 'plane', 'heli']);
 
-/** Xe AI đang chạy tuyến (không đậu, không phải tàu/máy bay/trực thăng) thì có tài xế NPC. */
+/**
+ * Every ground vehicle that drives a route has an NPC at the wheel (boats and aircraft stay empty).
+ * V_18: `car.ai` alone decides it. The bus, buggy, jeep, GT and limo are `parked` in their spec
+ * but still drive a route (EXTRA_AI_ROUTES), and the old `parked` check left them driverless.
+ */
 export function vehicleGetsNpcDriver(car) {
-  if (!car || !car.ai || car.parked) return false;
+  if (!car || !car.ai) return false;
   return !DRIVERLESS_KINDS.has(car.kind);
+}
+
+/** V_18: a ground car you leave somewhere gets taken by an NPC after it sat there for `idleS`. */
+export const ABANDONED_CAR_RULES = {
+  idleS: 120,       // two minutes standing still
+  minMoved: 6,      // metres from its starting spot (cars still at their default spot are never taken)
+  playerDist: 20,   // only while you are this far away
+  maxY: 0.5,        // not a car stuck up on a roof or a ramp
+};
+
+/** Can an NPC take this car right now? (`playerDist` = metres from the local player.) */
+export function canNpcTakeCar(car, playerDist, rules = ABANDONED_CAR_RULES) {
+  if (!car || car.ai || DRIVERLESS_KINDS.has(car.kind)) return false;
+  if (car.npcDriver || car.remoteDriverId) return false;
+  if (Array.isArray(car.seatsState) && car.seatsState.some((o) => o != null)) return false;
+  if ((car.y || 0) > rules.maxY) return false;
+  if (!(playerDist >= rules.playerDist)) return false;
+  if (car.homeLoop) return true; // it was street traffic to begin with
+  const hx = car.homeX ?? car.x;
+  const hz = car.homeZ ?? car.z;
+  return Math.hypot(car.x - hx, car.z - hz) > rules.minMoved;
+}
+
+/** Count how long a car has sat abandoned; `takeOver` turns true once it waited long enough. */
+export function stepAbandonedCar(idleS, car, dt, playerDist, rules = ABANDONED_CAR_RULES) {
+  if (!canNpcTakeCar(car, playerDist, rules)) return { idle: 0, takeOver: false };
+  const idle = (idleS || 0) + Math.max(0, dt);
+  return { idle, takeOver: idle >= rules.idleS };
+}
+
+/**
+ * Route for a car an NPC just took: drive to the nearest traffic waypoint, then follow that loop
+ * forward. `loops` = { name: [[x, z], ...] }.
+ */
+export function pickTakeoverRoute(x, z, loops) {
+  let best = null;
+  for (const [loop, pts] of Object.entries(loops || {})) {
+    pts.forEach(([px, pz], idx) => {
+      const d = Math.hypot(px - x, pz - z);
+      if (!best || d < best.d) best = { loop, idx, d, pt: [px, pz] };
+    });
+  }
+  if (!best) return null;
+  const n = loops[best.loop].length;
+  return { loop: best.loop, waypointIdx: (best.idx + 1) % n, entryPt: best.pt, dist: best.d };
 }
 
 export const EJECT_TIMELINE = { tumble: 0.75, getUp: 1.35, angry: 3.1, walk: 9.2, fade: 10.2 };

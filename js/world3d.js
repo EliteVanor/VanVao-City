@@ -8,8 +8,8 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=24';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=24';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=25';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=25';
 import { SKINS } from './bodies.js';
 import { loadJSON, saveJSON } from './storage.js';
 import {
@@ -22,24 +22,24 @@ import {
   cameraPitchLimits, applyLookDelta, firstPersonLookDir, FIRST_PERSON_ENTRY_PITCH,
   vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, cameraClearFraction, isPointInsideBuilding, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
-  stepWanted, addWantedStar, lerpAngle, vehicleCameraYaw, cameraFollowPaused, getTimeOfDayPalette, spendCash, earnCash,
+  stepWanted, addWantedStar, lerpAngle, vehicleCameraYaw, cameraFollowPaused, stepAbandonedCar, pickTakeoverRoute, getTimeOfDayPalette, spendCash, earnCash,
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, createAdaptiveRes, stepAdaptiveRes, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose,
-} from './world3d-logic.js?v=24';
+} from './world3d-logic.js?v=25';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
-} from './world3d-city-logic.js?v=24';
+} from './world3d-city-logic.js?v=25';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=24';
+} from './world3d-tasks.js?v=25';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=24';
+} from './world3d-events.js?v=25';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -54,15 +54,15 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=24';
-import { WorldMultiplayer } from './world3d-mp.js?v=24';
-import * as audio from './audio.js?v=24';
-import { buildOutsideVista3D } from './world3d-outside.js?v=24';
+} from './world3d-art.js?v=25';
+import { WorldMultiplayer } from './world3d-mp.js?v=25';
+import * as audio from './audio.js?v=25';
+import { buildOutsideVista3D } from './world3d-outside.js?v=25';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=24';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=24';
+} from './world3d-weather-logic.js?v=25';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=25';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -71,8 +71,8 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=24';
-import { buildActivitiesSystem3D } from './world3d-activities.js?v=24';
+} from './world3d-activities-logic.js?v=25';
+import { buildActivitiesSystem3D } from './world3d-activities.js?v=25';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -199,6 +199,7 @@ function isWorldSpotClear(x, z, {
   if (Math.hypot(x - 194, z - 42) < 5.5 || Math.hypot(x - 194, z + 56) < 5.5) return false; // Lifeguard towers
 
   for (const p of PLATFORMS) {
+    if (p.roof) continue; // V_18 roofs: props near buildings are fine
     if (x >= p.minX - (margin + 1.5) && x <= p.maxX + (margin + 1.5) && z >= p.minZ - (margin + 1.5) && z <= p.maxZ + (margin + 1.5)) {
       return false;
     }
@@ -1197,6 +1198,10 @@ export class World3D {
 
       return {
         ...spec,
+        homeX: spec.x,
+        homeZ: spec.z,
+        homeLoop: aiActive,
+        idleS: 0,
         loop: loopName,
         entryPt: extraRoute?.entryPt ? [...extraRoute.entryPt] : null,
         y: spec.y || 0,
@@ -1225,18 +1230,40 @@ export class World3D {
   _attachNpcDrivers() {
     this.ejectedDrivers = [];
     this.cars.forEach((car, i) => {
-      if (!vehicleGetsNpcDriver(car)) return;
-      const pal = NPC_PALETTE[(i * 5 + 3) % NPC_PALETTE.length];
-      const mesh = buildNpc3D(pal[0], pal[1], pal[2], 700 + i * 13, {
-        faceVariant: pickNpcFaceVariant(40 + i),
-        job: car.police ? 'police' : (car.firetruck ? 'firefighter' : (car.ambulance ? 'medic' : null)),
-      });
-      mesh.root.scale.set(0.84, 0.84, 0.84);
-      mesh.legL.rotation.x = -1.1;
-      mesh.legR.rotation.x = -1.1;
-      this.exteriorGroup.add(mesh.root);
-      car.npcDriver = { mesh, seed: i };
+      if (vehicleGetsNpcDriver(car)) this._seatNpcDriver(car, i);
     });
+  }
+
+  /** Put an NPC in the driver's seat (uniform to match police cars, fire trucks and ambulances). */
+  _seatNpcDriver(car, i = this.cars.indexOf(car)) {
+    if (car.npcDriver) return;
+    const pal = NPC_PALETTE[(i * 5 + 3) % NPC_PALETTE.length];
+    const mesh = buildNpc3D(pal[0], pal[1], pal[2], 700 + i * 13, {
+      faceVariant: pickNpcFaceVariant(40 + i),
+      job: car.police ? 'police' : (car.firetruck ? 'firefighter' : (car.ambulance ? 'medic' : null)),
+    });
+    mesh.root.scale.set(0.84, 0.84, 0.84);
+    mesh.legL.rotation.x = -1.1;
+    mesh.legR.rotation.x = -1.1;
+    this.exteriorGroup.add(mesh.root);
+    car.npcDriver = { mesh, seed: i };
+  }
+
+  /** V_18: a car left standing for a while gets an NPC driver who takes it back into traffic. */
+  _tickAbandonedCar(car, dt) {
+    const pd = Math.hypot(this.player.x - car.x, this.player.z - car.z);
+    const res = stepAbandonedCar(car.idleS, car, dt, pd);
+    car.idleS = res.idle;
+    if (!res.takeOver) return;
+    const route = pickTakeoverRoute(car.x, car.z, TRAFFIC_LOOPS);
+    if (!route) return;
+    car.loop = route.loop;
+    car.waypointIdx = route.waypointIdx;
+    car.entryPt = route.entryPt;
+    car.idleS = 0;
+    car.speed = 0;
+    car.ai = true;
+    this._seatNpcDriver(car);
   }
 
   /** Kick the NPC driver out of the driver's door: tumble, get up, shake a fist, storm off. */
@@ -4193,6 +4220,9 @@ export class World3D {
         car.boosting = false;
         car.drifting = false;
         car.braking = false;
+        // A car nobody drives stands still (its wheels used to keep spinning at the exit speed).
+        if (car.kind !== 'boat' && !car.remoteDriverId) car.speed = 0;
+        this._tickAbandonedCar(car, dt);
         const groundY = car.kind === 'boat' ? 0 : getGroundHeight(car.x, car.y || 0, car.z, PLATFORMS);
         if ((car.y || 0) > groundY + 0.05) {
           car.vy = (car.vy || 0) - 20 * dt;

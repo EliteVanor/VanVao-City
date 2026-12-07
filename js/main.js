@@ -6,13 +6,13 @@ import { loadJSON, saveJSON } from './storage.js';
 import { loadFriendFace } from './face.js';
 import { SKINS, SKIN_ORDER, layout } from './bodies.js';
 import { BACKGROUNDS, BG_ORDER } from './backgrounds.js';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=24';
-import { Entrance } from './entrance.js?v=24';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=25';
+import { Entrance } from './entrance.js?v=25';
 import { setBoil } from './crayon.js';
-import { loadRewards, RewardPopup } from './rewards.js?v=24';
-import { PrizeCinema } from './cinema.js?v=24';
+import { loadRewards, RewardPopup } from './rewards.js?v=25';
+import { PrizeCinema } from './cinema.js?v=25';
 import { getBlob } from './storage.js';
-import * as audio from './audio.js?v=24';
+import * as audio from './audio.js?v=25';
 
 const $ = (id) => document.getElementById(id);
 
@@ -127,10 +127,10 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=24'),
-      import('./world3d-logic.js?v=24'),
-      import('./world3d-events.js?v=24'),
-      import('./world3d-touch.js?v=24'),
+      import('./world3d.js?v=25'),
+      import('./world3d-logic.js?v=25'),
+      import('./world3d-events.js?v=25'),
+      import('./world3d-touch.js?v=25'),
       fontsReady,
     ]);
     logic3dMod = lmod;

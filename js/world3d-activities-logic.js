@@ -3,7 +3,7 @@
 // thú cưng sáp màu đi theo, dịch chuyển nhanh 8 khu vực, và Sổ Tay Sinh Vật (Critterpedia).
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { WORLD, clampToWorld, isWaterPoint } from './world3d-logic.js?v=24';
+import { WORLD, clampToWorld, isWaterPoint } from './world3d-logic.js?v=25';
 
 function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
