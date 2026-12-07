@@ -128,3 +128,20 @@ test('new pure logic modules stay free of DOM and Three.js', async () => {
     assert.ok(!/document\.|window\.|THREE|localStorage/.test(src), f);
   }
 });
+
+test('V_17: holding Shift (the ⚡ toggle on touch) under the parachute dives down about 3x faster, and the chute stays open', () => {
+  const start = { x: 0, y: 60, z: 0, vy: -3, yaw: 0, parachute: true };
+  const calm = fall(start, 30);
+  const dive = fall(start, 30, { dive: true, sprint: true });
+  const steerHard = fall(start, 30, { sprint: true, forward: 1 }); // touch auto-sprint must not dive
+  assert.ok(Math.abs(steerHard[steerHard.length - 1].vy + PLAYER_RULES.parachuteFallSpeed) < 0.1);
+  const calmVy = calm[calm.length - 1].vy;
+  const diveVy = dive[dive.length - 1].vy;
+  assert.ok(Math.abs(calmVy + PLAYER_RULES.parachuteFallSpeed) < 0.1, `calm sink ${calmVy}`);
+  assert.ok(Math.abs(diveVy + PLAYER_RULES.parachuteDiveFallSpeed) < 0.1, `dive sink ${diveVy}`);
+  assert.ok(dive[dive.length - 1].y < calm[calm.length - 1].y - 8, 'diving loses height much faster');
+  assert.ok(dive.every((p) => p.parachute), 'the canopy stays open while diving');
+  // Letting go of Shift eases back to the gentle sink.
+  const after = fall(dive[dive.length - 1], 30);
+  assert.ok(Math.abs(after[after.length - 1].vy + PLAYER_RULES.parachuteFallSpeed) < 0.1);
+});

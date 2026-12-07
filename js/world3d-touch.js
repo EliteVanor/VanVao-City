@@ -62,6 +62,8 @@ export function createTouchController({
     joy?.classList.toggle('sprinting', autoSprint);
     joyZone?.classList.toggle('sprinting', autoSprint);
     getWorld3D()?.setTouchSprint?.(activeSprint);
+    // Only the ⚡ toggle dives the parachute: a hard joystick push (auto-sprint) just steers it.
+    getWorld3D()?.setTouchDive?.(manualSprint);
   };
 
   const updateJoy = (e) => {
