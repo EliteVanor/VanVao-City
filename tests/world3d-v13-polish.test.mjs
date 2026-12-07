@@ -208,3 +208,32 @@ test('goal bearing is camera-relative: ahead is 0°, right is +90°, behind is �
   // Turning the camera to yaw pi/2 (sitting at +x looking toward -x): -x is now ahead.
   assert.ok(Math.abs(goalBearingDeg(-10, 0, Math.PI / 2)) < 1e-9);
 });
+
+// V_15: the goal chip's screen-reader label says which way to go, not only how far.
+import { goalDirectionWord, goalAriaLabel } from '../js/world3d-logic.js';
+
+test('goalDirectionWord: 8 camera-relative directions in Vietnamese', () => {
+  assert.equal(goalDirectionWord(0), 'phía trước');
+  assert.equal(goalDirectionWord(20), 'phía trước');
+  assert.equal(goalDirectionWord(45), 'phía trước bên phải');
+  assert.equal(goalDirectionWord(90), 'bên phải');
+  assert.equal(goalDirectionWord(135), 'phía sau bên phải');
+  assert.equal(goalDirectionWord(180), 'phía sau');
+  assert.equal(goalDirectionWord(-180), 'phía sau');
+  assert.equal(goalDirectionWord(-135), 'phía sau bên trái');
+  assert.equal(goalDirectionWord(-90), 'bên trái');
+  assert.equal(goalDirectionWord(-45), 'phía trước bên trái');
+  // Continuous angles from the HUD can run past ±180.
+  assert.equal(goalDirectionWord(450), 'bên phải');
+  assert.equal(goalDirectionWord(-270), 'bên phải');
+});
+
+test('goalAriaLabel names the goal, the direction and the distance', () => {
+  assert.equal(goalAriaLabel({ kind: 'task', bearing: 90, dist: 70 }), 'Nhiệm vụ ở bên phải, cách 70 mét');
+  assert.equal(goalAriaLabel({ kind: 'prize', bearing: 0, dist: 12 }), 'Phần thưởng ở phía trước, cách 12 mét');
+});
+
+test('main.js builds the goal label from goalAriaLabel', () => {
+  const src = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  assert.match(src, /goalAriaLabel\(/);
+});

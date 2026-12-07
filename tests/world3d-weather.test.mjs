@@ -349,5 +349,5 @@ test('weather modules contain zero forbidden branding leaks and pure logic has z
   assert.equal(leakPattern.test(logicSrc), false, 'world3d-weather-logic.js has forbidden substring');
   assert.equal(leakPattern.test(weather3dSrc), false, 'world3d-weather.js has forbidden substring');
   assert.equal(/\b(document|window|THREE)\b/.test(logicSrc), false, 'world3d-weather-logic.js must stay pure (no DOM/Three)');
-  assert.match(weather3dSrc, /\.\/world3d-weather-logic\.js\?v=21/, 'must use ?v=21 on relative import');
+  assert.match(weather3dSrc, /\.\/world3d-weather-logic\.js\?v=22/, 'must use ?v=22 on relative import');
 });
