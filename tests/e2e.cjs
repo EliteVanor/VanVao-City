@@ -2,7 +2,7 @@
 // Run: npm start (in another terminal), then: node tests/e2e.cjs [url]
 // Needs Playwright with Chromium installed. Works offline too: if the face model's CDN
 // is unreachable, the game uses the saved crop, and this test still passes.
-const { chromium } = require('playwright');
+const { chromium, devices } = require('playwright');
 const assert = require('node:assert/strict');
 
 const URL = process.argv[2] || 'http://localhost:8080/';
@@ -102,9 +102,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=23'),
-      import('./js/world3d-art.js?v=23'),
-      import('./js/audio.js?v=23'),
+      import('./js/world3d-logic.js?v=24'),
+      import('./js/world3d-art.js?v=24'),
+      import('./js/audio.js?v=24'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -293,7 +293,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=23');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=24');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -315,7 +315,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=23');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=24');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -640,11 +640,66 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const screen3dTextAfter = await page.textContent('#screen-3d');
   assert.equal(/\b(vice|leonida|gta)\b/i.test(screen3dTextAfter || ''), false, 'no Vice/Leonida/GTA branding after rendering V_9 UI');
 
+  // V_17: no text selection in the game (drag, Ctrl+A); text fields still select.
+  await page.mouse.click(640, 360);
+  await page.keyboard.press('Control+A');
+  const sel = await page.evaluate(() => {
+    const all = String(window.getSelection()).length;
+    const range = document.createRange();
+    range.selectNodeContents(document.body);
+    const startOk = document.dispatchEvent(new Event('selectstart', { bubbles: true, cancelable: true }));
+    const menuOk = document.body.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    const css = getComputedStyle(document.body).userSelect;
+    const input = document.getElementById('mp-name');
+    const inputCss = input ? getComputedStyle(input).userSelect : 'text';
+    return { all, startOk, menuOk, css, inputCss };
+  });
+  assert.equal(sel.all, 0, 'Ctrl+A selects nothing');
+  assert.equal(sel.startOk, false, 'drag-select is blocked');
+  assert.equal(sel.menuOk, false, 'right-click menu is blocked');
+  assert.equal(sel.css, 'none');
+  assert.equal(sel.inputCss, 'text', 'text fields can still be selected');
+
+  // V_17: on an iPad the car camera starts behind the car, and a resting finger doesn't freeze it.
+  const ipad = await browser.newContext({ ...devices['iPad Pro 11 landscape'] });
+  const ipage = await ipad.newPage();
+  ipage.on('pageerror', (e) => errors.push(`ipad: ${e.message}`));
+  await ipage.goto(URL);
+  await ipage.click('#enter-3d-btn', { force: true });
+  await ipage.waitForSelector('#screen-3d.active');
+  await ipage.waitForFunction(() => window.__punchFace?.getWorld3D?.()?.cars?.length > 0);
+  const camEnter = await ipage.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const land = (c) => !['boat', 'heli', 'plane'].includes(c.kind) && !c.station && !c.patrol;
+    const car = w.cars.find((c) => land(c) && !c.npcDriver) || w.cars.find(land);
+    car.ai = false; car.speed = 0;
+    w.player.x = car.x + Math.sin(car.yaw) * 3; w.player.z = car.z + Math.cos(car.yaw) * 3; w.player.y = 0;
+    w.cameraYaw = car.yaw; // standing at the nose, looking back at the car
+    w.toggleVehicle();
+    const d = Math.atan2(Math.sin(w.cameraYaw - car.yaw - Math.PI), Math.cos(w.cameraYaw - car.yaw - Math.PI));
+    w.dragging = true; w.dragPointerId = 99; w._lastDragMoveAt = w.elapsed - 5; // finger resting on the view
+    w.setTouchDrive({ throttle: 1, steer: 1 });
+    return { inCar: Boolean(w.inCar), err: Math.abs(d), goalHidden: document.getElementById('w3d-goal')?.hidden !== false };
+  });
+  assert.ok(camEnter.inCar, 'ipad: got in the car');
+  assert.ok(camEnter.err < 0.01, `ipad: camera starts behind the car (off by ${camEnter.err})`);
+  await ipage.waitForTimeout(2500);
+  const camDrive = await ipage.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const c = w.inCar;
+    const d = Math.atan2(Math.sin(w.cameraYaw - c.yaw - Math.PI), Math.cos(w.cameraYaw - c.yaw - Math.PI));
+    return { err: Math.abs(d), speed: c.speed, goalHidden: document.getElementById('w3d-goal')?.hidden !== false };
+  });
+  assert.ok(camDrive.speed > 3, `ipad: car drives (speed ${camDrive.speed})`);
+  assert.ok(camDrive.err < 0.8, `ipad: camera follows behind while turning with a resting finger (off by ${camDrive.err})`);
+  assert.ok(camEnter.goalHidden && camDrive.goalHidden, 'ipad: no goal hint chip over the road');
+  await ipad.close();
+
   assert.equal(await page.evaluate(() => window.__spoken), 0, 'no voice lines');
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v23 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v24 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

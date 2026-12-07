@@ -5,7 +5,7 @@
 
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots,
-} from './world3d-city-logic.js?v=23';
+} from './world3d-city-logic.js?v=24';
 
 export const WORLD = {
   minX: -320,
@@ -1735,6 +1735,8 @@ export const PLAYER_RULES = {
   parachuteOpenHeight: 7,
   parachuteOpenFallSpeed: 6,
   parachuteFallSpeed: 3.2,
+  // Shift (the ⚡ toggle on touch) under the canopy: dive down about three times faster.
+  parachuteDiveFallSpeed: 10,
   parachuteGlideSpeed: 9,
 };
 
@@ -2251,7 +2253,8 @@ export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms =
   }
   if (parachute) {
     // Under the canopy the fall eases to a steady, gentle sink instead of speeding up.
-    vy += (-PLAYER_RULES.parachuteFallSpeed - vy) * Math.min(1, step * 6);
+    const sink = input.dive ? PLAYER_RULES.parachuteDiveFallSpeed : PLAYER_RULES.parachuteFallSpeed;
+    vy += (-sink - vy) * Math.min(1, step * 6);
   } else {
     vy -= PLAYER_RULES.gravity * step;
   }
@@ -2394,6 +2397,24 @@ export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) 
     boosting,
     drifting,
   };
+}
+
+/**
+ * Where the follow camera sits for a vehicle: behind it (car.yaw + π), or in front of it in the
+ * 'lookback' mode. The camera position is player + (sin, cos)(cameraYaw) * dist.
+ */
+export function vehicleCameraYaw(carYaw, mode) {
+  return mode === 'lookback' ? carYaw : carYaw + Math.PI;
+}
+
+/**
+ * Touch screens: a finger resting on the view must not freeze the follow camera for good
+ * (iPad left it facing the car's nose). Only a drag that moved within `holdS` pauses it.
+ */
+export function cameraFollowPaused({ dragging, touch, lastDragMoveAt, now, holdS = 1.2 }) {
+  if (!dragging) return false;
+  if (!touch) return true;
+  return lastDragMoveAt != null && now - lastDragMoveAt < holdS;
 }
 
 export function lerpAngle(a, b, t) {

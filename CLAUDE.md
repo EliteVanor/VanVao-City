@@ -18,7 +18,11 @@ Static browser game, no build step. Serve with `npm start`, open http://localhos
 - Facade detail (`js/world3d-facade-logic.js` pure pieces → `js/world3d-kit.js` merged geometry): kits are built lazily by the LOD loop within 150 m and disposed past 230 m. Phones get a `lite` kit. Screenshot scripts in headless Chromium should call `_updateBuildingLod(true)` first, since swiftshader runs at a low fps.
 - NPC jobs (`NPC_JOBS`) set uniform colors, hats, extras and Vietnamese lines. NPC and worker names stay pure names: no kinship words or titles.
 - Prize 3 opens `js/cinema.js` (full-window video with sound, ✕/Esc closes it for that player only) via `prizeOpensCinema`, for the local pickup and for co-op remote unlocks. e2e and coop-p2p both check the video plays unmuted.
-- Cache bust is `?v=23` on every module import, index.html and tests: bump all of them together.
+- Facade pieces on the L/R walls are sized in the face's own frame (w along the wall) and turned by the face rotation only; never swap the sizes too. A test keeps every piece within 3 m of its footprint.
+- Touch screens (phones, iPad) hide the goal arrow chip. The vehicle camera snaps behind the car on entry (`vehicleCameraYaw`), and on touch only a moving finger pauses the follow camera (`cameraFollowPaused`).
+- The game blocks text selection (CSS `user-select: none`, `selectstart`, right-click menu, Ctrl/Cmd+A) except in text fields.
+- Parachute: Shift, or the ⚡ toggle on touch, dives at `parachuteDiveFallSpeed`; joystick auto-sprint does not.
+- Cache bust is `?v=24` on every module import, index.html and tests: bump all of them together.
 
 - Shipping: the owner gave standing approval to push, open the PR and merge it right away once the work is done and verified (tests, e2e, screenshots). Merge with `merge_method=rebase` so commits keep the EliteVanor noreply author.
 

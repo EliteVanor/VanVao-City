@@ -3,7 +3,7 @@
 import { normalizeRewards } from './game-logic.js';
 import { DEFAULT_REWARDS } from './defaults.js';
 import { loadJSON, getBlob } from './storage.js';
-import * as audio from './audio.js?v=23';
+import * as audio from './audio.js?v=24';
 
 const $ = (id) => document.getElementById(id);
 const REWARDS_KEY = 'rewards-v2';
