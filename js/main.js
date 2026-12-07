@@ -6,15 +6,25 @@ import { loadJSON, saveJSON } from './storage.js';
 import { loadFriendFace } from './face.js';
 import { SKINS, SKIN_ORDER, layout } from './bodies.js';
 import { BACKGROUNDS, BG_ORDER } from './backgrounds.js';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=23';
-import { Entrance } from './entrance.js?v=23';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=24';
+import { Entrance } from './entrance.js?v=24';
 import { setBoil } from './crayon.js';
-import { loadRewards, RewardPopup } from './rewards.js?v=23';
-import { PrizeCinema } from './cinema.js?v=23';
+import { loadRewards, RewardPopup } from './rewards.js?v=24';
+import { PrizeCinema } from './cinema.js?v=24';
 import { getBlob } from './storage.js';
-import * as audio from './audio.js?v=23';
+import * as audio from './audio.js?v=24';
 
 const $ = (id) => document.getElementById(id);
+
+// V_17: players can't select or copy the game's text (drag-select, Ctrl/Cmd+A, right-click menu).
+// Text fields (player name, room code) keep normal selection, typing and pasting.
+const isTextField = (el) => Boolean(el?.closest?.('input, textarea, [contenteditable="true"]'));
+document.addEventListener('selectstart', (e) => { if (!isTextField(e.target)) e.preventDefault(); });
+document.addEventListener('contextmenu', (e) => { if (!isTextField(e.target)) e.preventDefault(); });
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A') && !isTextField(e.target)) e.preventDefault();
+}, true);
+document.addEventListener('dragstart', (e) => { if (!isTextField(e.target)) e.preventDefault(); });
 // v3 key: ballet became the default outfit, so v2 settings are carried over without the outfit.
 const saved = loadJSON('settings-v3', null) ?? fromV2Settings(loadJSON('settings-v2', null));
 const settings = cleanSettings(saved, { skins: SKIN_ORDER, backgrounds: BG_ORDER });
@@ -117,10 +127,10 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=23'),
-      import('./world3d-logic.js?v=23'),
-      import('./world3d-events.js?v=23'),
-      import('./world3d-touch.js?v=23'),
+      import('./world3d.js?v=24'),
+      import('./world3d-logic.js?v=24'),
+      import('./world3d-events.js?v=24'),
+      import('./world3d-touch.js?v=24'),
       fontsReady,
     ]);
     logic3dMod = lmod;
@@ -878,7 +888,9 @@ function update3dHud(h) {
   const goalEl = $('w3d-goal');
   if (goalEl) {
     const g = h.goal;
-    const showGoal = Boolean(g) && !isFishing && g.dist > 6;
+    // Touch screens (phones, iPad): no goal chip. It sat over the road ahead; the minimap and the
+    // "Gợi ý" panel still point to the goals.
+    const showGoal = !isTouchLayout && Boolean(g) && !isFishing && g.dist > 6;
     goalEl.hidden = !showGoal;
     if (showGoal) {
       $('w3d-goal-ico').textContent = g.emoji;

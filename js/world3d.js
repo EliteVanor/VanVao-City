@@ -8,8 +8,8 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=23';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=23';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=24';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=24';
 import { SKINS } from './bodies.js';
 import { loadJSON, saveJSON } from './storage.js';
 import {
@@ -22,24 +22,24 @@ import {
   cameraPitchLimits, applyLookDelta, firstPersonLookDir, FIRST_PERSON_ENTRY_PITCH,
   vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, cameraClearFraction, isPointInsideBuilding, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
-  stepWanted, addWantedStar, lerpAngle, getTimeOfDayPalette, spendCash, earnCash,
+  stepWanted, addWantedStar, lerpAngle, vehicleCameraYaw, cameraFollowPaused, getTimeOfDayPalette, spendCash, earnCash,
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, createAdaptiveRes, stepAdaptiveRes, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose,
-} from './world3d-logic.js?v=23';
+} from './world3d-logic.js?v=24';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
-} from './world3d-city-logic.js?v=23';
+} from './world3d-city-logic.js?v=24';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=23';
+} from './world3d-tasks.js?v=24';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=23';
+} from './world3d-events.js?v=24';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -54,15 +54,15 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=23';
-import { WorldMultiplayer } from './world3d-mp.js?v=23';
-import * as audio from './audio.js?v=23';
-import { buildOutsideVista3D } from './world3d-outside.js?v=23';
+} from './world3d-art.js?v=24';
+import { WorldMultiplayer } from './world3d-mp.js?v=24';
+import * as audio from './audio.js?v=24';
+import { buildOutsideVista3D } from './world3d-outside.js?v=24';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=23';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=23';
+} from './world3d-weather-logic.js?v=24';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=24';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -71,8 +71,8 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=23';
-import { buildActivitiesSystem3D } from './world3d-activities.js?v=23';
+} from './world3d-activities-logic.js?v=24';
+import { buildActivitiesSystem3D } from './world3d-activities.js?v=24';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -1649,6 +1649,14 @@ export class World3D {
   }
 
   /** True for a moment after a mouse-look move, so driving does not snap the camera back behind the car. */
+  /** True while the player is turning the view by hand (see cameraFollowPaused). */
+  _followPaused() {
+    return cameraFollowPaused({
+      dragging: this.dragging, touch: Boolean(this.cb.isTouchLayout?.()),
+      lastDragMoveAt: this._lastDragMoveAt, now: this.elapsed,
+    });
+  }
+
   _recentMouseLook() {
     return this._lastMouseLookAt != null && this.elapsed - this._lastMouseLookAt < 1.5;
   }
@@ -2407,6 +2415,7 @@ export class World3D {
       const dx = e.clientX - this.lastPointer.x;
       const dy = e.clientY - this.lastPointer.y;
       this.lastPointer = { x: e.clientX, y: e.clientY };
+      if (Math.abs(dx) + Math.abs(dy) > 1) this._lastDragMoveAt = this.elapsed;
       if (this.activeRide && !this.photoMode) {
         this.activeRide.viewYaw -= dx * 0.0065;
         this.activeRide.viewPitch = Math.max(-0.85, Math.min(0.85, this.activeRide.viewPitch - dy * 0.0045));
@@ -2473,6 +2482,7 @@ export class World3D {
   setTouchMove(x, y) { this.touchMove.x = x; this.touchMove.y = y; }
   setTouchDrive(patch) { Object.assign(this.touchDrive, patch); }
   setTouchSprint(on) { this.touchSprint = on; }
+  setTouchDive(on) { this.touchDive = on; }
   setTouchJump(on) { this.touchJump = on; }
 
   setSteerMode(mode) {
@@ -2998,6 +3008,9 @@ export class World3D {
     this.lastDrivenCar = near;
     this.ridingSeatIndex = 0;
     near.ai = false;
+    // Start behind the vehicle: the camera used to stay where it was on foot, often facing
+    // the car's nose, until the car got going (and on iPad a resting finger kept it there).
+    this.cameraYaw = vehicleCameraYaw(near.yaw, this.cameraMode);
     audio.play('door');
     const icon = near.kind === 'plane' ? '✈️' : near.kind === 'heli' ? '🚁' : near.kind === 'boat' ? '🚤' : near.kind === 'bike' ? '🏍️' : '🚗';
     this.cb.onToast?.(`${icon} Đang lái ${near.name} (${near.seatCount} chỗ)!`);
@@ -3646,6 +3659,7 @@ export class World3D {
       right: Math.max(-1, Math.min(1, strafe)),
       climb: Math.max(-1, Math.min(1, climb)),
       sprint: this.keys.has('shift') || this.touchSprint,
+      dive: this.keys.has('shift') || !!this.touchDive,
       jump: this.keys.has(' ') || this.touchJump,
       nitro,
       drift,
@@ -3748,6 +3762,7 @@ export class World3D {
         forward: inp.forward,
         right: inp.right,
         sprint: inp.sprint,
+        dive: inp.dive,
         jump: inp.jump,
         cameraYaw: this.cameraYaw,
         speedMul: (this.buffs.speed > 0 ? 1.35 : 1) * (this.toyState.skateActive ? 1.35 : 1),
@@ -3792,8 +3807,8 @@ export class World3D {
       this.player.yaw = pos.yaw;
       this.ridingPeerId = car.remoteDriverId || null;
 
-      if (!this.dragging && !this._recentMouseLook() && (Math.abs(car.speed) > 1.5 || car.kind === 'heli' || car.kind === 'plane')) {
-        const targetYaw = this.cameraMode === 'lookback' ? car.yaw : car.yaw + Math.PI;
+      if (!this._followPaused() && !this._recentMouseLook() && (Math.abs(car.speed) > 1.5 || car.kind === 'heli' || car.kind === 'plane')) {
+        const targetYaw = vehicleCameraYaw(car.yaw, this.cameraMode);
         this.cameraYaw = lerpAngle(this.cameraYaw, targetYaw, Math.min(1, dt * 3.2));
       }
 
@@ -3924,8 +3939,8 @@ export class World3D {
       this.player.z = pos.z;
       this.player.yaw = pos.yaw;
 
-      if (!this.dragging && !this._recentMouseLook() && (Math.abs(car.speed) > 1.5 || car.kind === 'heli' || car.kind === 'plane')) {
-        const targetYaw = this.cameraMode === 'lookback' ? car.yaw : car.yaw + Math.PI;
+      if (!this._followPaused() && !this._recentMouseLook() && (Math.abs(car.speed) > 1.5 || car.kind === 'heli' || car.kind === 'plane')) {
+        const targetYaw = vehicleCameraYaw(car.yaw, this.cameraMode);
         this.cameraYaw = lerpAngle(this.cameraYaw, targetYaw, Math.min(1, dt * 3.5));
       }
 
@@ -3952,6 +3967,7 @@ export class World3D {
         forward: inp.forward,
         right: inp.right,
         sprint: inp.sprint,
+        dive: inp.dive,
         jump: this.fishingState.phase === 'idle' ? inp.jump : false,
         cameraYaw: this.cameraYaw,
         speedMul: buffMul * skateMul * haloMul,
@@ -3964,7 +3980,7 @@ export class World3D {
         next.x = propHit.x;
         next.z = propHit.z;
       }
-      if (next.moving && !this.dragging && !this._recentMouseLook() && this.cameraMode !== 'firstperson'
+      if (next.moving && !this._followPaused() && !this._recentMouseLook() && this.cameraMode !== 'firstperson'
         && this.cameraMode !== 'lookback' && this.cb.isTouchLayout?.()) {
         this.cameraYaw = stepFootCameraFollow(this.cameraYaw, next.yaw, dt);
       }
@@ -3980,7 +3996,7 @@ export class World3D {
           });
         }
       }
-      if (next.parachute && !this.player.parachute) { audio.play('whoosh'); this.cb.onToast?.(this._ctl('🪂 Bung dù! Dùng WASD để lượn', '🪂 Bung dù! Kéo cần điều khiển để lượn')); }
+      if (next.parachute && !this.player.parachute) { audio.play('whoosh'); this.cb.onToast?.(this._ctl('🪂 Bung dù! WASD để lượn • Giữ Shift để hạ nhanh', '🪂 Bung dù! Kéo cần để lượn • Bật ⚡ để hạ nhanh')); }
       const floorY = getGroundHeight(next.x, next.y, next.z, PLATFORMS);
       next.grounded = next.y <= floorY + 0.18 && (next.vy || 0) <= 0.1;
       if (this.accessory === 'jetpack' && !next.grounded && inp.jump && (next.vy || 0) < -3.2) {

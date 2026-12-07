@@ -9,7 +9,7 @@
 //   'cx' cylinder lying along local x (water tanks, pipes)
 // `glow` pieces are drawn with the night-glow material (lit windows, lamps, signs).
 
-import { localDims } from './world3d-city-logic.js?v=23';
+import { localDims } from './world3d-city-logic.js?v=24';
 
 /** Small stable hash → 0..1, so every player sees the same details. */
 export function hash01(...n) {
@@ -88,17 +88,17 @@ export function facadePieces(b) {
 
   // Faces of the box: u runs along the face (left → right seen from outside), `out` is meters off the wall.
   const faces = {
-    F: { len: lw, put: (u, out) => [u, ld / 2 + out], rot: 0, swap: false },
-    B: { len: lw, put: (u, out) => [-u, -ld / 2 - out], rot: Math.PI, swap: false },
-    R: { len: ld, put: (u, out) => [lw / 2 + out, -u], rot: Math.PI / 2, swap: true },
-    L: { len: ld, put: (u, out) => [-lw / 2 - out, u], rot: -Math.PI / 2, swap: true },
+    F: { len: lw, put: (u, out) => [u, ld / 2 + out], rot: 0 },
+    B: { len: lw, put: (u, out) => [-u, -ld / 2 - out], rot: Math.PI },
+    R: { len: ld, put: (u, out) => [lw / 2 + out, -u], rot: Math.PI / 2 },
+    L: { len: ld, put: (u, out) => [-lw / 2 - out, u], rot: -Math.PI / 2 },
   };
   const onFace = (list, shape, f, u, y, out, w, hh, dep, c) => {
     const face = faces[f];
     const [x, z] = face.put(u, out);
-    const sx = face.swap ? dep : w;
-    const sz = face.swap ? w : dep;
-    list.push([shape, x, y, z, sx, hh, sz, c, face.rot]);
+    // Sizes stay in the face's own frame (w along the wall, dep out of it): face.rot turns them.
+    // Swapping them as well turned side-wall pieces twice, so they stuck out past the corners.
+    list.push([shape, x, y, z, w, hh, dep, c, face.rot]);
   };
   const boxOn = (f, u, y, out, w, hh, dep, c) => onFace(solid, 'b', f, u, y, out, w, hh, dep, c);
   const glowOn = (f, u, y, out, w, hh, dep, c) => onFace(glow, 'b', f, u, y, out, w, hh, dep, c);

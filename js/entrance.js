@@ -4,7 +4,7 @@
 import { crayon, blob, scribbleLine, setBoil, INK } from './crayon.js';
 import { paintDay, sun } from './backgrounds.js';
 import { animalHead } from './face.js';
-import * as audio from './audio.js?v=23';
+import * as audio from './audio.js?v=24';
 
 const ANIMALS = [
   { kind: 'pig', color: '#f7a8c4', dark: '#d9779c' },

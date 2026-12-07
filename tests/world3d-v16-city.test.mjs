@@ -5,13 +5,13 @@ import assert from 'node:assert/strict';
 import {
   BUILDINGS, SHOPS, WORLD, VEHICLE_SPECS, CIVIC_BUILDINGS, getBuildingInteraction, isWaterPoint,
   resolveBuildingCollisions, findInteriorBuilding, findNearestDoorBuilding, findNearestShop, createWorldPrizes,
-} from '../js/world3d-logic.js?v=23';
+} from '../js/world3d-logic.js?v=24';
 import {
   localDims, localToWorld, worldToLocal, doorPoint, exitPose, buildingColliders, bayParkingSpots, bayWallSpans,
   roadSegments, faceRoadGap, FACING_YAW, NPC_JOBS, NPC_JOB_IDS, pickNpcJob, blockPatrolRoute, stepPatrol,
   prizeOpensCinema, STATION_KINDS,
-} from '../js/world3d-city-logic.js?v=23';
-import { facadePieces, groundFloorHeight, upperFloors, shade, hash01 } from '../js/world3d-facade-logic.js?v=23';
+} from '../js/world3d-city-logic.js?v=24';
+import { facadePieces, groundFloorHeight, upperFloors, shade, hash01 } from '../js/world3d-facade-logic.js?v=24';
 import { DEFAULT_REWARDS } from '../js/defaults.js';
 
 const byId = (id) => BUILDINGS.find((b) => b.id === id);
@@ -260,4 +260,40 @@ test('station kinds list the vehicle each one parks', () => {
   assert.equal(STATION_KINDS.police.vehicle, 'police');
   assert.equal(STATION_KINDS.ambulance.vehicle, 'ambulance');
   assert.equal(STATION_KINDS.gas.vehicle, null);
+});
+
+test('V_17: facade pieces stay on their building (side-wall pieces are not turned twice)', () => {
+  // Regression: pieces on the L/R walls had their size swapped AND were rotated by ±90°,
+  // so floor bands and fins stuck out metres past the corners of every building.
+  const margin = 3.0; // balconies, AC units and the school gate may stand a little proud
+  for (const b of BUILDINGS) {
+    const { lw, ld } = localDims(b);
+    const { solid, glow } = facadePieces(b);
+    for (const p of [...solid, ...glow]) {
+      const [, x, , z, sx, , sz, , r = 0] = p;
+      const c = Math.abs(Math.cos(r));
+      const s = Math.abs(Math.sin(r));
+      const ex = (sx * c + sz * s) / 2;
+      const ez = (sx * s + sz * c) / 2;
+      const over = Math.max(Math.abs(x) + ex - lw / 2, Math.abs(z) + ez - ld / 2);
+      assert.ok(over <= margin, `${b.id} piece ${JSON.stringify(p)} sticks out ${over.toFixed(2)} m`);
+    }
+  }
+});
+
+test('V_17: vehicle camera sits behind the car (front in lookback) and a resting finger does not freeze it', async () => {
+  const { vehicleCameraYaw, cameraFollowPaused } = await import('../js/world3d-logic.js?v=24');
+  // camera position = player + (sin, cos)(yaw) * dist; the car drives along (sin, cos)(car.yaw)
+  for (const carYaw of [0, 1.2, -2.5, Math.PI]) {
+    const y = vehicleCameraYaw(carYaw, 'normal');
+    const dot = Math.sin(y) * Math.sin(carYaw) + Math.cos(y) * Math.cos(carYaw);
+    assert.ok(dot < -0.999, 'normal camera is behind the car');
+    const f = vehicleCameraYaw(carYaw, 'lookback');
+    assert.ok(Math.sin(f) * Math.sin(carYaw) + Math.cos(f) * Math.cos(carYaw) > 0.999, 'lookback camera is in front');
+  }
+  assert.equal(cameraFollowPaused({ dragging: false, touch: true, lastDragMoveAt: 9, now: 10 }), false);
+  assert.equal(cameraFollowPaused({ dragging: true, touch: false, lastDragMoveAt: null, now: 10 }), true, 'mouse drag holds the view');
+  assert.equal(cameraFollowPaused({ dragging: true, touch: true, lastDragMoveAt: 9.5, now: 10 }), true, 'a moving finger holds the view');
+  assert.equal(cameraFollowPaused({ dragging: true, touch: true, lastDragMoveAt: 5, now: 10 }), false, 'a resting finger lets it follow');
+  assert.equal(cameraFollowPaused({ dragging: true, touch: true, lastDragMoveAt: null, now: 10 }), false, 'a tap that never moved lets it follow');
 });
