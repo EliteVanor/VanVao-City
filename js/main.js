@@ -1120,16 +1120,19 @@ function openShopModal(interaction) {
 // V_19: one side dock holds the active task, the street event and the prize hints.
 // Closed, it is a single chip that sums up what is running (e.g. "🏁 116s · 🐱 60s").
 function setDockOpen(open) {
-  const body = $('w3d-dock-body');
+  const panel = $('w3d-dock-panel');
   const btn = $('w3d-dock-toggle');
-  if (!body || !btn) return;
-  body.hidden = !open;
+  if (!panel || !btn) return;
+  panel.hidden = !open;
   btn.setAttribute('aria-expanded', String(open));
   btn.setAttribute('aria-label', open ? 'Đóng bảng nhiệm vụ, sự kiện và gợi ý' : 'Mở bảng nhiệm vụ, sự kiện và gợi ý');
   $('w3d-dock').classList.toggle('open', open);
   if (open) $('w3d-dock').classList.remove('fresh');
 }
-$('w3d-dock-toggle')?.addEventListener('click', () => setDockOpen($('w3d-dock-body').hidden));
+$('w3d-dock-toggle')?.addEventListener('click', () => setDockOpen($('w3d-dock-panel').hidden));
+// V_20: retract from the panel itself too: the ◂ edge tab, or a tap on the task title.
+$('w3d-dock-retract')?.addEventListener('click', () => setDockOpen(false));
+document.querySelector('#w3d-task-card .w3d-task-head')?.addEventListener('click', () => setDockOpen(false));
 
 let lastDockSummary = '';
 function updateDockSummary(task, ev) {
@@ -1142,7 +1145,7 @@ function updateDockSummary(task, ev) {
   if (el && el.textContent !== text) el.textContent = text;
   // Something new started while the dock is closed: pulse the chip once so it gets noticed.
   if (key !== lastDockSummary) {
-    if ((task || ev) && $('w3d-dock-body')?.hidden) {
+    if ((task || ev) && $('w3d-dock-panel')?.hidden) {
       const dock = $('w3d-dock');
       dock.classList.remove('fresh');
       void dock.offsetWidth;

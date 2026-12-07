@@ -81,10 +81,12 @@
       </div>
       <!-- V_19: tasks, street events and prize hints live in one side dock, closed by default -->
       <div class="w3d-dock" id="w3d-dock">
-        <button id="w3d-dock-toggle" class="w3d-dock-toggle" type="button" aria-expanded="false" aria-controls="w3d-dock-body" aria-label="Mở bảng nhiệm vụ, sự kiện và gợi ý">
+        <button id="w3d-dock-toggle" class="w3d-dock-toggle" type="button" aria-expanded="false" aria-controls="w3d-dock-panel" aria-label="Mở bảng nhiệm vụ, sự kiện và gợi ý">
           <span id="w3d-dock-summary" class="w3d-dock-summary">🗺️</span><span class="w3d-dock-caret" aria-hidden="true">▸</span>
         </button>
-        <div id="w3d-dock-body" class="w3d-dock-body" hidden>
+        <div id="w3d-dock-panel" class="w3d-dock-panel" hidden>
+        <button id="w3d-dock-retract" class="w3d-dock-retract" type="button" aria-label="Thu gọn bảng nhiệm vụ" aria-controls="w3d-dock-body">◂</button>
+        <div id="w3d-dock-body" class="w3d-dock-body">
           <div class="w3d-task-card" id="w3d-task-card" hidden aria-label="Nhiệm vụ hiện tại">
             <div class="w3d-task-head">
               <span id="w3d-task-title" class="w3d-task-title">🎯 Nhiệm vụ</span>
@@ -104,6 +106,7 @@
             <div class="w3d-hints-head">🗺️ Gợi ý 3 phần thưởng</div>
             <ul id="w3d-hint-list"></ul>
           </div>
+        </div>
         </div>
       </div>
     </div>
