@@ -61,7 +61,7 @@ const init = () => {
 
   // Guest walks into the sea, so the game itself switches to swimming.
   const sea = await guest.evaluate(async () => {
-    const L = await import('./js/world3d-logic.js?v=22');
+    const L = await import('./js/world3d-logic.js?v=23');
     const w = window.__punchFace.getWorld3D();
     let s = null;
     for (let x = 200; x < 260 && !s; x += 2) if (L.isWaterPoint(x, 40) && L.isWaterPoint(x + 8, 40)) s = { x: x + 4, z: 40 };
@@ -75,6 +75,30 @@ const init = () => {
   const swim = await host.evaluate(() => { const rp = [...window.__punchFace.getWorld3D().remotePlayers.values()][0]; return { pose: rp.pose, chute: Boolean(rp.chute?.visible), rootY: +rp.mesh.root.position.y.toFixed(2) }; });
   if (OUT) await host.screenshot({ path: OUT + '/coop2-host-sees-swim.png' });
 
+  // V_16: the guest collects all three prizes. The third one plays its video full screen,
+  // with sound, on BOTH tabs (the host never touched the prize).
+  for (let i = 0; i < 3; i++) {
+    await guest.evaluate((idx) => window.__punchFace.getWorld3D().teleportToPrize(idx), i);
+    await guest.waitForFunction((n) => window.__punchFace.getWorld3D().prizes.filter((p) => p.collected).length > n, i, { timeout: 20000 });
+    if (i < 2) {
+      await guest.waitForSelector('#reward-layer:not([hidden])', { timeout: 20000 });
+      await guest.click('#reward-ok');
+    }
+  }
+  const cinemaState = (p) => p.evaluate(() => {
+    const v = document.getElementById('cinema-video');
+    const r = document.getElementById('cinema-layer').getBoundingClientRect();
+    return { open: !document.getElementById('cinema-layer').hidden, playing: !v.paused, muted: v.muted, t: v.currentTime, cover: r.width === innerWidth && r.height === innerHeight };
+  });
+  await host.waitForSelector('#cinema-layer:not([hidden])', { timeout: 20000 });
+  await guest.waitForSelector('#cinema-layer:not([hidden])', { timeout: 20000 });
+  await host.waitForFunction(() => document.getElementById('cinema-video').currentTime > 0.5, null, { timeout: 20000 });
+  const hostCinema = await cinemaState(host);
+  const guestCinema = await cinemaState(guest);
+  if (OUT) await host.screenshot({ path: OUT + '/coop2-host-sees-prize3-video.png' });
+  await host.keyboard.press('Escape');
+  await guest.keyboard.press('Escape');
+
   // Guest leaves: host frees the friend and the canopy.
   await guest.evaluate(() => window.__punchFace.getWorld3D().mp.leave());
   await host.waitForFunction(() => window.__punchFace.getWorld3D().remotePlayers.size === 0, null, { timeout: 15000 });
@@ -84,8 +108,13 @@ const init = () => {
   assert.equal(swim.pose, 'swim');
   assert.equal(swim.chute, false, 'canopy hidden once swimming');
   assert.ok(swim.rootY < -0.7, `guest sits low in the water (y=${swim.rootY})`);
+  for (const [who, c] of [['host', hostCinema], ['guest', guestCinema]]) {
+    assert.ok(c.open && c.playing, `${who} plays the prize-3 video`);
+    assert.equal(c.muted, false, `${who} hears the video`);
+    assert.ok(c.cover, `${who} video covers the whole window`);
+  }
   assert.deepEqual(errors, [], 'no page errors');
-  console.log(`co-op p2p ok: room ${code}, host saw the guest glide (y=${glide.y}) and swim (y=${swim.rootY}), then leave`);
+  console.log(`co-op p2p ok: room ${code}, host saw the guest glide (y=${glide.y}) and swim (y=${swim.rootY}), both played the prize-3 video with sound (host t=${hostCinema.t.toFixed(1)}s), then leave`);
   await browser.close();
   // The signaling server keeps websockets open, so close() alone would leave the process running.
   signal.close();

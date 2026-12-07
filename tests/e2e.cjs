@@ -92,7 +92,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(await page.textContent('#hud-life'), 'văn ngu 2', 'second life is labeled văn ngu 2');
   assert.equal(await page.evaluate(() => window.__punchFace.game.bruises.length), 0, 'bruises heal on respawn');
 
-  // 3D Mèowami City v17 world check: return home, enter 3D world, verify 180 buildings, >= 85 NPCs, 18 cars, toys, photo mode, mobile controls, 3/3 prizes + tasks, and V_9 features
+  // 3D Mèowami City v17 world check: return home, enter 3D world, verify 180 buildings, >= 85 NPCs, 28 cars, toys, photo mode, mobile controls, 3/3 prizes + tasks, and V_9 features
   await page.click('#btn-home');
   await page.waitForSelector('#screen-entrance.active');
   await page.click('#enter-3d-btn', { force: true });
@@ -102,9 +102,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=22'),
-      import('./js/world3d-art.js?v=22'),
-      import('./js/audio.js?v=22'),
+      import('./js/world3d-logic.js?v=23'),
+      import('./js/world3d-art.js?v=23'),
+      import('./js/audio.js?v=23'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -137,7 +137,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(w3dInfo.friendBillboards, 5, 'should have 5 friend-face rooftop billboards');
   assert.ok(w3dInfo.kiosks >= 18, `should track >= 18 interactive kiosks (saw ${w3dInfo.kiosks})`);
   assert.equal(w3dInfo.hasSoccerBall, true, 'stadium should have interactive soccer ball');
-  assert.equal(w3dInfo.cars, 18, `3D world should have 18 vehicles (saw ${w3dInfo.cars})`);
+  assert.equal(w3dInfo.cars, 28, `3D world should have 28 vehicles (saw ${w3dInfo.cars})`);
   assert.equal(w3dInfo.busSeats, 6, 'Meowami bus should have 6 seats');
   assert.ok(w3dInfo.npcs >= 85, `3D world should have >= 85 lively NPCs (saw ${w3dInfo.npcs})`);
   assert.deepEqual(
@@ -210,13 +210,29 @@ const URL = process.argv[2] || 'http://localhost:8080/';
 
   // Collect all 3 prizes and verify the shared RewardPopup displays each one
   const foundTitles = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
     await page.evaluate((idx) => window.__punchFace.getWorld3D().teleportToPrize(idx), i);
     await page.waitForSelector('#reward-layer:not([hidden])', { timeout: 20000 });
     foundTitles.push((await page.textContent('#reward-title')).trim());
     await page.click('#reward-ok');
     await page.waitForTimeout(300);
   }
+  // V_16: the third prize plays its video full screen with sound instead of the small card
+  await page.evaluate(() => window.__punchFace.getWorld3D().teleportToPrize(2));
+  await page.waitForSelector('#cinema-layer:not([hidden])', { timeout: 20000 });
+  await page.waitForFunction(() => document.getElementById('cinema-video').currentTime > 0.3, null, { timeout: 20000 });
+  const cinema = await page.evaluate(() => {
+    const v = document.getElementById('cinema-video');
+    const r = document.getElementById('cinema-layer').getBoundingClientRect();
+    return { muted: v.muted, paused: v.paused, w: r.width, h: r.height, caption: document.getElementById('cinema-caption').textContent };
+  });
+  assert.equal(cinema.paused, false, 'prize-3 video plays');
+  assert.equal(cinema.muted, false, 'prize-3 video plays with sound');
+  assert.equal(cinema.w, 1280, 'video covers the window width');
+  assert.equal(cinema.h, 720, 'video covers the window height');
+  foundTitles.push(cinema.caption.includes('Văn ngu vãi') ? 'Văn ngu vãi' : cinema.caption);
+  await page.click('#cinema-close');
+  await page.waitForSelector('#cinema-layer[hidden]', { state: 'attached', timeout: 10000 });
   assert.deepEqual(foundTitles, ['+1 Hắt sáng của meo', '+1 Đèn của meo', 'Văn ngu vãi']);
   assert.equal((await page.textContent('#w3d-prizes-count')).trim(), '🎁 3/3');
 
@@ -277,7 +293,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=22');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=23');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -299,7 +315,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=22');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=23');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -628,7 +644,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v22 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel, 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v23 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

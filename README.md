@@ -145,7 +145,7 @@ Màn hình mở đầu giữ nguyên đúng tinh thần **vẽ tay trẻ con —
       <br><h1>🎬</h1>
       <b>⭐ 1000 điểm</b>
       <br><b>Văn ngu vãi</b>
-      <br><sub>Video bất ngờ mở khóa riêng</sub>
+      <br><sub>Video bất ngờ mở khóa riêng (cũng là quà thứ 3 trong Mèowami 3D)</sub>
     </td>
   </tr>
 </table>
@@ -189,6 +189,21 @@ Một hòn đảo ven biển vẽ bằng bút sáp sống động từng góc ph
     <td width="50%" valign="top">
       <h3>📦 Săn quà, Nhiệm vụ &amp; Co-Op P2P</h3>
       Săn đủ <b>3 phần thưởng bí mật</b> (mở khóa sân thượng Khách Sạn Meo) để kích hoạt <b>5 kiểu nhiệm vụ bất tận</b> (Giao hàng, Taxi, Checkpoint, Kho báu, Gói bí mật) cùng chuỗi <b>Streak</b> tiền thưởng. Bật điện thoại <code>P</code> để <b>Dịch Chuyển Nhanh</b> tới 8 địa danh hoặc mở phòng <b>Co-Op P2P qua PeerJS</b> cho bạn bè vào chung chỉ với 1 đường link! Bạn bè thấy nhau <b>bung dù</b> và <b>bơi</b> y như trên máy mình.
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/img/v16-fire-station.jpg" width="100%" alt="Trạm cứu hỏa ban đêm với 2 xe cứu hỏa đỗ trong gara">
+      <h3>🚒 Phố xá như thật: trạm cứu hỏa, cảnh sát, cấp cứu</h3>
+      Các tòa nhà giờ <b>quay mặt ra con đường gần nhất</b> (Nam, Bắc, Đông, Tây) thay vì cùng một hướng. Phố có thêm <b>Trạm Cứu Hỏa</b>, <b>2 đồn cảnh sát</b>, <b>Trạm Cấp Cứu 115</b>, <b>2 trường học</b>, <b>Bưu Điện</b> và <b>Cây Xăng</b>. Xe cứu hỏa, xe cấp cứu và xe cảnh sát <b>đỗ ngay trong gara của trạm</b>, leo lên lái được, có còi đèn nhấp nháy.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/img/v16-street.jpg" width="100%" alt="Phố ban ngày với cảnh sát đi tuần trên vỉa hè">
+      <h3>🏢 Mặt tiền chi tiết &amp; 👮 NPC đủ nghề</h3>
+      Mỗi tòa nhà có cửa sổ khung kính, ban công, cửa chớp, cục nóng điều hòa, bồn nước, chảo vệ tinh, đèn tường, số nhà… ban đêm cửa sổ sáng đèn. Người đi đường có <b>10 nghề</b>: cảnh sát, lính cứu hỏa, nhân viên y tế, công nhân, học sinh, bưu tá, đầu bếp, dân văn phòng, người bán hàng và cư dân lớn tuổi. <b>Cảnh sát đi tuần</b> trên vỉa hè và <b>xe tuần tra</b> chạy vòng quanh phố. Nhặt <b>quà thứ 3</b> là video phát <b>toàn màn hình có tiếng cho cả phòng Co-Op</b> (✕ hoặc <code>Esc</code> để đóng).
     </td>
   </tr>
 </table>
@@ -375,10 +390,11 @@ The opening meadow has **zero text** — just 5 dancing crayon animals wearing y
 - **🍃 Original Animal Crossing–Style WebAudio BGM &amp; Weather:** default station **`🍃 Làng Mèo (AC)`** synthesizes original 16-bar hourly/mood arrangements (**Day · Sunset · Night · Rain**) plus toggleable nature ambience (surf, birds, crickets, rain) right in WebAudio (`js/bgm-ac.js`, zero external files or vocals). Switch between 3 more synth stations (`🖍️ Bút Sáp Pop`, `🌆 Meo FM 80s`, `🌴 Mèo Chill Đảo`) and **5 weather modes** (`Auto`, `☀️ Sunny`, `🌸 Blossom Breeze`, `🌧️ Tropical Rain`, `✨ Firefly Night`) — clearing rain paints a **6-arc rainbow** across the bay for 45s!
 - **🎣 Chill Life, Scenic Rides &amp; P2P Co-Op (`P`):** cast a line at **6 fishing spots** (**14 aquatic species**), catch **10 butterfly &amp; firefly species**, adopt **5 3D pets** (orange cat, brown pup, yellow duck, green frog, pink pig), shoot beach fireworks, ride **4 scenic attractions** (`🎡 Ferris Wheel`, `🎢 Coaster`, `🔭 Observatory`, `🎈 Hot-Air Balloon`), pop **4 toys** (`Q`), snap **MeoGram** photos with **4 filters** (`K`), cycle **5 cameras** (`C`), warp to **8 landmarks**, run **5 endless mission types**, and invite friends via **server-free PeerJS P2P Co-Op** (friends see each other glide on parachutes and swim)! *(Game UI is in Vietnamese.)*
 
+- **🚒 A City That Feels Real:** buildings now face their nearest street (N, S, E or W), every facade has windows, balconies, shutters, AC units, water tanks and lamps (lit windows at night), and new civic buildings join the map: a fire station, 2 police posts, an ambulance station, 2 schools, a post office and a gas station. Fire trucks, ambulances and police cars park inside their station bays and can be driven. Pedestrians now have **10 jobs** (police, firefighter, medic, worker, student, postman, chef, office worker, vendor, elder), police officers walk the beat and patrol cars loop the streets. Picking up the **third gift** plays a full-screen video with sound for everyone in the co-op room (✕ or `Esc` closes it for you).
 **Controls:** `WASD` move/drive · `Shift` sprint / Nitro / descend · `Space` jump / Drift / climb / reel fish · `F` interact / enter buildings &amp; vehicles / cast / board rides · `G` passenger seat · `H` horn · `C` camera mode · mouse wheel / pinch zoom (all the way in = first person) · `Q` toy wheel (`E`/`R` use toy) · `K` photo mode · `P` MeoOS phone · `Esc` close overlay · drag to orbit 360°. Touch screens auto-switch controls for walking, driving, boating, flying, and fishing.
 
 ### 🛠️ Developers
-Zero-build static ES modules (`npm start` → `http://localhost:8080`, `npm test` → 173 unit tests, `node tests/e2e.cjs` → E2E, `node tools/logo.cjs` → redraw crayon brand assets). Powered by MIT-licensed [Matter.js](https://github.com/liabru/matter-js), [three.js](https://threejs.org), [PeerJS](https://peerjs.com), and the SIL OFL 1.1 [Pangolin](https://fonts.google.com/specimen/Pangolin) font. Released under the [MIT License](LICENSE).
+Zero-build static ES modules (`npm start` → `http://localhost:8080`, `npm test` → 199 unit tests, `node tests/e2e.cjs` → E2E, `node tools/logo.cjs` → redraw crayon brand assets). Powered by MIT-licensed [Matter.js](https://github.com/liabru/matter-js), [three.js](https://threejs.org), [PeerJS](https://peerjs.com), and the SIL OFL 1.1 [Pangolin](https://fonts.google.com/specimen/Pangolin) font. Released under the [MIT License](LICENSE).
 
 <br>
 

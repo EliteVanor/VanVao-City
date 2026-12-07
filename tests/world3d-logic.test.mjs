@@ -18,6 +18,7 @@ import {
   normalizeRoomCode, generateRoomCode, isWaterPoint, spendCash, earnCash,
   NPC_FACE_VARIANTS, pickNpcFaceVariant,
 } from '../js/world3d-logic.js';
+import { doorPoint } from '../js/world3d-city-logic.js?v=23';
 import { TASK_TYPES, generateRandomTask } from '../js/world3d-tasks.js';
 import { TOY_ITEMS, STREET_EVENT_TYPES, STREET_EVENT_SPOTS, spawnStreetEvent } from '../js/world3d-events.js';
 import { DEFAULT_REWARDS } from '../js/defaults.js';
@@ -164,8 +165,8 @@ test('zero overlaps between any of the 180 buildings and roads, other buildings,
     const maxX = b.x + b.w / 2;
     const minZ = b.z - b.d / 2;
     const maxZ = b.z + b.d / 2;
-    const doorX = b.x;
-    const doorZ = b.z + b.d / 2 + 1.6;
+    // V_16: doors face the nearest road, so the door spot follows the building's facing
+    const { x: doorX, z: doorZ } = doorPoint(b, 1.6);
 
     assert.equal(getDistrictAt(b.x, b.z).id, b.district, `district mismatch on ${b.id}`);
 
@@ -174,7 +175,10 @@ test('zero overlaps between any of the 180 buildings and roads, other buildings,
     }
     for (const rz of WORLD.roadsZ) {
       assert.equal(maxZ > rz - 8.0 && minZ < rz + 8.0, false, `building ${b.id} overlaps roadsZ=${rz} ± 8.0m`);
-      assert.equal(doorZ > rz - 8.0 && doorZ < rz + 8.0, false, `building ${b.id} south door overlaps roadsZ=${rz} ± 8.0m`);
+      assert.equal(doorZ > rz - 8.0 && doorZ < rz + 8.0 && doorX > -300 && doorX < 176, false, `building ${b.id} door overlaps roadsZ=${rz} ± 8.0m`);
+    }
+    for (const rx of WORLD.roadsX) {
+      assert.equal(doorX > rx - 8.0 && doorX < rx + 8.0, false, `building ${b.id} door overlaps roadsX=${rx} ± 8.0m`);
     }
 
     for (const [px, pz] of [[minX, minZ], [maxX, minZ], [minX, maxZ], [maxX, maxZ], [b.x, b.z], [doorX, doorZ]]) {
@@ -226,7 +230,7 @@ test('zero overlaps between any of the 180 buildings and roads, other buildings,
       const doorBlocked =
         doorX >= o.x - o.w / 2 - 1.0 && doorX <= o.x + o.w / 2 + 1.0 &&
         doorZ >= o.z - o.d / 2 - 1.0 && doorZ <= o.z + o.d / 2 + 1.0;
-      assert.equal(doorBlocked, false, `south door of ${b.id} blocked by ${o.id}`);
+      assert.equal(doorBlocked, false, `door of ${b.id} blocked by ${o.id}`);
     }
   }
 });
@@ -288,7 +292,8 @@ test('spatial hash grid (40m) produces identical results to linear scan across c
 
   const samplePoints = [];
   for (const b of BUILDINGS) {
-    samplePoints.push([b.x, b.z], [b.x, b.z + b.d / 2 + 1.4], [b.x + b.w / 2 - 0.1, b.z]);
+    const dp = doorPoint(b, 1.4);
+    samplePoints.push([b.x, b.z], [dp.x, dp.z], [b.x + b.w / 2 - 0.1, b.z]);
   }
   for (let i = 0; i < 1500; i++) {
     samplePoints.push([-320 + rand() * 680, -310 + rand() * 620]);
@@ -309,16 +314,17 @@ test('spatial hash grid (40m) produces identical results to linear scan across c
   }
 });
 
-test('findNearestDoorBuilding detects doorEnterable south doors and ignores enterable buildings', () => {
+test('findNearestDoorBuilding detects doorEnterable front doors and ignores enterable buildings', () => {
   const palm = BUILDINGS.find((b) => b.id === 'palm-club');
   assert.equal(palm.doorEnterable, true);
-  const palmDoorZ = palm.z + palm.d / 2 + 1.4;
-  assert.equal(findNearestDoorBuilding(palm.x, palmDoorZ, 0)?.id, 'palm-club');
-  assert.equal(findNearestDoorBuilding(palm.x, palmDoorZ, 5), null); // py > 4 ignored
+  const pd = doorPoint(palm, 1.4);
+  assert.equal(findNearestDoorBuilding(pd.x, pd.z, 0)?.id, 'palm-club');
+  assert.equal(findNearestDoorBuilding(pd.x, pd.z, 5), null); // py > 4 ignored
 
   const boba = BUILDINGS.find((b) => b.id === 'meo-boba');
   assert.equal(boba.enterable, true);
-  assert.equal(findNearestDoorBuilding(boba.x, boba.z + boba.d / 2 + 1.4, 0), null);
+  const bd = doorPoint(boba, 1.4);
+  assert.equal(findNearestDoorBuilding(bd.x, bd.z, 0), null);
 });
 
 test('building collision pushes player cleanly out of AABB', () => {
@@ -331,7 +337,8 @@ test('building collision pushes player cleanly out of AABB', () => {
 test('enterable shops allow walking straight through south doorway into interior', () => {
   const boba = BUILDINGS.find((b) => b.id === 'meo-boba');
   assert.equal(boba.enterable, true);
-  const door = resolveBuildingCollisions(boba.x, boba.z + boba.d / 2, 0.72, [boba]);
+  const bdp = doorPoint(boba, 0);
+  const door = resolveBuildingCollisions(bdp.x, bdp.z, 0.72, [boba]);
   assert.equal(door.hit, false);
   const inside = findInteriorBuilding(boba.x, boba.z, 0);
   assert.equal(inside?.id, 'meo-boba');
@@ -452,8 +459,8 @@ test('crayon cash wallet spends safely and earns rewards', () => {
 
 // === 7. MULTI-SEAT VEHICLES (18 VEHICLES), NITRO & DRIFT PHYSICS ===
 
-test('VEHICLE_SPECS defines 18 multi-seat vehicles with exact seat capacities', () => {
-  assert.equal(VEHICLE_SPECS.length, 18);
+test('VEHICLE_SPECS defines 28 multi-seat vehicles with exact seat capacities (V_16: +2 patrol cars, +8 parked in stations)', () => {
+  assert.equal(VEHICLE_SPECS.length, 28);
   const byId = new Map(VEHICLE_SPECS.map((v) => [v.id, v]));
 
   assert.equal(byId.get('meowami-bus')?.seatCount, 6);

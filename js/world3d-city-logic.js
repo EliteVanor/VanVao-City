@@ -1,0 +1,349 @@
+// Mèowami city layout rules (V_16): which way each building faces, where its door is,
+// its collision walls, civic stations and NPC jobs. Pure data and math: no DOM, no THREE.
+//
+// Frames: a building's data keeps its world footprint (w along x, d along z).
+// Its LOCAL frame has the front (door side) at +z. `facing` names the world side the front looks at.
+//   S → local +z = world +z (the old default)   N → world -z
+//   E → world +x                                W → world -x
+// The yaw of a facing uses the game's atan2(x, z) convention, so a player with that yaw faces out of the door.
+
+export const FACING_YAW = { S: 0, N: Math.PI, E: Math.PI / 2, W: -Math.PI / 2 };
+export const FACINGS = ['S', 'N', 'E', 'W'];
+
+/** Frontage width and depth of a building in its local frame. */
+export function localDims(b) {
+  const f = b.facing || 'S';
+  return f === 'E' || f === 'W' ? { lw: b.d, ld: b.w } : { lw: b.w, ld: b.d };
+}
+
+/** Local (lx along the front, lz out of the front) → world {x, z}. */
+export function localToWorld(b, lx, lz) {
+  switch (b.facing || 'S') {
+    case 'N': return { x: b.x - lx, z: b.z - lz };
+    case 'E': return { x: b.x + lz, z: b.z - lx };
+    case 'W': return { x: b.x - lz, z: b.z + lx };
+    default: return { x: b.x + lx, z: b.z + lz };
+  }
+}
+
+/** World → local, the inverse of localToWorld. */
+export function worldToLocal(b, x, z) {
+  const dx = x - b.x;
+  const dz = z - b.z;
+  switch (b.facing || 'S') {
+    case 'N': return { lx: -dx, lz: -dz };
+    case 'E': return { lx: -dz, lz: dx };
+    case 'W': return { lx: dz, lz: -dx };
+    default: return { lx: dx, lz: dz };
+  }
+}
+
+/** A local axis-aligned box → world AABB. */
+export function localBoxToWorld(b, minLx, maxLx, minLz, maxLz) {
+  const a = localToWorld(b, minLx, minLz);
+  const c = localToWorld(b, maxLx, maxLz);
+  return {
+    minX: Math.min(a.x, c.x), maxX: Math.max(a.x, c.x),
+    minZ: Math.min(a.z, c.z), maxZ: Math.max(a.z, c.z),
+  };
+}
+
+/** The spot in front of the door, `out` meters from the front wall. */
+export function doorPoint(b, out = 1.4) {
+  const { ld } = localDims(b);
+  return localToWorld(b, 0, ld / 2 + out);
+}
+
+/** Where a player stands after leaving through the door, facing out. */
+export function exitPose(b, out = 2.2) {
+  const p = doorPoint(b, out);
+  return { x: p.x, y: 0, z: p.z, yaw: FACING_YAW[b.facing || 'S'] };
+}
+
+/**
+ * Solid parts of a building as world AABBs.
+ * - plain building: its footprint
+ * - walk-in shop (`enterable`): 4 walls with a door gap in the front wall
+ * - station with open garage bays (`bays`): a back block, side walls and pillars between bays
+ */
+export function buildingColliders(b) {
+  const { lw, ld } = localDims(b);
+  const hw = lw / 2;
+  const hd = ld / 2;
+  if (b.enterable && !b.doorEnterable) {
+    const t = 0.7;
+    const halfDoor = (b.doorW || 4.2) / 2;
+    return [
+      localBoxToWorld(b, -hw, hw, -hd, -hd + t),
+      localBoxToWorld(b, -hw, -hw + t, -hd, hd),
+      localBoxToWorld(b, hw - t, hw, -hd, hd),
+      localBoxToWorld(b, -hw, -halfDoor, hd - t, hd),
+      localBoxToWorld(b, halfDoor, hw, hd - t, hd),
+    ].filter((r) => r.maxX > r.minX && r.maxZ > r.minZ);
+  }
+  if (b.bays) {
+    const bayD = b.bays.depth;
+    const frontZ = hd - bayD;
+    const out = [localBoxToWorld(b, -hw, hw, -hd, frontZ)];
+    if (b.bays.posts) {
+      // open canopy: slim posts at the front edge only
+      for (const p of canopyPosts(b)) out.push(localBoxToWorld(b, p.lx - 0.3, p.lx + 0.3, p.lz - 0.3, p.lz + 0.3));
+      return out;
+    }
+    for (const [a, c] of bayWallSpans(b)) out.push(localBoxToWorld(b, a, c, frontZ, hd));
+    return out;
+  }
+  return [{ minX: b.x - b.w / 2, maxX: b.x + b.w / 2, minZ: b.z - b.d / 2, maxZ: b.z + b.d / 2 }];
+}
+
+/** Local x spans of the solid walls and pillars between the open bays of a station. */
+export function bayWallSpans(b) {
+  const { lw } = localDims(b);
+  const { count, width, wall = 0.8 } = b.bays;
+  const spans = [];
+  const total = count * width + (count + 1) * wall;
+  const start = -total / 2;
+  // outer side walls fill out to the building edge
+  spans.push([-lw / 2, start + wall]);
+  for (let i = 1; i < count; i++) {
+    const x = start + i * (width + wall);
+    spans.push([x, x + wall]);
+  }
+  spans.push([start + total - wall, lw / 2]);
+  return spans.filter(([a, c]) => c - a > 0.05);
+}
+
+/** Local positions of the slim posts holding up an open canopy (gas station). */
+export function canopyPosts(b) {
+  const { lw, ld } = localDims(b);
+  const z = ld / 2 - 0.6;
+  return [-lw / 2 + 0.6, 0, lw / 2 - 0.6].map((lx) => ({ lx, lz: z }));
+}
+
+/** Center (world) and yaw of each open bay, for parking vehicles inside it. */
+export function bayParkingSpots(b) {
+  if (!b.bays) return [];
+  const { count, width, wall = 0.8, depth } = b.bays;
+  const { ld } = localDims(b);
+  const total = count * width + (count + 1) * wall;
+  const start = -total / 2;
+  const spots = [];
+  for (let i = 0; i < count; i++) {
+    const lx = start + wall + i * (width + wall) + width / 2;
+    const lz = ld / 2 - depth / 2;
+    spots.push({ ...localToWorld(b, lx, lz), yaw: FACING_YAW[b.facing || 'S'] });
+  }
+  return spots;
+}
+
+/**
+ * Road segments: center line, axis and span. `axis: 'x'` roads run north-south at a fixed x.
+ * Built from the same numbers the renderer uses.
+ */
+export function roadSegments(world) {
+  const segs = [];
+  for (const rx of world.roadsX) {
+    const zMin = rx === 168 ? -276 : -232;
+    const zMax = rx === -224 ? 120 : rx === 168 ? 232 : 296;
+    segs.push({ axis: 'x', at: rx, min: zMin, max: zMax });
+  }
+  for (const rz of world.roadsZ) {
+    const xMin = rz === 224 ? -120 : -300;
+    segs.push({ axis: 'z', at: rz, min: xMin, max: 176 });
+  }
+  return segs;
+}
+
+/** Gap from one face of a building to the nearest road edge in front of it, or Infinity. */
+export function faceRoadGap(b, facing, segs, halfRoad = 8) {
+  const minX = b.x - b.w / 2;
+  const maxX = b.x + b.w / 2;
+  const minZ = b.z - b.d / 2;
+  const maxZ = b.z + b.d / 2;
+  let best = Infinity;
+  for (const s of segs) {
+    if (facing === 'S' || facing === 'N') {
+      if (s.axis !== 'z' || b.x < s.min || b.x > s.max) continue;
+      const gap = facing === 'S' ? (s.at - halfRoad) - maxZ : minZ - (s.at + halfRoad);
+      if (gap >= 0 && gap < best) best = gap;
+    } else {
+      if (s.axis !== 'x' || b.z < s.min || b.z > s.max) continue;
+      const gap = facing === 'E' ? (s.at - halfRoad) - maxX : minX - (s.at + halfRoad);
+      if (gap >= 0 && gap < best) best = gap;
+    }
+  }
+  return best;
+}
+
+function pointInBox(x, z, b, pad) {
+  return x >= b.x - b.w / 2 - pad && x <= b.x + b.w / 2 + pad
+    && z >= b.z - b.d / 2 - pad && z <= b.z + b.d / 2 + pad;
+}
+
+/**
+ * Pick each building's facing: the face closest to a road, as in a real street.
+ * A face only counts when its door spot leaves room for a sidewalk (`minGap`) and is not
+ * blocked by a neighbour. Buildings far from any road (beach, islands, piers) keep facing south.
+ * An explicit `facing` in the data wins.
+ */
+export function assignFacings(buildings, world, { minGap = 2.4, maxGap = 34, isBlocked = null } = {}) {
+  const segs = roadSegments(world);
+  for (const b of buildings) {
+    if (b.facing) continue;
+    const ranked = FACINGS
+      .map((f, order) => ({ f, order, gap: faceRoadGap(b, f, segs) }))
+      .filter((c) => c.gap >= minGap && c.gap <= maxGap)
+      .sort((a, c) => (a.gap - c.gap) || (a.order - c.order));
+    let pick = 'S';
+    for (const c of ranked) {
+      const probe = { ...b, facing: c.f };
+      const door = doorPoint(probe, 1.6);
+      const far = doorPoint(probe, 3.2);
+      const blocked = buildings.some((o) => o !== b && (pointInBox(door.x, door.z, o, 1.0) || pointInBox(far.x, far.z, o, 0.2)))
+        || (isBlocked && (isBlocked(door.x, door.z) || isBlocked(far.x, far.z)));
+      if (!blocked) { pick = c.f; break; }
+    }
+    b.facing = pick;
+  }
+  return buildings;
+}
+
+// ---------------------------------------------------------------------------
+// Civic stations (V_16). Each replaces a duplicate generic building in place.
+// ---------------------------------------------------------------------------
+
+/** Station kinds with garage bays and the vehicles parked inside them. */
+export const STATION_KINDS = {
+  fire: { bays: { count: 2, width: 5.6, depth: 8.2, wall: 0.9 }, vehicle: 'firetruck' },
+  police: { bays: { count: 2, width: 4.6, depth: 7.0, wall: 0.8 }, vehicle: 'police' },
+  ambulance: { bays: { count: 2, width: 4.6, depth: 7.2, wall: 0.8 }, vehicle: 'ambulance' },
+  gas: { bays: { count: 2, width: 6.0, depth: 7.6, wall: 0.6, posts: true }, vehicle: null },
+};
+
+// ---------------------------------------------------------------------------
+// NPC jobs (V_16)
+// ---------------------------------------------------------------------------
+
+/** Each job: outfit colors, a hat shape, extras, and short Vietnamese lines for the speech bubble. */
+export const NPC_JOBS = {
+  police: {
+    name: 'Cảnh sát', shirt: '#2f6fd6', pants: '#1f2f5c', hat: '#1f2f5c', hatShape: 'cap', extras: ['badge', 'belt', 'radio'],
+    lines: ['Đi đường cẩn thận nha!', 'Khu này an toàn rồi 👮', 'Đội mũ khi lái xe nhé!', 'Tuần tra xong vòng này!'],
+  },
+  firefighter: {
+    name: 'Lính cứu hỏa', shirt: '#e5322d', pants: '#3a3538', hat: '#ffd84a', hatShape: 'helmet', extras: ['stripes', 'belt'],
+    lines: ['Phòng cháy hơn chữa cháy!', 'Gọi 114 khi có cháy nhé 🚒', 'Vòi rồng sẵn sàng!'],
+  },
+  medic: {
+    name: 'Nhân viên y tế', shirt: '#fbf7ec', pants: '#7cc4f0', hat: '#fbf7ec', hatShape: 'none', extras: ['coat', 'cross', 'stethoscope'],
+    lines: ['Uống đủ nước nha!', 'Cấp cứu gọi 115 🚑', 'Nhớ ngủ sớm đó!'],
+  },
+  worker: {
+    name: 'Công nhân', shirt: '#ff944d', pants: '#3a5a8c', hat: '#ffd84a', hatShape: 'hardhat', extras: ['vest', 'belt'],
+    lines: ['Công trình đang thi công!', 'Cẩn thận vật rơi nha 🚧', 'Xong ca rồi đi ăn phở!'],
+  },
+  student: {
+    name: 'Học sinh', shirt: '#ffffff', pants: '#2f4f9c', hat: '#26221f', hatShape: 'none', extras: ['backpack', 'scarf'],
+    lines: ['Sắp trễ học rồi! 🎒', 'Mai kiểm tra toán…', 'Ra chơi đá cầu không?'],
+  },
+  postman: {
+    name: 'Bưu tá', shirt: '#2e8b57', pants: '#26221f', hat: '#2e8b57', hatShape: 'cap', extras: ['satchel'],
+    lines: ['Thư của bạn đây! ✉️', 'Hôm nay giao 50 thư!', 'Bưu điện mở tới 6 giờ!'],
+  },
+  chef: {
+    name: 'Đầu bếp', shirt: '#fbf7ec', pants: '#26221f', hat: '#fbf7ec', hatShape: 'chef', extras: ['apron'],
+    lines: ['Phở nóng đây! 🍜', 'Nêm nếm vừa ăn chưa?', 'Quán mở tới khuya nha!'],
+  },
+  office: {
+    name: 'Nhân viên văn phòng', shirt: '#dfe9f5', pants: '#3a3538', hat: '#3a3538', hatShape: 'none', extras: ['tie', 'briefcase'],
+    lines: ['Họp lúc 9 giờ…', 'Cà phê sữa đá thôi ☕', 'Deadline dí quá!'],
+  },
+  vendor: {
+    name: 'Người bán hàng', shirt: '#ff7eb6', pants: '#6b4f9c', hat: '#e8c070', hatShape: 'conical', extras: ['apron'],
+    lines: ['Bánh mì nóng giòn đây!', 'Mua giùm ủng hộ nha!', 'Trà đá miễn phí!'],
+  },
+  elder: {
+    name: 'Cư dân lớn tuổi', shirt: '#c9b38a', pants: '#6b5a4a', hat: '#b9b2a6', hatShape: 'none', extras: ['cane'],
+    lines: ['Ngày xưa phố này toàn ruộng…', 'Đi chậm thôi con!', 'Tập dưỡng sinh không?'],
+  },
+};
+
+export const NPC_JOB_IDS = Object.keys(NPC_JOBS);
+
+// Which jobs show up near which kind of building. Weights, not exact shares.
+const NEAR_STATION_JOB = { fire: 'firefighter', police: 'police', ambulance: 'medic', school: 'student', post: 'postman' };
+const THEME_JOBS = {
+  cafe: ['chef', 'vendor', 'office'], bakery: ['chef', 'vendor'], office: ['office', 'office', 'worker'],
+  clinic: ['medic', 'elder'], shop: ['vendor', 'office'], home: ['elder', 'student'], gym: ['student', 'office'],
+  cinema: ['student', 'office'], arcade: ['student'], studio: ['student', 'office'], beach: ['vendor', 'elder'],
+  civic: ['office', 'police'], observatory: ['student', 'elder'], rooftop_lounge: ['office'],
+};
+const DISTRICT_JOBS = {
+  'dai-hoc': ['student', 'student', 'student'], 'cang-meowami': ['worker', 'worker'], 'san-bay': ['worker', 'office'],
+  'pho-dem': ['vendor', 'chef'], 'trung-tam': ['office', 'office'], 'bai-bien': ['vendor'],
+};
+
+/**
+ * Pick a job for an NPC from where it stands: the station or building next to it, then the district.
+ * `rand` is 0..1 (pass a seeded value so every co-op player gets the same city).
+ * Returns null for about a third of the crowd so plain townsfolk stay.
+ */
+export function pickNpcJob({ nearBuilding = null, district = null, rand = 0 } = {}) {
+  if (nearBuilding?.civic && NEAR_STATION_JOB[nearBuilding.civic] && rand < 0.85) {
+    return NEAR_STATION_JOB[nearBuilding.civic];
+  }
+  if (rand < 0.3) return null;
+  const pool = [
+    ...(THEME_JOBS[nearBuilding?.roomTheme] || []),
+    ...(DISTRICT_JOBS[district] || []),
+    'office', 'student', 'worker', 'vendor', 'elder',
+  ];
+  const t = (rand - 0.3) / 0.7;
+  return pool[Math.min(pool.length - 1, Math.floor(t * pool.length))];
+}
+
+// ---------------------------------------------------------------------------
+// Police foot patrols (V_16): pairs of officers walking a loop of sidewalk corners.
+// ---------------------------------------------------------------------------
+
+/** Sidewalk loop around the block whose corner intersections are (x0,z0)-(x1,z1). */
+export function blockPatrolRoute(x0, z0, x1, z1, inset = 10.8) {
+  const ax = Math.min(x0, x1) + inset;
+  const bx = Math.max(x0, x1) - inset;
+  const az = Math.min(z0, z1) + inset;
+  const bz = Math.max(z0, z1) - inset;
+  return [[ax, az], [bx, az], [bx, bz], [ax, bz]];
+}
+
+/** Move a walker along a closed route at `speed`. Returns the new state with yaw facing the way it walks. */
+export function stepPatrol(state, route, speed, dt) {
+  let { leg = 0, x, z } = state;
+  let left = speed * dt;
+  let yaw = state.yaw || 0;
+  for (let guard = 0; guard < 8 && left > 0; guard++) {
+    const [tx, tz] = route[(leg + 1) % route.length];
+    const dx = tx - x;
+    const dz = tz - z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 1e-6) { leg = (leg + 1) % route.length; continue; }
+    yaw = Math.atan2(dx, dz);
+    if (dist <= left) {
+      x = tx; z = tz; left -= dist;
+      leg = (leg + 1) % route.length;
+    } else {
+      x += (dx / dist) * left;
+      z += (dz / dist) * left;
+      left = 0;
+    }
+  }
+  return { leg, x, z, yaw };
+}
+
+// ---------------------------------------------------------------------------
+// Prize cinema (V_16): the third prize plays its video full screen for everyone.
+// ---------------------------------------------------------------------------
+
+/** True when collecting this prize should open the full-screen cinema (it has a video). */
+export function prizeOpensCinema(prize) {
+  return Boolean(prize && prize.index === 2 && (prize.reward?.videoSrc || prize.reward?.videoKey));
+}
