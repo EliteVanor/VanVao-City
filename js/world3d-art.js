@@ -2,16 +2,26 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=25';
-import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=25';
-import { facadePieces, shade } from './world3d-facade-logic.js?v=25';
-import { mergePieces } from './world3d-kit.js?v=25';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=26';
+import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=26';
+import { facadePieces, shade } from './world3d-facade-logic.js?v=26';
+import { mergePieces } from './world3d-kit.js?v=26';
 
 export const INK_HEX = 0x26221f;
 const INK_STR = '#26221f';
 const PAPER_STR = '#fbf7ec';
 
 const texCache = new Map();
+
+/**
+ * Every crayon canvas texture goes through here (V_19). Anisotropic filtering keeps roads, sidewalks
+ * and facades seen at a slant from smearing into blocky pixels; three.js clamps it to what the GPU allows.
+ */
+export function canvasTexture(canvas) {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = 4;
+  return tex;
+}
 const matCache = new Map();
 const geoCache = new Map();
 const edgesCache = new WeakMap();
@@ -208,7 +218,7 @@ export function crayonTexture(color, seed = 1, opts = {}) {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   paintCrayonFill(c.getContext('2d'), 128, 128, color, seed, opts);
-  const tex = new THREE.CanvasTexture(c);
+  const tex = canvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   if (opts.repeat) tex.repeat.set(opts.repeat, opts.repeat);
@@ -393,7 +403,7 @@ export function buildingFacadeTexture(color, accent, style = 'deco', seed = 7, o
     }
   }
 
-  const tex = new THREE.CanvasTexture(c);
+  const tex = canvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.userData.shared = true;
   texCache.set(key, tex);
@@ -577,7 +587,7 @@ export function muralTexture(seed = 1) {
     drawStar(206, 198, 22, '#4df5ff');
   }
 
-  const tex = new THREE.CanvasTexture(c);
+  const tex = canvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.userData.shared = true;
   texCache.set(key, tex);
@@ -604,7 +614,7 @@ function stripedAwningTexture(colorA = '#ff7eb6', colorB = '#fffdf5', seed = 1) 
   g.strokeStyle = INK_STR;
   g.lineWidth = 4;
   g.strokeRect(2, 2, 124, 124);
-  const tex = new THREE.CanvasTexture(c);
+  const tex = canvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.userData.shared = true;
   texCache.set(key, tex);
@@ -638,7 +648,7 @@ function verticalSignTexture(text, bg = '#241c3b', fg = '#fffdf5', neon = '#4df5
     g.fillText(ch, 32, 14 + step * (i + 0.5), 44);
   });
 
-  const tex = new THREE.CanvasTexture(c);
+  const tex = canvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.userData.shared = true;
   texCache.set(key, tex);
@@ -716,7 +726,7 @@ export function applyFriendBillboardFace(slots = [], faceCanvas = null) {
     g.fillText(sp.sub, 330, 162, 286);
 
     if (slot.customTex) slot.customTex.dispose();
-    const tex = new THREE.CanvasTexture(c);
+    const tex = canvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.userData.shared = true;
     slot.customTex = tex;
@@ -760,7 +770,7 @@ function billboardTexture(seed = 1) {
   g.font = "bold 32px Pangolin, 'Comic Sans MS', cursive";
   g.fillText(sp.sub, 256, 174, 448);
 
-  const tex = new THREE.CanvasTexture(c);
+  const tex = canvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.userData.shared = true;
   texCache.set(key, tex);
@@ -784,7 +794,7 @@ function checkerFloorTexture(colorA = '#ffd9e8', colorB = '#fff9ef', seed = 1) {
   g.lineWidth = 2;
   g.strokeRect(0, 0, 64, 64);
   g.strokeRect(64, 64, 64, 64);
-  const tex = new THREE.CanvasTexture(c);
+  const tex = canvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(5, 5);
@@ -853,7 +863,7 @@ function cinemaScreenTexture() {
   g.textBaseline = 'middle';
   g.fillText('★ PHIM MÈO 6D ★', 240, 214);
 
-  const tex = new THREE.CanvasTexture(c);
+  const tex = canvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.userData.shared = true;
   texCache.set(key, tex);
@@ -878,7 +888,7 @@ function soundwaveTexture() {
     g.lineWidth = 2;
     g.strokeRect(22 + i * 26, (160 - h) / 2, 18, h);
   });
-  const tex = new THREE.CanvasTexture(c);
+  const tex = canvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.userData.shared = true;
   texCache.set(key, tex);
@@ -917,7 +927,7 @@ function catFaceTexture() {
     g.beginPath(); g.moveTo(12, wy - 2); g.lineTo(34, wy + 2); g.stroke();
     g.beginPath(); g.moveTo(116, wy - 2); g.lineTo(94, wy + 2); g.stroke();
   }
-  const tex = new THREE.CanvasTexture(c);
+  const tex = canvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.userData.shared = true;
   texCache.set(key, tex);
@@ -940,7 +950,7 @@ function hoverDeckTexture() {
   g.strokeStyle = INK_STR;
   g.lineWidth = 4;
   g.strokeRect(42, 8, 44, 240);
-  const tex = new THREE.CanvasTexture(c);
+  const tex = canvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.userData.shared = true;
   texCache.set(key, tex);
@@ -961,7 +971,7 @@ export function signTexture(text, bg = '#ffe14d', fg = '#26221f') {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText(text, 128, 33, 235);
-  const tex = new THREE.CanvasTexture(c);
+  const tex = canvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.userData.shared = true;
   texCache.set(key, tex);
@@ -1020,7 +1030,7 @@ export function badgeSprite(text, { bg = '#fff7d6', size = 2.4, fontSize = 58, d
     g.textBaseline = 'middle';
     g.fillText(text, 128, 66, 206);
 
-    tex = new THREE.CanvasTexture(c);
+    tex = canvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.userData.shared = true;
     texCache.set(texKey, tex);
@@ -1052,6 +1062,7 @@ export function addInkOutline(mesh, threshold = 24) {
     perGeo.set(threshold, edges);
   }
   const line = new THREE.LineSegments(edges, INK_LINE_MAT);
+  line.userData.ink = true;
   mesh.add(line);
   return mesh;
 }
@@ -1286,7 +1297,7 @@ export function buildPlayer3D(skin, faceCanvas, tone = '#f2c29b') {
     frontMat = byTone.get(tone);
     if (!frontMat) {
       const fc = fitOvalFaceToSquare(faceCanvas, tone, 256);
-      const fTex = new THREE.CanvasTexture(fc);
+      const fTex = canvasTexture(fc);
       fTex.colorSpace = THREE.SRGBColorSpace;
       fTex.userData.shared = true;
       frontMat = new THREE.MeshBasicMaterial({ map: fTex });
@@ -2053,7 +2064,7 @@ function getNpcFaceMaterial(variant, seed = 1) {
       const fc = document.createElement('canvas');
       fc.width = fc.height = 128;
       drawDefaultNpcFace(fc.getContext('2d'), 128, faceBucket);
-      faceTex = new THREE.CanvasTexture(fc);
+      faceTex = canvasTexture(fc);
       faceTex.colorSpace = THREE.SRGBColorSpace;
       faceTex.userData.shared = true;
       texCache.set(faceKey, faceTex);
@@ -2077,7 +2088,7 @@ function getNpcFaceMaterial(variant, seed = 1) {
   const g = fc.getContext('2d');
   drawDefaultNpcFace(g, 256, propSeed(seed, 6));
 
-  const tex = new THREE.CanvasTexture(fc);
+  const tex = canvasTexture(fc);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.userData.shared = true;
   texCache.set(texKey, tex);
@@ -2635,7 +2646,11 @@ export function buildFacadeKit3D(b, glowList = null, { lite = false } = {}) {
     const mesh = new THREE.Mesh(geometry, getKitMat());
     mesh.receiveShadow = true;
     group.add(mesh);
-    if (edges) group.add(new THREE.LineSegments(edges, INK_LINE_MAT));
+    if (edges) {
+      const kitLines = new THREE.LineSegments(edges, INK_LINE_MAT);
+      kitLines.userData.ink = true;
+      group.add(kitLines);
+    }
   }
   if (glow.length) {
     const { geometry } = mergePieces(glow, { outlines: false });
@@ -4783,7 +4798,7 @@ export function buildSkyDome3D() {
   canvas.width = 16;
   canvas.height = 128;
   const ctx = canvas.getContext('2d');
-  const tex = new THREE.CanvasTexture(canvas);
+  const tex = canvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
 
   const updateGradient = (topHex, horizonHex) => {
@@ -5479,7 +5494,7 @@ export function buildStuntRamp3D(ramp = {}) {
       g.lineTo(102, cy + 20);
       g.stroke();
     }
-    chevronTex = new THREE.CanvasTexture(c);
+    chevronTex = canvasTexture(c);
     chevronTex.colorSpace = THREE.SRGBColorSpace;
     texCache.set(texKey, chevronTex);
   }

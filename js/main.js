@@ -6,13 +6,13 @@ import { loadJSON, saveJSON } from './storage.js';
 import { loadFriendFace } from './face.js';
 import { SKINS, SKIN_ORDER, layout } from './bodies.js';
 import { BACKGROUNDS, BG_ORDER } from './backgrounds.js';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=25';
-import { Entrance } from './entrance.js?v=25';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=26';
+import { Entrance } from './entrance.js?v=26';
 import { setBoil } from './crayon.js';
-import { loadRewards, RewardPopup } from './rewards.js?v=25';
-import { PrizeCinema } from './cinema.js?v=25';
+import { loadRewards, RewardPopup } from './rewards.js?v=26';
+import { PrizeCinema } from './cinema.js?v=26';
 import { getBlob } from './storage.js';
-import * as audio from './audio.js?v=25';
+import * as audio from './audio.js?v=26';
 
 const $ = (id) => document.getElementById(id);
 
@@ -127,10 +127,10 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=25'),
-      import('./world3d-logic.js?v=25'),
-      import('./world3d-events.js?v=25'),
-      import('./world3d-touch.js?v=25'),
+      import('./world3d.js?v=26'),
+      import('./world3d-logic.js?v=26'),
+      import('./world3d-events.js?v=26'),
+      import('./world3d-touch.js?v=26'),
       fontsReady,
     ]);
     logic3dMod = lmod;
@@ -157,11 +157,8 @@ async function launch3dWorld(autoRoom = '') {
         skin: SKINS[settings.skin],
         rewards: loadRewards(),
       });
-      // Collapse hints by default on small phone/landscape screens so the 3D viewport stays clean
-      // A choice the player made with the 🗺️ button wins over the screen-size default.
-      const hintsOpen = loadJSON('w3d-hints-open', !isTouchLayout) === true;
-      $('w3d-hints').hidden = !hintsOpen;
-      $('w3d-btn-hints').setAttribute('aria-pressed', String(hintsOpen));
+      // V_19: the task / event / hint dock starts closed every time the world opens.
+      setDockOpen(false);
       touchCtrl = tmod.createTouchController({
         $,
         getWorld3D: () => world3d,
@@ -1025,6 +1022,7 @@ function update3dHud(h) {
       taskCard.hidden = true;
     }
   }
+  updateDockSummary(activeTask, h.streetEvent);
 
   if (!$('w3d-phone').hidden) {
     syncNowPlayingUI(h.nowPlaying);
@@ -1119,13 +1117,40 @@ function openShopModal(interaction) {
   if (!dlg.open) dlg.showModal();
 }
 
-$('w3d-btn-hints').addEventListener('click', () => {
-  const box = $('w3d-hints');
-  const nextHidden = !box.hidden;
-  box.hidden = nextHidden;
-  $('w3d-btn-hints').setAttribute('aria-pressed', String(!nextHidden));
-  saveJSON('w3d-hints-open', !nextHidden);
-});
+// V_19: one side dock holds the active task, the street event and the prize hints.
+// Closed, it is a single chip that sums up what is running (e.g. "🏁 116s · 🐱 60s").
+function setDockOpen(open) {
+  const body = $('w3d-dock-body');
+  const btn = $('w3d-dock-toggle');
+  if (!body || !btn) return;
+  body.hidden = !open;
+  btn.setAttribute('aria-expanded', String(open));
+  btn.setAttribute('aria-label', open ? 'Đóng bảng nhiệm vụ, sự kiện và gợi ý' : 'Mở bảng nhiệm vụ, sự kiện và gợi ý');
+  $('w3d-dock').classList.toggle('open', open);
+  if (open) $('w3d-dock').classList.remove('fresh');
+}
+$('w3d-dock-toggle')?.addEventListener('click', () => setDockOpen($('w3d-dock-body').hidden));
+
+let lastDockSummary = '';
+function updateDockSummary(task, ev) {
+  const parts = [];
+  if (task) parts.push(`${task.emoji || '🎯'} ${Math.max(0, Math.ceil(task.timeLeft ?? 0))}s`);
+  if (ev) parts.push(`${ev.icon || ev.emoji || '⚡'} ${Math.max(0, Math.ceil(ev.timeLeft ?? 0))}s`);
+  const text = parts.length ? parts.join(' · ') : '🗺️';
+  const key = `${task?.title || ''}|${ev?.title || ''}`;
+  const el = $('w3d-dock-summary');
+  if (el && el.textContent !== text) el.textContent = text;
+  // Something new started while the dock is closed: pulse the chip once so it gets noticed.
+  if (key !== lastDockSummary) {
+    if ((task || ev) && $('w3d-dock-body')?.hidden) {
+      const dock = $('w3d-dock');
+      dock.classList.remove('fresh');
+      void dock.offsetWidth;
+      dock.classList.add('fresh');
+    }
+    lastDockSummary = key;
+  }
+}
 
 let stuntBannerTimer = null;
 let photoModeOpen = false;

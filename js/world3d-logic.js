@@ -5,7 +5,7 @@
 
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=25';
+} from './world3d-city-logic.js?v=26';
 
 export const WORLD = {
   minX: -320,
@@ -1753,7 +1753,34 @@ export const DETAIL_CULL = {
   // Street people (about 10 parts each) are hidden past these distances.
   desktopPeopleDist: 165,
   mobilePeopleDist: 115,
+  // V_19: crayon ink outlines past these distances turn into sub-pixel black specks, so they are hidden.
+  desktopInkDist: 140,
+  mobileInkDist: 60,
 };
+
+/** True when an ink outline at squared distance `distSq` should still be drawn. */
+export function isInkInRange(distSq, isMobile = false) {
+  const d = isMobile ? DETAIL_CULL.mobileInkDist : DETAIL_CULL.desktopInkDist;
+  return distSq < d * d;
+}
+
+/**
+ * Render settings per device (V_19). Phones get MSAA (cheap on tile GPUs), a sharper pixel ratio
+ * floor, and a tight shadow box around the player so the shadow pass draws far fewer buildings.
+ */
+export function renderProfile(isMobile, devicePixelRatio = 1) {
+  const dpr = devicePixelRatio > 0 ? devicePixelRatio : 1;
+  const maxRatio = Math.min(dpr, 2);
+  return {
+    antialias: true,
+    maxRatio,
+    minRatio: Math.min(maxRatio, isMobile ? 1 : ADAPTIVE_RES.minRatio),
+    shadowMap: 1024,
+    shadowHalf: isMobile ? 55 : 150,
+    shadowBias: -0.0006,
+    shadowNormalBias: 0.05,
+  };
+}
 
 /** True when a small prop at squared distance `distSq` should still be drawn. */
 export function isDetailInRange(distSq, isMobile = false) {
@@ -1775,8 +1802,8 @@ export const ADAPTIVE_RES = {
   ignoreMs: 250,
 };
 
-export function createAdaptiveRes(maxRatio) {
-  return { ratio: maxRatio, maxRatio, avgMs: 16.7, slowT: 0, fastT: 0 };
+export function createAdaptiveRes(maxRatio, minRatio = ADAPTIVE_RES.minRatio) {
+  return { ratio: maxRatio, maxRatio, minRatio: Math.min(minRatio, maxRatio), avgMs: 16.7, slowT: 0, fastT: 0 };
 }
 
 export function stepAdaptiveRes(state, frameMs, rules = ADAPTIVE_RES) {
@@ -1787,8 +1814,9 @@ export function stepAdaptiveRes(state, frameMs, rules = ADAPTIVE_RES) {
   slowT = avgMs > rules.slowMs ? slowT + sec : 0;
   fastT = avgMs < rules.fastMs ? fastT + sec : 0;
   let changed = false;
-  if (slowT >= rules.slowHoldSec && ratio > rules.minRatio) {
-    ratio = Math.max(rules.minRatio, +(ratio - rules.step).toFixed(2));
+  const minRatio = state.minRatio ?? rules.minRatio;
+  if (slowT >= rules.slowHoldSec && ratio > minRatio) {
+    ratio = Math.max(minRatio, +(ratio - rules.step).toFixed(2));
     slowT = 0;
     changed = true;
   } else if (fastT >= rules.fastHoldSec && ratio < state.maxRatio) {

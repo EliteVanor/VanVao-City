@@ -102,9 +102,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=25'),
-      import('./js/world3d-art.js?v=25'),
-      import('./js/audio.js?v=25'),
+      import('./js/world3d-logic.js?v=26'),
+      import('./js/world3d-art.js?v=26'),
+      import('./js/audio.js?v=26'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -237,7 +237,13 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal((await page.textContent('#w3d-prizes-count')).trim(), '🎁 3/3');
 
   // Verify Endless Randomized Tasks auto-unlock after 3/3 prizes
-  await page.waitForSelector('#w3d-task-card:not([hidden])', { timeout: 20000 });
+  // V_19: the task card lives in the side dock, which starts closed; the chip sums it up.
+  await page.waitForSelector('#w3d-task-card:not([hidden])', { state: 'attached', timeout: 20000 });
+  assert.equal(await page.getAttribute('#w3d-dock-toggle', 'aria-expanded'), 'false', 'dock starts closed');
+  assert.ok(await page.isHidden('#w3d-task-card'), 'task card hidden while the dock is closed');
+  assert.match(await page.textContent('#w3d-dock-summary'), /\d+s/, 'closed dock chip shows the task timer');
+  await page.click('#w3d-dock-toggle');
+  await page.waitForSelector('#w3d-task-card:not([hidden])', { timeout: 5000 });
   const taskSnap = await page.evaluate(() => window.__punchFace.getWorld3D().getTaskSnapshot());
   assert.equal(taskSnap.unlocked, true, 'tasks should unlock after collecting 3/3 prizes');
   assert.ok(taskSnap.activeTask && taskSnap.activeTask.type, 'an active randomized task should auto-start');
@@ -293,7 +299,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=25');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=26');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -315,7 +321,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=25');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=26');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;

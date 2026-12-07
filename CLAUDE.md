@@ -24,7 +24,9 @@ Static browser game, no build step. Serve with `npm start`, open http://localhos
 - Parachute: Shift, or the ⚡ toggle on touch, dives at `parachuteDiveFallSpeed`; joystick auto-sprint does not.
 - Every ground car with a route (`car.ai`) has an NPC driver, even ones flagged `parked` in their spec (`EXTRA_AI_ROUTES`). A land car left away from its starting spot (or former street traffic) for `ABANDONED_CAR_RULES.idleS` (2 min) while the player is 20+ m away gets an NPC who drives it to the nearest traffic loop.
 - Roofs: `ROOF_PLATFORMS` (from `roofPlatform`, flat or villa pyramid) are part of `PLATFORMS`, looked up through a grid in `getGroundHeight`. Walking, parachute, cars, helicopters and planes all land on them. Code that loops `PLATFORMS` for other reasons (prop spots, stunt ramps) must skip `p.roof`.
-- Cache bust is `?v=25` on every module import, index.html and tests: bump all of them together.
+- HUD (V_19): the active task, street event and prize hints live in one side dock (`#w3d-dock`), closed every time the world opens; the closed chip shows the timers. There is no separate 🗺️ hints button.
+- Rendering (V_19): `renderProfile` sets MSAA, the pixel-ratio range (phones 1–2), the shadow box (phones 55 m half-size) and shadow bias. Ink outlines (`userData.ink`) are hidden past `DETAIL_CULL.*InkDist` by `_updateInkCull`. Canvas textures go through `canvasTexture()` for anisotropic filtering. Measure phone cost with `renderer.info` in iPhone emulation before adding per-object lines or shadow casters.
+- Cache bust is `?v=26` on every module import, index.html and tests: bump all of them together.
 
 - Shipping: the owner gave standing approval to push, open the PR and merge it right away once the work is done and verified (tests, e2e, screenshots). Merge with `merge_method=rebase` so commits keep the EliteVanor noreply author.
 
