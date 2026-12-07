@@ -3,6 +3,10 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
+import {
+  assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots,
+} from './world3d-city-logic.js?v=23';
+
 export const WORLD = {
   minX: -320,
   maxX: 205, // bờ biển đất liền; cầu gỗ, Đảo Đôi Mèo Con, Bến Giải Trí và Cảng vươn ra phía Đông
@@ -317,8 +321,8 @@ const EXPANSION_SPECS = [
 
   // Công Viên Bút Sáp Perimeter (SE Trung Tâm — bao quanh bãi cỏ xanh & đài phun nước (56, 56))
   ['park-bistro', 22, 19, 14, 12, 12, '#7ce8c8', '#ffe14d', '#4df5ff', 'BISTRO CÔNG VIÊN', 'trung-tam', 'cafe', 'shophouse', null, true, true, 'garden', 0, '☕ Bistro Công Viên Bút Sáp', 'Hiếu', 'Ngồi hiên nhà nhìn ra đài phun nước công viên cực chill!'],
-  ['crayon-clinic', 42, 19, 16, 12, 15, '#e8fff6', '#ff7eb6', '#7ce8c8', 'PHÒNG KHÁM SÁP', 'trung-tam', 'clinic', 'civic', null, false, false, 'garden', 0, '🩺 Phòng Khám Sáp Xanh', 'Hòa', 'Kiểm tra sức khỏe nhanh và nạp năng lượng vui vẻ nào!'],
-  ['central-bakery', 64, 19, 16, 12, 13, '#ffd166', '#ff5d73', '#ffe14d', 'LÒ BÁNH CÔNG VIÊN', 'trung-tam', 'bakery', 'shophouse', 'BÁNH', true, true, null, 0, '🧁 Lò Bánh Công Viên', 'Huy', 'Cupcake kem dâu với bánh mì bơ tỏi ra lò mỗi giờ!'],
+  ['ambulance-115', 42, 19, 16, 12, 11, '#fbf7ec', '#e5322d', '#ff5d73', 'TRẠM CẤP CỨU 115', 'trung-tam', 'clinic', 'civic', '115', false, false, 'helipad', 0, '🚑 Trạm Cấp Cứu 115', 'Hạnh Nhân', 'Xe cấp cứu đỗ sẵn, gọi 115 là tới liền trong vài phút!'],
+  ['post-office', 64, 19, 16, 12, 13, '#ffe14d', '#2e8b57', '#ffe14d', 'BƯU ĐIỆN MÈOWAMI', 'trung-tam', 'shop', 'civic', 'BƯU ĐIỆN', false, false, null, 0, '📮 Bưu Điện Mèowami', 'Thư Thư', 'Gửi thư, gửi quà đi khắp 12 khu vực Mèowami ở đây nha!'],
   ['emerald-tower', 19, 44, 14, 16, 29, '#6dd5b4', '#ffe14d', '#4df5ff', 'THÁP NGỌC LỤC', 'trung-tam', 'office', 'glass_tower', 'EMERALD', false, false, 'pool', 0, '🏙️ Tháp Ngọc Lục Bảo', 'Huyền', 'View công viên 360 độ đẹp mê hồn từ tầng thượng!'],
   ['park-gym', 19, 66, 14, 14, 16, '#ffb36b', '#4df5ff', '#ff944d', 'GYM CÔNG VIÊN', 'trung-tam', 'gym', 'art_deco', 'FIT', true, false, 'ac_units', 4, '🏋️ Gym Công Viên Xanh', 'Khánh', 'Đấm bao cát vài nhịp cho cơ tay dẻo dai nào!'],
   ['breeze-loft', 19, 88, 14, 14, 22, '#ff9ebb', '#7ce8c8', '#ff7eb6', 'CĂN HỘ GIÓ MÁT', 'trung-tam', 'home', 'loft', null, true, false, 'garden', 0, '🏡 Căn Hộ Gió Mát', 'Khoa', 'Ban công ngập hoa giấy, gió công viên thổi mát rượi!'],
@@ -333,7 +337,7 @@ const EXPANSION_SPECS = [
   ['graffiti-loft-nw', -94, -44, 14, 16, 18, '#b892ff', '#ffe14d', '#d580ff', 'XƯỞNG VẼ SÁP', 'khu-bu-sap', 'studio', 'loft', 'ART', true, false, 'water_tower', 6, '🎨 Xưởng Vẽ Bút Sáp', 'Nga', 'Mỗi bức tường ở đây là một bức tranh cầu vồng siêu chất!'],
   ['rainbow-bakery', -66, -44, 16, 14, 12, '#ff9ebb', '#ffe14d', '#ff7eb6', 'BÁNH CẦU VỒNG', 'khu-bu-sap', 'bakery', 'shophouse', 'BÁNH', true, true, 'garden', 7, '🍩 Tiệm Bánh Cầu Vồng', 'Ngân', 'Donut phủ cốm bảy sắc giòn tan thơm nức mũi luôn!'],
   ['sketch-cafe', -94, -18, 14, 14, 11, '#8fd3ff', '#ff7eb6', '#4df5ff', 'CÀ PHÊ PHÁC THẢO', 'khu-bu-sap', 'cafe', 'shophouse', null, true, true, null, 0, '☕ Cà Phê Phác Thảo', 'Ngọc', 'Vừa uống sữa tươi vừa vẽ nguệch ngoạc cực vui!'],
-  ['color-gym', -64, -18, 18, 14, 15, '#a3e47d', '#ffe14d', '#7cff6b', 'GYM SẮC MÀU', 'khu-bu-sap', 'gym', 'art_deco', 'GYM SÁP', false, false, 'ac_units', 8, '🥊 Gym Sắc Màu Bút Sáp', 'Nhân', 'Khởi động dẻo dai rồi đi khám phá khắp 12 khu vực nào!'],
+  ['fire-station', -64, -18, 18, 14, 13, '#e5322d', '#ffd84a', '#ff5d3a', 'TRẠM CỨU HỎA 114', 'khu-bu-sap', 'civic', 'civic', '114', false, false, 'ac_units', 0, '🚒 Trạm Cứu Hỏa Mèowami', 'Hỏa Long', 'Xe cứu hỏa luôn đỗ sẵn trong gara, có cháy là xuất phát liền!'],
   ['crayon-clinic-nw', -40, -68, 16, 14, 14, '#e6fff7', '#4df5ff', '#7ce8c8', 'TRẠM KHỎE SÁP', 'khu-bu-sap', 'clinic', 'civic', null, false, false, 'garden', 0, '💚 Trạm Khỏe Bút Sáp', 'Nhi', 'Nghỉ ngơi thư giãn uống trà thảo mộc cho khỏe re nha!'],
   ['neon-tower-nw', -18, -68, 14, 14, 26, '#ff7eb6', '#4df5ff', '#ff4fd8', 'THÁP NEON SÁP', 'khu-bu-sap', 'office', 'glass_tower', 'SÁP VIP', false, false, 'neon_crown', 0, '🏢 Tháp Neon Bút Sáp', 'Nhung', 'Tòa tháp kính hồng neon rực sáng cả ngã tư phía Tây!'],
   ['art-rooftop-nw', -38, -94, 22, 12, 22, '#ffd166', '#b892ff', '#ffe14d', 'SẢNH TRỜI NGHỆ SĨ', 'khu-bu-sap', 'rooftop_lounge', 'art_deco', 'SKY ART', true, false, 'pool', 0, '✨ Sảnh Trời Nghệ Sĩ', 'Oanh', 'Tầng thượng đầy đèn dây lung linh ngắm Phố Đêm đẹp tuyệt!'],
@@ -342,7 +346,7 @@ const EXPANSION_SPECS = [
   // SW-Inner (+8)
   ['mint-villa', -94, 48, 14, 14, 11, '#7ce8c8', '#ffe14d', '#4df5ff', 'BIỆT THỰ BẠC HÀ', 'khu-bu-sap', 'home', 'villa', null, true, false, 'garden', 0, '🏡 Biệt Thự Bạc Hà', 'Phương', 'Ngôi nhà xanh bạc hà mát mắt có giàn hoa giấy siêu xinh!'],
   ['crayon-studio-sw', -92, 74, 16, 14, 15, '#c4a1ff', '#ff7eb6', '#d580ff', 'PHÒNG THU SÁP MÀU', 'khu-bu-sap', 'studio', 'loft', 'STUDIO', true, false, 'water_tower', 10, '🎙️ Phòng Thu Sáp Màu', 'Quang', 'Bật beat sôi động cả xóm cùng nhún nhảy nào!'],
-  ['pastel-cinema-sw', -64, 74, 18, 14, 16, '#ff9ebb', '#ffe14d', '#ff4fd8', 'RẠP PHIM PASTEL', 'khu-bu-sap', 'cinema', 'art_deco', 'PHIM SÁP', false, false, 'billboard', 0, '🍿 Rạp Phim Pastel', 'Quỳnh', 'Màn hình khổng lồ sắc nét, vào thưởng thức phim mới thôi!'],
+  ['school-park', -64, 74, 18, 14, 13, '#ffd0a0', '#3fa34d', '#ffe14d', 'TRƯỜNG THCS CÔNG VIÊN', 'khu-bu-sap', 'office', 'civic', null, false, false, 'garden', 0, '🏫 Trường THCS Công Viên', 'Bình An', 'Giờ ra chơi sân trường rộn ràng nhất phố đó!'],
   ['turbo-clinic-sw', -34, 74, 16, 14, 13, '#f0fff8', '#6dd5b4', '#4df5ff', 'PHÒNG Y TẾ XÓM', 'khu-bu-sap', 'clinic', 'civic', null, false, false, 'ac_units', 0, '🩺 Phòng Y Tế Xóm Sáp', 'Sơn', 'Sơ cứu nhanh gọn, uống ly nước cam là sung sức ngay!'],
   ['boba-corner-sw', -16, 74, 10, 14, 10, '#ffd166', '#ff7eb6', '#ffe14d', 'QUẦY TRÀ GÓC PHỐ', 'khu-bu-sap', 'cafe', 'kiosk', null, false, true, null, 0, '🧋 Quầy Trà Góc Phố', 'Tâm', 'Trà sữa trân châu đường đen pha nhanh trong nháy mắt!'],
   ['candy-row-sw', -50, 94, 24, 12, 14, '#ff8a80', '#ffe14d', '#ff5d73', 'PHỐ KẸO NGỌT SÁP', 'khu-bu-sap', 'shop', 'shophouse', 'KẸO', true, false, 'ac_units', 11, '🍬 Phố Kẹo Ngọt Sáp Màu', 'Tân', 'Kẹo dẻo ngũ sắc và phụ kiện siêu dễ thương đầy kệ!'],
@@ -353,7 +357,7 @@ const EXPANSION_SPECS = [
   ['mural-tower-w', -198, -84, 18, 16, 24, '#ff7eb6', '#4df5ff', '#ff4fd8', 'THÁP TRANH TƯỜNG', 'khu-bu-sap', 'rooftop_lounge', 'art_deco', 'MURAL', true, false, 'pool', 12, '🎨 Tháp Tranh Tường Mèowami', 'Thịnh', 'Ngắm cả khu phố nghệ thuật từ hồ bơi tầng thượng!'],
   ['indigo-loft', -168, -84, 20, 16, 18, '#8f6ed5', '#ffe14d', '#d580ff', 'GÁC XÉP CHÀM', 'khu-bu-sap', 'studio', 'loft', 'LOFT', true, false, 'water_tower', 13, '🎧 Gác Xép Nhạc Chàm', 'Thư', 'Không gian sáng tạo đầy màu sắc cho dân yêu nhạc!'],
   ['atelier-glass', -136, -84, 18, 16, 26, '#8fd3ff', '#ff9ebb', '#4df5ff', 'THÁP KÍNH MỸ THUẬT', 'khu-bu-sap', 'office', 'glass_tower', 'DESIGN', false, false, 'neon_crown', 0, '🏙️ Tháp Kính Mỹ Thuật', 'Thủy', 'Nơi thiết kế những món đồ chơi bút sáp độc nhất vô nhị!'],
-  ['peach-bakery-w', -198, -48, 18, 14, 11, '#ffb399', '#ffe14d', '#ff944d', 'TIỆM BÁNH ĐÀO', 'khu-bu-sap', 'bakery', 'shophouse', null, true, true, 'garden', 0, '🍑 Tiệm Bánh Đào Tươi', 'Tiên', 'Bánh tart đào kem tươi thơm dịu mát lành cả buổi chiều!'],
+  ['gas-station', -198, -48, 18, 14, 7, '#fbf7ec', '#e5322d', '#ffe14d', 'CÂY XĂNG MEO', 'khu-bu-sap', 'shop', 'kiosk', 'XĂNG', false, false, null, 0, '⛽ Cây Xăng Meo', 'Tài Lộc', 'Đổ đầy bình rồi lái đi khám phá cả thành phố nào!'],
   ['canvas-shop-w', -136, -48, 18, 14, 13, '#7ce8c8', '#ff7eb6', '#4df5ff', 'CỬA HÀNG KHUNG VẼ', 'khu-bu-sap', 'shop', 'shophouse', null, true, false, 'ac_units', 14, '🖌️ Cửa Hàng Khung Vẽ', 'Toàn', 'Chọn ngay chiếc kính râm nghệ sĩ siêu ngầu tại đây!'],
   ['crayon-arcade-w', -198, -20, 18, 14, 14, '#b892ff', '#4df5ff', '#d580ff', 'ARCADE SÁP MÀU', 'khu-bu-sap', 'arcade', 'art_deco', 'ARCADE', false, false, 'billboard', 15, '🕹️ Arcade Sáp Màu Phố Tây', 'Trang', 'Hàng chục máy game thùng neon đang chờ phá kỷ lục!'],
   ['palette-cafe-w', -168, -20, 20, 14, 12, '#ffd166', '#7ce8c8', '#ffe14d', 'CÀ PHÊ BẢNG MÀU', 'khu-bu-sap', 'cafe', 'shophouse', null, true, true, null, 0, '☕ Cà Phê Bảng Màu', 'Trí', 'Ly latte vẽ hình mèo sáp siêu dễ thương mời bạn thưởng thức!'],
@@ -362,12 +366,12 @@ const EXPANSION_SPECS = [
   // SW-Outer (ô phố hoàn toàn mới, +9)
   ['lavender-villa', -198, 22, 18, 14, 11, '#c8a8ff', '#ffe14d', '#d580ff', 'BIỆT THỰ OẢI HƯƠNG', 'khu-bu-sap', 'home', 'villa', null, true, false, 'garden', 0, '💜 Biệt Thự Oải Hương', 'Trúc', 'Hương oải hương dịu nhẹ khắp sân vườn, vào chơi nha!'],
   ['lemon-bakery', -168, 22, 20, 14, 12, '#ffe866', '#7ce8c8', '#ffe14d', 'TIỆM BÁNH CHANH', 'khu-bu-sap', 'bakery', 'shophouse', 'CHANH', true, true, null, 16, '🍋 Tiệm Bánh Chanh Mật', 'Trung', 'Bánh bông lan chanh mềm mịn ăn một miếng nhớ mãi!'],
-  ['sky-gym-w', -136, 22, 18, 14, 16, '#6ec6ff', '#ff7eb6', '#4df5ff', 'PHÒNG TẬP BẦU TRỜI', 'khu-bu-sap', 'gym', 'art_deco', 'FITNESS', false, false, 'ac_units', 0, '🏋️ Phòng Tập Bầu Trời', 'Tú', 'Tập sức bền để nhảy cao qua cả mái nhà phố sáp!'],
+  ['police-west', -136, 22, 18, 14, 12, '#6ec6ff', '#ffffff', '#4da6ff', 'ĐỒN CẢNH SÁT TÂY', 'khu-bu-sap', 'civic', 'civic', '113', false, false, 'helipad', 0, '🚓 Đồn Cảnh Sát Phía Tây', 'Mèo Xám', 'Xe tuần tra đỗ trong gara, sẵn sàng giữ bình yên phố sáp!'],
   ['retro-cinema-w', -198, 56, 18, 16, 17, '#ff8a80', '#ffe14d', '#ff5d73', 'RẠP PHIM CỔ ĐIỂN', 'khu-bu-sap', 'cinema', 'art_deco', 'CINEMA', false, false, 'billboard', 17, '🎞️ Rạp Phim Cổ Điển', 'Uyên', 'Ánh đèn bảng hiệu cổ điển lung linh mỗi buổi tối!'],
   ['pastel-plaza-w', -168, 56, 20, 16, 24, '#ff9ebb', '#8fd3ff', '#ff4fd8', 'CAO ỐC HỒNG PHẤN', 'khu-bu-sap', 'rooftop_lounge', 'glass_tower', 'PASTEL', false, false, 'billboard', 0, '🌃 Cao Ốc Hồng Phấn', 'Vân', 'Trung tâm giải trí tầng cao rực rỡ nhất khu Tây Nam!'],
   ['beat-studio-w', -136, 56, 18, 16, 16, '#7ce8c8', '#b892ff', '#4df5ff', 'STUDIO NHỊP ĐIỆU', 'khu-bu-sap', 'studio', 'loft', 'BEAT', true, false, 'ac_units', 18, '🥁 Studio Nhịp Điệu', 'Việt', 'Gõ trống điện tử và mix nhạc đường phố cực cuốn!'],
   ['coral-villa-sw', -198, 88, 18, 14, 11, '#ff9f80', '#ffe14d', '#ff944d', 'NHÀ SAN HÔ TÂY', 'khu-bu-sap', 'home', 'villa', null, true, false, 'garden', 0, '🏡 Nhà San Hô Tây', 'Vinh', 'Mái ngói cam ấm áp, lúc nào cũng có nước mát đãi bạn!'],
-  ['crayon-clinic-sw', -168, 88, 20, 14, 13, '#ecfffb', '#ff7eb6', '#7ce8c8', 'TRẠM SỨC KHỎE MEO', 'khu-bu-sap', 'clinic', 'civic', null, false, false, 'garden', 0, '🩺 Trạm Sức Khỏe Meo', 'Vũ', 'Hồi phục năng lượng ngay để sẵn sàng cho chặng đua mới!'],
+  ['school-meo', -168, 88, 20, 14, 12, '#ffe184', '#e5322d', '#ffe14d', 'TRƯỜNG TIỂU HỌC MEO', 'khu-bu-sap', 'office', 'civic', null, false, false, 'garden', 0, '🏫 Trường Tiểu Học Meo', 'Hiền Mi', 'Các bạn nhỏ vào lớp đúng giờ nha, ra chơi được đá cầu!'],
   ['corner-kiosk-sw', -136, 88, 16, 14, 10, '#ffd166', '#ff4fd8', '#ffe14d', 'KIỐT ĐỒ CHƠI SÁP', 'khu-bu-sap', 'shop', 'kiosk', null, false, true, null, 19, '🧸 Kiốt Đồ Chơi Sáp', 'Xuân', 'Đầy ắp phụ kiện ngộ nghĩnh từ kính mát tới vương miện!'],
 
   // === PHỐ ĐÊM ĐÈN LỒNG — Tây (+7), Đông (+7), Dải Đông (+3) = +17 ===
@@ -401,7 +405,7 @@ const EXPANSION_SPECS = [
   ['student-cinema', -56, 207, 24, 10, 14, '#b892ff', '#4df5ff', '#d580ff', 'RẠP PHIM HỌC XÁ', 'dai-hoc', 'cinema', 'art_deco', 'UNI PHIM', false, false, 'billboard', 0, '🎬 Rạp Phim Học Xá', 'Mèo Kem', 'Cuối tuần chiếu phim hài sáp màu miễn phí bắp rang luôn!'],
 
   // Stadium Block (tránh hoàn toàn Sân Vận Động tại (56, 180) x[30..82] z[158..202], +5)
-  ['athlete-gym', 20, 140, 16, 16, 16, '#7ce8c8', '#ffe14d', '#4df5ff', 'GYM VẬN ĐỘNG VIÊN', 'dai-hoc', 'gym', 'art_deco', 'SPORT', false, false, 'ac_units', 0, '🏅 Gym Vận Động Viên', 'Mèo Đốm', 'Khởi động cơ chân thật khỏe trước khi ra sân bóng nhé!'],
+  ['police-uni', 20, 140, 16, 16, 12, '#6ec6ff', '#ffffff', '#4da6ff', 'ĐỒN CẢNH SÁT ĐẠI HỌC', 'dai-hoc', 'civic', 'civic', '113', false, false, 'ac_units', 0, '🚓 Đồn Cảnh Sát Khu Đại Học', 'Mun Mun', 'Tụi mình tuần tra quanh trường mỗi ngày, các bạn yên tâm học nhé!'],
   ['trophy-shop', 92, 140, 16, 16, 14, '#ffd166', '#ff5d73', '#ffe14d', 'TIỆM ÁO ĐẤU MEO', 'dai-hoc', 'shop', 'shophouse', null, true, false, 'billboard', 26, '🏆 Tiệm Áo Đấu & Cúp Vàng', 'Mèo Sữa', 'Sắm phụ kiện cổ vũ đội bóng Mèowami siêu rực rỡ!'],
   ['sports-clinic', 19, 178, 14, 18, 15, '#e8fff5', '#6ec6ff', '#7cff6b', 'Y KHOA THỂ THAO', 'dai-hoc', 'clinic', 'civic', null, false, false, 'ac_units', 0, '🩹 Trung Tâm Y Khoa Thể Thao', 'Bơ', 'Chườm mát hồi sức ngay sau mỗi trận cầu nảy lửa!'],
   ['fan-cafe', 93, 178, 14, 18, 13, '#ffb36b', '#ffe14d', '#ff944d', 'CÀ PHÊ CỔ ĐỘNG VIÊN', 'dai-hoc', 'cafe', 'shophouse', null, true, true, null, 0, '🥤 Cà Phê Cổ Động Viên', 'Xoài', 'Nước ép mát lạnh vừa xem bóng đá vừa reo hò hết cỡ!'],
@@ -497,10 +501,36 @@ const EXPANSION_BUILDINGS = EXPANSION_SPECS.map(([
   doorEnterable: true,
 }));
 
+// Công trình công cộng V_16: trạm cứu hỏa, đồn cảnh sát, cấp cứu 115, trường học, bưu điện, cây xăng.
+// Trạm có gara mở (`bays`) để xe cứu hỏa / cảnh sát / cấp cứu đỗ bên trong.
+export const CIVIC_BUILDINGS = {
+  'fire-station': 'fire',
+  'police-west': 'police',
+  'police-uni': 'police',
+  'ambulance-115': 'ambulance',
+  'gas-station': 'gas',
+  'school-meo': 'school',
+  'school-park': 'school',
+  'post-office': 'post',
+  'police-hq': 'police',
+  'meo-hospital': 'hospital',
+};
+
 // Tất cả 180 tòa nhà phân bố khắp 12 khu vực Mèowami:
-// - 12 tòa trọng điểm `enterable: true` mở cửa hướng Nam đi thẳng vào trong
-// - 168 tòa `doorEnterable: true` bấm F/🚪 trước cửa Nam để vào phòng 3D theo 14 chủ đề
+// - 12 tòa trọng điểm `enterable: true` đi thẳng vào trong qua cửa trước
+// - 168 tòa `doorEnterable: true` bấm F/🚪 trước cửa để vào phòng 3D theo 14 chủ đề
+// V_16: mỗi tòa quay mặt ra con đường gần nhất (`facing`: S/N/E/W) như phố thật.
+// Khách Sạn Meo giữ hướng Nam vì cầu thang lên Quà 3 dựa vào hướng đó.
 export const BUILDINGS = [...CORE_BUILDINGS, ...EXPANSION_BUILDINGS];
+for (const b of BUILDINGS) {
+  const civic = CIVIC_BUILDINGS[b.id];
+  if (civic) {
+    b.civic = civic;
+    if (STATION_KINDS[civic]?.bays && !b.enterable) b.bays = { ...STATION_KINDS[civic].bays };
+  }
+}
+BUILDINGS.find((b) => b.id === 'hotel-meo').facing = 'S';
+assignFacings(BUILDINGS, WORLD);
 
 // 12 Quán/Tòa Nhà Mở Cửa Trực Tiếp (`enterable: true`) với tên nhân viên thuần sạch & cửa hàng
 export const SHOPS = [
@@ -1390,10 +1420,28 @@ for (const spec of EXPANSION_SPECS) {
 }
 
 // Tất cả 180 tương tác tòa nhà (bao gồm 12 quán đi vào trực tiếp + 168 cửa vào phòng riêng)
+// V_16: walk-in shops that now face E/W/N carry their counter and worker with them.
+// Positions were authored for a south-facing room, so scale the offset into the turned room.
+for (const shop of SHOPS) {
+  const b = BUILDINGS.find((bb) => bb.id === shop.id);
+  if (!b || !b.facing || b.facing === 'S') continue;
+  const { lw, ld } = localDims(b);
+  const turn = (p) => {
+    const lx = ((p.x - b.x) / b.w) * lw;
+    const lz = ((p.z - b.z) / b.d) * ld;
+    return localToWorld(b, lx, lz);
+  };
+  if (shop.workerPos) {
+    const wp = turn(shop.workerPos);
+    shop.workerPos = { ...shop.workerPos, x: wp.x, z: wp.z, yaw: FACING_YAW[b.facing] };
+  }
+}
+
 const SHOP_BY_ID = new Map(SHOPS.map((s) => [s.id, s]));
 
 export const BUILDING_INTERACTIONS = BUILDINGS.map((b) => {
-  const doorPos = { x: b.x, z: Number((b.z + b.d / 2 + 1.4).toFixed(2)) };
+  const dp = doorPoint(b, 1.4);
+  const doorPos = { x: Number(dp.x.toFixed(2)), z: Number(dp.z.toFixed(2)) };
   const shop = SHOP_BY_ID.get(b.id);
   if (shop) {
     return {
@@ -1472,8 +1520,7 @@ function getSpatialIndex(buildings) {
     }
 
     if (b.doorEnterable) {
-      const doorX = b.x;
-      const doorZ = b.z + b.d / 2 + 1.4;
+      const { x: doorX, z: doorZ } = doorPoint(b, 1.4);
       const dcx = Math.floor(doorX / SPATIAL_CELL_SIZE);
       const dcz = Math.floor(doorZ / SPATIAL_CELL_SIZE);
       const dk = cellKey(dcx, dcz);
@@ -1638,7 +1685,38 @@ export const VEHICLE_SPECS = [
 
   // 6 chỗ ngồi (1 chiếc)
   makeVehicleSpec({ id: 'meowami-bus', kind: 'car', name: 'Xe Buýt Mèowami', color: '#ffe14d', accent: '#ff4fd8', maxSpeed: 22, accel: 16, turnSpeed: 1.95, bus: true, van: true, x: 3.5, z: -70, yaw: 0, parked: true }, SEATS_6_BUS),
+
+  // V_16: two more police cars patrol the west and beach loops (with an officer at the wheel)
+  makeVehicleSpec({ id: 'police-patrol-w', kind: 'car', name: 'Xe Tuần Tra Phía Tây', color: '#4da6ff', accent: '#ffffff', maxSpeed: 27, accel: 22, turnSpeed: 2.5, police: true, patrol: true, x: -115.5, z: -60, yaw: Math.PI, loop: 'westLoop' }, SEATS_4_CAR),
+  makeVehicleSpec({ id: 'police-patrol-b', kind: 'car', name: 'Xe Tuần Tra Bãi Biển', color: '#4da6ff', accent: '#ffffff', maxSpeed: 27, accel: 22, turnSpeed: 2.5, police: true, patrol: true, x: 171.5, z: 40, yaw: 0, loop: 'beachLoop' }, SEATS_4_CAR),
+
+  // V_16: emergency vehicles parked inside their stations' garage bays, nose out, ready to drive
+  ...stationVehicleSpecs(),
 ];
+
+function stationVehicleSpecs() {
+  // fire trucks are cab-forward: the seats sit near the front
+  const SEATS_FIRE = SEATS_4_CAR.map((st) => ({ ...st, z: st.z + 1.9 }));
+  const KINDS = {
+    firetruck: { name: 'Xe Cứu Hỏa', color: '#e5322d', accent: '#fbf7ec', maxSpeed: 24, accel: 17, turnSpeed: 2.0, firetruck: true, seats: SEATS_FIRE },
+    ambulance: { name: 'Xe Cấp Cứu 115', color: '#fbf7ec', accent: '#e5322d', maxSpeed: 27, accel: 20, turnSpeed: 2.3, ambulance: true, van: true, seats: SEATS_4_CAR },
+    police: { name: 'Xe Cảnh Sát', color: '#4da6ff', accent: '#ffffff', maxSpeed: 29, accel: 24, turnSpeed: 2.5, police: true, seats: SEATS_4_CAR },
+  };
+  const out = [];
+  for (const b of BUILDINGS) {
+    const vehicle = STATION_KINDS[b.civic]?.vehicle;
+    if (!vehicle || !b.bays) continue;
+    const { seats, ...kind } = KINDS[vehicle];
+    bayParkingSpots(b).forEach((spot, i) => {
+      out.push(makeVehicleSpec({
+        id: `${b.id}-${vehicle}-${i + 1}`, kind: 'car', ...kind,
+        x: Number(spot.x.toFixed(2)), z: Number(spot.z.toFixed(2)), yaw: spot.yaw,
+        parked: true, station: b.id,
+      }, seats));
+    });
+  }
+  return out;
+}
 
 export const PLAYER_RULES = {
   walkSpeed: 10.5,
@@ -1958,33 +2036,39 @@ function pushCircleOutBox(rx, rz, radius, minX, maxX, minZ, maxZ) {
   return { x: rx, z: maxZ + radius, hit: true };
 }
 
+// Collider and door caches keyed by building object (custom arrays in tests get their own entries).
+const COLLIDER_CACHE = new WeakMap();
+const DOOR_CACHE = new WeakMap();
+
+function collidersCached(b) {
+  let c = COLLIDER_CACHE.get(b);
+  if (!c || c.facing !== b.facing) {
+    c = { facing: b.facing, boxes: buildingColliders(b) };
+    COLLIDER_CACHE.set(b, c);
+  }
+  return c.boxes;
+}
+
+function doorPointCached(b) {
+  let c = DOOR_CACHE.get(b);
+  if (!c || c.facing !== b.facing) {
+    c = { facing: b.facing, ...doorPoint(b, 1.4) };
+    DOOR_CACHE.set(b, c);
+  }
+  return c;
+}
+
 function resolveSingleBuilding(rx, rz, radius, b, y, solidEnterable) {
   if (b.h && y >= b.h - 1.2) return { x: rx, z: rz, hit: false };
-  const minX = b.x - b.w / 2;
-  const maxX = b.x + b.w / 2;
-  const minZ = b.z - b.d / 2;
-  const maxZ = b.z + b.d / 2;
-
-  if (b.enterable && !b.doorEnterable && !solidEnterable) {
-    const t = 0.7; // độ dày tường
-    const halfDoor = (b.doorW || 4.2) / 2;
-    const walls = [
-      [minX, maxX, minZ, minZ + t], // Tường Bắc
-      [minX, minX + t, minZ, maxZ], // Tường Tây
-      [maxX - t, maxX, minZ, maxZ], // Tường Đông
-      [minX, b.x - halfDoor, maxZ - t, maxZ], // Tường Nam-trái
-      [b.x + halfDoor, maxX, maxZ - t, maxZ], // Tường Nam-phải
-    ];
+  if (((b.enterable && !b.doorEnterable) || b.bays) && !solidEnterable) {
     let hit = false;
-    for (const [wMinX, wMaxX, wMinZ, wMaxZ] of walls) {
-      if (wMaxX <= wMinX) continue;
-      const r = pushCircleOutBox(rx, rz, radius, wMinX, wMaxX, wMinZ, wMaxZ);
+    for (const w of collidersCached(b)) {
+      const r = pushCircleOutBox(rx, rz, radius, w.minX, w.maxX, w.minZ, w.maxZ);
       if (r.hit) { rx = r.x; rz = r.z; hit = true; }
     }
     return { x: rx, z: rz, hit };
   }
-
-  return pushCircleOutBox(rx, rz, radius, minX, maxX, minZ, maxZ);
+  return pushCircleOutBox(rx, rz, radius, b.x - b.w / 2, b.x + b.w / 2, b.z - b.d / 2, b.z + b.d / 2);
 }
 
 /**
@@ -2094,9 +2178,8 @@ export function findNearestDoorBuilding(px, pz, py = 0, buildings = BUILDINGS) {
         for (let i = 0; i < bucket.length; i++) {
           const idx = bucket[i];
           const b = buildings[idx];
-          const doorX = b.x;
-          const doorZ = b.z + b.d / 2 + 1.4;
-          const d = Math.hypot(doorX - px, doorZ - pz);
+          const door = doorPointCached(b);
+          const d = Math.hypot(door.x - px, door.z - pz);
           if (d <= 5.5 && (d < bestD || (d === bestD && idx < bestIdx))) {
             bestD = d;
             bestIdx = idx;
@@ -2110,9 +2193,8 @@ export function findNearestDoorBuilding(px, pz, py = 0, buildings = BUILDINGS) {
 
   for (const b of buildings) {
     if (!b.doorEnterable) continue;
-    const doorX = b.x;
-    const doorZ = b.z + b.d / 2 + 1.4;
-    const d = Math.hypot(doorX - px, doorZ - pz);
+    const door = doorPointCached(b);
+    const d = Math.hypot(door.x - px, door.z - pz);
     if (d <= 5.5 && d < bestD) {
       bestD = d;
       best = b;

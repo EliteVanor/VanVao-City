@@ -8,8 +8,8 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=22';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=22';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=23';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=23';
 import { SKINS } from './bodies.js';
 import { loadJSON, saveJSON } from './storage.js';
 import {
@@ -26,17 +26,20 @@ import {
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, createAdaptiveRes, stepAdaptiveRes, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose,
-} from './world3d-logic.js?v=22';
+} from './world3d-logic.js?v=23';
+import {
+  doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
+} from './world3d-city-logic.js?v=23';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=22';
+} from './world3d-tasks.js?v=23';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=22';
+} from './world3d-events.js?v=23';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -51,15 +54,15 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=22';
-import { WorldMultiplayer } from './world3d-mp.js?v=22';
-import * as audio from './audio.js?v=22';
-import { buildOutsideVista3D } from './world3d-outside.js?v=22';
+} from './world3d-art.js?v=23';
+import { WorldMultiplayer } from './world3d-mp.js?v=23';
+import * as audio from './audio.js?v=23';
+import { buildOutsideVista3D } from './world3d-outside.js?v=23';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=22';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=22';
+} from './world3d-weather-logic.js?v=23';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=23';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -68,8 +71,8 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=22';
-import { buildActivitiesSystem3D } from './world3d-activities.js?v=22';
+} from './world3d-activities-logic.js?v=23';
+import { buildActivitiesSystem3D } from './world3d-activities.js?v=23';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -115,6 +118,13 @@ const EXTRA_AI_ROUTES = {
   'garage-gt': { loop: 'southLoop', entryPt: [-3.5, 52] },
   'pink-limo': { loop: 'hotelLoop', entryPt: [56, 3.5] },
 };
+
+// V_16: blocks (corner intersections) that police officers walk around on foot.
+const POLICE_BEATS = [
+  [0, -112, 112, 0],
+  [-112, 0, 0, 112],
+  [-224, -112, -112, 0],
+];
 
 const INTERSECTIONS = [
   [0, 0], [112, 0], [-112, 0], [0, -112], [0, 112],
@@ -199,7 +209,8 @@ function isWorldSpotClear(x, z, {
 
   if (avoidDoors) {
     for (const b of BUILDINGS) {
-      if (Math.abs(x - b.x) < 3.4 && z >= b.z + b.d / 2 - 0.5 && z <= b.z + b.d / 2 + 4.4) return false;
+      const dp = doorPoint(b, 1.9);
+      if (Math.abs(x - dp.x) < 3.4 && Math.abs(z - dp.z) < 3.4) return false;
     }
   }
 
@@ -922,7 +933,15 @@ export class World3D {
       const mesh = buildBuilding3D(b, i, this.nightGlowList);
       ext.add(mesh);
       if (mesh.userData?.detailGroup) {
-        this.buildingLodItems.push({ x: b.x, z: b.z, detailGroup: mesh.userData.detailGroup });
+        this.buildingLodItems.push({
+          x: b.x,
+          z: b.z,
+          detailGroup: mesh.userData.detailGroup,
+          kitFactory: mesh.userData.kitFactory || null,
+          setNear: mesh.userData.setNear || null,
+          kit: null,
+          near: false,
+        });
       }
       if (mesh.userData?.friendBillboard) {
         this.friendBillboards.push(mesh.userData.friendBillboard);
@@ -1210,6 +1229,7 @@ export class World3D {
       const pal = NPC_PALETTE[(i * 5 + 3) % NPC_PALETTE.length];
       const mesh = buildNpc3D(pal[0], pal[1], pal[2], 700 + i * 13, {
         faceVariant: pickNpcFaceVariant(40 + i),
+        job: car.police ? 'police' : (car.firetruck ? 'firefighter' : (car.ambulance ? 'medic' : null)),
       });
       mesh.root.scale.set(0.84, 0.84, 0.84);
       mesh.legL.rotation.x = -1.1;
@@ -1352,14 +1372,50 @@ export class World3D {
       }
     }
 
-    this.npcs = specs.map(({ x, z, role }, i) => {
+    // V_16: police officers walking their beat in pairs around three busy blocks.
+    for (const [r, [x0, z0, x1, z1]] of POLICE_BEATS.entries()) {
+      const route = blockPatrolRoute(x0, z0, x1, z1, 9.4);
+      const [sx, sz] = route[0];
+      const [nx, nz] = route[1];
+      const len = Math.hypot(nx - sx, nz - sz) || 1;
+      for (let k = 0; k < 2; k++) {
+        const back = k * 1.7;
+        specs.push({
+          x: sx + ((nx - sx) / len) * (len * 0.3 - back) + (k ? 0.9 : 0),
+          z: sz + ((nz - sz) / len) * (len * 0.3 - back),
+          role: 'patrol', route, routeLeg: 0, job: 'police', beat: r,
+        });
+      }
+    }
+
+    // Jobs come from what stands nearby (deterministic, so co-op players see the same city).
+    const nearestBuilding = (x, z) => {
+      let best = null;
+      let bestD = 30;
+      for (const b of BUILDINGS) {
+        const d = Math.hypot(b.x - x, b.z - z) - Math.max(b.w, b.d) / 2;
+        if (d < bestD) { bestD = d; best = b; }
+      }
+      return best;
+    };
+
+    this.npcs = specs.map(({ x, z, role, route = null, routeLeg = 0, job: fixedJob = null }, i) => {
       const palette = NPC_PALETTE[i % NPC_PALETTE.length];
       const [shirt, pants, hat] = palette;
       const faceVariant = pickNpcFaceVariant(i);
-      const mesh = buildNpc3D(shirt, pants, hat, i * 17 + 5, { faceVariant });
+      const job = fixedJob || (role === 'dancer' ? null : pickNpcJob({
+        nearBuilding: nearestBuilding(x, z),
+        district: getDistrictAt(x, z)?.id || null,
+        rand: ((i * 2654435761) % 1000) / 1000,
+      }));
+      const mesh = buildNpc3D(shirt, pants, hat, i * 17 + 5, { faceVariant, job });
       mesh.root.position.set(x, 0, z);
       this.exteriorGroup.add(mesh.root);
+      const jobLines = job ? NPC_JOBS[job].lines : null;
       return {
+        job,
+        route,
+        routeLeg,
         index: i,
         name: STREET_NPC_NAMES[i % STREET_NPC_NAMES.length],
         role,
@@ -1369,13 +1425,13 @@ export class World3D {
         x, z, y: 0, vy: 0,
         homeX: x, homeZ: z,
         yaw: (i * 1.7) % (Math.PI * 2),
-        speed: role === 'sitter' || role === 'dancer' ? 0 : (role === 'beachgoer' ? 1.8 : 2.2 + (i % 3) * 0.55),
+        speed: role === 'sitter' || role === 'dancer' ? 0 : role === 'patrol' ? 2.0 : (role === 'beachgoer' ? 1.8 : 2.2 + (i % 3) * 0.55),
         walkPhase: i * 1.1,
         turnTimer: 2 + (i % 4),
         mesh,
         bubble: null,
         bubbleTimer: 0,
-        line: NPC_LINES[i % NPC_LINES.length],
+        line: jobLines ? jobLines[i % jobLines.length] : NPC_LINES[i % NPC_LINES.length],
         seatedCarId: null,
       };
     });
@@ -1929,12 +1985,7 @@ export class World3D {
 
     const token = ++this._doorToken;
     this._doorBusy = true;
-    this.exteriorReturnPos = {
-      x: b.x,
-      y: 0,
-      z: b.z + b.d / 2 + 2.2,
-      yaw: 0,
-    };
+    this.exteriorReturnPos = exitPose(b, 2.2);
 
     try {
       this.cb.onDoorFade?.(true);
@@ -2033,12 +2084,7 @@ export class World3D {
     this.interiorGroup.visible = false;
     this.exteriorGroup.visible = true;
 
-    const ret = this.exteriorReturnPos || {
-      x: b.x,
-      y: 0,
-      z: b.z + b.d / 2 + 2.2,
-      yaw: 0,
-    };
+    const ret = this.exteriorReturnPos || exitPose(b, 2.2);
     this.player = {
       ...this.player,
       x: ret.x,
@@ -2554,10 +2600,30 @@ export class World3D {
     const cx = this.camera?.position?.x ?? this.player.x;
     const cz = this.camera?.position?.z ?? this.player.z;
     const lodSq = 150 * 150;
+    const dropSq = 230 * 230;
+    // Facade kits (V_16) are built lazily near the camera, a few per frame, and freed far away.
+    let builds = 0;
+    const maxBuilds = force ? 64 : 4;
     for (const item of this.buildingLodItems) {
       const dx = item.x - cx;
       const dz = item.z - cz;
-      item.detailGroup.visible = (dx * dx + dz * dz) < lodSq;
+      const dsq = dx * dx + dz * dz;
+      const visible = dsq < lodSq;
+      item.detailGroup.visible = visible;
+      if (visible && !item.kit && item.kitFactory && builds < maxBuilds) {
+        item.kit = item.kitFactory(this._isMobile) || false;
+        if (item.kit) item.detailGroup.add(item.kit);
+        builds++;
+      } else if (!visible && item.kit && dsq > dropSq) {
+        item.detailGroup.remove(item.kit);
+        item.kit.userData.dispose?.();
+        item.kit = null;
+      }
+      const near = visible && Boolean(item.kit);
+      if (near !== item.near) {
+        item.setNear?.(near);
+        item.near = near;
+      }
     }
   }
 
@@ -3109,6 +3175,7 @@ export class World3D {
         reward: p.reward,
         at: p.reward.score || (count * 300),
         label: `🏆 Co-Op (${count}/${this.prizes.length}) • ${byName}`,
+        cinema: prizeOpensCinema(p),
       });
     }
     this._unlockEndlessTasksIfReady(silent);
@@ -4156,10 +4223,13 @@ export class World3D {
         else car.mesh.rotor.rotation.z += dt * spin;
       }
 
-      if (car.police && car.mesh.sirenL) {
-        const flash = Math.floor(this.elapsed * 8) % 2 === 0;
+      if (car.mesh.sirenL && (car.police || car.firetruck || car.ambulance)) {
+        // parked station vehicles keep their lights dim until someone drives them
+        const live = !car.parked || Math.abs(car.speed || 0) > 0.5 || car === this.inCar || car.remoteDriverId;
+        const flash = live && Math.floor(this.elapsed * 8) % 2 === 0;
+        const rightRed = car.firetruck;
         car.mesh.sirenL.material.color.setHex(flash ? 0xff2244 : 0x551122);
-        car.mesh.sirenR.material.color.setHex(flash ? 0x112255 : 0x2288ff);
+        car.mesh.sirenR.material.color.setHex(rightRed ? (live && !flash ? 0xff2244 : 0x551122) : (flash || !live ? 0x112255 : 0x2288ff));
       }
 
       if (car.npcDriver) {
@@ -4232,6 +4302,14 @@ export class World3D {
 
       if (nearDance) {
         npc.yaw = lerpAngle(npc.yaw, Math.atan2(nearDance.x - npc.x, nearDance.z - npc.z), Math.min(1, dt * 6));
+      } else if (npc.role === 'patrol' && npc.route) {
+        // walk the beat; if bumped off it, head back to the next corner
+        const st = stepPatrol({ leg: npc.routeLeg, x: npc.x, z: npc.z, yaw: npc.yaw }, npc.route, npc.speed, dt);
+        const col = resolveBuildingCollisions(st.x, st.z, 0.6, BUILDINGS, 0, { solidEnterable: true });
+        npc.x = col.x;
+        npc.z = col.z;
+        npc.routeLeg = st.leg;
+        npc.yaw = lerpAngle(npc.yaw, st.yaw, Math.min(1, dt * 8));
       } else if (npc.role === 'walker' || npc.role === 'beachgoer') {
         npc.turnTimer -= dt;
         if (npc.turnTimer <= 0) {
@@ -4398,6 +4476,7 @@ export class World3D {
           reward: collected.reward,
           at: collected.reward.score || (count * 300),
           label: `🏆 Kho báu 3D (${count}/${this.prizes.length}) • +💵 300`,
+          cinema: prizeOpensCinema(collected),
         });
         if (count === 2 && this.prizes[2] && !this.prizes[2].collected) {
           this.cb.onToast?.('🔓 Khách Sạn Meo đã mở khóa! Leo cầu thang lên sân thượng lấy Quà 3 nào! 🏨');

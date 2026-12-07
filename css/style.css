@@ -154,6 +154,15 @@ button, input, select { font: inherit; color: inherit; }
 .tool[aria-pressed=true] { background: var(--grain), var(--yellow); transform: translateY(-6px) rotate(-3deg); box-shadow: 3px 8px 0 rgba(38, 34, 31, 0.85); }
 
 /* ---------- Reward popup ---------- */
+.cinema-layer { position: fixed; inset: 0; z-index: 60; background: #000; display: block; }
+.cinema-layer[hidden] { display: none; }
+.cinema-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.cinema-caption { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); margin: 0; padding: 6px 12px; max-width: calc(100% - 110px); color: var(--paper, #fbf7ec); background: rgba(38, 34, 31, 0.6); border-radius: 14px 6px 16px 8px; font-size: clamp(14px, 2.4vw, 20px); pointer-events: none; }
+.cinema-caption:empty { display: none; }
+.cinema-btn { position: absolute; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 3px solid var(--ink, #26221f); border-radius: 18px 10px 20px 12px; background: #ffe14d; color: var(--ink, #26221f); font: inherit; font-size: 28px; line-height: 1; cursor: pointer; box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.6); }
+.cinema-btn:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+.cinema-close { right: max(14px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); }
+.cinema-sound { left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; font-size: 60px; border-radius: 40px 22px 44px 26px; }
 .reward-layer { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: rgba(38, 34, 31, 0.45); }
 .reward-card { position: relative; width: min(420px, 100%); padding: 18px 18px 22px; border: 4px solid var(--ink); border-radius: 26px 10px 30px 12px / 12px 30px 10px 26px; text-align: center; box-shadow: 6px 8px 0 rgba(38, 34, 31, 0.85); animation: rewardIn 0.5s cubic-bezier(0.2, 1.6, 0.4, 1); overflow: hidden; }
 @keyframes rewardIn { from { transform: scale(0.3) rotate(-20deg); opacity: 0; } }

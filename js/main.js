@@ -6,11 +6,13 @@ import { loadJSON, saveJSON } from './storage.js';
 import { loadFriendFace } from './face.js';
 import { SKINS, SKIN_ORDER, layout } from './bodies.js';
 import { BACKGROUNDS, BG_ORDER } from './backgrounds.js';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=22';
-import { Entrance } from './entrance.js?v=22';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=23';
+import { Entrance } from './entrance.js?v=23';
 import { setBoil } from './crayon.js';
-import { loadRewards, RewardPopup } from './rewards.js?v=22';
-import * as audio from './audio.js?v=22';
+import { loadRewards, RewardPopup } from './rewards.js?v=23';
+import { PrizeCinema } from './cinema.js?v=23';
+import { getBlob } from './storage.js';
+import * as audio from './audio.js?v=23';
 
 const $ = (id) => document.getElementById(id);
 // v3 key: ballet became the default outfit, so v2 settings are carried over without the outfit.
@@ -115,10 +117,10 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=22'),
-      import('./world3d-logic.js?v=22'),
-      import('./world3d-events.js?v=22'),
-      import('./world3d-touch.js?v=22'),
+      import('./world3d.js?v=23'),
+      import('./world3d-logic.js?v=23'),
+      import('./world3d-events.js?v=23'),
+      import('./world3d-touch.js?v=23'),
       fontsReady,
     ]);
     logic3dMod = lmod;
@@ -129,7 +131,7 @@ async function launch3dWorld(autoRoom = '') {
       started3d = true;
       world3d = new mod.World3D($('world3d-canvas'), $('world3d-minimap'), {
         onHud: (h) => update3dHud(h),
-        onPrize: (m) => popup.push(m),
+        onPrize: (m) => (m.cinema ? playPrizeCinema(m) : popup.push(m)),
         onToast: (msg) => toast(msg),
         isTouchLayout: () => isTouchLayout,
         onOpenShop: (interaction) => openShopModal(interaction),
@@ -242,6 +244,23 @@ if (inviteRoom) {
 
 // ---------- 2. game ----------
 const popup = new RewardPopup();
+const cinema = new PrizeCinema();
+let cinemaUrl = null;
+// Third 3D prize (V_16): its video plays full screen with sound for everyone in the room.
+async function playPrizeCinema(m) {
+  const r = m.reward || {};
+  let src = r.videoSrc || '';
+  if (r.videoKey) {
+    const blob = await getBlob(r.videoKey).catch(() => null);
+    if (blob) {
+      if (cinemaUrl) URL.revokeObjectURL(cinemaUrl);
+      cinemaUrl = URL.createObjectURL(blob);
+      src = cinemaUrl;
+    }
+  }
+  if (!src) { popup.push(m); return; }
+  cinema.play({ src, title: `${r.emoji || '🎬'} ${r.title || ''}`.trim(), label: m.label || '' });
+}
 let lastState = null;
 let comboTimer;
 

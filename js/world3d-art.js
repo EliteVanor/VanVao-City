@@ -2,7 +2,10 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=22';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=23';
+import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=23';
+import { facadePieces, shade } from './world3d-facade-logic.js?v=23';
+import { mergePieces } from './world3d-kit.js?v=23';
 
 export const INK_HEX = 0x26221f;
 const INK_STR = '#26221f';
@@ -1691,13 +1694,15 @@ export function buildCar3D(spec, nightGlowList = null) {
   const isSuv = !!((spec.suv && !isJeep) || id === 'family-suv');
   const isVan = !!((spec.van && !isBus) || id === 'icecream');
   const is4Seat = seatCount >= 4 && !isBus && !isLimo && !isSuv && !isJeep && !isVan;
+  const isFire = Boolean(spec.firetruck);
+  const isAmb = Boolean(spec.ambulance);
 
-  const len = isBus ? 7.6 : isLimo ? 7.0 : isSuv ? 5.2 : isVan ? 5.2 : isJeep ? 4.9 : is4Seat ? 5.1 : 4.5;
-  const wid = isBus ? 2.55 : isSuv || isJeep || isVan ? 2.38 : isLimo || is4Seat ? 2.3 : 2.2;
-  const bodyH = isBus ? 0.88 : isVan ? 0.92 : isSuv || isJeep ? 0.84 : 0.76;
-  const cabH = isBus ? 1.72 : isVan ? 1.62 : isSuv ? 1.62 : isJeep ? 1.56 : isLimo ? 1.62 : is4Seat ? 1.62 : 1.56;
-  const cabLen = isBus ? 6.25 : isLimo ? 4.55 : isVan ? 3.45 : isSuv ? 3.55 : isJeep ? 2.85 : is4Seat ? 3.15 : 2.25;
-  const cabZ = isBus ? 0.1 : isLimo ? -0.25 : -0.15;
+  const len = isFire ? 7.4 : isBus ? 7.6 : isLimo ? 7.0 : isSuv ? 5.2 : isVan ? 5.2 : isJeep ? 4.9 : is4Seat ? 5.1 : 4.5;
+  const wid = isFire ? 2.5 : isBus ? 2.55 : isSuv || isJeep || isVan ? 2.38 : isLimo || is4Seat ? 2.3 : 2.2;
+  const bodyH = isFire ? 0.95 : isBus ? 0.88 : isVan ? 0.92 : isSuv || isJeep ? 0.84 : 0.76;
+  const cabH = isFire ? 1.62 : isBus ? 1.72 : isVan ? 1.62 : isSuv ? 1.62 : isJeep ? 1.56 : isLimo ? 1.62 : is4Seat ? 1.62 : 1.56;
+  const cabLen = isFire ? 2.9 : isBus ? 6.25 : isLimo ? 4.55 : isVan ? 3.45 : isSuv ? 3.55 : isJeep ? 2.85 : is4Seat ? 3.15 : 2.25;
+  const cabZ = isFire ? 1.9 : isBus ? 0.1 : isLimo ? -0.25 : -0.15;
 
   const paintSeed = propSeed(id.length * 13 + 1);
   const accentSeed = propSeed(id.length * 19 + 2);
@@ -1878,6 +1883,65 @@ export function buildCar3D(spec, nightGlowList = null) {
     sirenR = new THREE.Mesh(getBoxGeo(0.44, 0.22, 0.28), new THREE.MeshBasicMaterial({ color: 0x2288ff }));
     sirenR.position.set(0.3, roofY + 0.26, cabZ + 0.15);
     chassis.add(bar, sirenL, sirenR);
+  } else if (isFire || isAmb) {
+    // red (and blue on the ambulance) light bar over the cab
+    const bar = box(1.5, 0.14, 0.36, '#26221f', 1);
+    bar.position.set(0, roofY + 0.14, cabZ + cabLen / 2 - 0.4);
+    sirenL = new THREE.Mesh(getBoxGeo(0.6, 0.24, 0.3), new THREE.MeshBasicMaterial({ color: 0xff2244 }));
+    sirenL.position.set(-0.4, roofY + 0.27, cabZ + cabLen / 2 - 0.4);
+    sirenR = new THREE.Mesh(getBoxGeo(0.6, 0.24, 0.3), new THREE.MeshBasicMaterial({ color: isAmb ? 0x2288ff : 0xff2244 }));
+    sirenR.position.set(0.4, roofY + 0.27, cabZ + cabLen / 2 - 0.4);
+    chassis.add(bar, sirenL, sirenR);
+    if (isFire) {
+      // equipment body with silver lockers, a ladder on top and a hose reel at the back
+      const bodyLen = len / 2 + (cabZ - cabLen / 2) - 0.1;
+      const bodyZ = -len / 2 + bodyLen / 2;
+      const equip = box(wid, 1.45, bodyLen, spec.color, paintSeed);
+      equip.position.set(0, 0.45 + bodyH + 0.72, bodyZ);
+      chassis.add(equip);
+      paintTargets.push(equip);
+      for (const sx of [-1, 1]) {
+        for (let k = 0; k < 3; k++) {
+          const locker = detailBox(0.05, 1.0, bodyLen / 3 - 0.18, '#dfe3e8', 1);
+          locker.position.set(sx * (wid / 2 + 0.03), 0.45 + bodyH + 0.62, bodyZ - bodyLen / 2 + (bodyLen / 3) * (k + 0.5));
+          chassis.add(locker);
+        }
+        const stripe = detailBox(0.06, 0.18, len - 0.2, '#ffd84a', 1, {}, false);
+        stripe.position.set(sx * (wid / 2 + 0.05), 0.5 + bodyH * 0.5, 0);
+        chassis.add(stripe);
+      }
+      const ladderY = 0.45 + bodyH + 1.5;
+      for (const rx of [-0.42, 0.42]) {
+        const rail = detailBox(0.1, 0.12, len - 0.6, '#dfe3e8', 1, {}, false);
+        rail.position.set(rx, ladderY + 0.1, -0.3);
+        chassis.add(rail);
+      }
+      for (let k = 0; k < 12; k++) {
+        const rung = detailBox(0.84, 0.06, 0.06, '#dfe3e8', 1, {}, false);
+        rung.position.set(0, ladderY + 0.1, -len / 2 + 0.5 + k * ((len - 1.2) / 11));
+        chassis.add(rung);
+      }
+      const reel = detailCyl(0.42, 0.42, wid * 0.7, 12, '#ffd84a', 1);
+      reel.rotation.z = Math.PI / 2;
+      reel.position.set(0, 0.45 + bodyH + 0.55, -len / 2 - 0.1);
+      chassis.add(reel);
+    } else {
+      // red band and crosses on both sides and the roof
+      for (const sx of [-1, 1]) {
+        const band = detailBox(0.05, 0.26, len - 0.3, '#e5322d', 1, {}, false);
+        band.position.set(sx * (wid / 2 + 0.03), 0.45 + bodyH + 0.12, 0);
+        const crossV = detailBox(0.05, 0.6, 0.2, '#e5322d', 1, {}, false);
+        crossV.position.set(sx * (wid / 2 + 0.04), 0.45 + bodyH + cabH * 0.55, cabZ - cabLen * 0.15);
+        const crossH = detailBox(0.05, 0.2, 0.6, '#e5322d', 1, {}, false);
+        crossH.position.copy(crossV.position);
+        chassis.add(band, crossV, crossH);
+      }
+      const roofV = detailBox(0.3, 0.05, 0.9, '#e5322d', 1, {}, false);
+      roofV.position.set(0, roofY + 0.06, cabZ - 0.5);
+      const roofH = detailBox(0.9, 0.05, 0.3, '#e5322d', 1, {}, false);
+      roofH.position.copy(roofV.position);
+      chassis.add(roofV, roofH);
+    }
   } else if (spec.taxi) {
     const sign = box(0.85, 0.28, 0.36, '#ffe14d', 1);
     sign.position.set(0, roofY + 0.22, cabZ + 0.25);
@@ -2069,6 +2133,13 @@ export function preloadNpcFaces() {
  * Build a cute kid-crayon NPC pedestrian.
  */
 export function buildNpc3D(shirtColor, pantsColor, hatColor, seed = 1, opts = {}) {
+  // V_16: a job (police, firefighter, student, …) sets the outfit colors and adds its gear.
+  const job = opts?.job ? NPC_JOBS[opts.job] : null;
+  if (job) {
+    shirtColor = job.shirt;
+    pantsColor = job.pants;
+    hatColor = job.hat;
+  }
   const root = new THREE.Group();
   const s = propSeed(seed, 5);
   const legL = detailBox(0.24, 0.68, 0.24, pantsColor, s);
@@ -2101,12 +2172,85 @@ export function buildNpc3D(shirtColor, pantsColor, hatColor, seed = 1, opts = {}
   head.castShadow = false;
   addInkOutline(head);
 
-  const hat = detailBox(0.76, 0.2, 0.76, hatColor, propSeed(seed + 1, 4));
-  hat.position.y = 2.26;
-
   root.userData.faceId = variant.id;
-  root.add(legL, legR, torso, armL, armR, head, hat);
-  return { root, legL, legR, armL, armR, faceId: variant.id };
+  root.add(legL, legR, torso, armL, armR, head);
+  if (job) {
+    addJobGear(root, armR, job, hatColor);
+    root.userData.job = opts.job;
+  } else {
+    const hat = detailBox(0.76, 0.2, 0.76, hatColor, propSeed(seed + 1, 4));
+    hat.position.y = 2.26;
+    root.add(hat);
+  }
+  return { root, legL, legR, armL, armR, faceId: variant.id, job: opts?.job || null };
+}
+
+/** Hats and gear for NPC jobs. Small parts skip ink outlines to keep draw calls low. */
+function addJobGear(root, armR, job, hatColor) {
+  const add = (mesh, x, y, z, parent = root) => { mesh.position.set(x, y, z); parent.add(mesh); return mesh; };
+  const tiny = (w, h, d, c) => detailBox(w, h, d, c, 1, {}, false);
+  switch (job.hatShape) {
+    case 'cap':
+      add(detailBox(0.74, 0.2, 0.74, hatColor, 1), 0, 2.27, 0);
+      add(tiny(0.62, 0.06, 0.3, hatColor), 0, 2.2, 0.48);
+      if (job === NPC_JOBS.police) add(tiny(0.18, 0.14, 0.04, '#ffd84a'), 0, 2.3, 0.38);
+      break;
+    case 'helmet':
+    case 'hardhat': {
+      const dome = new THREE.Mesh(getSphereGeo(0.42, 10, 6), crayonMat(hatColor, 1));
+      dome.scale.set(1, 0.62, 1.05);
+      addInkOutline(dome, 35);
+      add(dome, 0, 2.22, 0);
+      add(tiny(job.hatShape === 'helmet' ? 0.92 : 0.84, 0.05, job.hatShape === 'helmet' ? 1.0 : 0.88, hatColor), 0, 2.2, job.hatShape === 'helmet' ? -0.06 : 0.04);
+      if (job.hatShape === 'helmet') add(tiny(0.22, 0.26, 0.05, '#e5322d'), 0, 2.36, 0.42);
+      break;
+    }
+    case 'chef':
+      add(detailCyl(0.32, 0.28, 0.6, 10, '#fbf7ec', 1), 0, 2.48, 0);
+      add(new THREE.Mesh(getSphereGeo(0.36, 8, 6), crayonMat('#fbf7ec', 2)), 0, 2.8, 0);
+      break;
+    case 'conical': {
+      const cone = new THREE.Mesh(getConeGeo(0.78, 0.5, 14), crayonMat(hatColor, 2));
+      addInkOutline(cone, 35);
+      add(cone, 0, 2.42, 0);
+      break;
+    }
+    default:
+      break;
+  }
+  for (const extra of job.extras || []) {
+    switch (extra) {
+      case 'badge': add(tiny(0.14, 0.16, 0.04, '#ffd84a'), -0.2, 1.3, 0.24); break;
+      case 'belt': add(tiny(0.76, 0.12, 0.48, '#26221f'), 0, 0.72, 0); break;
+      case 'radio': add(tiny(0.1, 0.2, 0.1, '#26221f'), 0.3, 1.42, 0.2); break;
+      case 'stripes':
+        add(tiny(0.76, 0.1, 0.48, '#ffd84a'), 0, 0.96, 0);
+        add(tiny(0.76, 0.1, 0.48, '#ffd84a'), 0, 1.28, 0);
+        break;
+      case 'coat': add(tiny(0.8, 1.0, 0.5, '#fbf7ec'), 0, 1.0, -0.01); break;
+      case 'cross':
+        add(tiny(0.22, 0.07, 0.03, '#e5322d'), 0.18, 1.3, 0.27);
+        add(tiny(0.07, 0.22, 0.03, '#e5322d'), 0.18, 1.3, 0.27);
+        break;
+      case 'stethoscope': add(tiny(0.42, 0.05, 0.05, '#3a3538'), 0, 1.46, 0.25); break;
+      case 'vest':
+        add(tiny(0.78, 0.7, 0.5, '#ff944d'), 0, 1.1, 0);
+        add(tiny(0.8, 0.08, 0.52, '#fff4c2'), 0, 1.0, 0);
+        add(tiny(0.8, 0.08, 0.52, '#fff4c2'), 0, 1.25, 0);
+        break;
+      case 'backpack': add(detailBox(0.56, 0.62, 0.26, '#e5322d', 2), 0, 1.12, -0.36); break;
+      case 'scarf': add(tiny(0.42, 0.1, 0.48, '#e5322d'), 0, 1.47, 0.02); break;
+      case 'satchel':
+        add(detailBox(0.42, 0.36, 0.18, '#8b5e3c', 1), 0.42, 0.82, 0.12);
+        add(tiny(0.06, 0.8, 0.46, '#5a3c26'), 0.1, 1.18, 0);
+        break;
+      case 'apron': add(tiny(0.62, 0.9, 0.04, '#fbf7ec'), 0, 0.98, 0.24); break;
+      case 'tie': add(tiny(0.1, 0.5, 0.03, '#e5322d'), 0, 1.2, 0.24); break;
+      case 'briefcase': add(detailBox(0.5, 0.36, 0.14, '#5a3c26', 1), 0, -0.48, 0.05, armR); break;
+      case 'cane': add(detailCyl(0.04, 0.04, 1.0, 5, '#8b5e3c', 1, {}, false), 0, -0.6, 0.12, armR); break;
+      default: break;
+    }
+  }
 }
 
 /**
@@ -2277,18 +2421,250 @@ export function buildPrize3D(prize) {
  * - Exposes `g.userData.detailGroup` for smooth distance-based LOD toggling in world3d.js!
  * Supports both `(b, index, nightGlowList)` and `(b, nightGlowList)`.
  */
-export function buildBuilding3D(b, indexOrGlow = 0, nightGlowList = null) {
+/**
+ * Civic station body (V_16): a back block, an upper floor over open garage bays, pillars between
+ * the bays, rolled-up doors, ceiling lights and a concrete apron. Fire, police and ambulance
+ * vehicles park inside the bays (they are real vehicles in VEHICLE_SPECS). The gas station uses
+ * the same layout as an open canopy over two pump islands.
+ */
+function buildStationBody(g, detailGroup, b, { facadeMat, roofMat, accent, glowList, wallSeed }) {
+  const { depth, width, count, wall = 0.8 } = b.bays;
+  const isGas = b.civic === 'gas';
+  const bayH = isGas ? b.h - 0.3 : 5.2;
+  const frontZ = b.d / 2 - depth;
+  const backD = b.d - depth;
+  const backH = isGas ? 4.4 : b.h;
+  const mats = [facadeMat, facadeMat, roofMat, roofMat, facadeMat, facadeMat];
+
+  const back = new THREE.Mesh(getBoxGeo(b.w, backH, backD), mats);
+  back.position.set(0, backH / 2, -b.d / 2 + backD / 2);
+  back.castShadow = true;
+  back.receiveShadow = true;
+  addInkOutline(back);
+  g.add(back);
+
+  if (!isGas) {
+    const upperH = b.h - bayH;
+    const upper = new THREE.Mesh(getBoxGeo(b.w, upperH, depth), mats);
+    upper.position.set(0, bayH + upperH / 2, frontZ + depth / 2);
+    upper.castShadow = true;
+    addInkOutline(upper);
+    g.add(upper);
+    const wallMat = crayonMat(b.color, wallSeed, { border: false, repeat: 2 });
+    const near = [wallMat, wallMat, roofMat, roofMat, wallMat, wallMat];
+    g.userData.setNear = (n) => {
+      back.material = n ? near : mats;
+      upper.material = n ? near : mats;
+    };
+  }
+
+  // pillars and side walls between bays, or slim canopy posts (same shapes as the colliders)
+  if (b.bays.posts) {
+    for (const p of canopyPosts(b)) {
+      const post = cyl(0.3, 0.3, b.h, 10, '#fbf7ec', 1);
+      post.position.set(p.lx, b.h / 2, p.lz);
+      g.add(post);
+      const stripe = detailCyl(0.32, 0.32, 0.5, 10, '#e5322d', 1, {}, false);
+      stripe.position.set(p.lx, 1.2, p.lz);
+      detailGroup.add(stripe);
+    }
+  } else {
+    for (const [a, c] of bayWallSpans(b)) {
+      const pw = c - a;
+      const pillar = box(pw, bayH, depth, b.color, wallSeed);
+      pillar.position.set((a + c) / 2, bayH / 2, frontZ + depth / 2);
+      g.add(pillar);
+    }
+  }
+
+  // concrete garage floor with yellow parking lines, inner back wall, lights and rolled doors
+  const total = count * width + (count + 1) * wall;
+  const start = -total / 2;
+  const floor = new THREE.Mesh(getPlaneGeo(b.w - 0.2, depth), crayonMat('#c9c4ba', 2, { border: false, repeat: 3 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(0, 0.06, frontZ + depth / 2);
+  floor.receiveShadow = true;
+  g.add(floor);
+  const innerWall = new THREE.Mesh(getPlaneGeo(b.w - 0.2, bayH - 0.1), crayonMat('#ece6d8', 1, { border: false }));
+  innerWall.position.set(0, bayH / 2, frontZ + 0.02);
+  g.add(innerWall);
+
+  const lightMat = getNightGlowMat('#fff4c2', glowList, { opacity: 0.6, minOpacity: 0.45, maxOpacity: 1 });
+  for (let i = 0; i < count; i++) {
+    const cx = start + wall + i * (width + wall) + width / 2;
+    for (const s of [-1, 1]) {
+      const line = new THREE.Mesh(getPlaneGeo(0.14, depth - 0.6), getBasicMat('#ffd84a'));
+      line.rotation.x = -Math.PI / 2;
+      line.position.set(cx + s * (width / 2 - 0.25), 0.08, frontZ + depth / 2);
+      detailGroup.add(line);
+    }
+    const lamp = new THREE.Mesh(getBoxGeo(width * 0.5, 0.12, 0.6), lightMat);
+    lamp.position.set(cx, bayH - 0.12, frontZ + depth / 2);
+    detailGroup.add(lamp);
+    if (!isGas) {
+      // rolled-up door drum and side rails
+      const drum = detailBox(width + 0.2, 0.55, 0.6, shade(accent, 0.9), 1);
+      drum.position.set(cx, bayH - 0.3, b.d / 2 - 0.35);
+      detailGroup.add(drum);
+      for (const s of [-1, 1]) {
+        const rail = detailBox(0.12, bayH - 0.6, 0.16, '#8a8a90', 1, {}, false);
+        rail.position.set(cx + s * (width / 2 + 0.02), (bayH - 0.6) / 2, b.d / 2 - 0.2);
+        detailGroup.add(rail);
+      }
+      // painted bay number dots above the door
+      for (let k = 0; k <= i; k++) {
+        const dot = new THREE.Mesh(getSphereGeo(0.16, 6, 4), getBasicMat('#fbf7ec'));
+        dot.position.set(cx - i * 0.22 + k * 0.44, bayH + 0.45, b.d / 2 + 0.05);
+        detailGroup.add(dot);
+      }
+    } else {
+      // pump island with two fuel pumps under the canopy
+      const island = detailBox(1.1, 0.3, depth * 0.55, '#e8e2d4', 1);
+      island.position.set(cx, 0.15, frontZ + depth / 2);
+      detailGroup.add(island);
+      for (const s of [-1, 1]) {
+        const pump = detailBox(0.7, 1.7, 0.55, '#e5322d', 1);
+        pump.position.set(cx, 1.15, frontZ + depth / 2 + s * depth * 0.16);
+        const screen = new THREE.Mesh(getBoxGeo(0.5, 0.36, 0.04), getNightGlowMat('#7cff6b', glowList, 0.6));
+        screen.position.set(cx, 1.6, frontZ + depth / 2 + s * depth * 0.16 + s * 0.3);
+        const hose = detailCyl(0.05, 0.05, 1.0, 5, '#26221f', 1, {}, false);
+        hose.position.set(cx + 0.42, 1.0, frontZ + depth / 2 + s * depth * 0.16);
+        detailGroup.add(pump, screen, hose);
+      }
+    }
+  }
+
+  if (b.civic === 'fire') {
+    // red and white chevron band above the bays, a hose-drying tower and a brass bell
+    for (let k = 0; k < 10; k++) {
+      const chev = detailBox(b.w / 10 - 0.05, 0.5, 0.08, k % 2 ? '#fbf7ec' : '#e5322d', 1, {}, false);
+      chev.position.set(-b.w / 2 + b.w / 20 + (b.w / 10) * k, bayH + 0.95, b.d / 2 + 0.05);
+      detailGroup.add(chev);
+    }
+    const towerH = b.h + 6;
+    const tower = box(2.6, towerH, 2.6, b.color, wallSeed);
+    tower.position.set(-b.w / 2 + 1.3, towerH / 2, -b.d / 2 + 1.3);
+    g.add(tower);
+    for (let k = 0; k < 3; k++) {
+      const louver = detailBox(2.7, 0.14, 2.7, '#fbf7ec', 1, {}, false);
+      louver.position.set(-b.w / 2 + 1.3, towerH - 0.8 - k * 0.45, -b.d / 2 + 1.3);
+      detailGroup.add(louver);
+    }
+    const cap = new THREE.Mesh(getConeGeo(2.2, 1.4, 4), crayonMat('#3a3538', 1));
+    cap.rotation.y = Math.PI / 4;
+    cap.position.set(-b.w / 2 + 1.3, towerH + 0.7, -b.d / 2 + 1.3);
+    addInkOutline(cap, 30);
+    g.add(cap);
+    const bell = detailCyl(0.35, 0.55, 0.7, 10, '#ffd84a', 1);
+    bell.position.set(b.w * 0.25, bayH + 2.2, b.d / 2 + 0.45);
+    const bracket = detailBox(0.1, 0.1, 0.6, '#26221f', 1, {}, false);
+    bracket.position.set(b.w * 0.25, bayH + 2.65, b.d / 2 + 0.2);
+    detailGroup.add(bell, bracket);
+  } else if (b.civic === 'police') {
+    // blue and red light bar over the bays, a blue lamp and a radio mast
+    for (let k = 0; k < 8; k++) {
+      const light = new THREE.Mesh(
+        getBoxGeo(b.w / 8 - 0.1, 0.32, 0.12),
+        getNightGlowMat(k % 2 ? '#2288ff' : '#ff2244', glowList, { opacity: 0.55, minOpacity: 0.4, maxOpacity: 1 }),
+      );
+      light.position.set(-b.w / 2 + b.w / 16 + (b.w / 8) * k, bayH + 0.5, b.d / 2 + 0.07);
+      detailGroup.add(light);
+    }
+    const mast = detailCyl(0.12, 0.16, 8, 6, '#dfe3e8', 1, {}, false);
+    mast.position.set(b.w / 2 - 1.2, b.h + 4, -b.d / 2 + 1.2);
+    const tip = new THREE.Mesh(getSphereGeo(0.25, 6, 4), getNightGlowMat('#ff2244', glowList, 0.6));
+    tip.position.set(b.w / 2 - 1.2, b.h + 8.1, -b.d / 2 + 1.2);
+    detailGroup.add(mast, tip);
+  } else if (b.civic === 'ambulance') {
+    const band = detailBox(b.w + 0.1, 0.45, 0.06, '#e5322d', 1, {}, false);
+    band.position.set(0, bayH + 0.5, b.d / 2 + 0.04);
+    detailGroup.add(band);
+  } else if (isGas) {
+    // tall price pylon at the front corner
+    const pole = detailBox(0.4, 7.4, 0.4, '#3a3538', 1);
+    pole.position.set(b.w / 2 - 0.5, 3.7, b.d / 2 - 0.5);
+    const board = new THREE.Mesh(getBoxGeo(2.6, 1.6, 0.3), [
+      crayonMat('#e5322d', 1), crayonMat('#e5322d', 1), crayonMat('#e5322d', 1), crayonMat('#e5322d', 1),
+      getSignMat('XĂNG', '#e5322d', '#fbf7ec'), getSignMat('XĂNG', '#e5322d', '#fbf7ec'),
+    ]);
+    board.position.set(b.w / 2 - 0.5, 7.6, b.d / 2 - 0.5);
+    addInkOutline(board);
+    const prices = new THREE.Mesh(getBoxGeo(2.4, 1.0, 0.32), getNightGlowMat('#7cff6b', glowList, 0.5));
+    prices.position.set(b.w / 2 - 0.5, 6.3, b.d / 2 - 0.5);
+    g.add(pole, board, prices);
+  }
+}
+
+// Shared materials for merged facade kits (V_16): crayon grain tinted by vertex colors.
+let KIT_MAT = null;
+const KIT_GLOW_MATS = new WeakMap();
+function getKitMat() {
+  if (!KIT_MAT) {
+    KIT_MAT = new THREE.MeshToonMaterial({ map: crayonTexture('#f6f4ee', 3, { border: false }), vertexColors: true });
+    KIT_MAT.userData.shared = true;
+  }
+  return KIT_MAT;
+}
+function getKitGlowMat(glowList) {
+  const key = glowList || KIT_GLOW_MATS;
+  let mat = KIT_GLOW_MATS.get(key);
+  if (!mat) {
+    mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false });
+    mat.userData.minOpacity = 0.12;
+    mat.userData.maxOpacity = 0.95;
+    mat.userData.shared = true;
+    KIT_GLOW_MATS.set(key, mat);
+    if (Array.isArray(glowList) && !glowList.includes(mat)) glowList.push(mat);
+  }
+  return mat;
+}
+
+/**
+ * Build the merged facade detail kit for one building (windows, frames, shutters, balconies,
+ * AC units, pipes, roof clutter). `lite` drops the smallest pieces for phones.
+ * Returns a Group in the building's local frame, or null when there is nothing to draw.
+ */
+export function buildFacadeKit3D(b, glowList = null, { lite = false } = {}) {
+  const { solid, glow } = facadePieces(b);
+  const pieces = lite ? solid.filter((p) => Math.max(p[4], p[5], p[6]) >= 0.35) : solid;
+  if (!pieces.length && !glow.length) return null;
+  const group = new THREE.Group();
+  group.name = 'facade-kit';
+  if (pieces.length) {
+    const { geometry, edges } = mergePieces(pieces, { outlines: true, minOutline: lite ? 0.6 : 0.3 });
+    const mesh = new THREE.Mesh(geometry, getKitMat());
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    if (edges) group.add(new THREE.LineSegments(edges, INK_LINE_MAT));
+  }
+  if (glow.length) {
+    const { geometry } = mergePieces(glow, { outlines: false });
+    group.add(new THREE.Mesh(geometry, getKitGlowMat(glowList)));
+  }
+  group.userData.dispose = () => {
+    group.traverse((o) => { if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose(); });
+  };
+  return group;
+}
+
+export function buildBuilding3D(bWorld, indexOrGlow = 0, nightGlowList = null) {
   let index = 0;
   let glowList = nightGlowList;
   if (Array.isArray(indexOrGlow)) {
     glowList = indexOrGlow;
-    index = [...String(b?.id || 'b')].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+    index = [...String(bWorld?.id || 'b')].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   } else {
     index = Number(indexOrGlow) || 0;
   }
 
+  // V_16: draw in the building's local frame (front = +z), then turn the group to its facing.
+  const { lw, ld } = localDims(bWorld);
+  const b = (lw === bWorld.w && ld === bWorld.d) ? bWorld : { ...bWorld, w: lw, d: ld };
+
   const g = new THREE.Group();
   g.position.set(b.x, 0, b.z);
+  g.rotation.y = FACING_YAW[bWorld.facing || 'S'] || 0;
+  g.userData.kitFactory = (lite = false) => buildFacadeKit3D(bWorld, glowList, { lite });
 
   const detailGroup = new THREE.Group();
   g.add(detailGroup);
@@ -2378,6 +2754,12 @@ export function buildBuilding3D(b, indexOrGlow = 0, nightGlowList = null) {
     upper.receiveShadow = true;
     addInkOutline(upper);
     g.add(upper);
+    const farUpper = upper.material;
+    const upperWall = crayonMat(b.color, wallSeed, { border: false, repeat: 2 });
+    const nearUpper = [upperWall, upperWall, roofMat, roofMat, upperWall, upperWall];
+    g.userData.setNear = (near) => { upper.material = near ? nearUpper : farUpper; };
+  } else if (b.bays) {
+    buildStationBody(g, detailGroup, b, { facadeMat, roofMat, accent, glowList, wallSeed, roofSeed });
   } else {
     const mesh = new THREE.Mesh(
       getBoxGeo(b.w, b.h, b.d),
@@ -2388,6 +2770,11 @@ export function buildBuilding3D(b, indexOrGlow = 0, nightGlowList = null) {
     mesh.receiveShadow = true;
     addInkOutline(mesh);
     g.add(mesh);
+    // Up close the 3D facade kit draws real windows, so the walls switch to plain crayon paint.
+    const farMats = mesh.material;
+    const wallMat = crayonMat(b.color, wallSeed, { border: false, repeat: 2 });
+    const nearMats = [wallMat, wallMat, roofMat, roofMat, wallMat, wallMat];
+    g.userData.setNear = (near) => { mesh.material = near ? nearMats : farMats; };
 
     if (b.doorEnterable) {
       // 3D South front doorway: frame, door panel, doorknob, canopy, warm mat, & depthTest:true 🚪 VÀO badge
@@ -2598,7 +2985,7 @@ export function buildBuilding3D(b, indexOrGlow = 0, nightGlowList = null) {
       skyGlass.position.set(b.w * 0.14, roofBaseY + 0.47, -b.d * 0.1);
       detailGroup.add(skyFrame, skyGlass);
     }
-  } else if (arch === 'civic' && !isHotel) {
+  } else if (arch === 'civic' && !isHotel && !b.bays) {
     // Monumental front portico columns + classical cornice band & triangular pediment
     const cornice = detailBox(b.w + 0.55, 0.65, b.d + 0.55, '#fbf7ec', 1);
     cornice.position.y = b.h - 0.1;
@@ -4659,6 +5046,7 @@ export function buildShopWorker3D(shopOrName, index = 0) {
     faceVariant: pickNpcFaceVariant(index),
   });
   npc.root.position.set(pos.x, py, pos.z);
+  if (typeof pos.yaw === 'number') npc.root.rotation.y = pos.yaw;
   const tag = badgeSprite(name, { bg: '#ffe14d', size: 1.25, fontSize: 28 });
   tag.position.set(0, 3.05, 0);
   npc.root.add(tag);

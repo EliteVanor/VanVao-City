@@ -12,9 +12,9 @@
   <meta property="og:image" content="https://elitevanor.github.io/VanVao-City/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=22">
+  <link rel="stylesheet" href="css/style.css?v=23">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=22"></script>
+  <script type="module" src="js/main.js?v=23"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -489,6 +489,14 @@
       <p id="reward-message" class="reward-message"></p>
       <button id="reward-ok" class="big-btn primary" type="button">Okay</button>
     </div>
+  </div>
+
+  <!-- Prize cinema (V_16): the third 3D prize plays full screen with sound for everyone -->
+  <div id="cinema-layer" class="cinema-layer" role="dialog" aria-modal="true" aria-label="Video phần thưởng" hidden>
+    <video id="cinema-video" class="cinema-video" playsinline preload="auto"></video>
+    <p id="cinema-caption" class="cinema-caption"></p>
+    <button id="cinema-sound" class="cinema-btn cinema-sound" type="button" aria-label="Bật tiếng" hidden>🔊</button>
+    <button id="cinema-close" class="cinema-btn cinema-close" type="button" aria-label="Đóng video">✕</button>
   </div>
 
   <!-- Wardrobe: body + arena -->
