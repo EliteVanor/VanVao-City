@@ -690,6 +690,33 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(sel.css, 'none');
   assert.equal(sel.inputCss, 'text', 'text fields can still be selected');
 
+  // V_20: a building is furnished for what it is, and the furniture is solid.
+  const room = await page.evaluate(async () => {
+    const w = window.__punchFace.getWorld3D();
+    if (w.activeDoorBuilding) { await w.exitDoorBuilding(); await new Promise((r) => setTimeout(r, 900)); }
+    if (w.inCar || w.ridingCar) w.toggleVehicle();
+    const ok = await w.enterDoorBuilding('lemon-bakery');
+    await new Promise((r) => setTimeout(r, 600));
+    const st = w.interiorState;
+    // walk straight at the counter from the aisle: the counter stops the player
+    w.player.x = 0; w.player.z = 1.5; w.player.yaw = Math.PI;
+    w.cameraYaw = 0;
+    const res = { ok, kind: st?.layout?.kind, colliders: st?.colliders?.length || 0, anims: st?.anims?.length || 0, meshes: st?.group?.children?.length || 0 };
+    return res;
+  });
+  assert.ok(room.ok, 'entered the nail spa');
+  assert.equal(room.kind, 'nail_spa', 'TIỆM NAIL CHANH is furnished as a nail spa');
+  assert.ok(room.colliders >= 5, `nail spa has furniture colliders (${room.colliders})`);
+  assert.ok(room.anims >= 1, 'nail spa has an animated part');
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(1800);
+  await page.keyboard.up('KeyW');
+  const zAfter = await page.evaluate(() => window.__punchFace.getWorld3D().player.z);
+  assert.ok(zAfter < 0.5, `walked toward the counter (z=${zAfter.toFixed(2)})`);
+  assert.ok(zAfter > -0.9, `the counter stops the player (z=${zAfter.toFixed(2)})`);
+  await page.evaluate(async () => { await window.__punchFace.getWorld3D().exitDoorBuilding(); });
+  await page.waitForTimeout(900);
+
   // V_17: on an iPad the car camera starts behind the car, and a resting finger doesn't freeze it.
   const ipad = await browser.newContext({ ...devices['iPad Pro 11 landscape'] });
   const ipage = await ipad.newPage();
@@ -729,7 +756,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v25 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v26 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

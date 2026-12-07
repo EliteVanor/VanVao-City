@@ -365,7 +365,7 @@ const EXPANSION_SPECS = [
 
   // SW-Outer (ô phố hoàn toàn mới, +9)
   ['lavender-villa', -198, 22, 18, 14, 11, '#c8a8ff', '#ffe14d', '#d580ff', 'BIỆT THỰ OẢI HƯƠNG', 'khu-bu-sap', 'home', 'villa', null, true, false, 'garden', 0, '💜 Biệt Thự Oải Hương', 'Trúc', 'Hương oải hương dịu nhẹ khắp sân vườn, vào chơi nha!'],
-  ['lemon-bakery', -168, 22, 20, 14, 12, '#ffe866', '#7ce8c8', '#ffe14d', 'TIỆM BÁNH CHANH', 'khu-bu-sap', 'bakery', 'shophouse', 'CHANH', true, true, null, 16, '🍋 Tiệm Bánh Chanh Mật', 'Trung', 'Bánh bông lan chanh mềm mịn ăn một miếng nhớ mãi!'],
+  ['lemon-bakery', -168, 22, 20, 14, 12, '#ffe866', '#7ce8c8', '#ffe14d', 'TIỆM NAIL CHANH', 'khu-bu-sap', 'clinic', 'shophouse', 'NAIL', true, true, null, 16, '💅 Tiệm Nail Chanh', 'Trung', 'Chọn màu sơn móng đi, hôm nay có màu chanh mới!'],
   ['police-west', -136, 22, 18, 14, 12, '#6ec6ff', '#ffffff', '#4da6ff', 'ĐỒN CẢNH SÁT TÂY', 'khu-bu-sap', 'civic', 'civic', '113', false, false, 'helipad', 0, '🚓 Đồn Cảnh Sát Phía Tây', 'Mèo Xám', 'Xe tuần tra đỗ trong gara, sẵn sàng giữ bình yên phố sáp!'],
   ['retro-cinema-w', -198, 56, 18, 16, 17, '#ff8a80', '#ffe14d', '#ff5d73', 'RẠP PHIM CỔ ĐIỂN', 'khu-bu-sap', 'cinema', 'art_deco', 'CINEMA', false, false, 'billboard', 17, '🎞️ Rạp Phim Cổ Điển', 'Uyên', 'Ánh đèn bảng hiệu cổ điển lung linh mỗi buổi tối!'],
   ['pastel-plaza-w', -168, 56, 20, 16, 24, '#ff9ebb', '#8fd3ff', '#ff4fd8', 'CAO ỐC HỒNG PHẤN', 'khu-bu-sap', 'rooftop_lounge', 'glass_tower', 'PASTEL', false, false, 'billboard', 0, '🌃 Cao Ốc Hồng Phấn', 'Vân', 'Trung tâm giải trí tầng cao rực rỡ nhất khu Tây Nam!'],
@@ -448,7 +448,7 @@ const EXPANSION_SPECS = [
 
   // === CẢNG MÈOWAMI (+4) ===
   ['container-depot', 190, 202, 16, 14, 14, '#ffb36b', '#4da6ff', '#ff944d', 'TRẠM CONTAINER CẢNG', 'cang-meowami', 'office', 'industrial', null, false, false, 'ac_units', 29, '📦 Trạm Container Cảng', 'Long', 'Điều phối hàng trăm thùng container rực rỡ cập bến mỗi ngày!'],
-  ['anchor-bakery', 190, 148, 16, 14, 11, '#ffe184', '#ff7eb6', '#ffe14d', 'TIỆM BÁNH MỎ NEO', 'cang-meowami', 'bakery', 'shophouse', null, false, true, null, 0, '⚓ Tiệm Bánh Mỏ Neo', 'Thảo', 'Bánh mì bơ tỏi nóng hổi cho thủy thủ chuẩn bị ra khơi!'],
+  ['anchor-bakery', 190, 148, 16, 14, 11, '#ffe184', '#ff7eb6', '#ffe14d', 'SALON TÓC MỎ NEO', 'cang-meowami', 'shop', 'shophouse', null, false, true, null, 0, '✂️ Salon Tóc Mỏ Neo', 'Thảo', 'Ngồi đi, cắt kiểu thủy thủ cho thật ngầu nha!'],
   ['shipyard-loft', 190, 250, 18, 16, 15, '#8fd3ff', '#ff944d', '#4df5ff', 'XƯỞNG NHẠC XƯỞNG TÀU', 'cang-meowami', 'studio', 'industrial', null, false, false, 'water_tower', 30, '🎸 Xưởng Nhạc Bến Tàu', 'Tuấn', 'Xưởng gạch cũ cải tạo thành phòng tập ban nhạc siêu ngầu!'],
   ['marina-gym', 190, 282, 18, 16, 14, '#7ce8c8', '#ffe14d', '#7cff6b', 'PHÒNG GYM THỦY THỦ', 'cang-meowami', 'gym', 'industrial', null, false, false, 'ac_units', 0, '💪 Phòng Gym Thủy Thủ', 'Hùng', 'Rèn đôi tay khỏe như thủy thủ kéo dây neo du thuyền!'],
 

@@ -168,7 +168,7 @@ Một hòn đảo ven biển vẽ bằng bút sáp sống động từng góc ph
     </td>
     <td width="50%" valign="top">
       <h3>🏙️ 12 quận &amp; 180 tòa nhà</h3>
-      Lang thang qua Trung Tâm Mèowami, Bãi Biển Mèo Vàng, Phố Đêm Đèn Lồng, Đồi Hoàng Hôn, Đảo Đôi Mèo Con hay Đầm Lầy Cá Sấu Xanh. <b>168 tòa nhà mở cửa bước vào</b> với <b>14 chủ đề nội thất</b>: ghé mua trà sữa chạy nhanh, cà phê nhảy cao, đổi sơn xe, sắm phụ kiện và chạm mặt <b>8 gương mặt bạn bè / NPC</b> khắp phố.
+      Lang thang qua Trung Tâm Mèowami, Bãi Biển Mèo Vàng, Phố Đêm Đèn Lồng, Đồi Hoàng Hôn, Đảo Đôi Mèo Con hay Đầm Lầy Cá Sấu Xanh. <b>168 tòa nhà mở cửa bước vào</b>, mỗi nơi bày biện đúng kiểu của nó (<b>34 loại nội thất</b>: bệnh viện, tiệm nail, tiệm tóc, quán phở, lớp học, đồn cảnh sát…): ghé mua trà sữa chạy nhanh, cà phê nhảy cao, đổi sơn xe, sắm phụ kiện và chạm mặt <b>8 gương mặt bạn bè / NPC</b> khắp phố.
     </td>
   </tr>
   <tr>
@@ -337,7 +337,8 @@ node tools/logo.cjs    # vẽ lại logo.png, favicon.png và social.png từ co
 | Module | Vai trò |
 | :--- | :--- |
 | [`js/game-logic.js`](js/game-logic.js), [`js/game.js`](js/game.js), [`js/crayon.js`](js/crayon.js), [`js/morph.js`](js/morph.js) | Luật sàn đấu 2D (pure Node-testable), vật lý Matter.js, nét vẽ sáp 2 lớp &amp; ghép mặt Delaunay 1 lượt |
-| [`js/world3d-logic.js`](js/world3d-logic.js), [`js/world3d-art.js`](js/world3d-art.js), [`js/world3d.js`](js/world3d.js) | Bản đồ 12 quận / 180 tòa nhà, 18 phương tiện, 14 chủ đề nội thất, 8 gương mặt NPC &amp; engine Three.js |
+| [`js/world3d-logic.js`](js/world3d-logic.js), [`js/world3d-art.js`](js/world3d-art.js), [`js/world3d.js`](js/world3d.js) | Bản đồ 12 quận / 180 tòa nhà, 18 phương tiện, 34 loại nội thất, 8 gương mặt NPC &amp; engine Three.js |
+| [`js/world3d-interior-logic.js`](js/world3d-interior-logic.js), [`js/world3d-interior.js`](js/world3d-interior.js) | Bày biện nội thất theo loại tòa nhà (dữ liệu thuần, có test) &amp; vẽ gộp lưới |
 | [`js/world3d-outside.js`](js/world3d-outside.js) | Vòm trời 360°, 3 vòng núi, thác nước, hải đăng, đảo núi lửa, sinh vật biển, tàu điện trên cao &amp; cầu vồng |
 | [`js/world3d-streetlife-logic.js`](js/world3d-streetlife-logic.js), [`js/world3d-streetlife.js`](js/world3d-streetlife.js) | Đời sống Phố Mèo: xếp chỗ thuần (Node-testable) &amp; dựng instanced xe máy, cà phê ghế nhựa, cột điện, bồ câu, dấu chân cát |
 | [`js/world3d-luckycat-logic.js`](js/world3d-luckycat-logic.js), [`js/world3d-luckycats.js`](js/world3d-luckycats.js) | 16 Mèo Thần Tài: xếp chỗ, nhặt, radar thuần (Node-testable) &amp; mèo vàng vẫy tay 3D |
@@ -382,7 +383,7 @@ The opening meadow has **zero text** — just 5 dancing crayon animals wearing y
 
 ### 🌴 What You Can Do in Mèowami 3D
 - **🌄 360° Painterly Outside Vista:** seamlessly wraps the island with a tracking **960m sky dome**, **500 stars &amp; shooting stars**, **88 mountain peaks &amp; 160 pines**, a glowing **Rainbow Waterfall**, a rotating **beach lighthouse searchlight**, a smoking **volcanic island**, 6 sailboats, leaping dolphins, a breaching whale, hot-air balloons, a friendly-faced airship, a sky jet, and an elevated **Sky-Monorail**.
-- **🏙️ 12 Districts &amp; 180 Crayon Buildings:** step inside **168 enterable buildings** spanning **14 interior themes** for speed milk-tea, high-jump coffee, car paint, accessories, and **8 diverse friend/NPC faces** roaming the streets.
+- **🏙️ 12 Districts &amp; 180 Crayon Buildings:** step inside **168 enterable buildings** each furnished for what it is (**34 interior kinds**: hospital, nail spa, hair salon, phở shop, classroom, police station…), for speed milk-tea, high-jump coffee, car paint, accessories, and **8 diverse friend/NPC faces** roaming the streets.
 - **🚁 18 Land, Sea &amp; Air Vehicles:** hop into sports cars, neon motorbikes, a taxi, police cruiser, ice-cream van, SUV, pink limo, beach buggy, speedboats, swamp airboat, helicopter, airplane, or city bus — complete with **Nitro** &amp; **Drift**.
 - **🏊 Swimming, NPC Drivers &amp; Street Life:** swim out to the speedboat or yacht (leave a boat at sea and you hop in the water), carjack street traffic and watch the driver tumble out and shake a fist, and stroll past rows of parked scooters, plastic-stool sidewalk cafés, tangled power lines with perched birds, pigeons that scatter, beach footprints and sun glints on the sea. Mouse wheel or pinch zooms the camera; zoom all the way in for first person, then click once to look around with the mouse (pointer lock, `Esc` releases).
 - **🐱 Lucky Cats &amp; 🪂 Parachute:** hunt **16 hidden golden waving lucky cats** with a chiming radar (+150💵 each, +3000💵 for all 16), and jump out of the helicopter, plane or a rooftop to glide down under a rainbow parachute.
