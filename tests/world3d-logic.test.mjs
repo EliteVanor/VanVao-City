@@ -18,7 +18,7 @@ import {
   normalizeRoomCode, generateRoomCode, isWaterPoint, spendCash, earnCash,
   NPC_FACE_VARIANTS, pickNpcFaceVariant,
 } from '../js/world3d-logic.js';
-import { doorPoint } from '../js/world3d-city-logic.js?v=25';
+import { doorPoint } from '../js/world3d-city-logic.js?v=26';
 import { TASK_TYPES, generateRandomTask } from '../js/world3d-tasks.js';
 import { TOY_ITEMS, STREET_EVENT_TYPES, STREET_EVENT_SPOTS, spawnStreetEvent } from '../js/world3d-events.js';
 import { DEFAULT_REWARDS } from '../js/defaults.js';

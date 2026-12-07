@@ -8,8 +8,8 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=25';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=25';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=26';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=26';
 import { SKINS } from './bodies.js';
 import { loadJSON, saveJSON } from './storage.js';
 import {
@@ -23,23 +23,23 @@ import {
   vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, cameraClearFraction, isPointInsideBuilding, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
   stepWanted, addWantedStar, lerpAngle, vehicleCameraYaw, cameraFollowPaused, stepAbandonedCar, pickTakeoverRoute, getTimeOfDayPalette, spendCash, earnCash,
-  pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, createAdaptiveRes, stepAdaptiveRes, INDOOR_CAMERA,
+  pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose,
-} from './world3d-logic.js?v=25';
+} from './world3d-logic.js?v=26';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
-} from './world3d-city-logic.js?v=25';
+} from './world3d-city-logic.js?v=26';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=25';
+} from './world3d-tasks.js?v=26';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=25';
+} from './world3d-events.js?v=26';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -54,15 +54,15 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=25';
-import { WorldMultiplayer } from './world3d-mp.js?v=25';
-import * as audio from './audio.js?v=25';
-import { buildOutsideVista3D } from './world3d-outside.js?v=25';
+} from './world3d-art.js?v=26';
+import { WorldMultiplayer } from './world3d-mp.js?v=26';
+import * as audio from './audio.js?v=26';
+import { buildOutsideVista3D } from './world3d-outside.js?v=26';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=25';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=25';
+} from './world3d-weather-logic.js?v=26';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=26';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -71,8 +71,8 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=25';
-import { buildActivitiesSystem3D } from './world3d-activities.js?v=25';
+} from './world3d-activities-logic.js?v=26';
+import { buildActivitiesSystem3D } from './world3d-activities.js?v=26';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -375,8 +375,10 @@ export class World3D {
     const isMobile = Boolean(window.matchMedia?.('(pointer: coarse), (max-width: 760px)').matches);
     this._isMobile = isMobile;
     this._reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: !isMobile, powerPreference: 'high-performance' });
-    this._adaptiveRes = createAdaptiveRes(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    const prof = renderProfile(isMobile, window.devicePixelRatio || 1);
+    this._renderProfile = prof;
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: prof.antialias, powerPreference: 'high-performance' });
+    this._adaptiveRes = createAdaptiveRes(prof.maxRatio, prof.minRatio);
     this.renderer.setPixelRatio(this._adaptiveRes.ratio);
     this.renderer.shadowMap.enabled = true;
     // Phones: plain PCF, redrawn every other frame (a 512 px map is soft anyway).
@@ -397,11 +399,13 @@ export class World3D {
     this.sunLight = new THREE.DirectionalLight('#fff6d6', 1.3);
     this.sunLight.position.set(90, 140, 70);
     this.sunLight.castShadow = true;
-    const sm = isMobile ? 512 : 1024;
-    this.sunLight.shadow.mapSize.set(sm, sm);
+    this.sunLight.shadow.mapSize.set(prof.shadowMap, prof.shadowMap);
+    // Without a bias the toon surfaces shadow themselves into dotted black stripes (acne).
+    this.sunLight.shadow.bias = prof.shadowBias;
+    this.sunLight.shadow.normalBias = prof.shadowNormalBias;
     this.sunLight.shadow.camera.near = 10;
     this.sunLight.shadow.camera.far = 420;
-    const d = 150;
+    const d = prof.shadowHalf;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
@@ -509,6 +513,33 @@ export class World3D {
       if (show !== it.shown) {
         it.shown = show;
         if (show) it.obj.layers.enable(0); else it.obj.layers.disable(0);
+      }
+    }
+  }
+
+  /**
+   * Hide ink outlines far from the camera (V_19). Far lines shrink below a pixel and alias into
+   * black specks, and each one is a draw call. The list is rebuilt every ~2 s so new cars,
+   * facade kits and interiors are picked up.
+   */
+  _updateInkCull() {
+    const now = this.elapsed || 0;
+    if (!this._inkLines || now - (this._inkLinesAt ?? -99) > 2) {
+      this._inkLinesAt = now;
+      const list = [];
+      this.exteriorGroup.traverse((o) => { if (o.isLineSegments && o.userData.ink) list.push(o); });
+      this._inkLines = list;
+    }
+    const cx = this.camera.position.x;
+    const cz = this.camera.position.z;
+    for (const line of this._inkLines) {
+      const e = line.matrixWorld.elements;
+      const dx = e[12] - cx;
+      const dz = e[14] - cz;
+      const show = isInkInRange(dx * dx + dz * dz, this._isMobile);
+      if (show !== line.userData.inkShown) {
+        line.userData.inkShown = show;
+        if (show) line.layers.enable(0); else line.layers.disable(0);
       }
     }
   }
@@ -5099,6 +5130,7 @@ export class World3D {
       this._lodTick = 0;
       this._updateBuildingLod(false);
       this._updateDetailCull();
+      this._updateInkCull();
     }
 
     // Keep shadow frustum snapped cleanly around the player across the 705m city

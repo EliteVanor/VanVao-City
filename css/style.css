@@ -244,6 +244,31 @@ button, input, select { font: inherit; color: inherit; }
 .w3d-task-skip { cursor: pointer; padding: 2px 8px; border: 2px solid var(--ink); border-radius: 10px; background: #ffc9c6; font-size: 12px; box-shadow: 1.5px 2px 0 rgba(38, 34, 31, 0.8); white-space: nowrap; }
 .w3d-task-skip:active { transform: translate(1px, 1px); box-shadow: none; }
 
+/* V_19: side dock for the task, street event and prize hints (closed by default) */
+.w3d-dock { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
+.w3d-dock-toggle {
+  pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 34px; padding: 3px 10px; border: 3px solid var(--ink); border-radius: 999px;
+  background: var(--grain), rgba(255, 249, 214, 0.95); box-shadow: var(--shadow);
+  font: inherit; font-size: 13.5px; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.w3d-dock-toggle:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 rgba(38, 34, 31, 0.85); }
+.w3d-dock-toggle:focus-visible { outline: 3px solid #4da6ff; outline-offset: 2px; }
+.w3d-dock-caret { display: inline-block; font-size: 11px; transition: transform 0.15s ease-out; }
+.w3d-dock.open .w3d-dock-caret { transform: rotate(90deg); }
+.w3d-dock.fresh .w3d-dock-toggle { animation: dockFresh 0.5s ease-out 2; }
+@keyframes dockFresh { 50% { transform: scale(1.08); } }
+.w3d-dock-body {
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: min(320px, 30vw);
+  max-height: calc(100dvh - 260px); overflow-y: auto; overscroll-behavior: contain; pointer-events: auto;
+}
+.w3d-dock-body[hidden] { display: none; }
+.w3d-dock-body .w3d-event-banner { justify-content: flex-start; border-radius: var(--wobble); animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .w3d-dock.fresh .w3d-dock-toggle { animation: none; }
+  .w3d-dock-caret { transition: none; }
+}
+
 /* Photo mode live filters & clean HUD hide */
 #world3d-canvas[data-photo-filter="sunset"] { filter: sepia(0.28) saturate(1.45) contrast(1.06) hue-rotate(-10deg); }
 #world3d-canvas[data-photo-filter="neon"] { filter: saturate(1.75) contrast(1.18) brightness(1.04) hue-rotate(14deg); }
@@ -846,12 +871,16 @@ button, input, select { font: inherit; color: inherit; }
   .w3d-car-badge { font-size: 11.5px; padding: 2px 7px; max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
   .w3d-nitro-pill { padding: 2px 6px; font-size: 11.5px; }
   .w3d-nitro-track { width: 52px; height: 9px; }
-  .w3d-task-card { position: fixed; left: calc(env(safe-area-inset-left) + 98px); right: calc(env(safe-area-inset-right) + 52px); top: calc(env(safe-area-inset-top) + 68px); z-index: 6; padding: 6px 8px; gap: 3px; }
+  .w3d-task-card { padding: 6px 8px; gap: 3px; }
   .w3d-task-title { font-size: 13px; }
   .w3d-task-meta { font-size: 11px; padding: 1px 5px; }
   .w3d-task-desc { font-size: 11.5px; }
   .w3d-task-target, .w3d-task-skip { font-size: 11px; padding: 2px 6px; }
-  .w3d-hints { position: fixed; left: calc(env(safe-area-inset-left) + 8px); right: calc(env(safe-area-inset-right) + 52px); top: calc(env(safe-area-inset-top) + 68px); z-index: 9; }
+  .w3d-dock { position: fixed; left: calc(env(safe-area-inset-left) + 8px); top: calc(env(safe-area-inset-top) + 160px); z-index: 6; }
+  .w3d-dock-body { width: min(260px, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 72px)); max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 420px); }
+  .w3d-hints { padding: 6px 9px; }
+  .w3d-hints-head { font-size: 13.5px; }
+  #w3d-hint-list { font-size: 12px; }
   .w3d-banners { top: calc(env(safe-area-inset-top) + 190px); max-width: calc(100vw - 108px); }
   .w3d-stunt-banner { padding: 5px 12px; }
   .w3d-stunt-title { font-size: 15px; }
@@ -879,8 +908,8 @@ button, input, select { font: inherit; color: inherit; }
   .w3d-corner .icon-btn { width: 32px; height: 32px; font-size: 15px; }
   .w3d-minimap-wrap { top: calc(env(safe-area-inset-top) + 62px); }
   #world3d-minimap { width: 68px; height: 68px; }
-  .w3d-task-card { left: calc(env(safe-area-inset-left) + 82px); right: calc(env(safe-area-inset-right) + 46px); top: calc(env(safe-area-inset-top) + 62px); padding: 5px 6px; }
-  .w3d-hints { right: calc(env(safe-area-inset-right) + 46px); top: calc(env(safe-area-inset-top) + 62px); }
+  .w3d-task-card { padding: 5px 6px; }
+  .w3d-dock { top: calc(env(safe-area-inset-top) + 138px); }
   .w3d-banners { top: calc(env(safe-area-inset-top) + 166px); max-width: calc(100vw - 92px); }
   .w3d-joy-zone { width: 140px; height: 140px; }
   .w3d-joy { width: 92px; height: 92px; }
@@ -907,8 +936,10 @@ button, input, select { font: inherit; color: inherit; }
   .w3d-minimap-wrap { left: calc(env(safe-area-inset-left) + 8px); top: calc(env(safe-area-inset-top) + 40px); flex-direction: row; align-items: flex-start; gap: 6px; }
   #world3d-minimap { width: 68px; height: 68px; }
   .w3d-car-badge { max-width: 255px; }
-  .w3d-task-card { left: auto; right: calc(env(safe-area-inset-right) + 8px); top: calc(env(safe-area-inset-top) + 46px); width: 226px; }
-  .w3d-hints { left: calc(env(safe-area-inset-left) + 82px); right: auto; width: min(300px, 44vw); top: calc(env(safe-area-inset-top) + 44px); }
+  /* Next to the minimap, and the open body stops above the joystick (about 160 px tall). */
+  .w3d-dock { left: calc(env(safe-area-inset-left) + 84px); top: calc(env(safe-area-inset-top) + 40px); }
+  .w3d-dock-toggle { min-height: 30px; font-size: 12.5px; padding: 2px 9px; }
+  .w3d-dock-body { width: min(260px, 34vw); max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 240px); }
   .w3d-banners { top: calc(env(safe-area-inset-top) + 42px); max-width: min(290px, 38vw); }
   /* One row only: a wrapped second row hid the lucky-cat counter under the minimap.
      The sky already shows day or night, so the time pill goes first. */

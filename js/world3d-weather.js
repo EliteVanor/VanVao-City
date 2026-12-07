@@ -2,7 +2,7 @@
 // Tối ưu hiệu năng: tối đa 4 draw calls (InstancedMesh & Points), 0 cấp phát bộ nhớ trong update().
 
 import * as THREE from '../vendor/three.module.min.js';
-import { WEATHER_META } from './world3d-weather-logic.js?v=25';
+import { WEATHER_META } from './world3d-weather-logic.js?v=26';
 
 const PETAL_COLORS = ['#ffb3d9', '#ffd1e8', '#ffe4f2', '#fbf7ec', '#ffd6ba', '#ff99c8'];
 const RAIN_COLORS = ['#e8fbff', '#cff5ff', '#b3edff', '#ffffff'];

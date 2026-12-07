@@ -7,6 +7,7 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 import {
+  canvasTexture,
   INK_HEX,
   crayonTexture,
   crayonMat,
@@ -14,7 +15,7 @@ import {
   badgeSprite,
   signTexture,
   buildSeagull3D,
-} from './world3d-art.js?v=25';
+} from './world3d-art.js?v=26';
 
 const INK_STR = '#26221f';
 const PAPER_STR = '#fbf7ec';
@@ -92,7 +93,7 @@ function createRadialGlowTexture(innerCol, midCol, outerCol, size = 128) {
   grad.addColorStop(1, outerCol);
   g.fillStyle = grad;
   g.fillRect(0, 0, size, size);
-  const tex = new THREE.CanvasTexture(c);
+  const tex = canvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -126,7 +127,7 @@ function createFoamStripTexture() {
       g.fill();
     }
   }
-  const tex = new THREE.CanvasTexture(c);
+  const tex = canvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.ClampToEdgeWrapping;
   tex.wrapT = THREE.RepeatWrapping;
@@ -162,7 +163,7 @@ function createStripedCylinderTexture(colA, colB, bands = 8, seed = 11) {
       g.stroke();
     }
   }
-  const tex = new THREE.CanvasTexture(c);
+  const tex = canvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
@@ -196,7 +197,7 @@ function createVerticalStripeTexture(colA, colB, stripes = 12, seed = 21) {
       g.stroke();
     }
   }
-  const tex = new THREE.CanvasTexture(c);
+  const tex = canvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
@@ -233,7 +234,7 @@ function createCascadeTexture() {
       g.stroke();
     }
   }
-  const tex = new THREE.CanvasTexture(c);
+  const tex = canvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.ClampToEdgeWrapping;
   tex.wrapT = THREE.RepeatWrapping;
@@ -390,7 +391,7 @@ function buildSkyAndStars(scene, isMobile) {
   canvas.width = 64;
   canvas.height = 512;
   const ctx = canvas.getContext('2d');
-  const tex = new THREE.CanvasTexture(canvas);
+  const tex = canvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
@@ -1817,7 +1818,7 @@ function buildLivingWonders(targetGroup, nightGlowList, isMobile) {
   const blimpCanvas = document.createElement('canvas');
   blimpCanvas.width = 512;
   blimpCanvas.height = 256;
-  const blimpTex = new THREE.CanvasTexture(blimpCanvas);
+  const blimpTex = canvasTexture(blimpCanvas);
   blimpTex.colorSpace = THREE.SRGBColorSpace;
   const blimpBoardMat = new THREE.MeshBasicMaterial({ map: blimpTex });
 
