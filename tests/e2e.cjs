@@ -1080,6 +1080,17 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   });
   assert.deepEqual(hits26.blocked, [], 'iphone landscape: nothing lies over a HUD button');
   assert.equal(hits26.scrollY, 0, 'iphone landscape: the page snaps back to scroll 0');
+  // Hearts and stamina sit just above the hotbar on phones too (Minecraft layout), not under the minimap.
+  await lpage.waitForFunction(() => document.getElementById('w3d-status')?.getBoundingClientRect().width > 0, null, { timeout: 20000 });
+  const rows26 = await lpage.evaluate(() => {
+    const st = document.getElementById('w3d-status').getBoundingClientRect();
+    const hb = document.getElementById('w3d-hotbar').getBoundingClientRect();
+    return { st: [st.left, st.top, st.right, st.bottom], hb: [hb.left, hb.top, hb.right, hb.bottom],
+      inMap: Boolean(document.getElementById('w3d-status').closest('.w3d-minimap-wrap')) };
+  });
+  assert.equal(rows26.inMap, false, 'iphone landscape: the status rows are not under the minimap');
+  assert.ok(rows26.st[3] <= rows26.hb[1] + 1 && rows26.hb[1] - rows26.st[3] < 40, `iphone landscape: status rows sit just above the hotbar ${JSON.stringify(rows26)}`);
+  assert.ok(Math.abs((rows26.st[0] + rows26.st[2]) / 2 - (rows26.hb[0] + rows26.hb[2]) / 2) < 4 && rows26.st[2] - rows26.st[0] <= rows26.hb[2] - rows26.hb[0] + 12, `iphone landscape: status rows centred on the hotbar ${JSON.stringify(rows26)}`);
   await land.close();
 
   // V_17: on an iPad the car camera starts behind the car, and a resting finger doesn't freeze it.
