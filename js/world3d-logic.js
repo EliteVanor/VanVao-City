@@ -3094,6 +3094,7 @@ export function remotePose(st) {
   if (st?.inCarId) return 'seat';
   if (st?.parachute) return 'chute';
   if (st?.swimming) return 'swim';
+  if (st?.roomPose === 'sit' || st?.roomPose === 'sleep') return st.roomPose;
   return 'walk';
 }
 

@@ -64,6 +64,15 @@ class Builder {
     this.signs = [];
     this.anim = [];
     this.colliders = [];
+    this.spots = [];
+  }
+
+  /**
+   * V_21: a place the player can use: 'sit' or 'sleep'. (x, z) is where the body goes, `yaw` the
+   * way it faces (game yaw: forward = (sin yaw, cos yaw)), `y` the seat height.
+   */
+  spot(type, x, z, yaw, y) {
+    this.spots.push({ type, x, z, yaw, y });
   }
 
   pick(list) { return list[Math.floor(this.rand() * list.length) % list.length]; }
@@ -221,12 +230,16 @@ class Builder {
     const bx = x + Math.sin(rot) * 0.22;
     const bz = z + Math.cos(rot) * 0.22;
     this.box(bx, 0.45, bz, 0.5, 0.55, 0.1, color, rot);
+    // The back is on the +rot side, so the sitter faces the other way.
+    this.spot('sit', x, z, rot + Math.PI, 0.45);
   }
 
   stool(x, z, color, h = 0.7) {
     this.cyl(x, 0, z, 0.08, h - 0.08, STEEL, true);
     this.cyl(x, h - 0.08, z, 0.25, 0.1, color);
     this.cyl(x, 0, z, 0.22, 0.04, STEEL, true);
+    // A stool has no back: face the counter.
+    this.spot('sit', x, z, Math.atan2(ROOM.worker.x - x, ROOM.worker.z - z), h);
   }
 
   /** Low Vietnamese plastic stool + table set. */
@@ -235,6 +248,7 @@ class Builder {
     this.box(x, 0, z, 0.7, 0.42, 0.7, tableColor);
     for (const [dx, dz] of [[-0.85, 0], [0.85, 0], [0, -0.85], [0, 0.85]]) {
       this.box(x + dx, 0, z + dz, 0.42, 0.3, 0.42, stoolColor);
+      this.spot('sit', x + dx, z + dz, Math.atan2(-dx, -dz), 0.3);
     }
     this.box(x - 0.2, 0.48, z, 0.12, 0.2, 0.12, '#ff944d', 0, true); // chili sauce
     this.box(x + 0.2, 0.48, z, 0.12, 0.16, 0.12, '#3a2a20', 0, true); // soy sauce
@@ -253,6 +267,12 @@ class Builder {
       this.box(ax, 0.45, az, 0.2, 0.25, 0.9, color, rot);
     }
     this.box(x, 0.45, z, w - 0.5, 0.12, 0.6, WHITE, rot, true);
+    // One seat per ~1.2 m of sofa, a little forward of the back.
+    const seats = Math.max(1, Math.floor(w / 1.2));
+    for (let i = 0; i < seats; i++) {
+      const off = (i - (seats - 1) / 2) * (w / seats);
+      this.spot('sit', x + Math.cos(rot) * off - Math.sin(rot) * 0.1, z - Math.sin(rot) * off - Math.cos(rot) * 0.1, rot + Math.PI, 0.5);
+    }
     if (along) this.collide(x, z, 0.95, w);
     else this.collide(x, z, w, 0.95);
   }
@@ -268,6 +288,8 @@ class Builder {
     const boardX = alongZ ? x : x - w / 2 + 0.05;
     const boardZ = alongZ ? z - w / 2 + 0.05 : z;
     this.box(boardX, 0, boardZ, alongZ ? d : 0.1, 1.05, alongZ ? 0.1 : d, frame);
+    // Lie with the head on the pillow: feet point away from the headboard.
+    this.spot('sleep', x, z, alongZ ? 0 : Math.PI / 2, 0.68);
     if (rails) {
       for (const s of [-1, 1]) {
         if (alongZ) this.box(x + s * (d / 2), 0.7, z + 0.2, 0.06, 0.25, w * 0.6, STEEL);
@@ -1681,6 +1703,7 @@ export function interiorLayout(kind, seed = 1, { lite = false } = {}) {
     signs: L.signs,
     anim: L.anim,
     colliders: L.colliders,
+    spots: L.spots,
   };
 }
 

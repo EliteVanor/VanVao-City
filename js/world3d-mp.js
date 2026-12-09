@@ -277,6 +277,8 @@ export class WorldMultiplayer {
         // Body pose: one at a time, and none while seated in a vehicle.
         parachute: !hasSeat && Boolean(msg.parachute),
         swimming: !hasSeat && !msg.parachute && Boolean(msg.swimming),
+        // V_21: sitting on a chair or napping on a bed inside a room.
+        roomPose: !hasSeat && (msg.roomPose === 'sit' || msg.roomPose === 'sleep') ? msg.roomPose : null,
       };
       this.peers.set(pid, cleanState);
       this.hooks.onRemoteState?.(pid, cleanState);

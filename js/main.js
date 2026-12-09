@@ -135,6 +135,7 @@ async function launch3dWorld(autoRoom = '') {
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
+    import('./world3d-room-actions-logic.js?v=26').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -146,6 +147,7 @@ async function launch3dWorld(autoRoom = '') {
         isTouchLayout: () => isTouchLayout,
         onOpenShop: (interaction) => openShopModal(interaction),
         onCloseShop: () => { const d = $('w3d-shop'); if (d?.open) d.close(); },
+        onTimingGame: (g) => renderTimingGame(g),
         onDoorFade: (on) => $('w3d-door-fade')?.classList.toggle('active', !!on),
         onMpStatus: (msg) => { $('mp-status').textContent = msg; },
         onMpRoster: (list) => renderMpRoster(list),
@@ -180,7 +182,9 @@ async function launch3dWorld(autoRoom = '') {
         },
         onContextAction: () => {
           if (!world3d) return;
-          if (currentFishingPhase === 'waiting' || currentFishingPhase === 'bite') {
+          if (inInteriorRoom && (currentNearRoomSpot || currentRoomSeated)) {
+            world3d.roomAction?.();
+          } else if (currentFishingPhase === 'waiting' || currentFishingPhase === 'bite') {
             world3d.reelFishing?.();
           } else if (currentActiveRide) {
             world3d.exitScenicRide?.();
@@ -521,6 +525,9 @@ function renderTasksPane(tasks, hud = {}) {
 
 let allFoundNotified = false;
 let currentNearShop = null;
+let currentNearRoomSpot = null;
+let currentRoomSeated = null;
+let logic3dRoomGames = null;
 let currentNearDoor = null;
 let currentNearKiosk = null;
 let currentNearRide = null;
@@ -706,6 +713,8 @@ function update3dHud(h) {
   currentFishingPhase = h.fishing?.phase || 'idle';
   currentActiveRide = h.activeRide || null;
   inInteriorRoom = !!h.activeInterior;
+  currentNearRoomSpot = h.nearRoomSpot || null;
+  currentRoomSeated = h.roomSeated || null;
   currentStreetEvent = h.streetEvent || null;
 
   $('w3d-prizes-count').textContent = `🎁 ${h.collected}/${h.total}`;
@@ -857,6 +866,11 @@ function update3dHud(h) {
       actBtn.hidden = false;
       actBtn.textContent = '🎣';
       actBtn.setAttribute('aria-label', currentFishingPhase === 'bite' ? 'Giật cần câu ngay' : 'Kéo cần câu');
+    } else if (inInteriorRoom && (currentRoomSeated || currentNearRoomSpot)) {
+      actBtn.hidden = false;
+      actBtn.textContent = currentRoomSeated ? '🧍' : currentNearRoomSpot.emoji;
+      actBtn.setAttribute('aria-label', currentRoomSeated ? 'Đứng dậy'
+        : currentNearRoomSpot.type === 'sleep' ? 'Nằm nghỉ' : currentNearRoomSpot.type === 'sit' ? 'Ngồi xuống' : 'Thử món đồ đặc biệt');
     } else if (currentActiveRide) {
       actBtn.hidden = false;
       actBtn.textContent = '🚪';
@@ -927,6 +941,13 @@ function update3dHud(h) {
     }
   } else if (isFishing || currentActiveRide) {
     prompt.hidden = true;
+  } else if (currentRoomSeated) {
+    prompt.hidden = false;
+    prompt.textContent = isTouchLayout ? '🧍 Chạm 🧍 hoặc kéo cần để đứng dậy' : '🧍 Bấm F hoặc đi để đứng dậy';
+  } else if (currentNearRoomSpot) {
+    const what = currentNearRoomSpot.type === 'sleep' ? 'nằm nghỉ' : currentNearRoomSpot.type === 'sit' ? 'ngồi nghỉ' : 'thử ngay';
+    prompt.hidden = false;
+    prompt.textContent = isTouchLayout ? `${currentNearRoomSpot.emoji} Chạm ${currentNearRoomSpot.emoji} để ${what}` : `${currentNearRoomSpot.emoji} Bấm F để ${what}`;
   } else if (h.nearInteriorExit) {
     prompt.hidden = false;
     prompt.textContent = isTouchLayout
@@ -1108,14 +1129,44 @@ function openShopModal(interaction) {
   }
 
   const helpBtn = $('shop-help-btn');
-  helpBtn.textContent = interaction.helpLabel || `💼 Phụ việc (+💵 ${interaction.helpReward || 50})`;
+  // V_21: inside a room, helping the worker is the room's timing game (up to +💵 95).
+  const roomGame = inInteriorRoom && world3d?.interiorState?.layout?.kind;
+  helpBtn.textContent = roomGame
+    ? `💼 Phụ việc: ${(logic3dRoomGames?.[roomGame] || ['Phụ việc', '💼'])[1]} ${(logic3dRoomGames?.[roomGame] || ['Phụ việc'])[0]} (tới +💵 95)`
+    : (interaction.helpLabel || `💼 Phụ việc (+💵 ${interaction.helpReward || 50})`);
   helpBtn.onclick = () => {
+    if (roomGame) {
+      const dlgEl = $('w3d-shop');
+      if (dlgEl?.open) dlgEl.close();
+      world3d.startTimingGame?.();
+      return;
+    }
     if (world3d.helpShopWorker(targetId)) syncBal();
   };
 
   const dlg = $('w3d-shop');
   if (!dlg.open) dlg.showModal();
 }
+
+// V_21: the room timing game overlay. The world owns the state; this only draws it.
+function renderTimingGame(g) {
+  const box = $('w3d-timing');
+  if (!box) return;
+  box.hidden = !g;
+  if (!g) return;
+  $('w3d-timing-title').textContent = `${g.emoji} ${g.verb}`;
+  const zone = $('w3d-timing-zone');
+  zone.style.left = `${((g.zone.c - g.zone.w / 2) * 100).toFixed(2)}%`;
+  zone.style.width = `${(g.zone.w * 100).toFixed(2)}%`;
+  $('w3d-timing-mark').style.left = `${(g.pos * 100).toFixed(2)}%`;
+  const dots = $('w3d-timing-dots');
+  const marks = [0, 1, 2].map((i) => (i < g.results.length ? (g.results[i] ? '⭐' : '💫') : '⚪')).join(' ');
+  if (dots.textContent !== marks) dots.textContent = marks;
+  box.classList.toggle('done', Boolean(g.done));
+  $('w3d-timing-press').disabled = Boolean(g.done);
+}
+$('w3d-timing-press')?.addEventListener('pointerdown', (e) => { e.preventDefault(); world3d?.pressTimingGame?.(); });
+$('w3d-timing-press')?.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') e.preventDefault(); });
 
 // V_19: one side dock holds the active task, the street event and the prize hints.
 // Closed, it is a single chip that sums up what is running (e.g. "🏁 116s · 🐱 60s").
