@@ -2,9 +2,9 @@
 // Weapons follow Pixel Gun 3D's mechanics (categories, fire modes, magazines, attributes) with our own
 // names, models and sounds.
 
-import { ARSENAL, vendorFor, RARITIES } from './world3d-arsenal-logic.js?v=34';
+import { ARSENAL, vendorFor, RARITIES } from './world3d-arsenal-logic.js?v=35';
 
-export { RARITIES, RARITY_NAMES, RARITY_COLORS, ATTRIBUTES, ATTRIBUTE_NAMES, vendorFor } from './world3d-arsenal-logic.js?v=34';
+export { RARITIES, RARITY_NAMES, RARITY_COLORS, ATTRIBUTES, ATTRIBUTE_NAMES, vendorFor } from './world3d-arsenal-logic.js?v=35';
 
 export const CATEGORIES = ['primary', 'backup', 'melee', 'special', 'sniper', 'heavy'];
 export const CATEGORY_NAMES = {
@@ -117,10 +117,15 @@ export function applyDamage(f, dmg, attrs = [], weapon = null) {
   return { f: next, lost: f.hp - hp, killed };
 }
 
-/** Timers, damage over time and regeneration. regen=false for NPCs. */
-export function stepFighter(f, dt, { regen = true } = {}) {
+/**
+ * Timers, damage over time and regeneration. regen=false for NPCs.
+ * safe=true (V_31): the player is in a room, a car, a ride or watching the prize video. Those places
+ * are safe, so bleeding, burning and poison stop there instead of killing them inside.
+ */
+export function stepFighter(f, dt, { regen = true, safe = false } = {}) {
   dt = Math.max(0, Number(dt) || 0); // the world's first frame can hand over a negative dt
   if (f.dead) return { f: { ...f, deathT: f.deathT + dt }, dot: 0, killed: false };
+  if (safe && (f.bleed > 0 || f.burn > 0 || f.poison > 0)) f = { ...f, bleed: 0, burn: 0, poison: 0 };
   let hp = f.hp;
   let dot = 0;
   if (f.bleed > 0) dot += COMBAT_RULES.bleedDps * Math.min(dt, f.bleed);

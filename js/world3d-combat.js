@@ -3,20 +3,22 @@
 // and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadJSON, saveJSON } from './storage.js';
-import * as audio from './audio.js?v=34';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=34';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle } from './world3d-logic.js?v=34';
-import * as C from './world3d-combat-logic.js?v=34';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=34';
-import * as G from './world3d-gear-logic.js?v=34';
-import * as C_FX from './world3d-wreck-logic.js?v=34';
+import { loadJSON, saveJSON } from './storage.js?v=35';
+import * as audio from './audio.js?v=35';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=35';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle } from './world3d-logic.js?v=35';
+import * as C from './world3d-combat-logic.js?v=35';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=35';
+import * as G from './world3d-gear-logic.js?v=35';
+import * as C_FX from './world3d-wreck-logic.js?v=35';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
 const PROJ = new THREE.Vector3();
 const ASH_GREY = new THREE.Color('#9b9b9b');
 const ASH_BLACK = new THREE.Color('#1d1c1b');
+
+const LINE_POOL_MAX = 48;
 
 function lineObj(color, opacity = 1) {
   const geo = new THREE.BufferGeometry();
@@ -221,7 +223,7 @@ export class Combat {
 
   get blocked() {
     const w = this.w;
-    return Boolean(this.dead || w.activeDoorBuilding || w.inCar || w.ridingCar || w.ridingPeerId || w.photoMode || w.activeRide);
+    return Boolean(this.dead || w.activeDoorBuilding || w.inCar || w.ridingCar || w.ridingPeerId || w.photoMode || w.activeRide || w.cinemaOpen);
   }
 
   blocksMove() { return this.dead || this.f.stun > 0; }
@@ -413,7 +415,7 @@ export class Combat {
     this.punchT = Math.max(0, this.punchT - dt);
     if (this.dead) this._stepDeath(dt);
     else {
-      const s = C.stepFighter(this.f, dt);
+      const s = C.stepFighter(this.f, dt, { safe: this.blocked });
       this.f = s.f;
       if (s.dot > 0 && Math.random() < dt * 6) this._bloodDrop(w.player.x, (w.player.y || 0) + 1.2, w.player.z);
       if (s.killed) this._playerDie();
@@ -694,7 +696,7 @@ export class Combat {
   }
 
   damagePlayer(dmg, attrs = [], weapon = null) {
-    if (this.dead || this.w.activeDoorBuilding) return;
+    if (this.dead || this.w.activeDoorBuilding || this.w.cinemaOpen) return;
     // V_26: in a car the car takes the hits (its engine, then fire, then the blast).
     if (this.w.inCar) { this.w.wrecks?.damageCar(this.w.inCar, dmg * 0.8); return; }
     const r = C.applyDamage(this.f, Math.max(1, Math.round(dmg)), attrs, weapon);
@@ -707,7 +709,7 @@ export class Combat {
 
   /** V_26: an explosion hurts the player wherever they are (even a car they sit in); rooms stay safe. */
   hurtPlayer(dmg) {
-    if (this.dead || this.w.activeDoorBuilding || !(dmg > 0)) return;
+    if (this.dead || this.w.activeDoorBuilding || this.w.cinemaOpen || !(dmg > 0)) return;
     const r = C.applyDamage(this.f, Math.max(1, Math.round(dmg)), [], null);
     this.f = r.f;
     this.stats.playerHits++;
@@ -1016,6 +1018,8 @@ export class Combat {
     w.cash = pen.cash;
     saveJSON('w3d-cash', w.cash);
     w.wanted = { stars: 0, timer: 0 };
+    // V_31: leave the car, seat, ride or room first, or the player came back sitting where they died.
+    w.leaveAllPlaces?.();
     this._unashify(w.playerMesh.root, this._playerAsh);
     this._playerAsh = null;
     const root = w.playerMesh.root;
@@ -1149,10 +1153,22 @@ export class Combat {
     rp.gun = g;
   }
 
+  /**
+   * V_31: tracers and bolts reuse lines from a pool. Fast guns used to build and free a GPU buffer
+   * and a material for every shot (18+ a second).
+   */
+  _line(color, opacity) {
+    let l = this._linePool?.pop();
+    if (!l) { l = lineObj(color, opacity); this.group.add(l); }
+    l.material.color.set(color);
+    l.material.opacity = opacity;
+    l.visible = true;
+    return l;
+  }
+
   _tracer(a, b, color) {
-    const l = lineObj(color, 0.95);
+    const l = this._line(color, 0.95);
     setLine(l, [a, b]);
-    this.group.add(l);
     this.fx.push({ obj: l, life: 0.07, max: 0.07 });
   }
 
@@ -1164,9 +1180,8 @@ export class Combat {
       pts.push({ x: a.x + (b.x - a.x) * k + (Math.random() - 0.5) * j, y: a.y + (b.y - a.y) * k + (Math.random() - 0.5) * j, z: a.z + (b.z - a.z) * k + (Math.random() - 0.5) * j });
     }
     for (const c of ['#fffbd1', '#ffe14d']) {
-      const l = lineObj(c, 1);
+      const l = this._line(c, 1);
       setLine(l, pts);
-      this.group.add(l);
       this.fx.push({ obj: l, life: 0.18, max: 0.18 });
     }
   }
@@ -1181,10 +1196,12 @@ export class Combat {
       e.life -= dt;
       e.obj.material.opacity = Math.max(0, e.life / e.max);
       if (e.life <= 0) {
+        this.fx.splice(i, 1);
+        const pool = (this._linePool ||= []);
+        if (pool.length < LINE_POOL_MAX) { e.obj.visible = false; pool.push(e.obj); continue; }
         this.group.remove(e.obj);
         e.obj.geometry.dispose();
         e.obj.material.dispose();
-        this.fx.splice(i, 1);
       }
     }
   }
@@ -1203,15 +1220,22 @@ export class Combat {
       cs.bar = sp;
       cs.barCv = cv;
     }
-    const ctx = cs.barCv.getContext('2d');
     const k = Math.max(0, cs.f.hp / cs.f.maxHp);
+    cs.bar.visible = cs.barT > 0;
+    // V_31: redraw and re-upload only when the bar's 60 px fill changes. Bleeding or burning NPCs
+    // used to upload a new texture every frame.
+    const w60 = Math.round(60 * k);
+    const band = k > 0.5 ? '#5ad16a' : k > 0.25 ? '#ffc93d' : '#ff4d4d';
+    if (cs.barW === w60 && cs.barBand === band) return;
+    cs.barW = w60;
+    cs.barBand = band;
+    const ctx = cs.barCv.getContext('2d');
     ctx.clearRect(0, 0, 64, 10);
     ctx.fillStyle = 'rgba(20,20,24,0.8)';
     ctx.fillRect(0, 0, 64, 10);
-    ctx.fillStyle = k > 0.5 ? '#5ad16a' : k > 0.25 ? '#ffc93d' : '#ff4d4d';
-    ctx.fillRect(2, 2, Math.round(60 * k), 6);
+    ctx.fillStyle = band;
+    ctx.fillRect(2, 2, w60, 6);
     cs.bar.material.map.needsUpdate = true;
-    cs.bar.visible = cs.barT > 0;
   }
 
   _floater(x, y, z, amount, kill) {

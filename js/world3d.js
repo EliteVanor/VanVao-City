@@ -8,15 +8,15 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=34';
-import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=34';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=34';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=34';
-import { Combat } from './world3d-combat.js?v=34';
-import { Wrecks } from './world3d-wreck.js?v=34';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=34';
-import { SKINS } from './bodies.js';
-import { loadJSON, saveJSON } from './storage.js';
+import { batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=35';
+import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=35';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=35';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=35';
+import { Combat } from './world3d-combat.js?v=35';
+import { Wrecks } from './world3d-wreck.js?v=35';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=35';
+import { SKINS } from './bodies.js?v=35';
+import { loadJSON, saveJSON } from './storage.js?v=35';
 import {
   WORLD, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
   INTERIOR_THEMES, STREET_NPC_NAMES,
@@ -27,25 +27,25 @@ import {
   cameraPitchLimits, applyLookDelta, firstPersonLookDir, FIRST_PERSON_ENTRY_PITCH, scopeViewStep,
   vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, cameraClearFraction, isPointInsideBuilding, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
-  stepWanted, addWantedStar, lerpAngle, vehicleCameraYaw, cameraFollowPaused, stepAbandonedCar, getTimeOfDayPalette, spendCash, earnCash,
+  stepWanted, addWantedStar, lerpAngle, vehicleCameraYaw, cameraFollowPaused, stepAbandonedCar, getTimeOfDayPalette, spendCash, earnCash, cleanCash, hiddenNpcStep,
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=34';
+} from './world3d-logic.js?v=35';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved,
-} from './world3d-city-logic.js?v=34';
+} from './world3d-city-logic.js?v=35';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=34';
+} from './world3d-tasks.js?v=35';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=34';
+} from './world3d-events.js?v=35';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -60,15 +60,15 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=34';
-import { WorldMultiplayer } from './world3d-mp.js?v=34';
-import * as audio from './audio.js?v=34';
-import { buildOutsideVista3D } from './world3d-outside.js?v=34';
+} from './world3d-art.js?v=35';
+import { WorldMultiplayer } from './world3d-mp.js?v=35';
+import * as audio from './audio.js?v=35';
+import { buildOutsideVista3D } from './world3d-outside.js?v=35';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=34';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=34';
+} from './world3d-weather-logic.js?v=35';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=35';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -77,14 +77,14 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=34';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=34';
-import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=34';
+} from './world3d-activities-logic.js?v=35';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=35';
+import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=35';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=34';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=34';
+} from './world3d-room-actions-logic.js?v=35';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=35';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -283,7 +283,8 @@ export class World3D {
     this.tone = '#f2c29b';
     this.skin = null;
     this.accessory = loadJSON('w3d-accessory', 'none');
-    this.cash = loadJSON('w3d-cash', PLAYER_RULES.startingCash);
+    this.cash = cleanCash(loadJSON('w3d-cash', PLAYER_RULES.startingCash));
+    this.cinemaOpen = false;
     this.buffs = { speed: 0, jump: 0 };
     this.helpCooldowns = new Map();
     this.specialCooldowns = new Map();
@@ -2213,7 +2214,7 @@ export class World3D {
   }
 
   boardScenicRide(rideId = null) {
-    if (this.activeDoorBuilding || this.photoMode) return false;
+    if (this.activeDoorBuilding || this.photoMode || this._deadLock()) return false;
     if (this.fishingState.phase !== 'idle') this.cancelFishing({ silent: true });
     if (this.inCar || this.ridingCar || this.ridingPeerId) this.toggleVehicle();
     const ride = (rideId ? SCENIC_RIDES.find((r) => r.id === rideId) : null)
@@ -2274,7 +2275,7 @@ export class World3D {
     const b = typeof buildingOrId === 'string'
       ? BUILDINGS.find((x) => x.id === buildingOrId)
       : buildingOrId;
-    if (!b || !b.doorEnterable || this.activeDoorBuilding || this._doorBusy) return false;
+    if (!b || !b.doorEnterable || this.activeDoorBuilding || this._doorBusy || this._deadLock()) return false;
 
     if (this.fishingState.phase !== 'idle') this.cancelFishing({ silent: true });
     if (this.activeRide) this.exitScenicRide();
@@ -2431,6 +2432,25 @@ export class World3D {
         this._doorBusy = false;
         this.cb.onDoorFade?.(false);
       }
+    }
+  }
+
+  /** V_31: a dead player boards nothing (cars, seats, rides, rooms) until they respawn. */
+  _deadLock() { return Boolean(this.combat?.dead); }
+
+  /** V_31: respawn calls this so the player leaves every place they can be in before the teleport. */
+  leaveAllPlaces() {
+    if (this.inCar || this.ridingCar || this.ridingPeerId) this.toggleVehicle();
+    if (this.activeRide) this.exitScenicRide();
+    if (this.activeDoorBuilding) this._resetInteriorImmediate();
+  }
+
+  /** V_31: the prize video is open. Release the mouse, drop held keys, and keep the player safe. */
+  setCinemaOpen(open) {
+    this.cinemaOpen = Boolean(open);
+    if (this.cinemaOpen) {
+      this._releaseMouseLook();
+      this._clearInputs();
     }
   }
 
@@ -3257,17 +3277,22 @@ export class World3D {
 
   /** Spawn a lightweight short-lived crayon smoke/spark puff (drift smoke or nitro sparks). */
   _spawnPuff(x, y, z, { color = '#fff7e8', vx = 0, vy = 1.6, vz = 0, scale = 1.0, life = 0.5 } = {}) {
-    if (this.vfxPuffs.length >= 36) {
-      const old = this.vfxPuffs.shift();
-      this.exteriorGroup.remove(old.mesh);
-      old.mat.dispose();
+    // V_31: puffs come from a pool of 36 meshes that keep their own material. Drifting alone used to
+    // make and dispose about 28 materials a second.
+    let p = this._puffPool?.pop();
+    if (!p && this.vfxPuffs.length >= 36) p = this.vfxPuffs.shift();
+    if (!p) {
+      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.72, depthWrite: false });
+      p = { mesh: new THREE.Mesh(PUFF_GEO, mat), mat };
+      this.exteriorGroup.add(p.mesh);
     }
-    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.72, depthWrite: false });
-    const mesh = new THREE.Mesh(PUFF_GEO, mat);
-    mesh.position.set(x, y, z);
-    mesh.scale.setScalar(scale);
-    this.exteriorGroup.add(mesh);
-    this.vfxPuffs.push({ mesh, mat, vx, vy, vz, age: 0, maxLife: life, baseScale: scale });
+    p.mat.color.set(color);
+    p.mat.opacity = 0.72;
+    p.mesh.position.set(x, y, z);
+    p.mesh.scale.setScalar(scale);
+    p.mesh.visible = true;
+    Object.assign(p, { vx, vy, vz, age: 0, maxLife: life, baseScale: scale });
+    this.vfxPuffs.push(p);
   }
 
   // === CRAYON TOY WHEEL ===
@@ -3612,6 +3637,7 @@ export class World3D {
       return;
     }
 
+    if (this._deadLock()) return;
     const near = findNearestCar(this.player.x, this.player.z, this.cars, PLAYER_RULES.enterCarRadius, this.player.y);
     if (!near) return;
     if (!vehicleDrivable(near.wk)) {
@@ -3648,6 +3674,7 @@ export class World3D {
       this.toggleVehicle();
       return;
     }
+    if (this._deadLock()) return;
 
     // Case B: Driving local car with open passenger seat -> invite nearest walking NPC aboard!
     if (this.inCar) {
@@ -4059,7 +4086,9 @@ export class World3D {
           }
         }
 
-        if (rp.seatIndex === 0 && car !== this.inCar) {
+        // V_31: only a peer who really holds seat 0 drives. A failed seat claim kept the asked-for
+        // index, so any peer could take over a car someone else was driving and teleport it.
+        if (rp.seatIndex === 0 && car.seatsState[0] === id && car !== this.inCar) {
           const firstBind = car.remoteDriverId !== id || !car.remoteTarget;
           const tx = st.carX ?? rp.tx;
           const ty = st.carY ?? rp.ty ?? 0;
@@ -4237,8 +4266,13 @@ export class World3D {
         this._shadowFrame = (this._shadowFrame + 1) % 2;
         if (this._shadowFrame === 0) this.renderer.shadowMap.needsUpdate = true;
       }
-      this._step(dt);
-      this._render();
+      // V_31: one frame that throws must not freeze the world for good. Log it once, keep ticking.
+      try {
+        this._step(dt);
+        this._render();
+      } catch (err) {
+        if (!this._frameErrorLogged) { this._frameErrorLogged = true; console.error('World3D frame error', err); }
+      }
       this.raf = requestAnimationFrame(tick);
     };
     this.raf = requestAnimationFrame(tick);
@@ -4673,7 +4707,7 @@ export class World3D {
           });
         }
       }
-      if (next.parachute && !this.player.parachute) { audio.play('whoosh'); this.cb.onToast?.(this._ctl('🪂 Bung dù! WASD để lượn • Giữ Shift để hạ nhanh', '🪂 Bung dù! Kéo cần để lượn • Bật ⚡ để hạ nhanh')); }
+      if (next.parachute && !this.player.parachute) { audio.play('whoosh'); this.cb.onToast?.(this._ctl('🪂 Bung dù! WASD để lượn • Giữ Shift để hạ nhanh', '🪂 Bung dù! Kéo cần để lượn • Đẩy cần hết cỡ để hạ nhanh')); }
       const floorY = getGroundHeight(next.x, next.y, next.z, PLATFORMS);
       next.grounded = next.y <= floorY + 0.18 && (next.vy || 0) <= 0.1;
       if (this.accessory === 'jetpack' && !next.grounded && inp.jump && (next.vy || 0) < -3.2) {
@@ -4993,6 +5027,14 @@ export class World3D {
       npc.mesh.root.visible = dCamSq <= npcDrawSq;
       if (dCamSq > npcLodSq) continue;
       if (this.combat?.ownsNpc(npc, dt)) continue;
+      // V_31: past the people draw distance (70 m on phones) an NPC is hidden, but it was still fully
+      // simulated out to 140 m: about 3 of every 4 simulated NPCs on a phone. A hidden NPC now only
+      // moves, about 5 times a second, with the time it saved up.
+      const hidden = !npc.mesh.root.visible;
+      const far = hiddenNpcStep(npc._farDt, dt, hidden);
+      npc._farDt = far.saved;
+      if (!far.run) continue;
+      const ndt = far.dt;
 
       // Check if an active exterior Boombox (<= 16m) or dance_flashmob ring (<= 18m) is nearby: turn & dance!
       let nearDance = null;
@@ -5008,25 +5050,25 @@ export class World3D {
       }
 
       if (nearDance) {
-        npc.yaw = lerpAngle(npc.yaw, Math.atan2(nearDance.x - npc.x, nearDance.z - npc.z), Math.min(1, dt * 6));
+        npc.yaw = lerpAngle(npc.yaw, Math.atan2(nearDance.x - npc.x, nearDance.z - npc.z), Math.min(1, ndt * 6));
       } else if (npc.role === 'patrol' && npc.route) {
         // walk the beat; if bumped off it, head back to the next corner
-        const st = stepPatrol({ leg: npc.routeLeg, x: npc.x, z: npc.z, yaw: npc.yaw }, npc.route, npc.speed, dt);
+        const st = stepPatrol({ leg: npc.routeLeg, x: npc.x, z: npc.z, yaw: npc.yaw }, npc.route, npc.speed, ndt);
         const col = resolveBuildingCollisions(st.x, st.z, 0.6, BUILDINGS, 0, { solidEnterable: true });
         npc.x = col.x;
         npc.z = col.z;
         npc.routeLeg = st.leg;
-        npc.yaw = lerpAngle(npc.yaw, st.yaw, Math.min(1, dt * 8));
+        npc.yaw = lerpAngle(npc.yaw, st.yaw, Math.min(1, ndt * 8));
       } else if (npc.role === 'walker' || npc.role === 'beachgoer') {
-        npc.turnTimer -= dt;
+        npc.turnTimer -= ndt;
         if (npc.turnTimer <= 0) {
           const backAng = Math.atan2(npc.homeX - npc.x, npc.homeZ - npc.z);
           const distHome = Math.hypot(npc.homeX - npc.x, npc.homeZ - npc.z);
           npc.yaw = distHome > 9.5 ? backAng : npc.yaw + (Math.random() - 0.5) * 2.2;
           npc.turnTimer = 2.2 + Math.random() * 2.5;
         }
-        const nx = npc.x + Math.sin(npc.yaw) * npc.speed * dt;
-        const nz = npc.z + Math.cos(npc.yaw) * npc.speed * dt;
+        const nx = npc.x + Math.sin(npc.yaw) * npc.speed * ndt;
+        const nz = npc.z + Math.cos(npc.yaw) * npc.speed * ndt;
         const col = resolveBuildingCollisions(nx, nz, 0.75, BUILDINGS, 0, { solidEnterable: true });
         if (col.hit) {
           npc.yaw += Math.PI * 0.75;
@@ -5037,10 +5079,12 @@ export class World3D {
       }
 
       if (npc.y > 0 || npc.vy > 0) {
-        npc.vy -= 22 * dt;
-        npc.y = Math.max(0, npc.y + npc.vy * dt);
+        npc.vy -= 22 * ndt;
+        npc.y = Math.max(0, npc.y + npc.vy * ndt);
         if (npc.y === 0) npc.vy = 0;
       }
+      // V_31: nobody sees a hidden NPC, so it skips the bump check and its pose.
+      if (hidden) continue;
 
       if (!this.activeDoorBuilding) {
         const pd = Math.hypot(npc.x - this.player.x, npc.z - this.player.z);
@@ -5058,14 +5102,14 @@ export class World3D {
       }
 
       if (npc.bubble) {
-        npc.bubbleTimer -= dt;
+        npc.bubbleTimer -= ndt;
         if (npc.bubbleTimer <= 0) {
           npc.mesh.root.remove(npc.bubble);
           npc.bubble = null;
         }
       }
 
-      npc.walkPhase += dt * (nearDance || npc.role === 'dancer' ? 11 : 7);
+      npc.walkPhase += ndt * (nearDance || npc.role === 'dancer' ? 11 : 7);
       if (nearDance || npc.role === 'dancer') {
         const bounce = Math.abs(Math.sin(npc.walkPhase)) * 0.26;
         const wave = Math.sin(npc.walkPhase * 1.2) * 0.9;
@@ -5507,9 +5551,9 @@ export class World3D {
       p.mesh.scale.setScalar(p.baseScale * (1 + frac * 1.4));
       p.mat.opacity = 0.72 * (1 - frac);
       if (p.age >= p.maxLife) {
-        this.exteriorGroup.remove(p.mesh);
-        p.mat.dispose();
+        p.mesh.visible = false;
         this.vfxPuffs.splice(i, 1);
+        (this._puffPool ||= []).push(p);
       }
     }
 

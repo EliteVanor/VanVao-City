@@ -6,7 +6,7 @@
 // Sound: the player already clicked into the game, so unmuted playback is normally allowed.
 // If a browser still blocks it, the video plays muted and a big 🔊 button turns the sound on.
 
-import * as audio from './audio.js?v=34';
+import * as audio from './audio.js?v=35';
 
 const $ = (id) => document.getElementById(id);
 
@@ -93,6 +93,7 @@ export class PrizeCinema {
     if (this.wentFullscreen && document.fullscreenElement) document.exitFullscreen().catch(() => {});
     this.wentFullscreen = false;
     audio.setBgmDucked(false);
-    if (!silent) this.hooks.onClose?.();
+    // V_31: always tell the world, even on a silent close, or it would stay paused for the video.
+    this.hooks.onClose?.({ silent });
   }
 }

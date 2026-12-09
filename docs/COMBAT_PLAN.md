@@ -154,3 +154,14 @@ Style spec, reverse-engineered from the owner's Pixel Gun 3D armory screenshot (
 - Car halos and see-through car parts stay separate: merging them changed the blend order (about 1,000 px at spawn by day).
 - Options not built: folding car wheels into the body stand-in (about 48 fewer shadow draws, front-wheel shadows stop turning); a crayon texture atlas (colours are baked into each canvas texture and use repeat wrapping, so it needs a shader change).
 - Ruled out: sharing one material through vertex colours (colour is in the texture), `BatchedMesh` (iOS multi-draw support unconfirmed; without it there is no saving), bigger cells (no net gain), walls by cell (above).
+
+## What V_31 shipped (full code and gameplay review)
+
+- Death and safe places: a dead player could press F and board a car, then respawned still sitting in it (fee charged, no teleport). A player who was bleeding or burning could die inside a car, room or ride, which CLAUDE.md calls safe. Now a dead player boards nothing, respawn leaves every place first (`leaveAllPlaces`), and safe places clear bleed, burn and poison (`stepFighter` `safe`). Decision: damage over time stops in a safe place (it does not pause and resume afterwards), so a player who escapes into a shop is really safe.
+- Prize video: the world releases the mouse, drops held keys and keeps the player safe while it plays.
+- Co-op: only a peer who really holds seat 0 drives a car on your screen. Other co-op trust items (prize proof, room code length, state rate limit, peer cap) are written up in the V_31 review report and not built: co-op is between friends.
+- Phones: hidden NPCs move at 5 Hz, puffs and tracers are pooled, health bars redraw on change, the closed dock skips hint rebuilds. Draw calls unchanged (hidden meshes do not draw).
+
+## Handoff: V_32 (from the V_31 review)
+
+- Not built, ranked: CI runs only unit tests (add an e2e smoke job); `World3D._step` is about 1,470 lines (split into on-foot, vehicles, NPCs, pickups, following the `world.combat` pattern); freeze static matrices after `_mergeByArea` (reuse `_moverSkip`); per-frame allocations (palette 3× a frame, critter and toy state copies); `backdrop-filter` on the touch buttons (measure on a real iPhone first); facade kit LRU; co-op trust items above.

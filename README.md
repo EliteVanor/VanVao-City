@@ -342,8 +342,9 @@ Chạy trực tiếp trên mọi static file server — **không cần bundler, 
 
 ```bash
 npm start              # mở server tại http://localhost:8080
-npm test               # chạy toàn bộ 173 unit tests thuần Node (node --test tests/*.test.mjs)
-node tests/e2e.cjs     # chạy kiểm thử đầu cuối E2E với server đang bật
+npm test               # chạy toàn bộ unit tests thuần Node (node --test tests/*.test.mjs)
+node tests/e2e.cjs     # chạy kiểm thử đầu cuối E2E với server đang bật (cần Playwright + Chromium)
+npm i --no-save peer@1 && node tests/coop-p2p.cjs   # kiểm thử Co-Op qua WebRTC thật, máy chủ PeerJS cục bộ
 node tools/logo.cjs    # vẽ lại logo.png, favicon.png và social.png từ code bút sáp của game
 ```
 
@@ -423,7 +424,7 @@ The opening meadow has **zero text** — just 5 dancing crayon animals wearing y
 **Controls:** `WASD` move/drive · `Shift` sprint / Nitro / descend · `Space` jump / Drift / climb / reel fish · `F` interact / enter buildings &amp; vehicles / cast / board rides · `G` passenger seat · `H` horn · `C` camera mode · `1`-`6` pick the hotbar slot (pick the held one again for empty hands) · mouse wheel / pinch zoom (all the way in = first person) · right-drag looks around, right-click scopes · `Q` toy wheel (`E`/`R` use toy) · `K` photo mode · `P` MeoOS phone · `Esc` close overlay · drag to orbit 360°. Touch screens auto-switch controls for walking, driving, boating, flying, and fishing.
 
 ### 🛠️ Developers
-Zero-build static ES modules (`npm start` → `http://localhost:8080`, `npm test` → 211 unit tests, `node tests/e2e.cjs` → E2E, `node tools/logo.cjs` → redraw crayon brand assets). Powered by MIT-licensed [Matter.js](https://github.com/liabru/matter-js), [three.js](https://threejs.org), [PeerJS](https://peerjs.com), and the SIL OFL 1.1 [Pangolin](https://fonts.google.com/specimen/Pangolin) font. Released under the [MIT License](LICENSE).
+Zero-build static ES modules (`npm start` → `http://localhost:8080`, `npm test` → unit tests, `node tests/e2e.cjs` → E2E (Playwright), `node tests/coop-p2p.cjs` → co-op over local PeerJS (`npm i --no-save peer@1` first), `node tools/logo.cjs` → redraw crayon brand assets). Powered by MIT-licensed [Matter.js](https://github.com/liabru/matter-js), [three.js](https://threejs.org), [PeerJS](https://peerjs.com), and the SIL OFL 1.1 [Pangolin](https://fonts.google.com/specimen/Pangolin) font. Released under the [MIT License](LICENSE).
 
 <br>
 
