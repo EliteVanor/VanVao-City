@@ -32,7 +32,7 @@ Static browser game, no build step. Serve with `npm start`, open http://localhos
 - Second floors (V_21): `UPPER_FLOORS` lists the buildings with a floor 2; `buildingFloorLayout` adds stairs (`placeStairs` finds clear side wall). Co-op and cooldowns use `_roomId()` (`${id}#2` upstairs). Rooms are built by `_buildRoom`.
 - Touch controls (V_22): Gangstar-style, exempt from the crayon rule: see-through white circles, thick white rims, white SVG glyphs from `js/touch-icons.js` (`data-glyph`, `setGlyph` writes only on change). No emoji on the thumb buttons (the toy badge excepted), Vietnamese aria-labels. The joystick floats on the left half. Sizes scale with `--k`.
 - Zoom guard (V_22): the viewport caps the scale, `html, body` use `touch-action: manipulation`, and `main.js` cancels a quick second touchend (timed by `e.timeStamp`) and re-sends one click. e2e checks it in iPhone emulation.
-- Combat rounds V_23–V_25: every decision is in `docs/COMBAT_PLAN.md`. Read it before building combat.
+- Combat rounds V_23–V_26: every decision is in `docs/COMBAT_PLAN.md`. Read it before building combat.
 - Combat (V_23): rules are pure in `js/world3d-combat-logic.js`; the runtime is `world.combat` (`js/world3d-combat.js`). world3d.js hooks it in `_step` (`blocksMove`, `moveMul`, `step`) and the NPC loop (`ownsNpc(npc, dt)` takes over hurt, fighting and dead NPCs). Clamp every dt at 0 or above: a negative first frame once drained HP. Rooms, cars and rides are safe (`combat.blocked`). Desktop: left mouse attacks, 1–6 pick the slot in category order, R reloads, F at the vendor opens its shop. e2e waits on state (shots, `npc.dead`, `cs.puffed`), never fixed sleeps.
 - Cache bust is `?v=29` on every module import, index.html and tests: bump all of them together.
 
