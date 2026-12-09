@@ -12,9 +12,9 @@
   <meta property="og:image" content="https://elitevanor.github.io/VanVao-City/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=27">
+  <link rel="stylesheet" href="css/style.css?v=28">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=27"></script>
+  <script type="module" src="js/main.js?v=28"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -401,7 +401,7 @@
       </div>
     </aside>
 
-    <!-- Ergonomic Thumb-Arc Mobile Controls (data-mode: foot | drive | heli) -->
+    <!-- V_22 Gangstar-style thumb controls (data-mode: foot | drive | heli). Exempt from the crayon rule; glyphs come from js/touch-icons.js. -->
     <div id="w3d-touch" class="w3d-touch" data-mode="foot" aria-label="Điều khiển cảm ứng">
       <!-- Left controls -->
       <div class="w3d-touch-left">
@@ -412,11 +412,11 @@
           </div>
         </div>
         <div class="w3d-steer-box only-veh">
-          <button id="w3d-steer-mode-btn" class="touch-btn steer-mode-btn" type="button" aria-label="Đổi kiểu lái xe">◀▶</button>
+          <button id="w3d-steer-mode-btn" class="touch-btn steer-mode-btn" type="button" aria-label="Đổi kiểu lái xe" data-glyph="arrows"></button>
           <div id="w3d-steer-wrap" class="w3d-steer-wrap" data-steer-mode="arrows">
             <div class="w3d-steer-pad">
-              <button id="w3d-steer-left" class="touch-btn circle-btn steer-btn" type="button" aria-label="Rẽ trái">◀</button>
-              <button id="w3d-steer-right" class="touch-btn circle-btn steer-btn" type="button" aria-label="Rẽ phải">▶</button>
+              <button id="w3d-steer-left" class="touch-btn circle-btn steer-btn" type="button" aria-label="Rẽ trái" data-glyph="left"></button>
+              <button id="w3d-steer-right" class="touch-btn circle-btn steer-btn" type="button" aria-label="Rẽ phải" data-glyph="right"></button>
             </div>
             <div id="w3d-steer-wheel" class="w3d-steer-wheel" role="slider" tabindex="0" aria-label="Vô lăng cảm ứng" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
               <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -429,8 +429,8 @@
               </svg>
             </div>
             <div id="w3d-steer-stick" class="w3d-steer-stick" role="slider" tabindex="0" aria-label="Cần gạt lái xe" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
-              <span class="w3d-stick-mark left" aria-hidden="true">◀</span>
-              <span class="w3d-stick-mark right" aria-hidden="true">▶</span>
+              <span class="w3d-stick-mark left" aria-hidden="true" data-glyph="left"></span>
+              <span class="w3d-stick-mark right" aria-hidden="true" data-glyph="right"></span>
               <div id="w3d-steer-stick-knob" class="w3d-steer-stick-knob"></div>
             </div>
           </div>
@@ -440,42 +440,42 @@
       <!-- Right controls: Contextual Pop-In + Thumb-Arc Circular Cluster -->
       <div class="w3d-touch-right">
         <div class="w3d-touch-row w3d-touch-ctx">
-          <button id="w3d-touch-act" class="touch-btn circle-btn ctx-btn act-touch" type="button" hidden aria-label="Hoạt động">🎣</button>
-          <button id="w3d-touch-door" class="touch-btn circle-btn ctx-btn door-touch" type="button" hidden aria-label="Vào hoặc ra cửa">🚪</button>
-          <button id="w3d-touch-shop" class="touch-btn circle-btn ctx-btn shop-touch" type="button" hidden aria-label="Mở cửa hàng">🛍️</button>
-          <button id="w3d-touch-pass" class="touch-btn circle-btn ctx-btn" type="button" hidden aria-label="Ngồi nhờ hoặc mời lên xe">🪑</button>
-          <button id="w3d-touch-car" class="touch-btn circle-btn ctx-btn car-touch" type="button" aria-label="Lên hoặc xuống xe">🚗</button>
+          <button id="w3d-touch-act" class="touch-btn circle-btn ctx-btn act-touch" type="button" hidden aria-label="Hoạt động" data-glyph="hand"></button>
+          <button id="w3d-touch-door" class="touch-btn circle-btn ctx-btn door-touch" type="button" hidden aria-label="Vào hoặc ra cửa" data-glyph="door"></button>
+          <button id="w3d-touch-shop" class="touch-btn circle-btn ctx-btn shop-touch" type="button" hidden aria-label="Mở cửa hàng" data-glyph="shop"></button>
+          <button id="w3d-touch-pass" class="touch-btn circle-btn ctx-btn" type="button" hidden aria-label="Ngồi nhờ hoặc mời lên xe" data-glyph="seat"></button>
+          <button id="w3d-touch-car" class="touch-btn circle-btn ctx-btn car-touch" type="button" aria-label="Lên hoặc xuống xe" data-glyph="car"></button>
         </div>
 
         <!-- On-Foot Thumb Arc -->
         <div class="w3d-foot-arc only-foot">
-          <button id="w3d-touch-sprint" class="touch-btn circle-btn arc-sprint" type="button" aria-pressed="false" aria-label="Chạy nhanh">⚡</button>
-          <button id="w3d-touch-toy" class="touch-btn circle-btn arc-toy" type="button" aria-label="Dùng đồ chơi đang cầm">🎉</button>
-          <button id="w3d-touch-jump" class="touch-btn circle-btn arc-jump" type="button" aria-label="Nhảy">⬆️</button>
-          <button id="w3d-touch-cam-foot" class="touch-btn circle-btn arc-cam" type="button" aria-label="Đổi góc camera">🎥</button>
+          <button id="w3d-touch-sprint" class="touch-btn circle-btn arc-sprint" type="button" aria-pressed="false" aria-label="Chạy nhanh" data-glyph="sprint"></button>
+          <button id="w3d-touch-toy" class="touch-btn circle-btn arc-toy" type="button" aria-label="Dùng đồ chơi đang cầm"><span class="tg" data-glyph="toy"></span><span id="w3d-touch-toy-badge" class="tbadge" aria-hidden="true">🎉</span></button>
+          <button id="w3d-touch-jump" class="touch-btn circle-btn arc-jump" type="button" aria-label="Nhảy" data-glyph="jump"></button>
+          <button id="w3d-touch-cam-foot" class="touch-btn circle-btn arc-cam" type="button" aria-label="Đổi góc camera" data-glyph="cam"></button>
         </div>
 
         <!-- Vehicle Utility & Aircraft Altitude Row -->
         <div class="w3d-touch-row w3d-veh-util only-veh">
-          <button id="w3d-touch-down" class="touch-btn circle-btn util-btn heli-btn only-heli" type="button" aria-label="Hạ xuống">⬇️</button>
-          <button id="w3d-touch-up" class="touch-btn circle-btn util-btn heli-btn only-heli" type="button" aria-label="Bay lên">⬆️</button>
-          <button id="w3d-touch-honk" class="touch-btn circle-btn util-btn" type="button" aria-label="Bấm còi">📯</button>
-          <button id="w3d-touch-confetti" class="touch-btn circle-btn util-btn" type="button" aria-label="Bắn pháo giấy">🎉</button>
-          <button id="w3d-touch-cam" class="touch-btn circle-btn util-btn" type="button" aria-label="Đổi góc camera">🎥</button>
+          <button id="w3d-touch-down" class="touch-btn circle-btn util-btn heli-btn only-heli" type="button" aria-label="Hạ xuống" data-glyph="down"></button>
+          <button id="w3d-touch-up" class="touch-btn circle-btn util-btn heli-btn only-heli" type="button" aria-label="Bay lên" data-glyph="up"></button>
+          <button id="w3d-touch-honk" class="touch-btn circle-btn util-btn" type="button" aria-label="Bấm còi" data-glyph="horn"></button>
+          <button id="w3d-touch-confetti" class="touch-btn circle-btn util-btn" type="button" aria-label="Bắn pháo giấy" data-glyph="burst"></button>
+          <button id="w3d-touch-cam" class="touch-btn circle-btn util-btn" type="button" aria-label="Đổi góc camera" data-glyph="cam"></button>
         </div>
 
         <!-- Driving Pedals + Drift + Nitro Arc -->
         <div class="w3d-veh-arc only-veh">
           <div class="w3d-veh-col">
-            <button id="w3d-touch-drift" class="touch-btn circle-btn drift-btn" type="button" aria-label="Drift hoặc phanh tay">🛞</button>
-            <button id="w3d-touch-brake" class="touch-btn pedal-btn brake" type="button" aria-label="Phanh hoặc lùi">▼</button>
+            <button id="w3d-touch-drift" class="touch-btn circle-btn drift-btn" type="button" aria-label="Drift hoặc phanh tay" data-glyph="drift"></button>
+            <button id="w3d-touch-brake" class="touch-btn pedal-btn brake" type="button" aria-label="Phanh hoặc lùi" data-glyph="brake"></button>
           </div>
           <div class="w3d-veh-col">
             <button id="w3d-touch-nitro" class="touch-btn circle-btn nitro-btn" type="button" aria-label="Tăng tốc Nitro">
               <span class="w3d-nitro-bar-wrap" aria-hidden="true"><span id="w3d-nitro-bar" class="w3d-nitro-bar"></span></span>
-              <span class="w3d-btn-ico" aria-hidden="true">🔥</span>
+              <span class="w3d-btn-ico tg" aria-hidden="true" data-glyph="nitro"></span>
             </button>
-            <button id="w3d-touch-gas" class="touch-btn pedal-btn gas" type="button" aria-label="Ga tiến">▲</button>
+            <button id="w3d-touch-gas" class="touch-btn pedal-btn gas" type="button" aria-label="Ga tiến" data-glyph="gas"></button>
           </div>
         </div>
       </div>

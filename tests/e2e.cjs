@@ -102,9 +102,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=27'),
-      import('./js/world3d-art.js?v=27'),
-      import('./js/audio.js?v=27'),
+      import('./js/world3d-logic.js?v=28'),
+      import('./js/world3d-art.js?v=28'),
+      import('./js/audio.js?v=28'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -299,7 +299,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=27');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=28');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -321,7 +321,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=27');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=28');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -721,8 +721,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const v21 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const city = await import('/js/world3d-city-logic.js?v=27');
-    const act = await import('/js/world3d-activities-logic.js?v=27');
+    const city = await import('/js/world3d-city-logic.js?v=28');
+    const act = await import('/js/world3d-activities-logic.js?v=28');
     w._updateDetailCull?.(true);
     let driversHidden = 0; let drivers = 0; let laneOff = 0; let laneCars = 0;
     for (const c of w.cars) {
@@ -805,6 +805,54 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(v21.down, { floor: 1, id: 'hilltop-mansion' }, 'stairs lead back down');
 
 
+  // V_22: on an iPhone a quick second tap never zooms the page (its default is cancelled, the button
+  // still gets exactly one click), and the thumb controls are white glyph circles, not emoji.
+  const phone = await browser.newContext({ ...devices['iPhone 13'] });
+  const ppage = await phone.newPage();
+  ppage.on('pageerror', (e) => errors.push(`iphone: ${e.message}`));
+  await ppage.goto(URL);
+  await ppage.tap('#enter-3d-btn', { force: true });
+  await ppage.waitForSelector('#screen-3d.active');
+  await ppage.waitForFunction(() => window.__punchFace?.getWorld3D?.()?.cars?.length > 0);
+  await ppage.evaluate(() => {
+    const btn = document.createElement('button');
+    btn.id = 'tap-probe';
+    Object.assign(btn.style, { position: 'fixed', left: '150px', top: '300px', width: '60px', height: '60px', zIndex: 9999 });
+    window.__probeClicks = 0; window.__probeCancelled = 0;
+    btn.addEventListener('click', () => window.__probeClicks++);
+    document.addEventListener('touchend', (e) => setTimeout(() => { if (e.defaultPrevented) window.__probeCancelled++; }), true);
+    document.getElementById('screen-3d').append(btn);
+  });
+  const cdp = await phone.newCDPSession(ppage);
+  const sends = [];
+  for (let i = 0; i < 4; i++) {
+    sends.push(cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 180, y: 330 }] }));
+    sends.push(cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }));
+  }
+  await Promise.all(sends);
+  await ppage.waitForTimeout(300);
+  const v22 = await ppage.evaluate(() => {
+    const btns = [...document.querySelectorAll('#w3d-touch button')];
+    return {
+      clicks: window.__probeClicks, cancelled: window.__probeCancelled, scale: visualViewport.scale,
+      viewport: document.querySelector('meta[name=viewport]').content,
+      glyphs: document.querySelectorAll('#w3d-touch .tglyph').length,
+      emoji: btns.filter((b) => b.id !== 'w3d-touch-toy' && /\p{Extended_Pictographic}/u.test(b.textContent)).map((b) => b.id),
+      jumpRim: getComputedStyle(document.getElementById('w3d-touch-jump')).borderTopColor,
+      unlabeled: btns.filter((b) => !b.getAttribute('aria-label')).map((b) => b.id),
+    };
+  });
+  await ppage.evaluate(() => document.getElementById('tap-probe').remove());
+  assert.equal(v22.clicks, 4, `iphone: 4 quick taps = 4 clicks (${v22.clicks})`);
+  assert.equal(v22.cancelled, 3, `iphone: the 3 quick follow-up taps have their zoom cancelled (${v22.cancelled})`);
+  assert.equal(v22.scale, 1, 'iphone: page scale stays 1');
+  assert.match(v22.viewport, /maximum-scale=1/, 'iphone: viewport caps the zoom');
+  assert.ok(v22.glyphs >= 20, `iphone: thumb controls use glyphs (${v22.glyphs})`);
+  assert.deepEqual(v22.emoji, [], 'iphone: no emoji on the thumb buttons');
+  assert.deepEqual(v22.unlabeled, [], 'iphone: every thumb button has a Vietnamese label');
+  assert.match(v22.jumpRim, /rgba\(255, 255, 255/, `iphone: white rim (${v22.jumpRim})`);
+  await phone.close();
+
   // V_17: on an iPad the car camera starts behind the car, and a resting finger doesn't freeze it.
   const ipad = await browser.newContext({ ...devices['iPad Pro 11 landscape'] });
   const ipage = await ipad.newPage();
@@ -844,7 +892,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v27 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors) + V_21 (lanes, balloon, seats, knees, floor 2, cat), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v28 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors) + V_21 (lanes, balloon, seats, knees, floor 2, cat) + V_22 (no iPhone zoom, glyph thumb controls), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

@@ -83,6 +83,7 @@ export function createTouchController({
 
   const clearJoy = () => {
     joyPtrId = null;
+    joyZone?.classList.remove('held');
     autoSprint = false;
     if (knob) knob.style.transform = '';
     if (joy && joy !== joyZone) {
@@ -99,6 +100,7 @@ export function createTouchController({
     e.stopPropagation();
     joyPtrId = e.pointerId;
     try { joyZone.setPointerCapture?.(joyPtrId); } catch {}
+    joyZone.classList.add('held');
     const zr = joyZone.getBoundingClientRect();
     const halfJoy = (joy?.offsetWidth || 104) * 0.5;
     const pad = Math.min(halfJoy * 0.72, Math.min(zr.width, zr.height) * 0.45);

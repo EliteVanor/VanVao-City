@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BUILDINGS, PLATFORMS, ROOF_PLATFORMS, getGroundHeight, stepPlayer, platformHeightAt,
-} from '../js/world3d-logic.js?v=27';
-import { roofPlatform, villaPitch } from '../js/world3d-city-logic.js?v=27';
+} from '../js/world3d-logic.js?v=28';
+import { roofPlatform, villaPitch } from '../js/world3d-city-logic.js?v=28';
 
 test('V_18 roofs: every building but the hotel has a roof platform over its footprint', () => {
   assert.equal(ROOF_PLATFORMS.length, BUILDINGS.length - 1);
@@ -75,7 +75,7 @@ test('V_18 roofs: the grid lookup matches a plain scan of all platforms', () => 
 });
 
 test('V_18 drivers: every ground vehicle that starts on a route has a driver (bus, buggy, jeep, GT, limo too)', async () => {
-  const { VEHICLE_SPECS, vehicleGetsNpcDriver } = await import('../js/world3d-logic.js?v=27');
+  const { VEHICLE_SPECS, vehicleGetsNpcDriver } = await import('../js/world3d-logic.js?v=28');
   // mirror of the car setup in world3d.js: a route comes from the spec or from EXTRA_AI_ROUTES
   const EXTRA = ['meowami-bus', 'purple-buggy', 'hills-jeep', 'garage-gt', 'pink-limo'];
   for (const spec of VEHICLE_SPECS) {
@@ -92,7 +92,7 @@ test('V_18 drivers: every ground vehicle that starts on a route has a driver (bu
 });
 
 test('V_18 abandoned cars: an NPC takes a car left away from its spot for 2 minutes, never a default parked car', async () => {
-  const { canNpcTakeCar, stepAbandonedCar, ABANDONED_CAR_RULES: R } = await import('../js/world3d-logic.js?v=27');
+  const { canNpcTakeCar, stepAbandonedCar, ABANDONED_CAR_RULES: R } = await import('../js/world3d-logic.js?v=28');
   const moved = { kind: 'car', ai: false, x: 50, z: 0, homeX: 0, homeZ: 0, seatsState: [null, null] };
   assert.equal(canNpcTakeCar(moved, 40), true);
   assert.equal(canNpcTakeCar({ ...moved, x: 2 }, 40), false, 'still at its default parking spot');
@@ -117,7 +117,7 @@ test('V_18 abandoned cars: an NPC takes a car left away from its spot for 2 minu
 });
 
 test('V_18 abandoned cars: the NPC drives to the nearest traffic waypoint, then follows the loop forward', async () => {
-  const { pickTakeoverRoute } = await import('../js/world3d-logic.js?v=27');
+  const { pickTakeoverRoute } = await import('../js/world3d-logic.js?v=28');
   const loops = { a: [[0, 0], [100, 0], [100, 100]], b: [[300, 300], [310, 300]] };
   const r = pickTakeoverRoute(95, 8, loops);
   assert.deepEqual([r.loop, r.waypointIdx, r.entryPt], ['a', 2, [100, 0]]);
@@ -126,7 +126,7 @@ test('V_18 abandoned cars: the NPC drives to the nearest traffic waypoint, then 
 });
 
 test('V_18 roofs: a helicopter coming down over a roof lands on it', async () => {
-  const { stepVehicle, VEHICLE_SPECS } = await import('../js/world3d-logic.js?v=27');
+  const { stepVehicle, VEHICLE_SPECS } = await import('../js/world3d-logic.js?v=28');
   const b = BUILDINGS.find((x) => x.id === 'neon-tower-nw');
   const spec = VEHICLE_SPECS.find((v) => v.kind === 'heli');
   let car = { ...spec, x: b.x, z: b.z, y: b.h + 10, yaw: 0, speed: 0 };
