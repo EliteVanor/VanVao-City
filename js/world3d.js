@@ -26,7 +26,7 @@ import {
   stepWanted, addWantedStar, lerpAngle, vehicleCameraYaw, cameraFollowPaused, stepAbandonedCar, getTimeOfDayPalette, spendCash, earnCash,
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
-  remotePose, swimPose, chutePose,
+  remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY,
 } from './world3d-logic.js?v=26';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
@@ -91,6 +91,35 @@ function applyLimbPose(m, pose) {
   m.legL.rotation.x = pose.legL;
   m.legR.rotation.x = pose.legR;
   m.body.position.y = 0;
+}
+
+/**
+ * V_21: put a body on a room seat or bed. Seated: thighs flat on the seat, hips
+ * a little behind the seat centre, shins hanging (the knees fold in `_render`).
+ * Sleeping: lying on the back with the head on the pillow.
+ */
+function applyRoomPose(m, type, x, y, z, yaw, t = 0) {
+  if (type === 'sleep') {
+    m.root.rotation.set(-Math.PI / 2, yaw, 0, 'YXZ');
+    m.root.position.set(x, y + 0.27, z);
+    m.legL.rotation.x = 0; m.legR.rotation.x = 0;
+    m.armL.rotation.x = 0; m.armR.rotation.x = 0;
+    m.body.position.y = Math.sin(t * 1.6) * 0.02;
+  } else {
+    m.root.rotation.set(0, yaw, 0, 'XYZ');
+    m.root.position.set(x - Math.sin(yaw) * SEAT_FIT.back, seatedRootY(y, m.thighHalf), z - Math.cos(yaw) * SEAT_FIT.back);
+    m.legL.rotation.x = -Math.PI / 2; m.legR.rotation.x = -Math.PI / 2;
+    m.armL.rotation.x = -0.45; m.armR.rotation.x = -0.45 + Math.sin(t * 2) * 0.08;
+    m.body.position.y = 0;
+  }
+  m.root.scale.set(1, 1, 1);
+}
+
+/** V_21: knees follow the hip swing (see `kneeBend`); meshes without knees are skipped. */
+function bendKnees(m) {
+  if (!m?.kneeL) return;
+  m.kneeL.rotation.x = kneeBend(m.legL.rotation.x);
+  m.kneeR.rotation.x = kneeBend(m.legR.rotation.x);
 }
 
 function disposeTransientGroup(obj) {
@@ -2353,20 +2382,7 @@ export class World3D {
     this.player = { ...this.player, x: sp.x, z: sp.z, y: sp.y, vy: 0, yaw: sp.yaw, moving: false, speed: 0 };
     const m = this.playerMesh;
     if (m) {
-      if (sleeping) {
-        m.root.rotation.set(-Math.PI / 2, sp.yaw, 0, 'YXZ');
-        m.root.position.set(sp.x, sp.y + 0.3, sp.z);
-        m.legL.rotation.x = 0; m.legR.rotation.x = 0;
-        m.armL.rotation.x = 0; m.armR.rotation.x = 0;
-        m.body.position.y = Math.sin(this.elapsed * 1.6) * 0.02;
-      } else {
-        m.root.rotation.set(0, sp.yaw, 0, 'XYZ');
-        m.root.position.set(sp.x, Math.max(0, sp.y - 0.42), sp.z);
-        m.legL.rotation.x = -1.45; m.legR.rotation.x = -1.45;
-        m.armL.rotation.x = -0.35; m.armR.rotation.x = -0.35 + Math.sin(this.elapsed * 2) * 0.08;
-        m.body.position.y = 0;
-      }
-      m.root.scale.set(1, 1, 1);
+      applyRoomPose(m, sleeping ? 'sleep' : 'sit', sp.x, sp.y, sp.z, sp.yaw, this.elapsed);
     }
     return true;
   }
@@ -4731,16 +4747,9 @@ export class World3D {
           applyLimbPose(rp.mesh, pose);
         } else if (rp.pose === 'chute') {
           applyLimbPose(rp.mesh, chutePose(t));
-        } else if (rp.pose === 'sit') {
-          // V_21: a friend sitting in the same room (their y is the seat height).
-          rp.mesh.root.position.y = Math.max(0, rp.y - 0.42);
-          rp.mesh.legL.rotation.x = -1.45; rp.mesh.legR.rotation.x = -1.45;
-          rp.mesh.armL.rotation.x = -0.35; rp.mesh.armR.rotation.x = -0.35;
-        } else if (rp.pose === 'sleep') {
-          rp.mesh.root.rotation.set(-Math.PI / 2, rp.yaw, 0, 'YXZ');
-          rp.mesh.root.position.y = rp.y + 0.3;
-          rp.mesh.legL.rotation.x = 0; rp.mesh.legR.rotation.x = 0;
-          rp.mesh.armL.rotation.x = 0; rp.mesh.armR.rotation.x = 0;
+        } else if (rp.pose === 'sit' || rp.pose === 'sleep') {
+          // V_21: a friend sitting or sleeping in the same room (their y is the seat height).
+          applyRoomPose(rp.mesh, rp.pose, rp.x, rp.y, rp.z, rp.yaw, t);
         } else {
           const sw = rp.moving ? Math.sin(this.elapsed * 11) * 0.65 : 0;
           rp.mesh.legL.rotation.x = sw;
@@ -5812,6 +5821,8 @@ export class World3D {
   }
 
   _render() {
+    bendKnees(this.playerMesh);
+    for (const rp of this.remotePlayers.values()) bendKnees(rp.mesh);
     this.renderer.render(this.scene, this.camera);
   }
 }

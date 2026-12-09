@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   TRAFFIC_LOOP_CENTERS, LANE_OFFSETS, laneLoop, trafficLane, trafficLanes, laneSideOffset, nearestLaneEntry, detailItemMoved,
 } from '../js/world3d-city-logic.js?v=27';
-import { WORLD, VEHICLE_SPECS, PLAYER_RULES, vehicleGetsNpcDriver } from '../js/world3d-logic.js?v=27';
+import { WORLD, VEHICLE_SPECS, PLAYER_RULES, vehicleGetsNpcDriver, kneeBend, seatedRootY, SEAT_FIT } from '../js/world3d-logic.js?v=27';
 import {
   spawnPresentBalloon, stepPresentBalloon, stepBalloonGroundHold, BALLOON_GROUND_POP,
 } from '../js/world3d-activities-logic.js?v=27';
@@ -245,4 +245,52 @@ test('co-op: a friend sitting or napping in a room shows that pose; junk values 
   assert.equal(remotePose({ roomPose: 'sleep' }), 'sleep');
   assert.equal(remotePose({ roomPose: 'fly' }), 'walk');
   assert.equal(remotePose({ inCarId: 'taxi', roomPose: 'sit' }), 'seat');
+});
+
+test('seats face into the room, and chairs at tables, desks and nail stations face their furniture', () => {
+  const inside = (c, x, z, pad) => x >= c.minX - pad && x <= c.maxX + pad && z >= c.minZ - pad && z <= c.maxZ + pad;
+  for (const kind of Object.keys(INTERIOR_KINDS)) {
+    const L = interiorLayout(kind, 21);
+    for (const s of L.spots.filter((p) => p.type === 'sit')) {
+      const ax = s.x + Math.sin(s.yaw) * 0.6;
+      const az = s.z + Math.cos(s.yaw) * 0.6;
+      assert.ok(Math.abs(ax) < ROOM.halfW - 0.05 && Math.abs(az) < ROOM.halfD - 0.05,
+        `${kind}: seat at (${s.x.toFixed(1)}, ${s.z.toFixed(1)}) faces the wall`);
+    }
+  }
+  let checked = 0;
+  for (const kind of Object.keys(INTERIOR_KINDS)) {
+    const L = interiorLayout(kind, 21);
+    const chairs = L.spots.filter((p) => p.type === 'sit');
+    checked += chairs.length;
+    for (const s of chairs) {
+      const others = L.colliders.filter((c) => !inside(c, s.x, s.z, 0));
+      const ahead = L.colliders.some((c) => inside(c, s.x + Math.sin(s.yaw) * 0.7, s.z + Math.cos(s.yaw) * 0.7, 0.15));
+      const behind = others.some((c) => inside(c, s.x - Math.sin(s.yaw) * 0.7, s.z - Math.cos(s.yaw) * 0.7, 0.15));
+      assert.ok(ahead || !behind, `${kind}: chair at (${s.x.toFixed(1)}, ${s.z.toFixed(1)}) has its back to its table`);
+    }
+  }
+  assert.ok(checked > 50, `checked ${checked} low seats`);
+});
+
+test('knees: straight when standing, shin hangs down when seated, continuous in between', () => {
+  assert.equal(kneeBend(0), 0);
+  assert.ok(Math.abs(kneeBend(-Math.PI / 2) - Math.PI / 2) < 1e-9, 'seated thigh flat, shin vertical');
+  assert.ok(kneeBend(0.5) > 0.3, 'a leg swung back lifts its heel');
+  assert.ok(kneeBend(-0.4) < 0.15, 'a forward step stays nearly straight');
+  for (let a = -1.6; a < 1.4; a += 0.01) {
+    assert.ok(Math.abs(kneeBend(a + 0.01) - kneeBend(a)) < 0.03, `no pop near ${a.toFixed(2)}`);
+    assert.ok(kneeBend(a) >= 0 && kneeBend(a) <= Math.PI / 2 + 1e-9);
+  }
+  assert.equal(kneeBend(NaN), 0);
+});
+
+test('a seated body rests its thighs on the seat, and its feet near the floor on a chair', () => {
+  for (const seat of [0.3, 0.45, 0.5, 0.95]) {
+    const thighBottom = seatedRootY(seat) + SEAT_FIT.hipY - SEAT_FIT.thighHalf;
+    assert.ok(Math.abs(thighBottom - seat) < 1e-9);
+  }
+  // Chair (0.45): knee at hip height, then shin 0.32 + shoe 0.21 down to the sole.
+  const footY = seatedRootY(0.45) + SEAT_FIT.hipY - 0.32 - 0.21;
+  assert.ok(footY > -0.05 && footY < 0.12, `feet at ${footY.toFixed(2)} m`);
 });
