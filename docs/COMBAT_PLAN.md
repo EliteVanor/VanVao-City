@@ -142,8 +142,15 @@ Style spec, reverse-engineered from the owner's Pixel Gun 3D armory screenshot (
 - Memory: about 1 MB for the stand-ins (positions and index only); GPU geometries at spawn 722 → 692.
 - Not verified: real phone frame rate (swiftshader frame times are not phone frame times). The owner checks on their phone.
 
-## Handoff: V_30 (frame rate, next)
+## What V_30 shipped
 
-- Biggest draws left at spawn on a phone: building walls and roofs (160, material arrays), cars (120, about 10 each), small pieces under 2.5 m (culled one by one past 75 m), people. Shadow pass: small pieces and benches (about 60), car wheels (about 48), people.
-- Options not built: per-cell near/far for building walls (about 40 fewer draws, buildings at the 150 m edge would switch detail as a block); folding car wheels into the body stand-in (about 48 fewer shadow draws, front-wheel shadows stop turning); a crayon texture atlas (colours are baked into each canvas texture and use repeat wrapping, so it needs a shader change).
-- Ruled out: sharing one material through vertex colours (colour is in the texture), `BatchedMesh` (iOS multi-draw support unconfirmed; without it there is no saving), bigger cells (no net gain).
+- Scope from third person: scoping switches the view to first person (free look, pitch ±1.25, mouse lock on desktop) and leaving the scope puts the old view, zoom and pitch back. The rule is `scopeViewStep` (world3d-logic.js), run every frame by `_syncScopeView`, since the scope also drops on reload, a weapon swap or a car. Changing the view while scoped (wheel out, camera cycle) drops the scope.
+- Two fingers on a phone: a slow drag (1 px moves, as on 120 Hz screens) did not count as moving, so the foot follow camera kept turning the view under it while the joystick was held. Now any move counts, and a finger that has dragged 4 px (`FOLLOW_PAUSE_TRAVEL_PX`) keeps the follow paused until it lifts. A resting finger still lets the camera follow (V_17 iPad rule). Measured in iPhone 13 emulation: the joystick case went from a 16 rad spin against the drag to the same turn as a solo drag (0.202 vs 0.208 rad).
+- Cars: paint panels merge into one mesh and each light pair into one (`mergeMeshList`, world3d-batch.js), in place, so `repaintVehicle3D`, the per-frame light colour and the wreck hide still work. Car view draws at spawn 120 to 94 (all draws 731 to 705), pixel-identical day and night.
+
+## Handoff: V_31 (frame rate, next)
+
+- Building walls by cell were built and measured in V_30, then taken out: each facade has its own texture, so a cell only shares roofs, and a merged cell loses per-building frustum culling. View draws with 64 m cells: spawn 700 to 727, (110,0) 534 to 594, (0,-150) 376 to 413; with 32 m cells about the same as none. Do not retry without a texture atlas.
+- Car halos and see-through car parts stay separate: merging them changed the blend order (about 1,000 px at spawn by day).
+- Options not built: folding car wheels into the body stand-in (about 48 fewer shadow draws, front-wheel shadows stop turning); a crayon texture atlas (colours are baked into each canvas texture and use repeat wrapping, so it needs a shader change).
+- Ruled out: sharing one material through vertex colours (colour is in the texture), `BatchedMesh` (iOS multi-draw support unconfirmed; without it there is no saving), bigger cells (no net gain), walls by cell (above).

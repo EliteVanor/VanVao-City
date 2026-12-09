@@ -137,6 +137,68 @@ export function batchStaticMeshes(root, { skip = null, minGroup = 2, transparent
   return { before, after };
 }
 
+/**
+ * V_30: merge a list of meshes that share one material (a car's paint panels, its pair of
+ * headlights) into one mesh under `root`. The ink lines become one child of the merged mesh, so
+ * hiding it (a broken light) hides its outline too. Returns the merged mesh, or null when the list
+ * can't merge (fewer than 2, mixed materials or uv, or a mesh with other children).
+ */
+export function mergeMeshGroup(list, root) {
+  if (!list || list.length < 2) return null;
+  const mat = list[0].material;
+  const withUv = Boolean(list[0].geometry?.attributes?.uv);
+  if (list.some((o) => o.material !== mat || !canBatchMesh(o, { transparent: true }) || Boolean(o.geometry.attributes.uv) !== withUv)) return null;
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const m = new THREE.Matrix4();
+  const geos = list.map((o) => toRootSpace(o.geometry, m.multiplyMatrices(inv, o.matrixWorld)));
+  const merged = new THREE.Mesh(mergeInto(geos, withUv), mat);
+  merged.name = list[0].name;
+  merged.castShadow = list.some((o) => o.castShadow);
+  merged.receiveShadow = list.some((o) => o.receiveShadow);
+  merged.renderOrder = list[0].renderOrder;
+  merged.userData.batched = list.length;
+  for (const g of geos) g.dispose();
+  const inkGeos = [];
+  let inkMat = null;
+  for (const o of list) {
+    for (const line of o.children) {
+      inkMat = inkMat || line.material;
+      line.updateMatrixWorld(true);
+      inkGeos.push(toRootSpace(line.geometry, new THREE.Matrix4().multiplyMatrices(inv, line.matrixWorld)));
+    }
+    o.parent.remove(o);
+  }
+  if (inkGeos.length) {
+    const lines = new THREE.LineSegments(mergeInto(inkGeos, null), inkMat);
+    lines.userData.ink = true;
+    lines.userData.batched = inkGeos.length;
+    for (const g of inkGeos) g.dispose();
+    merged.add(lines);
+  }
+  root.add(merged);
+  return merged;
+}
+
+/** V_30: merge each same-material run of `arr` (direct children of `root` only), in place. */
+export function mergeMeshList(arr, root) {
+  if (!Array.isArray(arr) || arr.length < 2) return 0;
+  const byMat = new Map();
+  const keep = [];
+  for (const o of arr) {
+    if (o?.parent !== root) { keep.push(o); continue; }
+    if (!byMat.has(o.material)) byMat.set(o.material, []);
+    byMat.get(o.material).push(o);
+  }
+  let saved = 0;
+  for (const list of byMat.values()) {
+    const merged = list.length > 1 ? mergeMeshGroup(list, root) : null;
+    if (merged) { keep.push(merged); saved += list.length - 1; } else keep.push(...list);
+  }
+  arr.splice(0, arr.length, ...keep);
+  return saved;
+}
+
 // V_27: a box with a 6-material array draws once per face group (6 draw calls) even when it only
 // uses 2 materials (walls and roof). This reorders the index so faces that share a material sit
 // together, one group per material. The array keeps its length and each group points at the first

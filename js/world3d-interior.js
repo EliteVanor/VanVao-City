@@ -3,9 +3,9 @@
 // bright mesh and glass into one see-through mesh, so a furnished room costs a handful of draw calls.
 // Animated parts (fans, disco balls, lanterns, ...) are small groups moved by animateInterior().
 import * as THREE from '../vendor/three.module.min.js';
-import { mergePieces } from './world3d-kit.js?v=33';
-import { crayonTexture, INK_HEX } from './world3d-art.js?v=33';
-import { GLASS_COLORS } from './world3d-interior-logic.js?v=33';
+import { mergePieces } from './world3d-kit.js?v=34';
+import { crayonTexture, INK_HEX } from './world3d-art.js?v=34';
+import { GLASS_COLORS } from './world3d-interior-logic.js?v=34';
 
 let SOLID_MAT = null;
 let GLOW_MAT = null;

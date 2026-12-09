@@ -3,10 +3,10 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=33';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=34';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=33';
+} from './world3d-city-logic.js?v=34';
 
 export const WORLD = {
   minX: -320,
@@ -2525,11 +2525,15 @@ export function vehicleCameraYaw(carYaw, mode) {
 
 /**
  * Touch screens: a finger resting on the view must not freeze the follow camera for good
- * (iPad left it facing the car's nose). Only a drag that moved within `holdS` pauses it.
+ * (iPad left it facing the car's nose). A drag that moved within `holdS` pauses it, and so does
+ * a finger that has already dragged `travelPx` since it touched down, for as long as it stays down
+ * (V_30: slow aiming drags send moves of 1 px or less, and the foot follow spun the view under them).
  */
-export function cameraFollowPaused({ dragging, touch, lastDragMoveAt, now, holdS = 1.2 }) {
+export const FOLLOW_PAUSE_TRAVEL_PX = 4;
+export function cameraFollowPaused({ dragging, touch, lastDragMoveAt, now, holdS = 1.2, dragTravel = 0, travelPx = FOLLOW_PAUSE_TRAVEL_PX }) {
   if (!dragging) return false;
   if (!touch) return true;
+  if (dragTravel >= travelPx) return true;
   return lastDragMoveAt != null && now - lastDragMoveAt < holdS;
 }
 
@@ -3005,6 +3009,24 @@ export function cameraPitchLimits(mode = 'normal', photoMode = false) {
 
 /** Góc ngẩng khi vừa vào góc nhìn thứ nhất: gần ngang tầm mắt, hơi nhìn xuống. */
 export const FIRST_PERSON_ENTRY_PITCH = 0.06;
+
+/**
+ * V_30: scoping from a third-person view switches to first person (free look, full pitch range)
+ * and leaving the scope puts the old view back. `saved` is what to restore, or null.
+ * Returns { mode, saved, pitch? (restore it), unscope? (the player changed the view while scoped) }.
+ */
+export function scopeViewStep({ scoped = false, mode = 'normal', pitch = 0.34, saved = null } = {}) {
+  if (scoped && !saved) {
+    if (mode === 'firstperson') return { mode, saved: { mode, keep: true } };
+    return { mode: 'firstperson', saved: { mode, pitch } };
+  }
+  if (scoped && saved && mode !== 'firstperson') return { mode, saved: null, unscope: true };
+  if (!scoped && saved) {
+    if (saved.keep || mode !== 'firstperson') return { mode, saved: null };
+    return { mode: saved.mode, saved: null, pitch: saved.pitch };
+  }
+  return { mode, saved };
+}
 
 /** Độ nhạy chuột: kéo (px) và khi khóa con trỏ ở góc nhìn thứ nhất (movementX/Y). */
 export const LOOK_SENSITIVITY = { dragYaw: 0.0065, dragPitch: 0.0045, lockYaw: 0.0026, lockPitch: 0.0022, maxLockDelta: 300 };
