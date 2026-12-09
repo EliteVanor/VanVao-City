@@ -1127,6 +1127,9 @@ button, input, select { font: inherit; color: inherit; }
   background: var(--fill-on); border-color: #fff; transform: scale(0.94);
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(0, 0, 0, 0.1);
 }
+/* V_28: an unavailable control (attack with empty hands) dims and does not press in. */
+.w3d-touch .touch-btn[aria-disabled="true"] { opacity: 0.45; }
+.w3d-touch .touch-btn[aria-disabled="true"]:active { background: var(--fill); border-color: var(--rim); transform: none; }
 .w3d-touch .tglyph { display: block; width: 50%; height: 50%; overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.6)); pointer-events: none; }
 .w3d-touch .tg { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; pointer-events: none; }
 .w3d-touch .tbadge {

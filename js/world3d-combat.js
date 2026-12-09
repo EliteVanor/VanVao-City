@@ -1268,7 +1268,7 @@ export class Combat {
         const id = this.lo.slots[c];
         const sw = id ? C.WEAPON_BY_ID[id] : null;
         const am = id ? this.lo.ammo[id] : null;
-        return { key: i + 1, cat: c, id: id || null, name: sw?.name || '', icon: sw ? gunIconUrl(sw, 2) : '', rarity: sw?.rarity || '', ammo: am ? am.mag + am.reserve : null, active: c === this.lo.active };
+        return { key: i + 1, cat: c, id: id || null, name: sw?.name || '', icon: sw ? gunIconUrl(sw, 2) : '', rarity: sw?.rarity || '', ammo: am ? am.mag + am.reserve : null, active: C.slotLit(this.lo, c) };
       }),
       nearVendor: Boolean(this.nearVendor()),
       scoped: this.scoped, scope: C.scopeZoom(wpn), rarity: wpn.rarity, icon: gunIconUrl(wpn, 3),

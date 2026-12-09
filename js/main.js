@@ -1294,7 +1294,9 @@ function renderCombatHud(c) {
   const atk = $('w3d-touch-attack');
   if (atk) {
     setGlyph(atk, ATTACK_GLYPH[c.mode] || 'fire');
-    atk.setAttribute('aria-label', `Tấn công bằng ${c.weaponName}`);
+    // V_28: empty hands cannot attack, so the button says so and dims instead of promising a hit.
+    atk.setAttribute('aria-label', c.empty ? 'Không cầm vũ khí' : `Tấn công bằng ${c.weaponName}`);
+    atk.setAttribute('aria-disabled', String(Boolean(c.empty)));
   }
   const sc = $('w3d-touch-scope');
   if (sc) {

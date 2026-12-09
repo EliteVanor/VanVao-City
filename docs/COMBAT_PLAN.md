@@ -12,6 +12,7 @@ The owner's decisions, so any later session (or a scheduled run) can continue wi
 | V_25 | Minecraft-style status HUD and hotbar (see "Status HUD"), stamina, and the armor seller with perks. |
 | V_26 | Vehicles: dents, white then black smoke, fire, explosion, wreck respawn; small street props (vendor carts, chairs, stools, traffic lights, signs, bins, kiosks) knocked flying by a car and reset later; police shooting; co-op sync. |
 | V_27 | Not combat content: controls and phone frame rate. Wheel zooms again, right-drag looks, the left+right stuck-trigger bug, empty hands, two-finger hotbar taps on phones, no ⚡ or camera buttons on touch, bigger right buttons, bottom hotbar in portrait, about a third fewer draw calls. |
+| V_28 | Patch from the V_27 interface review: a weapon put away lights no hotbar slot, the attack button dims and reads "Không cầm vũ khí" with empty hands, and the desktop tip lists the right mouse button. |
 
 Each round ships on its own branch `V_<x>-<desc>`, verified (npm test, e2e, coop-p2p, screenshots) and merged with `merge_method=rebase`.
 
@@ -130,4 +131,13 @@ Style spec, reverse-engineered from the owner's Pixel Gun 3D armory screenshot (
 - Owner decisions: the mouse wheel controls the view, not the hotbar. Right-drag looks around. An empty slot (or picking the held weapon again) means empty hands with no attack. Phones: no ⚡ sprint button (a full joystick push sprints and dives the parachute), no camera-mode buttons, right thumb buttons 25% bigger in landscape and the old size in portrait, the hotbar on the bottom edge in portrait. Smooth frames on phones come first.
 - Measured in iPhone 13 emulation (draw calls per frame): idle 2,134 → 1,332, six burning cars 2,425 → about 1,680, a six-car blast chain 2,450 → about 1,710. Fire and blasts themselves add only about 50 to 70; the cars and the city are the cost. Same pixels before and after.
 - Next for frame rate (not built): about 400 single-material meshes per building set and about 740 unnamed props and street objects still draw one by one; merging them across buildings by area would need its own LOD and culling plan.
+
+## Handoff: V_29 (frame rate: merge buildings and props by area)
+
+- Goal: cut phone draw calls further (smooth gameplay on phones comes first, owner's rule). Target the two biggest sources left after V_27: about 400 single-material building meshes ("mesh BUILDING") and about 740 unnamed props and street objects ("mesh ?"). Also look at "transp BUILDING" (about 390) and shadow casters (about 375).
+- Decisions: the owner said yes to merging by area. Empty hands keep blocking attacks (melee and punch weapons can be customised later). Pixel parity is the bar: the 3D view must look the same.
+- Constraints to respect: facade kits are built within 150 m and disposed past 230 m (LOD loop); ink outlines are culled by distance; smashable props (`item.obj`, `item.down`) and traffic lights or sirens the world recolours every frame must stay separate meshes or keep their per-item control; `compactMaterialGroups` arrays keep their length so `setNear` swaps work.
+- How V_27 measured: a `renderBufferDirect` hook in iPhone 13 emulation over a few frames, labelled by mesh name and material; idle 1,332 calls. Swiftshader frame times are not phone frame times; count calls.
+- Ruled out in V_27: batching facade detail groups (no gain), the one-off 3,006 reading (a single frame; reruns give 1,332).
+- Next step: plan first (cells or chunks, how merged chunks cull and LOD, what stays separate, memory cost on phones), ask the owner, wait for "go". Branch `V_29-<desc>` from origin/main.
 

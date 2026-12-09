@@ -248,6 +248,12 @@ export function handsEmpty(lo) {
   return Boolean(lo.bare) || !lo.slots[lo.active];
 }
 
+// V_28: the hotbar lights the slot you hold. A weapon put away (bare) lights nothing; a picked empty
+// slot stays lit, since picking it is how you chose empty hands.
+export function slotLit(lo, cat) {
+  return cat === lo.active && !lo.bare;
+}
+
 export function buyWeapon(lo, id) {
   const w = WEAPON_BY_ID[id];
   if (!w) return lo;
