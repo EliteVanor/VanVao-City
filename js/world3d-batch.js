@@ -372,15 +372,17 @@ export function mergeArea(sources, frame, { minGroup = 2 } = {}) {
 /**
  * Snapshot of what merged pieces looked like when they were merged: their own transform,
  * visibility, material and shadow flag, plus every ancestor up to `stop`. auditBatched() lists
- * any that changed later (an animation or toggle nobody told the batcher about).
+ * any that changed later (an animation or toggle nobody told the batcher about). Shadow sources
+ * pass { material: false }: a material swap (setNear) does not change the shape they cast.
  */
-export function snapshotSources(sources, stop) {
+export function snapshotSources(sources, stop, { material = true } = {}) {
   return sources.map((o) => {
     const chain = [];
     for (let p = o; p && p !== stop; p = p.parent) {
       chain.push({ o: p, pos: p.position.clone(), q: p.quaternion.clone(), s: p.scale.clone(), visible: p.visible });
     }
-    return { o, material: o.material, castShadow: o.castShadow, chain };
+    const at = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
+    return { o, material: material ? o.material : null, castShadow: o.castShadow, chain, at: [Math.round(at.x), Math.round(at.z)] };
   });
 }
 
@@ -388,13 +390,13 @@ export function auditBatched(snap) {
   const bad = [];
   for (const r of snap) {
     const why = [];
-    if (r.o.material !== r.material) why.push('material');
+    if (r.material && r.o.material !== r.material) why.push('material');
     if (r.o.castShadow !== r.castShadow) why.push('castShadow');
     for (const c of r.chain) {
-      if (!c.o.position.equals(c.pos) || !c.o.quaternion.equals(c.q) || !c.o.scale.equals(c.s)) why.push(`moved:${c.o.name || c.o.type}`);
+      if (!c.o.position.equals(c.pos) || !c.o.quaternion.equals(c.q) || !c.o.scale.equals(c.s)) why.push(`moved:${c.o.name || c.o.type}@${c.o.parent?.name || c.o.parent?.type}#${c.o.children.length}`);
       if (c.o.visible !== c.visible) why.push(`visible:${c.o.name || c.o.type}`);
     }
-    if (why.length) bad.push({ name: r.o.name || r.o.parent?.name || r.o.type, why: [...new Set(why)] });
+    if (why.length) bad.push({ name: r.o.name || r.o.parent?.name || r.o.type, at: r.at, why: [...new Set(why)] });
   }
   return bad;
 }
