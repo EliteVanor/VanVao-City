@@ -42,7 +42,7 @@ Static browser game, no build step. Serve with `npm start`, open http://localhos
 - Touch taps (V_27): browsers send no click for a tap by a second finger, so main.js fires a touch tap on any `#screen-3d` button on pointerup and drops the click that may follow. Hold buttons carry `data-hold` (set by `holdBtn`). e2e lifts one finger with CDP `touchEnd` listing only that point.
 - Phone layout (V_27): the right thumb buttons use `--k` 1.25 on `.w3d-touch-right`, 1 in phone portrait. In phone portrait the hotbar block (`#w3d-hotbar-wrap`, which now holds `#w3d-status`) sits on the bottom edge and the thumb controls stand on it (`--hb-block`).
 - Draw calls (V_27): multi-material meshes draw once per geometry group, so `compactMaterialGroups` (world3d-batch.js) reorders each box's faces into one group per distinct material (cached, shared, material arrays keep their length so `setNear` swaps still work). Buildings also merge same-material see-through glow boxes (`batchStaticMeshes(..., { transparent: true })`). Phone idle went from about 2,130 to 1,330 draw calls, pixel-identical. Measure with a `renderBufferDirect` hook in iPhone emulation; swiftshader frame times are not phone frame times.
-- Cache bust is `?v=31` on every module import, index.html and tests: bump all of them together.
+- Cache bust is `?v=32` on every module import, index.html and tests: bump all of them together.
 
 - Shipping: the owner gave standing approval to push, open the PR and merge it right away once the work is done and verified (tests, e2e, screenshots). Merge with `merge_method=rebase` so commits keep the EliteVanor noreply author.
 
