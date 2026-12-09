@@ -1052,6 +1052,36 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.match(v22.jumpRim, /rgba\(255, 255, 255/, `iphone: white rim (${v22.jumpRim})`);
   await phone.close();
 
+  // V_26: on a phone in landscape every HUD button takes a tap anywhere on its face (the joystick
+  // zone used to lie over hotbar slots, so taps only worked on part of a button), and the page
+  // cannot drift-scroll (iOS toolbar scroll shifted where fixed buttons were hit-tested).
+  const land = await browser.newContext({ ...devices['iPhone 13 landscape'] });
+  const lpage = await land.newPage();
+  lpage.on('pageerror', (e) => errors.push(`iphone landscape: ${e.message}`));
+  await lpage.goto(URL);
+  await lpage.tap('#enter-3d-btn', { force: true });
+  await lpage.waitForSelector('#screen-3d.active');
+  await lpage.waitForFunction(() => document.querySelectorAll('#w3d-hotbar .hb-slot').length === 6, null, { timeout: 60000 });
+  const hits26 = await lpage.evaluate(async () => {
+    window.scrollTo(0, 120);
+    document.scrollingElement.scrollTop = 120;
+    await new Promise((r) => setTimeout(r, 150));
+    const blocked = [];
+    for (const btn of document.querySelectorAll('#screen-3d button')) {
+      if (!btn.offsetParent) continue;
+      const r = btn.getBoundingClientRect();
+      if (r.width < 20 || r.height < 20) continue;
+      for (const fy of [0.15, 0.5, 0.85]) for (const fx of [0.2, 0.5, 0.8]) {
+        const el = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
+        if (!el || !(el === btn || btn.contains(el))) blocked.push(`${btn.id || btn.className} @${fx},${fy} under ${el?.id || el?.className || 'nothing'}`);
+      }
+    }
+    return { blocked: blocked.slice(0, 6), scrollY: window.scrollY + document.scrollingElement.scrollTop };
+  });
+  assert.deepEqual(hits26.blocked, [], 'iphone landscape: nothing lies over a HUD button');
+  assert.equal(hits26.scrollY, 0, 'iphone landscape: the page snaps back to scroll 0');
+  await land.close();
+
   // V_17: on an iPad the car camera starts behind the car, and a resting finger doesn't freeze it.
   const ipad = await browser.newContext({ ...devices['iPad Pro 11 landscape'] });
   const ipage = await ipad.newPage();

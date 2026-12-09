@@ -24,6 +24,12 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); color: var(--ink); font-family: var(--hand); }
 /* V_22: no double-tap zoom anywhere (panels still scroll); the canvas and thumb controls take every gesture. */
 html, body { touch-action: manipulation; }
+/* iOS Safari inflates text in landscape unless told not to (the armory quote and wallet grew and wrapped). */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior: none; }
+/* iOS Safari can still scroll the page a few pixels when its toolbar hides or shows, even with
+   overflow hidden. Fixed buttons are then drawn in one place but hit-tested in another (taps had
+   to land below a button). A fixed body cannot scroll; main.js also snaps any scroll back to 0. */
+body { position: fixed; inset: 0; width: 100%; }
 .w3d-touch, .w3d-touch * { touch-action: none; }
 /* No text selection anywhere in the game (drag, double-tap, Ctrl+A, iOS long-press). Text fields still work. */
 body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -400,7 +406,9 @@ button, input, select { font: inherit; color: inherit; }
   transition: width 0.08s linear;
 }
 
-.w3d-bottom-center { position: absolute; left: 0; right: 0; margin-inline: auto; width: fit-content; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; max-width: min(820px, 76vw); text-align: center; }
+/* z-index 7: above the joystick zone (.w3d-touch, 6), which covered hotbar slots on phones. It
+   ignores touches itself, so only its buttons (hotbar slots, prompts) take them. */
+.w3d-bottom-center { position: absolute; left: 0; right: 0; margin-inline: auto; width: fit-content; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 7; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; max-width: min(820px, 76vw); text-align: center; }
 .w3d-act-bar {
   pointer-events: auto;
   display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 7px;
@@ -1328,11 +1336,28 @@ button, input, select { font: inherit; color: inherit; }
   .armory-stats li { grid-template-columns: 18px 84px 1fr 40px; font-size: 13px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
-  .armory { height: 100dvh; width: 100vw; border-radius: 0; }
+  /* Keep clear of the iPhone camera cutout and the home bar (viewport-fit=cover). */
+  .armory { height: 100dvh; width: 100vw; border-radius: 0; border: 0; box-sizing: border-box;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .armory-top { padding: 6px 8px 4px; }
+  .armory-wallet { font-size: 15px; gap: 6px; }
+  .armory-close { width: 36px; height: 36px; font-size: 18px; }
+  .armory-main { grid-template-columns: 1fr minmax(240px, 34%); gap: 8px; padding: 0 8px 6px; }
+  .armory-quote { margin: 3px 2px 5px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .armory-card { aspect-ratio: 1 / 0.82; }
+  .armory-price { font-size: 12px; padding: 2px 5px; }
+  .armory-tri { border-width: 0 16px 16px 0; }
+  .armory-check { width: 18px; height: 18px; font-size: 11px; }
+  .armory-name { font-size: 16px; }
+  .armory-rarity { font-size: 12px; margin-bottom: 3px; }
+  .armory-stats { gap: 1px; }
+  .armory-stats li { grid-template-columns: 16px 74px 1fr 34px; }
+  .armory-stats svg { width: 15px; height: 15px; }
+  .armory-attrs li { font-size: 11px; padding: 1px 6px; }
   .armory-tab { height: 54px; width: 72px; font-size: 10px; }
   .armory-tab img { width: 46px; }
-  .armory-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
-  .armory-preview { max-height: 110px; min-height: 80px; }
+  .armory-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+  .armory-preview { max-height: 96px; min-height: 64px; }
   .armory-info { padding: 4px 8px; }
   .armory-stats li { font-size: 12px; }
   .armory-btn { min-height: 44px; font-size: 17px; }

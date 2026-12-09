@@ -32,6 +32,17 @@ document.addEventListener('dragstart', (e) => { if (!isTextField(e.target)) e.pr
 // so it stayed zoomed with huge controls. Cancel both (text fields excepted). Cancelling a tap also cancels
 // its click, so click-driven controls get exactly one click back.
 let lastTouchEndAt = -1e9;
+// iOS: snap any page scroll back to 0 (toolbar show/hide can scroll even a locked page, which
+// shifts where fixed buttons are hit-tested). The game never scrolls the page itself.
+const pinPage = () => {
+  if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+  const se = document.scrollingElement;
+  if (se && (se.scrollTop || se.scrollLeft)) { se.scrollTop = 0; se.scrollLeft = 0; }
+};
+for (const ev of ['scroll', 'resize', 'orientationchange']) window.addEventListener(ev, pinPage, { passive: true });
+window.visualViewport?.addEventListener('resize', pinPage);
+window.visualViewport?.addEventListener('scroll', pinPage);
+
 document.addEventListener('touchend', (e) => {
   const now = e.timeStamp || performance.now(); // when the finger lifted, not when a busy frame got to it
   const quick = now - lastTouchEndAt < DOUBLE_TAP_MS;
