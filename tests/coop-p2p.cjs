@@ -71,7 +71,8 @@ const init = () => {
   await host.evaluate((s) => { const w = window.__punchFace.getWorld3D(); w.player.x = s.x - 7; w.player.z = s.z; w.player.y = 0; }, sea);
   await guest.waitForFunction(() => window.__punchFace.getWorld3D().player.swimming, null, { timeout: 15000 });
   await host.waitForFunction(() => [...window.__punchFace.getWorld3D().remotePlayers.values()][0].pose === 'swim', null, { timeout: 10000 });
-  await host.waitForTimeout(1200);
+  // The remote height eases down from the glide (36 m), slower at headless fps: wait for it to settle.
+  await host.waitForFunction(() => [...window.__punchFace.getWorld3D().remotePlayers.values()][0].mesh.root.position.y < -0.7, null, { timeout: 10000 }).catch(() => {});
   const swim = await host.evaluate(() => { const rp = [...window.__punchFace.getWorld3D().remotePlayers.values()][0]; return { pose: rp.pose, chute: Boolean(rp.chute?.visible), rootY: +rp.mesh.root.position.y.toFixed(2) }; });
   if (OUT) await host.screenshot({ path: OUT + '/coop2-host-sees-swim.png' });
 
