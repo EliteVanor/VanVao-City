@@ -1027,3 +1027,57 @@ button, input, select { font: inherit; color: inherit; }
 .w3d-luckycat.w3d-luckycat-near { background: var(--grain), #ffcf33; animation: w3d-cat-pulse 0.9s ease-in-out infinite; }
 @keyframes w3d-cat-pulse { 50% { transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .w3d-luckycat.w3d-luckycat-near { animation: none; } }
+
+/* V_21: on touch screens the thumbs come first. Movement and driving controls are bigger; status
+   chips, corner buttons, prompts and toasts are smaller so they hide less of the city.
+   The minimap keeps its size. Last in the file so it wins over the older phone blocks. */
+@media (pointer: coarse), (max-width: 760px), (max-height: 500px) and (max-width: 960px) {
+  .w3d-badge { font-size: 12.5px; padding: 2px 7px; border-width: 2.5px; }
+  .w3d-pill { font-size: 10.5px; padding: 1px 6px; border-width: 2px; }
+  .w3d-wanted { font-size: 13px; }
+  .w3d-corner { gap: 4px; }
+  .w3d-corner .icon-btn { width: 32px; height: 32px; font-size: 15px; border-width: 2.5px; }
+  .w3d-car-badge, .w3d-nitro-pill { font-size: 10.5px; }
+  .w3d-dock-toggle { min-height: 28px; font-size: 12px; padding: 2px 8px; }
+  .w3d-prompt { font-size: 12px; padding: 3px 9px; }
+  .w3d-act-bar { font-size: 12px; padding: 4px 8px; }
+  .w3d-event-banner { font-size: 11px; padding: 3px 8px; }
+  .w3d-stunt-title { font-size: 13px; }
+  .toast { font-size: 13px; padding: 6px 11px; border-width: 2.5px; }
+
+  .w3d-joy-zone { width: 184px; height: 178px; }
+  .w3d-joy { width: 124px; height: 124px; }
+  .w3d-joy-knob { width: 54px; height: 54px; }
+  .w3d-foot-arc { width: 172px; height: 166px; }
+  .arc-jump { width: 84px; height: 84px; font-size: 32px; }
+  .arc-toy { right: 94px; bottom: 6px; width: 62px; height: 62px; font-size: 25px; }
+  .arc-sprint { right: 14px; bottom: 94px; width: 62px; height: 62px; font-size: 25px; }
+  .arc-cam { right: 96px; bottom: 98px; width: 46px; height: 46px; font-size: 18px; }
+  .ctx-btn { width: 50px; height: 50px; font-size: 21px; }
+  .w3d-touch-ctx { min-height: 50px; }
+  .steer-btn { width: 70px; height: 70px; font-size: 26px; }
+  .w3d-steer-wheel { width: 132px; height: 132px; }
+  .w3d-steer-stick { width: 146px; height: 74px; }
+  .w3d-steer-stick-knob { width: 56px; height: 56px; }
+  .drift-btn { width: 56px; height: 56px; font-size: 22px; }
+  .nitro-btn { width: 60px; height: 60px; }
+  .nitro-btn .w3d-btn-ico { font-size: 22px; }
+  .pedal-btn.gas { width: 68px; height: 96px; font-size: 24px; }
+  .pedal-btn.brake { width: 62px; height: 72px; font-size: 23px; }
+  .util-btn { width: 32px; height: 32px; font-size: 14px; }
+}
+/* Short landscape phones: same idea, a little tighter so both thumbs still fit under the city. */
+@media (max-height: 500px) and (pointer: coarse), (max-height: 500px) and (max-width: 960px) {
+  .w3d-corner .icon-btn { width: 30px; height: 30px; font-size: 14px; }
+  .w3d-joy-zone { width: 172px; height: 166px; }
+  .w3d-joy { width: 116px; height: 116px; }
+  .w3d-joy-knob { width: 50px; height: 50px; }
+  .w3d-foot-arc { width: 164px; height: 158px; }
+  .arc-jump { width: 80px; height: 80px; font-size: 30px; }
+  .arc-toy { right: 90px; width: 58px; height: 58px; font-size: 23px; }
+  .arc-sprint { bottom: 90px; width: 58px; height: 58px; font-size: 23px; }
+  .arc-cam { right: 92px; bottom: 94px; width: 44px; height: 44px; font-size: 17px; }
+  .pedal-btn.gas { width: 64px; height: 88px; }
+  .pedal-btn.brake { width: 58px; height: 64px; }
+  .w3d-steer-wheel { width: 124px; height: 124px; }
+}
