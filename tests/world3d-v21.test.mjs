@@ -342,3 +342,30 @@ test('spot HUD: every spot type has an emoji, a label and a verb', async () => {
   }
   assert.notEqual(spotHud({ type: 'stairs', dir: 'up' }).emoji, spotHud({ type: 'stairs', dir: 'down' }).emoji);
 });
+
+test('a cat visits after you sit a while: waits, walks in from the door, pays once, settles beside you', async () => {
+  const { stepCatVisit, CAT_VISIT, catVisitTarget } = await import('../js/world3d-room-actions-logic.js?v=27');
+  for (const kind of ['cafe', 'hotel', 'dorm', 'home']) {
+    const L = interiorLayout(kind, 5);
+    for (const spot of L.spots.filter((s) => s.type === 'sit' || s.type === 'sleep').slice(0, 4)) {
+      let st = null; let rewards = 0; let walked = false;
+      for (let i = 0; i < 200; i++) {
+        st = stepCatVisit(st, 0.05, spot, L.colliders);
+        if (st.reward) rewards++;
+        if (st.phase === 'walk') walked = true;
+        if (i < Math.floor(CAT_VISIT.waitS / 0.05) - 1) assert.equal(st.phase, 'wait');
+      }
+      assert.ok(walked);
+      assert.equal(st.phase, 'stay');
+      assert.equal(rewards, 1, 'pays out once');
+      const tgt = catVisitTarget(spot, L.colliders);
+      assert.ok(Math.hypot(st.x - tgt.x, st.z - tgt.z) < 1e-9);
+      assert.ok(Math.hypot(tgt.x - spot.x, tgt.z - spot.z) < 1.6, `${kind}: the cat settles near you`);
+      if (spot.type === 'sit') {
+        assert.ok(Math.abs(tgt.x) <= ROOM.walk.maxX && Math.abs(tgt.z) <= ROOM.walk.maxZ);
+      } else {
+        assert.ok(tgt.y > 0.5, 'on the bed');
+      }
+    }
+  }
+});
