@@ -1106,6 +1106,15 @@ function detailCyl(rt, rb, h, segs, color, seed = 1, matOpts = {}, outline = tru
   return outline ? addInkOutline(mesh, 35) : mesh;
 }
 
+/** Lighten (amt > 0) or darken (amt < 0) a #rrggbb color. */
+function shadeHex(hex, amt) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+  if (!m) return '#26221f';
+  const n = parseInt(m[1], 16);
+  const ch = (v) => Math.round(amt < 0 ? v * (1 + amt) : v + (255 - v) * amt);
+  return '#' + [n >> 16, (n >> 8) & 255, n & 255].map((v) => ch(v).toString(16).padStart(2, '0')).join('');
+}
+
 /**
  * Build playable 3D Văn Ngu wearing the selected 2D skin + his actual face photo!
  */
@@ -1122,22 +1131,29 @@ export function buildPlayer3D(skin, faceCanvas, tone = '#f2c29b') {
   const armW = 0.26 * (skin?.armW || 1);
   const legW = 0.28 * (skin?.legW || 1);
 
-  // Legs (pivoted at hip y = 0.85)
-  const legL = new THREE.Group();
-  legL.position.set(-0.22, 0.85, 0);
-  const legLMesh = box(legW, 0.72, legW, pantsCol, 1);
-  legLMesh.position.y = -0.36;
-  const shoeL = box(legW * 1.15, 0.22, legW * 1.6, shoeCol, 2);
-  shoeL.position.set(0, -0.74, 0.08);
-  legL.add(legLMesh, shoeL);
-
-  const legR = new THREE.Group();
-  legR.position.set(0.22, 0.85, 0);
-  const legRMesh = box(legW, 0.72, legW, pantsCol, 3);
-  legRMesh.position.y = -0.36;
-  const shoeR = box(legW * 1.15, 0.22, legW * 1.6, shoeCol, 4);
-  shoeR.position.set(0, -0.74, 0.08);
-  legR.add(legRMesh, shoeR);
+  // Legs (pivoted at hip y = 0.85). V_21: each leg has a knee, so a seated body
+  // folds onto the seat with its shins down instead of poking straight out.
+  // Thigh 0.32 + shin 0.32 + shoe 0.21 = 0.85, the same height as before.
+  const soleCol = shadeHex(shoeCol, -0.45);
+  const makeLeg = (side, seed) => {
+    const hip = new THREE.Group();
+    hip.position.set(side * 0.22, 0.85, 0);
+    const thigh = box(legW, 0.36, legW, pantsCol, seed);
+    thigh.position.y = -0.17;
+    const knee = new THREE.Group();
+    knee.position.y = -0.32;
+    const shin = box(legW * 0.94, 0.36, legW * 0.94, pantsCol, seed + 1);
+    shin.position.y = -0.16;
+    const shoe = box(legW * 1.15, 0.15, legW * 1.6, shoeCol, seed + 2);
+    shoe.position.set(0, -0.395, 0.08);
+    const sole = detailBox(legW * 1.22, 0.07, legW * 1.72, soleCol, seed + 3, {}, false);
+    sole.position.set(0, -0.495, 0.09);
+    knee.add(shin, shoe, sole);
+    hip.add(thigh, knee);
+    return [hip, knee];
+  };
+  const [legL, kneeL] = makeLeg(-1, 1);
+  const [legR, kneeR] = makeLeg(1, 5);
 
   // Torso (plus dedicated slot for back accessories like jetpack)
   const torso = box(torsoW, 0.95, 0.52, topCol, 1);
@@ -1145,6 +1161,12 @@ export function buildPlayer3D(skin, faceCanvas, tone = '#f2c29b') {
   const torsoSlot = new THREE.Group();
   torso.add(torsoSlot);
   body.add(legL, legR, torso);
+  // V_21: a belt marks the waist where shirt and trousers are two pieces (not on one-piece suits or bare legs).
+  if (skin?.pants && skin.pants !== skin.top) {
+    const belt = detailBox(torsoW + 0.03, 0.09, 0.55, shadeHex(pantsCol, -0.5), 6, {}, false);
+    belt.position.y = 0.88;
+    body.add(belt);
+  }
 
   // Outfit-specific iconic details from 2D game!
   if (skin?.id === 'bale') {
@@ -1155,6 +1177,16 @@ export function buildPlayer3D(skin, faceCanvas, tone = '#f2c29b') {
     const pack = box(0.62, 0.65, 0.26, '#e53935', 3);
     pack.position.set(0, 1.36, -0.36);
     body.add(pack);
+    // V_21: the red scarf Vietnamese pupils wear (knot plus two tails).
+    const knot = detailBox(0.2, 0.14, 0.08, '#e5322d', 4, {}, false);
+    knot.position.set(0, 1.66, 0.28);
+    body.add(knot);
+    for (const sx of [-1, 1]) {
+      const tail = detailBox(0.1, 0.3, 0.05, '#e5322d', 5, {}, false);
+      tail.position.set(sx * 0.07, 1.47, 0.28);
+      tail.rotation.z = sx * 0.28;
+      body.add(tail);
+    }
   } else if (skin?.id === 'dino') {
     const tail = box(0.32, 0.28, 0.75, '#5cb85c', 4);
     tail.position.set(0, 0.95, -0.52);
@@ -1166,18 +1198,33 @@ export function buildPlayer3D(skin, faceCanvas, tone = '#f2c29b') {
     body.add(stem);
   }
 
-  // Arms (pivoted at shoulder y = 1.68)
-  const armL = new THREE.Group();
-  armL.position.set(-torsoW / 2 - armW / 2 - 0.04, 1.68, 0);
-  const armLMesh = box(armW, 0.78, armW, armCol, 1);
-  armLMesh.position.y = -0.35;
-  armL.add(armLMesh);
-
-  const armR = new THREE.Group();
-  armR.position.set(torsoW / 2 + armW / 2 + 0.04, 1.68, 0);
-  const armRMesh = box(armW, 0.78, armW, armCol, 2);
-  armRMesh.position.y = -0.35;
-  armR.add(armRMesh);
+  // Arms (pivoted at shoulder y = 1.68). V_21: a short-sleeved top (fullSleeve false)
+  // shows the forearm in skin tone, like the 2D body.
+  const shortSleeve = Boolean(skin?.sleeve) && skin?.fullSleeve === false;
+  const makeArm = (side, seed) => {
+    const arm = new THREE.Group();
+    arm.position.set(side * (torsoW / 2 + armW / 2 + 0.04), 1.68, 0);
+    if (shortSleeve) {
+      const sleeve = box(armW * 1.08, 0.34, armW * 1.08, armCol, seed);
+      sleeve.position.y = -0.13;
+      const fore = box(armW * 0.94, 0.48, armW * 0.94, tone, seed + 1);
+      fore.position.y = -0.5;
+      arm.add(sleeve, fore);
+    } else {
+      const sleeve = box(armW, 0.78, armW, armCol, seed);
+      sleeve.position.y = -0.35;
+      arm.add(sleeve);
+    }
+    return arm;
+  };
+  const armL = makeArm(-1, 1);
+  const armR = makeArm(1, 2);
+  // V_21: hands below the sleeves (skin tone, or the suit's gloves).
+  for (const arm of [armL, armR]) {
+    const hand = detailBox(armW * 0.92, 0.17, armW * 0.92, skin?.gloves || tone, 7, {}, false);
+    hand.position.y = -0.81;
+    arm.add(hand);
+  }
   body.add(armL, armR);
 
   // Head with Văn ngu's actual face photo on the front!
@@ -1222,7 +1269,7 @@ export function buildPlayer3D(skin, faceCanvas, tone = '#f2c29b') {
   head.add(accessorySlot);
   body.add(head);
 
-  return { root, body, torso, torsoSlot, head, armL, armR, legL, legR, accessorySlot };
+  return { root, body, torso, torsoSlot, head, armL, armR, legL, legR, kneeL, kneeR, thighHalf: legW / 2, accessorySlot };
 }
 
 /**

@@ -224,22 +224,25 @@ class Builder {
     this.collide(x, z, w, d);
   }
 
-  /** rot is the way the sitter faces (0 = toward -z ... matches piece rotY). */
+  /**
+   * V_21: `rot` is the way the sitter faces, in game yaw (forward = (sin rot, cos rot)); the back
+   * is behind the sitter. (V_20 drew the back on the facing side and callers mixed both meanings,
+   * so table chairs had their backs against the table.) Same rule as sofa().
+   */
   chair(x, z, color, rot = 0) {
     this.box(x, 0, z, 0.5, 0.45, 0.5, color, rot);
-    const bx = x + Math.sin(rot) * 0.22;
-    const bz = z + Math.cos(rot) * 0.22;
+    const bx = x - Math.sin(rot) * 0.22;
+    const bz = z - Math.cos(rot) * 0.22;
     this.box(bx, 0.45, bz, 0.5, 0.55, 0.1, color, rot);
-    // The back is on the +rot side, so the sitter faces the other way.
-    this.spot('sit', x, z, rot + Math.PI, 0.45);
+    this.spot('sit', x, z, rot, 0.45);
   }
 
-  stool(x, z, color, h = 0.7) {
+  stool(x, z, color, h = 0.7, face = null) {
     this.cyl(x, 0, z, 0.08, h - 0.08, STEEL, true);
     this.cyl(x, h - 0.08, z, 0.25, 0.1, color);
     this.cyl(x, 0, z, 0.22, 0.04, STEEL, true);
-    // A stool has no back: face the counter.
-    this.spot('sit', x, z, Math.atan2(ROOM.worker.x - x, ROOM.worker.z - z), h);
+    // A stool has no back: face what it serves (a table, a basin), else the counter.
+    this.spot('sit', x, z, face ?? Math.atan2(ROOM.worker.x - x, ROOM.worker.z - z), h);
   }
 
   /** Low Vietnamese plastic stool + table set. */
@@ -255,11 +258,12 @@ class Builder {
     this.collide(x, z, 1.0, 1.0);
   }
 
+  /** `rot` is the way the sitters face (game yaw); the back is behind them. */
   sofa(x, z, w, color, rot = 0) {
     const along = Math.abs(Math.sin(rot)) > 0.5;
     this.box(x, 0, z, w, 0.45, 0.9, color, rot);
-    const bx = x + Math.sin(rot) * 0.35;
-    const bz = z + Math.cos(rot) * 0.35;
+    const bx = x - Math.sin(rot) * 0.35;
+    const bz = z - Math.cos(rot) * 0.35;
     this.box(bx, 0.45, bz, w, 0.5, 0.2, color, rot);
     for (const s of [-1, 1]) {
       const ax = x + Math.cos(rot) * s * (w / 2 - 0.1);
@@ -271,7 +275,7 @@ class Builder {
     const seats = Math.max(1, Math.floor(w / 1.2));
     for (let i = 0; i < seats; i++) {
       const off = (i - (seats - 1) / 2) * (w / seats);
-      this.spot('sit', x + Math.cos(rot) * off - Math.sin(rot) * 0.1, z - Math.sin(rot) * off - Math.cos(rot) * 0.1, rot + Math.PI, 0.5);
+      this.spot('sit', x + Math.cos(rot) * off + Math.sin(rot) * 0.1, z - Math.sin(rot) * off + Math.cos(rot) * 0.1, rot, 0.5);
     }
     if (along) this.collide(x, z, 0.95, w);
     else this.collide(x, z, w, 0.95);
@@ -310,7 +314,7 @@ class Builder {
       this.box(mx, 1.0, mz, 0.7, 0.45, 0.06, INK, rot);
       this.glowBox(mx - Math.sin(rot) * 0.04, 1.04, mz - Math.cos(rot) * 0.04, 0.6, 0.36, 0.02, '#8fd3ff', rot);
     }
-    this.chair(x - Math.sin(rot) * 0.8, z - Math.cos(rot) * 0.8, this.pick(CRAYONS), rot + Math.PI);
+    this.chair(x - Math.sin(rot) * 0.8, z - Math.cos(rot) * 0.8, this.pick(CRAYONS), rot);
     if (along) this.collide(x, z, 0.8, 1.45);
     else this.collide(x, z, 1.45, 0.8);
   }
@@ -412,7 +416,7 @@ export const INTERIOR_KINDS = {
       L.sideWall(-1, -3.1, 1.6, 1.0, 0.7, INK, 0.1);
       L.animPart('pulse', -7.86, 1.95, -3.1, [['b', 0, 0, 0, 0.04, 0.12, 0.8, '#7cff6b', 0]], { speed: 3, glow: true });
       // Waiting area (east): two rows of chairs and a water dispenser
-      for (const z of [0.2, 2.2]) for (let i = 0; i < 4; i++) L.chair(3.0 + i * 0.75, z, '#7cc4f0', Math.PI);
+      for (const z of [0.2, 2.2]) for (let i = 0; i < 4; i++) L.chair(3.0 + i * 0.75, z, '#7cc4f0', 0);
       L.collide(4.1, 0.2, 3.1, 0.6);
       L.collide(4.1, 2.2, 3.1, 0.6);
       L.box(7.3, 0, -0.9, 0.5, 1.1, 0.5, WHITE);
@@ -545,7 +549,7 @@ export const INTERIOR_KINDS = {
         L.cyl(-4.6, 0.83, z, 0.04, 0.55, INK, true);
         L.glowBox(-4.6, 1.38, z + 0.05, 0.3, 0.12, 0.3, '#fff3a1');
         L.glowBox(-5.0, 0.83, z - 0.25, 0.35, 0.18, 0.25, '#b892ff'); // UV dryer
-        L.stool(-6.3, z, '#ff7eb6', 0.55);
+        L.stool(-6.3, z, '#ff7eb6', 0.55, Math.PI / 2);
         L.chair(-4.0, z, '#ff9ebb', -Math.PI / 2);
         L.collide(-5.2, z, 1.7, 0.85);
       }
@@ -557,7 +561,7 @@ export const INTERIOR_KINDS = {
         for (const s of [-1, 1]) L.box(6.0, 0.9, z + s * 0.5, 1.1, 0.35, 0.12, '#b892ff', 0, true);
         L.box(4.9, 0, z, 0.7, 0.35, 0.8, WHITE);
         L.glowBox(4.9, 0.35, z, 0.55, 0.04, 0.6, '#8fd3ff');
-        L.stool(4.0, z, '#ffe14d', 0.45);
+        L.stool(4.0, z, '#ffe14d', 0.45, Math.PI / 2);
         L.collide(5.5, z, 2.2, 1.15);
       }
       L.sideWall(1, 5.2, 1.2, 1.4, 2.0, '#ffe14d', 0.08);
@@ -595,7 +599,7 @@ export const INTERIOR_KINDS = {
       L.box(-6.2, 0.5, 4.2, 0.2, 0.9, 0.8, INK);
       L.box(-6.65, 0.8, 4.2, 0.6, 0.45, 0.8, WHITE);
       L.collide(-6.0, 4.2, 1.6, 0.85);
-      L.chair(5.6, 4.2, '#b892ff', -Math.PI / 2);
+      L.chair(5.6, 4.2, '#b892ff', Math.PI / 2);
       L.cyl(6.3, 0, 4.2, 0.04, 1.45, STEEL, true);
       L.box(6.0, 1.45, 4.2, 0.8, 0.55, 0.7, '#ffe14d');
       L.collide(5.9, 4.2, 1.0, 0.8);
@@ -638,7 +642,7 @@ export const INTERIOR_KINDS = {
             L.box(x, 0, z, 1.2, 0.68, 0.06, WOOD_D, 0, true);
             L.box(x - 0.55, 0, z, 0.06, 0.68, 0.55, WOOD_D, 0, true);
             L.box(x + 0.55, 0, z, 0.06, 0.68, 0.55, WOOD_D, 0, true);
-            L.chair(x, z + 0.65, L.pick(['#4da6ff', '#ff5d73', '#7cff6b', '#ffe14d']), 0);
+            L.chair(x, z + 0.65, L.pick(['#4da6ff', '#ff5d73', '#7cff6b', '#ffe14d']), Math.PI);
             L.box(x + 0.25, 0.75, z, 0.3, 0.04, 0.22, WHITE, 0.2, true);
             L.collide(x, z + 0.25, 1.3, 1.15);
           }
@@ -932,8 +936,8 @@ export const INTERIOR_KINDS = {
       L.collide(-4.8, -1.2, 2.4, 0.5);
       // Dining table with chairs (east)
       L.table(4.6, 1.8, 2.0, 1.0, WOOD, 0.78, 'sides', '#ffb36b');
-      L.chair(4.6, 0.95, '#ffb36b', Math.PI);
-      L.chair(4.6, 2.65, '#ffb36b', 0);
+      L.chair(4.6, 0.95, '#ffb36b', 0);
+      L.chair(4.6, 2.65, '#ffb36b', Math.PI);
       L.box(4.6, 0.78, 1.8, 0.4, 0.12, 0.4, WHITE, 0, true);
       // Altar shelf, bookshelf, cat bed, plants
       L.shelf(1, -3.4, 2.0, WOOD_D, CRAYONS, 2.0, 3);
@@ -999,13 +1003,13 @@ export const INTERIOR_KINDS = {
       L.box(-7.5, 1.0, 1.6, 0.7, 0.08, 6.0, WOOD);
       L.box(-7.5, 0, 1.6, 0.3, 1.0, 5.6, WOOD_D);
       L.collide(-7.5, 1.6, 0.7, 6.0);
-      for (let i = 0; i < 5; i++) L.stool(-6.6, -0.6 + i * 1.1, L.pick(['#ff7eb6', '#7ce8c8', '#ffe14d']), 0.95);
+      for (let i = 0; i < 5; i++) L.stool(-6.6, -0.6 + i * 1.1, L.pick(['#ff7eb6', '#7ce8c8', '#ffe14d']), 0.95, -Math.PI / 2);
       for (const [x, z] of [[3.4, 0.4], [5.8, 0.4], [3.4, 3.2], [5.8, 3.2]]) {
         L.cyl(x, 0, z, 0.06, 0.75, STEEL, true);
         L.cyl(x, 0.75, z, 0.55, 0.06, WHITE);
         L.cyl(x, 0, z, 0.3, 0.04, STEEL, true);
-        L.stool(x - 0.8, z, '#ff9ebb', 0.5);
-        L.stool(x + 0.8, z, '#7ce8c8', 0.5);
+        L.stool(x - 0.8, z, '#ff9ebb', 0.5, Math.PI / 2);
+        L.stool(x + 0.8, z, '#7ce8c8', 0.5, -Math.PI / 2);
         L.cyl(x, 0.81, z, 0.08, 0.25, '#e8c070', true); // boba cup
         L.collide(x, z, 1.1, 1.1);
       }
@@ -1278,7 +1282,7 @@ export const INTERIOR_KINDS = {
         L.box(x - 0.3 * Math.cos(r), 0, z + 0.3, 0.06, 1.7, 0.06, WOOD, r, true);
         L.box(x, 0.9, z - 0.05, 1.1, 0.8, 0.06, WHITE, r);
         L.box(x, 1.05, z - 0.09, 0.6, 0.4, 0.04, L.pick(CRAYONS), r);
-        L.stool(x, z + 0.9, L.pick(CRAYONS), 0.6);
+        L.stool(x, z + 0.9, L.pick(CRAYONS), 0.6, Math.PI);
         L.collide(x, z, 1.1, 0.6);
       }
       // Paint table, buckets, drying rack
@@ -1464,8 +1468,8 @@ export const INTERIOR_KINDS = {
       // Meeting table with a whiteboard (east)
       L.table(4.8, -2.8, 3.0, 1.4, WOOD, 0.78, 'none');
       for (let i = 0; i < 3; i++) {
-        L.chair(3.8 + i, -3.85, '#4da6ff', Math.PI);
-        L.chair(3.8 + i, -1.75, '#4da6ff', 0);
+        L.chair(3.8 + i, -3.85, '#4da6ff', 0);
+        L.chair(3.8 + i, -1.75, '#4da6ff', Math.PI);
       }
       L.sideWall(1, -2.8, 1.2, 3.0, 1.6, WHITE, 0.08);
       for (let i = 0; i < 4; i++) L.sideWall(1, -3.8 + i * 0.6, 1.6 + (i % 2) * 0.5, 0.5, 0.06, ['#4da6ff', '#ff5d73', '#7cff6b', INK][i], 0.12).fine = true;
@@ -1496,7 +1500,7 @@ export const INTERIOR_KINDS = {
         for (let i = 0; i < 10; i++) L.glowBox(-2.7 + i * 0.6, 1.56 + r * 0.6, -6.8, 0.14, 0.4, 0.14, CRAYONS[(i + r) % 8]);
       }
       L.collide(0, -6.6, 6.0, 0.7);
-      for (let i = 0; i < 5; i++) L.stool(-2.0 + i, -0.4, '#ff7eb6', 0.95);
+      for (let i = 0; i < 5; i++) L.stool(-2.0 + i, -0.4, '#ff7eb6', 0.95, Math.PI);
       // Neon sign (animated pulse)
       L.animPart('pulse', -5.0, 3.6, -6.85, [['b', 0, 0, 0, 2.6, 0.12, 0.06, '#ff4fd8', 0], ['b', 0, -0.4, 0, 1.8, 0.12, 0.06, '#4df5ff', 0]], { speed: 1.5, glow: true });
       // Sofas, high tables, a piano
@@ -1508,8 +1512,8 @@ export const INTERIOR_KINDS = {
       for (const z of [0.6, 3.0]) {
         L.cyl(4.0, 0, z, 0.06, 1.05, STEEL, true);
         L.cyl(4.0, 1.05, z, 0.45, 0.06, '#ffe14d');
-        L.stool(3.2, z, '#4df5ff', 0.95);
-        L.stool(4.8, z, '#4df5ff', 0.95);
+        L.stool(3.2, z, '#4df5ff', 0.95, Math.PI / 2);
+        L.stool(4.8, z, '#4df5ff', 0.95, -Math.PI / 2);
         L.collide(4.0, z, 0.9, 0.9);
       }
       L.box(6.4, 0, -3.8, 2.0, 1.0, 1.3, INK);

@@ -3134,3 +3134,23 @@ export function goalAriaLabel(goal) {
   const what = goal.kind === 'task' ? 'Nhiệm vụ' : 'Phần thưởng';
   return `${what} ở ${goalDirectionWord(goal.bearing)}, cách ${goal.dist} mét`;
 }
+
+/**
+ * V_21: how far a knee bends for a given hip swing (radians, + = leg back).
+ * A leg swung back bends its knee (heel up). A leg swung far forward (sitting,
+ * driving) bends until the shin hangs straight down; a small forward step stays
+ * nearly straight. The rule is continuous, so poses blend without a pop.
+ */
+export function kneeBend(legRot) {
+  if (!Number.isFinite(legRot)) return 0;
+  if (legRot >= 0) return Math.min(1.2, legRot * 0.9);
+  const f = -legRot;
+  const t = Math.max(0, Math.min(1, (f - 0.6) / 0.4));
+  return Math.min(Math.PI / 2, f * (0.3 + 0.7 * t));
+}
+
+/** V_21: root height that puts a seated body's thighs on a seat of height `seatY`. */
+export const SEAT_FIT = { hipY: 0.85, thighHalf: 0.14, back: 0.08 };
+export function seatedRootY(seatY, thighHalf = SEAT_FIT.thighHalf) {
+  return seatY - (SEAT_FIT.hipY - thighHalf);
+}
