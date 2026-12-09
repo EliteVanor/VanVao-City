@@ -1,11 +1,11 @@
 // Phố Mèo street life scene: instanced scooters, plastic-stool cafés, power lines with perched birds,
 // plaza pigeons that scatter, ocean sun glints and beach footprints. About 20 draw calls in total.
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonMat, INK_HEX } from './world3d-art.js?v=26';
+import { crayonMat, INK_HEX } from './world3d-art.js?v=27';
 import {
   planStreetLife, planPigeons, stepPigeon, wireHeight,
   createFootprintTrail, stepFootprints, footprintAlpha, FOOTPRINT_RULES,
-} from './world3d-streetlife-logic.js?v=26';
+} from './world3d-streetlife-logic.js?v=27';
 
 const _m = new THREE.Matrix4();
 const _local = new THREE.Matrix4();

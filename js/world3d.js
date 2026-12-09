@@ -8,9 +8,9 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes } from './world3d-batch.js?v=26';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=26';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=26';
+import { batchStaticMeshes } from './world3d-batch.js?v=27';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=27';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=27';
 import { SKINS } from './bodies.js';
 import { loadJSON, saveJSON } from './storage.js';
 import {
@@ -26,22 +26,22 @@ import {
   stepWanted, addWantedStar, lerpAngle, vehicleCameraYaw, cameraFollowPaused, stepAbandonedCar, getTimeOfDayPalette, spendCash, earnCash,
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
-  remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY,
-} from './world3d-logic.js?v=26';
+  remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
+} from './world3d-logic.js?v=27';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved,
-} from './world3d-city-logic.js?v=26';
+} from './world3d-city-logic.js?v=27';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=26';
+} from './world3d-tasks.js?v=27';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=26';
+} from './world3d-events.js?v=27';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -56,15 +56,15 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=26';
-import { WorldMultiplayer } from './world3d-mp.js?v=26';
-import * as audio from './audio.js?v=26';
-import { buildOutsideVista3D } from './world3d-outside.js?v=26';
+} from './world3d-art.js?v=27';
+import { WorldMultiplayer } from './world3d-mp.js?v=27';
+import * as audio from './audio.js?v=27';
+import { buildOutsideVista3D } from './world3d-outside.js?v=27';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=26';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=26';
+} from './world3d-weather-logic.js?v=27';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=27';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -73,14 +73,14 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=26';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=26';
-import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=26';
+} from './world3d-activities-logic.js?v=27';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=27';
+import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=27';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=26';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=26';
+} from './world3d-room-actions-logic.js?v=27';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=27';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -98,13 +98,17 @@ function applyLimbPose(m, pose) {
  * a little behind the seat centre, shins hanging (the knees fold in `_render`).
  * Sleeping: lying on the back with the head on the pillow.
  */
-function applyRoomPose(m, type, x, y, z, yaw, t = 0) {
+function applyRoomPose(m, type, x, y, z, yaw, t = 0, spot = null) {
   if (type === 'sleep') {
+    // Laid from the pillow: the root is the feet end, the head rests on the pillow.
+    const r = lyingRoot(spot || { x, z, yaw });
     m.root.rotation.set(-Math.PI / 2, yaw, 0, 'YXZ');
-    m.root.position.set(x, y + 0.27, z);
-    m.legL.rotation.x = 0; m.legR.rotation.x = 0;
+    m.root.position.set(r.x, r.y, r.z);
+    m.legL.rotation.x = LIE_FIT.kneesUp; m.legR.rotation.x = LIE_FIT.kneesUp;
     m.armL.rotation.x = 0; m.armR.rotation.x = 0;
     m.body.position.y = Math.sin(t * 1.6) * 0.02;
+    m.root.scale.setScalar(r.scale);
+    return;
   } else {
     m.root.rotation.set(0, yaw, 0, 'XYZ');
     m.root.position.set(x - Math.sin(yaw) * SEAT_FIT.back, seatedRootY(y, m.thighHalf), z - Math.cos(yaw) * SEAT_FIT.back);
@@ -2310,7 +2314,10 @@ export class World3D {
 
   _leaveRoomActions() {
     this._removeRoomCat();
-    if (this.playerMesh) this.playerMesh.root.rotation.set(0, this.player.yaw || 0, 0, 'XYZ');
+    if (this.playerMesh) {
+      this.playerMesh.root.rotation.set(0, this.player.yaw || 0, 0, 'XYZ');
+      this.playerMesh.root.scale.set(1, 1, 1);
+    }
     this.roomSpots = [];
     this.roomSeat = null;
     this._nearRoomSpot = null;
@@ -2359,6 +2366,7 @@ export class World3D {
     this.player = { ...this.player, x: p.x, z: p.z, y: 0, vy: 0 };
     if (this.playerMesh) {
       this.playerMesh.root.rotation.set(0, this.player.yaw || 0, 0, 'XYZ');
+      this.playerMesh.root.scale.set(1, 1, 1);
       this.playerMesh.body.position.y = 0;
     }
     this._emitHud();
@@ -2444,7 +2452,7 @@ export class World3D {
     this.player = { ...this.player, x: sp.x, z: sp.z, y: sp.y, vy: 0, yaw: sp.yaw, moving: false, speed: 0 };
     const m = this.playerMesh;
     if (m) {
-      applyRoomPose(m, sleeping ? 'sleep' : 'sit', sp.x, sp.y, sp.z, sp.yaw, this.elapsed);
+      applyRoomPose(m, sleeping ? 'sleep' : 'sit', sp.x, sp.y, sp.z, sp.yaw, this.elapsed, sp);
     }
     this._tickRoomCat(seat, dt);
     return true;
@@ -4862,7 +4870,11 @@ export class World3D {
           applyLimbPose(rp.mesh, chutePose(t));
         } else if (rp.pose === 'sit' || rp.pose === 'sleep') {
           // V_21: a friend sitting or sleeping in the same room (their y is the seat height).
-          applyRoomPose(rp.mesh, rp.pose, rp.x, rp.y, rp.z, rp.yaw, t);
+          // Same room layout on both screens: use the local bed spot for the pillow point.
+          const bed = rp.pose === 'sleep'
+            ? (this.roomSpots || []).find((s) => s.type === 'sleep' && Math.hypot(s.x - rp.x, s.z - rp.z) < 0.3)
+            : null;
+          applyRoomPose(rp.mesh, rp.pose, rp.x, rp.y, rp.z, rp.yaw, t, bed);
         } else {
           const sw = rp.moving ? Math.sin(this.elapsed * 11) * 0.65 : 0;
           rp.mesh.legL.rotation.x = sw;
