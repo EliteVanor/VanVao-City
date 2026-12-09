@@ -8,9 +8,9 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes } from './world3d-batch.js?v=27';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=27';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=27';
+import { batchStaticMeshes } from './world3d-batch.js?v=28';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=28';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=28';
 import { SKINS } from './bodies.js';
 import { loadJSON, saveJSON } from './storage.js';
 import {
@@ -27,21 +27,21 @@ import {
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=27';
+} from './world3d-logic.js?v=28';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved,
-} from './world3d-city-logic.js?v=27';
+} from './world3d-city-logic.js?v=28';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=27';
+} from './world3d-tasks.js?v=28';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=27';
+} from './world3d-events.js?v=28';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -56,15 +56,15 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=27';
-import { WorldMultiplayer } from './world3d-mp.js?v=27';
-import * as audio from './audio.js?v=27';
-import { buildOutsideVista3D } from './world3d-outside.js?v=27';
+} from './world3d-art.js?v=28';
+import { WorldMultiplayer } from './world3d-mp.js?v=28';
+import * as audio from './audio.js?v=28';
+import { buildOutsideVista3D } from './world3d-outside.js?v=28';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=27';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=27';
+} from './world3d-weather-logic.js?v=28';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=28';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -73,14 +73,14 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=27';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=27';
-import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=27';
+} from './world3d-activities-logic.js?v=28';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=28';
+import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=28';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=27';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=27';
+} from './world3d-room-actions-logic.js?v=28';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=28';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 

@@ -6,13 +6,14 @@ import { loadJSON, saveJSON } from './storage.js';
 import { loadFriendFace } from './face.js';
 import { SKINS, SKIN_ORDER, layout } from './bodies.js';
 import { BACKGROUNDS, BG_ORDER } from './backgrounds.js';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=27';
-import { Entrance } from './entrance.js?v=27';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=28';
+import { Entrance } from './entrance.js?v=28';
 import { setBoil } from './crayon.js';
-import { loadRewards, RewardPopup } from './rewards.js?v=27';
-import { PrizeCinema } from './cinema.js?v=27';
+import { loadRewards, RewardPopup } from './rewards.js?v=28';
+import { PrizeCinema } from './cinema.js?v=28';
 import { getBlob } from './storage.js';
-import * as audio from './audio.js?v=27';
+import * as audio from './audio.js?v=28';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=28';
 
 const $ = (id) => document.getElementById(id);
 
@@ -144,15 +145,15 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=27'),
-      import('./world3d-logic.js?v=27'),
-      import('./world3d-events.js?v=27'),
-      import('./world3d-touch.js?v=27'),
+      import('./world3d.js?v=28'),
+      import('./world3d-logic.js?v=28'),
+      import('./world3d-events.js?v=28'),
+      import('./world3d-touch.js?v=28'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=27').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=28').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -178,6 +179,7 @@ async function launch3dWorld(autoRoom = '') {
       });
       // V_19: the task / event / hint dock starts closed every time the world opens.
       setDockOpen(false);
+      applyGlyphs($('w3d-touch'));
       touchCtrl = tmod.createTouchController({
         $,
         getWorld3D: () => world3d,
@@ -665,8 +667,7 @@ const TOY_FALLBACK = {
   skate: { id: 'skate', icon: '🛹', name: 'Ván Turbo' },
 };
 const STEER_MODES = ['arrows', 'wheel', 'stick'];
-const STEER_WHEEL_SVG = '<svg class="steer-wheel-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.8" stroke="#26221f" stroke-width="2.4"/><path d="M3.8 12 H9 M15 12 H20.2 M12 15 V20.4" stroke="#26221f" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="3" fill="#ffe14d" stroke="#26221f" stroke-width="2"/></svg>';
-const STEER_ICONS = { arrows: '◀▶', wheel: STEER_WHEEL_SVG, stick: '🕹️' };
+const STEER_GLYPHS = { arrows: 'arrows', wheel: 'wheel', stick: 'stick' };
 
 function getToyInfo(toyId) {
   return events3dMod?.getToyItem?.(toyId) || TOY_FALLBACK[toyId] || TOY_FALLBACK.confetti;
@@ -677,8 +678,8 @@ function syncToySelectionUI(toyId) {
   currentActiveToy = toy.id;
   const cornerBtn = $('w3d-btn-toy');
   if (cornerBtn) cornerBtn.textContent = toy.icon;
-  const touchBtn = $('w3d-touch-toy');
-  if (touchBtn) touchBtn.textContent = toy.icon;
+  const touchBadge = $('w3d-touch-toy-badge');
+  if (touchBadge) touchBadge.textContent = toy.icon;
   const wheel = $('w3d-toy-wheel');
   wheel?.querySelectorAll('[data-toy]').forEach((slot) => {
     const on = slot.dataset.toy === toy.id;
@@ -696,8 +697,7 @@ function applySteerMode(mode, notifyWorld = true) {
   const modeBtn = $('w3d-steer-mode-btn');
   if (modeBtn) {
     modeBtn.dataset.steerIcon = clean;
-    if (clean === 'wheel') modeBtn.innerHTML = STEER_WHEEL_SVG;
-    else modeBtn.textContent = STEER_ICONS[clean];
+    setGlyph(modeBtn, STEER_GLYPHS[clean]);
   }
   $('w3d-steer-choices')?.querySelectorAll('[data-steer-choice]').forEach((btn) => {
     const on = btn.dataset.steerChoice === clean;
@@ -855,7 +855,7 @@ function update3dHud(h) {
   }
   const carBtn = $('w3d-touch-car');
   if (carBtn) {
-    carBtn.textContent = (h.inCar || isPassenger) ? '🚪' : '🚗';
+    setGlyph(carBtn, (h.inCar || isPassenger) ? 'exit' : 'car');
     const highlightCar = Boolean(h.nearCar || h.inCar);
     carBtn.classList.toggle('near', highlightCar);
     carBtn.classList.toggle('highlight', highlightCar);
@@ -869,7 +869,7 @@ function update3dHud(h) {
     shopBtn.hidden = !showShopOrKiosk;
     if (showShopOrKiosk) {
       const isKiosk = !h.nearShop && Boolean(h.nearKiosk);
-      shopBtn.textContent = isKiosk ? '🧋' : '🛍️';
+      setGlyph(shopBtn, isKiosk ? 'cup' : 'shop');
       shopBtn.setAttribute('aria-label', isKiosk ? 'Mua trà sữa vỉa hè' : 'Mở cửa hàng');
     }
   }
@@ -881,32 +881,32 @@ function update3dHud(h) {
     actBtn.classList.toggle('bite', currentFishingPhase === 'bite');
     if (isFishing) {
       actBtn.hidden = false;
-      actBtn.textContent = '🎣';
+      setGlyph(actBtn, 'hook');
       actBtn.setAttribute('aria-label', currentFishingPhase === 'bite' ? 'Giật cần câu ngay' : 'Kéo cần câu');
     } else if (inInteriorRoom && (currentRoomSeated || currentNearRoomSpot)) {
       actBtn.hidden = false;
-      actBtn.textContent = currentRoomSeated ? '🧍' : currentNearRoomSpot.emoji;
+      setGlyph(actBtn, currentRoomSeated ? 'stand' : roomSpotGlyph(currentNearRoomSpot));
       actBtn.setAttribute('aria-label', currentRoomSeated ? 'Đứng dậy'
         : currentNearRoomSpot.label);
     } else if (currentActiveRide) {
       actBtn.hidden = false;
-      actBtn.textContent = '🚪';
+      setGlyph(actBtn, 'exit');
       actBtn.setAttribute('aria-label', 'Xuống khỏi công trình');
     } else if (onFoot && h.nearRide) {
       actBtn.hidden = false;
-      actBtn.textContent = h.nearRide.emoji || '🎡';
+      setGlyph(actBtn, 'ride');
       actBtn.setAttribute('aria-label', `Lên ${h.nearRide.name || 'công trình ngắm cảnh'}`);
     } else if (onFoot && h.nearFishingSpot) {
       actBtn.hidden = false;
-      actBtn.textContent = '🎣';
+      setGlyph(actBtn, 'hook');
       actBtn.setAttribute('aria-label', `Câu cá tại ${h.nearFishingSpot.name || 'bờ nước'}`);
     } else if (onFoot && h.nearCritter) {
       actBtn.hidden = false;
-      actBtn.textContent = h.nearCritter.emoji || '🦋';
+      setGlyph(actBtn, 'net');
       actBtn.setAttribute('aria-label', `Bắt ${h.nearCritter.name || 'sinh vật'}`);
     } else if (onFoot && h.nearFireworkStand) {
       actBtn.hidden = false;
-      actBtn.textContent = '🎆';
+      setGlyph(actBtn, 'burst');
       actBtn.setAttribute('aria-label', 'Bắn pháo hoa bãi biển');
     } else {
       actBtn.hidden = true;

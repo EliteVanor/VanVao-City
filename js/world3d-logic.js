@@ -5,7 +5,7 @@
 
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=27';
+} from './world3d-city-logic.js?v=28';
 
 export const WORLD = {
   minX: -320,

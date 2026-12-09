@@ -1110,3 +1110,108 @@ button, input, select { font: inherit; color: inherit; }
   .w3d-timing-dots { font-size: 16px; margin-bottom: 4px; min-height: 20px; }
   .w3d-timing-press { min-height: 44px; font-size: 20px; }
 }
+
+/* ===== V_22: Gangstar-style thumb controls (touch only). Exempt from the crayon rule: clear, sharp,
+   flat. See-through white circles, thick white rims, white glyphs (js/touch-icons.js) with a soft dark edge.
+   Sizes scale with --k (1 on portrait phones, smaller on landscape phones and tiny screens). ===== */
+.w3d-touch { --k: 1; --rim: rgba(255, 255, 255, 0.62); --fill: rgba(255, 255, 255, 0.18); --fill-on: rgba(255, 255, 255, 0.44); }
+.w3d-touch .touch-btn {
+  width: calc(56px * var(--k)); height: calc(56px * var(--k)); padding: 0;
+  border: calc(3px * var(--k) + 0.5px) solid var(--rim); border-radius: 50%;
+  background: var(--fill); color: #fff; font-size: 0;
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+  transform: none; transition: transform 0.08s ease-out, background-color 0.08s ease-out, border-color 0.08s ease-out;
+}
+.w3d-touch .touch-btn:active,
+.w3d-touch .touch-btn.active,
+.w3d-touch .touch-btn[aria-pressed="true"] {
+  background: var(--fill-on); border-color: #fff; transform: scale(0.94);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+}
+.w3d-touch .tglyph { display: block; width: 50%; height: 50%; overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.6)); pointer-events: none; }
+.w3d-touch .tg { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; pointer-events: none; }
+.w3d-touch .tbadge {
+  position: absolute; top: calc(-5px * var(--k)); right: calc(-5px * var(--k));
+  min-width: calc(24px * var(--k)); height: calc(24px * var(--k)); border-radius: 999px;
+  display: grid; place-items: center; font-size: calc(13px * var(--k)); line-height: 1;
+  background: rgba(20, 22, 28, 0.62); border: 1.5px solid rgba(255, 255, 255, 0.8); pointer-events: none;
+}
+
+/* Context buttons light up when they matter. */
+.w3d-touch .ctx-btn { width: calc(54px * var(--k)); height: calc(54px * var(--k)); }
+.w3d-touch-ctx { min-height: calc(54px * var(--k)); gap: calc(8px * var(--k)); }
+.w3d-touch .car-touch.near, .w3d-touch .act-touch, .w3d-touch .door-touch, .w3d-touch .shop-touch {
+  border-color: #fff; background: var(--fill);
+  box-shadow: 0 0 0 calc(3px * var(--k)) rgba(255, 255, 255, 0.22), 0 2px 10px rgba(0, 0, 0, 0.28);
+}
+.w3d-touch .act-touch.bite { animation: tctlPulse 0.55s ease-in-out infinite; background: var(--fill-on); }
+@keyframes tctlPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+/* On foot: one big action button with an arc around it (V_23 adds attack, scope and reload to this arc). */
+.w3d-touch .w3d-foot-arc { width: calc(176px * var(--k)); height: calc(176px * var(--k)); }
+.w3d-touch .arc-jump { right: 0; bottom: 0; width: calc(84px * var(--k)); height: calc(84px * var(--k)); }
+.w3d-touch .arc-sprint { right: calc(96px * var(--k)); bottom: calc(4px * var(--k)); width: calc(60px * var(--k)); height: calc(60px * var(--k)); }
+.w3d-touch .arc-toy { right: calc(70px * var(--k)); bottom: calc(70px * var(--k)); width: calc(60px * var(--k)); height: calc(60px * var(--k)); }
+.w3d-touch .arc-cam { right: calc(6px * var(--k)); bottom: calc(100px * var(--k)); width: calc(46px * var(--k)); height: calc(46px * var(--k)); }
+.w3d-touch .arc-toy.cooling::before { border-radius: 50%; }
+
+/* Floating joystick: it appears where the left thumb lands on the left half of the screen. */
+.w3d-touch .w3d-joy-zone { position: fixed; left: 0; bottom: 0; width: 50vw; height: min(34dvh, 260px); }
+.w3d-touch .w3d-joy {
+  left: calc(env(safe-area-inset-left) + 30px + 62px * var(--k)); top: calc(100% - env(safe-area-inset-bottom) - 26px - 62px * var(--k));
+  width: calc(124px * var(--k)); height: calc(124px * var(--k));
+  border: calc(3px * var(--k) + 0.5px) solid rgba(255, 255, 255, 0.55); background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25), inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+  opacity: 0.6; transition: opacity 0.12s ease-out;
+}
+.w3d-touch .w3d-joy-zone.held .w3d-joy { opacity: 1; transition: none; }
+.w3d-touch .w3d-joy-knob {
+  width: calc(52px * var(--k)); height: calc(52px * var(--k));
+  border: calc(3px * var(--k) + 0.5px) solid #fff; background: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.w3d-touch .w3d-joy-zone.sprinting .w3d-joy-halo { border: 2.5px solid rgba(255, 255, 255, 0.9); box-shadow: 0 0 14px rgba(255, 255, 255, 0.7); }
+.w3d-touch .w3d-joy-zone.sprinting .w3d-joy-knob { background: #fff; box-shadow: 0 0 12px rgba(255, 255, 255, 0.8); }
+
+/* Driving: arrows bottom left, gas and brake bottom right, nitro and drift above them. */
+.w3d-touch .steer-mode-btn { width: calc(52px * var(--k)); height: calc(34px * var(--k)); border-radius: 999px; }
+.w3d-touch .steer-mode-btn .tglyph { width: 56%; height: 70%; }
+.w3d-touch .w3d-steer-pad { gap: calc(16px * var(--k)); }
+.w3d-touch .steer-btn { width: calc(78px * var(--k)); height: calc(78px * var(--k)); }
+.w3d-touch .w3d-veh-util { gap: calc(8px * var(--k)); }
+.w3d-touch .util-btn { width: calc(44px * var(--k)); height: calc(44px * var(--k)); }
+.w3d-touch .w3d-veh-arc { gap: calc(12px * var(--k)); }
+.w3d-touch .w3d-veh-col { gap: calc(10px * var(--k)); }
+.w3d-touch .drift-btn { width: calc(58px * var(--k)); height: calc(58px * var(--k)); }
+.w3d-touch .nitro-btn { width: calc(62px * var(--k)); height: calc(62px * var(--k)); padding: 0; flex-direction: column; overflow: hidden; }
+.w3d-touch .nitro-btn .w3d-btn-ico { font-size: 0; transform: none; height: 100%; }
+.w3d-touch .nitro-btn.boosting { background: var(--fill-on); border-color: #fff; }
+.w3d-touch .w3d-nitro-bar-wrap { left: 22%; right: 22%; bottom: 14%; height: calc(5px * var(--k)); border: 1px solid rgba(255, 255, 255, 0.85); background: rgba(0, 0, 0, 0.35); }
+.w3d-touch .w3d-nitro-bar { background: #fff; }
+.w3d-touch .pedal-btn { border-radius: calc(30px * var(--k)); }
+.w3d-touch .pedal-btn.gas { width: calc(72px * var(--k)); height: calc(108px * var(--k)); }
+.w3d-touch .pedal-btn.brake { width: calc(66px * var(--k)); height: calc(80px * var(--k)); }
+.w3d-touch .pedal-btn .tglyph { width: 46%; height: 46%; }
+.w3d-touch .w3d-steer-wheel { width: calc(128px * var(--k)); height: calc(128px * var(--k)); background: rgba(255, 255, 255, 0.12); }
+.w3d-touch .w3d-steer-wheel svg { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45)); }
+.w3d-touch .w3d-steer-wheel .sw-rim-bg { stroke: rgba(255, 255, 255, 0.25); stroke-width: 18; }
+.w3d-touch .w3d-steer-wheel .sw-rim { stroke: #fff; stroke-width: 7; }
+.w3d-touch .w3d-steer-wheel .sw-top-mark { stroke: #fff; stroke-width: 7; }
+.w3d-touch .w3d-steer-wheel .sw-spoke { stroke: rgba(255, 255, 255, 0.85); stroke-width: 6; }
+.w3d-touch .w3d-steer-wheel .sw-hub { fill: rgba(255, 255, 255, 0.35); stroke: #fff; stroke-width: 3; }
+.w3d-touch .w3d-steer-wheel .sw-hub-dot { fill: #fff; stroke: none; }
+.w3d-touch .w3d-steer-stick {
+  width: calc(132px * var(--k)); height: calc(68px * var(--k));
+  border: calc(3px * var(--k) + 0.5px) solid var(--rim); background: var(--fill); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+}
+.w3d-touch .w3d-stick-mark { width: calc(20px * var(--k)); height: calc(20px * var(--k)); color: #fff; opacity: 0.8; }
+.w3d-touch .w3d-stick-mark .tglyph { width: 100%; height: 100%; }
+.w3d-touch .w3d-steer-stick-knob { width: calc(50px * var(--k)); height: calc(50px * var(--k)); border: calc(3px * var(--k) + 0.5px) solid #fff; background: rgba(255, 255, 255, 0.5); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+
+@media (max-width: 360px) { .w3d-touch { --k: 0.84; } }
+@media (max-height: 500px) and (pointer: coarse), (max-height: 500px) and (max-width: 960px) {
+  .w3d-touch { --k: 0.8; }
+  .w3d-touch .w3d-joy-zone { height: min(52dvh, 220px); width: 42vw; }
+}
+@media (prefers-reduced-motion: reduce) { .w3d-touch .act-touch.bite { animation: none; } }

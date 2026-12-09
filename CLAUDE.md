@@ -30,7 +30,10 @@ Static browser game, no build step. Serve with `npm start`, open http://localhos
 - Traffic (V_21): Vietnam drives on the right. Lanes come from `trafficLane(loop, kind)` (`LANE_OFFSETS`: cars 4 m, bikes and scooters 6.2 m right of the road centre); a test checks every segment. Detail-cull items that move (NPC drivers) drop out of the static list (`detailItemMoved`).
 - Rooms (V_21): `js/world3d-room-actions-logic.js` (pure) has the spots (sit, sleep, fun, stairs), the per-kind timing game and fun line, rest buffs, `spotHud`, and the visiting cat (`stepCatVisit`). In layouts, `chair`/`sofa` take the way the sitter faces (backrest behind) and `stool` takes what it serves; a test keeps seats facing into the room and towards their table. Seated bodies use `seatedRootY` and knees (`kneeBend`, applied in `_render`); beds carry a pillow point and `lyingRoot` lays the body head-first (80% size, legs flat) so it fits.
 - Second floors (V_21): `UPPER_FLOORS` lists the buildings with a floor 2; `buildingFloorLayout` adds stairs (`placeStairs` finds clear side wall). Co-op and cooldowns use `_roomId()` (`${id}#2` upstairs). Rooms are built by `_buildRoom`.
-- Cache bust is `?v=27` on every module import, index.html and tests: bump all of them together.
+- Touch controls (V_22): Gangstar-style, exempt from the crayon rule: see-through white circles, thick white rims, white SVG glyphs from `js/touch-icons.js` (`data-glyph`, `setGlyph` writes only on change). No emoji on the thumb buttons (the toy badge excepted), Vietnamese aria-labels. The joystick floats on the left half. Sizes scale with `--k`.
+- Zoom guard (V_22): the viewport caps the scale, `html, body` use `touch-action: manipulation`, and `main.js` cancels a quick second touchend (timed by `e.timeStamp`) and re-sends one click. e2e checks it in iPhone emulation.
+- Combat rounds V_23–V_25: every decision is in `docs/COMBAT_PLAN.md`. Read it before building combat.
+- Cache bust is `?v=28` on every module import, index.html and tests: bump all of them together.
 
 - Shipping: the owner gave standing approval to push, open the PR and merge it right away once the work is done and verified (tests, e2e, screenshots). Merge with `merge_method=rebase` so commits keep the EliteVanor noreply author.
 
