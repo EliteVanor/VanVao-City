@@ -2,9 +2,9 @@
 // Weapons follow Pixel Gun 3D's mechanics (categories, fire modes, magazines, attributes) with our own
 // names, models and sounds.
 
-import { ARSENAL, vendorFor, RARITIES } from './world3d-arsenal-logic.js?v=30';
+import { ARSENAL, vendorFor, RARITIES } from './world3d-arsenal-logic.js?v=31';
 
-export { RARITIES, RARITY_NAMES, RARITY_COLORS, ATTRIBUTES, ATTRIBUTE_NAMES, vendorFor } from './world3d-arsenal-logic.js?v=30';
+export { RARITIES, RARITY_NAMES, RARITY_COLORS, ATTRIBUTES, ATTRIBUTE_NAMES, vendorFor } from './world3d-arsenal-logic.js?v=31';
 
 export const CATEGORIES = ['primary', 'backup', 'melee', 'special', 'sniper', 'heavy'];
 export const CATEGORY_NAMES = {
@@ -209,7 +209,8 @@ export function cleanLoadout(saved) {
     const a = saved.ammo?.[id];
     if (w.mag > 0 && a) base.ammo[id] = { mag: clampInt(a.mag, 0, w.mag), reserve: clampInt(a.reserve, 0, w.reserve * 3) };
   }
-  if (base.slots[saved.active]) base.active = saved.active;
+  if (CATEGORIES.includes(saved.active)) base.active = saved.active; // V_27: an empty slot (empty hands) is kept too
+  base.bare = Boolean(saved.bare) && Boolean(base.slots[base.active]);
   return base;
 }
 
@@ -230,12 +231,21 @@ export function filledSlots(lo) {
 export function cycleSlot(lo, dir = 1) {
   const list = filledSlots(lo);
   const i = list.indexOf(lo.active);
-  return { ...lo, active: list[(i + dir + list.length) % list.length] };
+  return { ...lo, active: list[(i + dir + list.length) % list.length], bare: false };
 }
 
+/** V_27: picking an empty slot means empty hands (nothing held, no attack). Picking the weapon you
+ *  already hold puts it away too, so empty hands stay possible when all 6 slots are full. */
 export function selectSlotByKey(lo, n) {
   const cat = CATEGORIES[n - 1];
-  return cat && lo.slots[cat] ? { ...lo, active: cat } : lo;
+  if (!cat) return lo;
+  const putAway = cat === lo.active && Boolean(lo.slots[cat]) && !lo.bare;
+  return { ...lo, active: cat, bare: putAway };
+}
+
+/** V_27: nothing in hand. activeWeapon still answers fists for stats (speed, scope). */
+export function handsEmpty(lo) {
+  return Boolean(lo.bare) || !lo.slots[lo.active];
 }
 
 export function buyWeapon(lo, id) {
@@ -244,7 +254,7 @@ export function buyWeapon(lo, id) {
   const owned = lo.owned.includes(id) ? lo.owned : [...lo.owned, id];
   const ammo = { ...lo.ammo };
   if (w.mag > 0 && !ammo[id]) ammo[id] = { mag: w.mag, reserve: w.reserve };
-  return { ...lo, owned, ammo, slots: { ...lo.slots, [w.cat]: id }, active: w.cat };
+  return { ...lo, owned, ammo, slots: { ...lo.slots, [w.cat]: id }, active: w.cat, bare: false };
 }
 
 export function buyAmmo(lo, id) {

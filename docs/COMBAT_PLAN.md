@@ -11,6 +11,7 @@ The owner's decisions, so any later session (or a scheduled run) can continue wi
 | V_24 | The full arsenal: 6 categories x 10 guns = 60, each with its own model in the Pixel Gun 3D style (see "Gun design"), the armory shop with gun pictures and stat bars, rarity, attributes, scope mode, and the second (pier) gun vendor. |
 | V_25 | Minecraft-style status HUD and hotbar (see "Status HUD"), stamina, and the armor seller with perks. |
 | V_26 | Vehicles: dents, white then black smoke, fire, explosion, wreck respawn; small street props (vendor carts, chairs, stools, traffic lights, signs, bins, kiosks) knocked flying by a car and reset later; police shooting; co-op sync. |
+| V_27 | Not combat content: controls and phone frame rate. Wheel zooms again, right-drag looks, the left+right stuck-trigger bug, empty hands, two-finger hotbar taps on phones, no ⚡ or camera buttons on touch, bigger right buttons, bottom hotbar in portrait, about a third fewer draw calls. |
 
 Each round ships on its own branch `V_<x>-<desc>`, verified (npm test, e2e, coop-p2p, screenshots) and merged with `merge_method=rebase`.
 
@@ -123,3 +124,10 @@ Style spec, reverse-engineered from the owner's Pixel Gun 3D armory screenshot (
 - Co-op: the state packet carries the weapon in hand and `dead`; `fx` packets carry shots, hits, explosions, car blasts (the same car becomes a wreck on the friend's screen) and deaths. No PvP; each screen keeps its NPCs.
 - Mobile fixes (owner's iPhone report): the joystick zone lay over hotbar slots (taps only worked on part of a button); the hotbar row is now above it, and e2e checks every button face in iPhone landscape. The page is pinned against iOS toolbar scroll. The armory in phone landscape keeps clear of the camera cutout (safe-area padding), stops iOS text inflation, keeps the vendor line to one line and fits all 10 cards. Hearts, vests and stamina moved from under the minimap to just above the hotbar, as on desktop.
 - Not yet: shooting from a moving car, fire spreading, damage on aircraft and boats beyond the engine bar.
+
+## What V_27 shipped
+
+- Owner decisions: the mouse wheel controls the view, not the hotbar. Right-drag looks around. An empty slot (or picking the held weapon again) means empty hands with no attack. Phones: no ⚡ sprint button (a full joystick push sprints and dives the parachute), no camera-mode buttons, right thumb buttons 25% bigger in landscape and the old size in portrait, the hotbar on the bottom edge in portrait. Smooth frames on phones come first.
+- Measured in iPhone 13 emulation (draw calls per frame): idle 2,134 → 1,332, six burning cars 2,425 → about 1,680, a six-car blast chain 2,450 → about 1,710. Fire and blasts themselves add only about 50 to 70; the cars and the city are the cost. Same pixels before and after.
+- Next for frame rate (not built): about 400 single-material meshes per building set and about 740 unnamed props and street objects still draw one by one; merging them across buildings by area would need its own LOD and culling plan.
+

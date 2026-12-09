@@ -11,10 +11,10 @@ function isInkOnly(obj) {
 }
 
 /** Can this mesh be merged into its group's batch? */
-export function canBatchMesh(obj) {
+export function canBatchMesh(obj, { transparent = false } = {}) {
   if (!obj.isMesh || obj.isInstancedMesh || obj.isSkinnedMesh || !obj.visible) return false;
   const m = obj.material;
-  if (!m || Array.isArray(m) || m.transparent || m.visible === false) return false;
+  if (!m || Array.isArray(m) || (m.transparent && !transparent) || m.visible === false) return false;
   const g = obj.geometry;
   if (!g?.attributes?.position || !g.attributes.normal) return false;
   if (g.morphAttributes && Object.keys(g.morphAttributes).length) return false;
@@ -83,13 +83,15 @@ function toRootSpace(geo, matrix) {
  * Merge the static meshes under `root`. Returns { before, after } draw-object counts.
  * Shared (cached) geometries are copied, never disposed.
  */
-export function batchStaticMeshes(root, { skip = null, minGroup = 2 } = {}) {
+// V_27: `transparent` also merges see-through meshes that share a material (a building's glow boxes):
+// one material, one draw, so sorting inside the group cannot change.
+export function batchStaticMeshes(root, { skip = null, minGroup = 2, transparent = false } = {}) {
   root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
   const byMat = new Map();
   const visit = (obj) => {
     if (skip && skip.has(obj)) return;
-    if (obj !== root && canBatchMesh(obj)) {
+    if (obj !== root && canBatchMesh(obj, { transparent })) {
       const key = `${obj.material.uuid}|${obj.castShadow ? 1 : 0}|${obj.geometry.attributes.uv ? 1 : 0}`;
       if (!byMat.has(key)) byMat.set(key, []);
       byMat.get(key).push(obj);
@@ -133,4 +135,60 @@ export function batchStaticMeshes(root, { skip = null, minGroup = 2 } = {}) {
     after += 1;
   }
   return { before, after };
+}
+
+// V_27: a box with a 6-material array draws once per face group (6 draw calls) even when it only
+// uses 2 materials (walls and roof). This reorders the index so faces that share a material sit
+// together, one group per material. The array keeps its length and each group points at the first
+// face's slot, so swapping in another array with the same pattern (setNear) still draws right, and
+// a single material (wreck char, paint) ignores groups. Compacted geometries are cached and shared.
+const compactCache = new Map();
+
+/** Material-slot pattern of a mesh: for each geometry group, the first group index using the same material. */
+export function materialPattern(mats, groups) {
+  return groups.map((g) => groups.findIndex((h) => mats[h.materialIndex] === mats[g.materialIndex]));
+}
+
+/** Geometry with one group per distinct material, or null when nothing would merge. */
+export function compactGeometry(geo, pattern) {
+  const groups = geo.groups;
+  if (!geo.index || groups.length < 2 || new Set(pattern).size === groups.length) return null;
+  const key = `${geo.uuid}|${pattern.join(',')}`;
+  if (compactCache.has(key)) return compactCache.get(key);
+  const src = geo.index.array;
+  const out = new (src.constructor)(src.length);
+  const next = new THREE.BufferGeometry();
+  for (const name of Object.keys(geo.attributes)) next.setAttribute(name, geo.attributes[name]);
+  let at = 0;
+  for (const lead of [...new Set(pattern)]) {
+    const start = at;
+    groups.forEach((g, i) => {
+      if (pattern[i] !== lead) return;
+      out.set(src.subarray(g.start, g.start + g.count), at);
+      at += g.count;
+    });
+    next.addGroup(start, at - start, groups[lead].materialIndex);
+  }
+  next.setIndex(new THREE.BufferAttribute(out, 1));
+  if (!geo.boundingSphere) geo.computeBoundingSphere();
+  next.boundingSphere = geo.boundingSphere.clone();
+  if (geo.boundingBox) next.boundingBox = geo.boundingBox.clone();
+  next.userData.shared = true;
+  next.userData.compactOf = geo.uuid;
+  compactCache.set(key, next);
+  return next;
+}
+
+/** Compact every multi-material mesh under root. Returns how many group draws it saved. */
+export function compactMaterialGroups(root) {
+  let saved = 0;
+  root.traverse((o) => {
+    if (!o.isMesh || !Array.isArray(o.material) || !o.geometry?.groups?.length) return;
+    const pattern = materialPattern(o.material, o.geometry.groups);
+    const next = compactGeometry(o.geometry, pattern);
+    if (!next) return;
+    saved += o.geometry.groups.length - next.groups.length;
+    o.geometry = next;
+  });
+  return saved;
 }
