@@ -459,8 +459,8 @@ test('crayon cash wallet spends safely and earns rewards', () => {
 
 // === 7. MULTI-SEAT VEHICLES (18 VEHICLES), NITRO & DRIFT PHYSICS ===
 
-test('VEHICLE_SPECS defines 28 multi-seat vehicles with exact seat capacities (V_16: +2 patrol cars, +8 parked in stations)', () => {
-  assert.equal(VEHICLE_SPECS.length, 28);
+test('VEHICLE_SPECS defines 32 multi-seat vehicles with exact seat capacities (V_16: +2 patrol cars, +8 parked in stations; V_21: +4 scooters)', () => {
+  assert.equal(VEHICLE_SPECS.length, 32);
   const byId = new Map(VEHICLE_SPECS.map((v) => [v.id, v]));
 
   assert.equal(byId.get('meowami-bus')?.seatCount, 6);
@@ -477,7 +477,7 @@ test('VEHICLE_SPECS defines 28 multi-seat vehicles with exact seat capacities (V
     assert.equal(v.seats.length, 4);
   }
 
-  const twoSeaters = ['pink-sports', 'red-coupe', 'purple-buggy', 'garage-gt', 'stunt-racer', 'neon-bike'];
+  const twoSeaters = ['pink-sports', 'red-coupe', 'purple-buggy', 'garage-gt', 'stunt-racer', 'neon-bike', 'scooter-red', 'scooter-mint', 'scooter-sun', 'scooter-pink'];
   for (const id of twoSeaters) {
     const v = byId.get(id);
     assert.ok(v, `missing 2-seat vehicle ${id}`);

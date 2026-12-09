@@ -6,10 +6,11 @@ import {
   renderProfile, isInkInRange, DETAIL_CULL, createAdaptiveRes, stepAdaptiveRes, ADAPTIVE_RES,
 } from '../js/world3d-logic.js?v=26';
 
-test('V_19 render profile: phones get MSAA, a 1.0 pixel-ratio floor and at most 2x', () => {
+test('V_19 render profile: phones get MSAA, a 1.0 pixel-ratio floor and at most 1.5x (V_21: smooth first)', () => {
   const phone = renderProfile(true, 3);
   assert.equal(phone.antialias, true);
-  assert.equal(phone.maxRatio, 2);
+  assert.equal(phone.maxRatio, 1.5);
+  assert.equal(renderProfile(false, 3).maxRatio, 2, 'desktops keep 2x');
   assert.equal(phone.minRatio, 1);
   const lowDpr = renderProfile(true, 1);
   assert.equal(lowDpr.maxRatio, 1);
@@ -43,8 +44,8 @@ test('V_19 adaptive res never drops below the profile floor', () => {
 
 test('V_19 ink outlines: phones cull them sooner than desktops', () => {
   assert.ok(DETAIL_CULL.mobileInkDist < DETAIL_CULL.desktopInkDist);
-  assert.equal(isInkInRange(59 * 59, true), true);
-  assert.equal(isInkInRange(61 * 61, true), false);
+  assert.equal(isInkInRange((DETAIL_CULL.mobileInkDist - 1) ** 2, true), true);
+  assert.equal(isInkInRange((DETAIL_CULL.mobileInkDist + 1) ** 2, true), false);
   assert.equal(isInkInRange(130 * 130, false), true);
   assert.equal(isInkInRange(150 * 150, false), false);
 });

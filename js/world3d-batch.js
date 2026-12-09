@@ -1,0 +1,136 @@
+// V_21: static batching. A building is ~70 small meshes plus ~40 ink outlines, so a phone spent
+// thousands of draw calls on the city. This merges a group's static single-material meshes into
+// one mesh per material, and all their ink outlines into one line set. Materials are kept, so
+// night glow (stored per material) still works. Left alone: multi-material meshes (their
+// materials get swapped, e.g. setNear), transparent meshes, sprites, instanced meshes, anything
+// with children other than ink, and every subtree in `skip` (detail kits, animated parts).
+import * as THREE from '../vendor/three.module.min.js';
+
+function isInkOnly(obj) {
+  return obj.children.every((c) => c.isLineSegments && c.userData.ink && c.children.length === 0);
+}
+
+/** Can this mesh be merged into its group's batch? */
+export function canBatchMesh(obj) {
+  if (!obj.isMesh || obj.isInstancedMesh || obj.isSkinnedMesh || !obj.visible) return false;
+  const m = obj.material;
+  if (!m || Array.isArray(m) || m.transparent || m.visible === false) return false;
+  const g = obj.geometry;
+  if (!g?.attributes?.position || !g.attributes.normal) return false;
+  if (g.morphAttributes && Object.keys(g.morphAttributes).length) return false;
+  if (obj.userData.noBatch) return false;
+  return isInkOnly(obj);
+}
+
+function mergeInto(geos, withUv) {
+  let verts = 0;
+  let idx = 0;
+  for (const g of geos) {
+    verts += g.attributes.position.count;
+    idx += g.index ? g.index.count : g.attributes.position.count;
+  }
+  const pos = new Float32Array(verts * 3);
+  const norm = withUv !== null ? new Float32Array(verts * 3) : null;
+  const uv = withUv ? new Float32Array(verts * 2) : null;
+  const index = new Uint32Array(idx);
+  let v = 0;
+  let i = 0;
+  for (const g of geos) {
+    const n = g.attributes.position.count;
+    pos.set(g.attributes.position.array.subarray(0, n * 3), v * 3);
+    if (norm) norm.set(g.attributes.normal.array.subarray(0, n * 3), v * 3);
+    if (uv && g.attributes.uv) uv.set(g.attributes.uv.array.subarray(0, n * 2), v * 2);
+    if (g.index) {
+      const gi = g.index.array;
+      for (let k = 0; k < gi.length; k++) index[i + k] = gi[k] + v;
+      i += gi.length;
+    } else {
+      for (let k = 0; k < n; k++) index[i + k] = v + k;
+      i += n;
+    }
+    v += n;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  if (norm) out.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+  if (uv) out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  out.setIndex(new THREE.BufferAttribute(index, 1));
+  out.computeBoundingSphere();
+  out.computeBoundingBox();
+  return out;
+}
+
+/** Copy a geometry into `root`'s frame (positions and normals). Interleaved data is flattened. */
+function toRootSpace(geo, matrix) {
+  const g = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'uv']) {
+    const a = geo.attributes[name];
+    if (!a) continue;
+    const flat = new Float32Array(a.count * a.itemSize);
+    for (let k = 0; k < a.count; k++) {
+      flat[k * a.itemSize] = a.getX(k);
+      if (a.itemSize > 1) flat[k * a.itemSize + 1] = a.getY(k);
+      if (a.itemSize > 2) flat[k * a.itemSize + 2] = a.getZ(k);
+    }
+    g.setAttribute(name, new THREE.BufferAttribute(flat, a.itemSize));
+  }
+  if (geo.index) g.setIndex(new THREE.BufferAttribute(Uint32Array.from(geo.index.array), 1));
+  g.applyMatrix4(matrix);
+  return g;
+}
+
+/**
+ * Merge the static meshes under `root`. Returns { before, after } draw-object counts.
+ * Shared (cached) geometries are copied, never disposed.
+ */
+export function batchStaticMeshes(root, { skip = null, minGroup = 2 } = {}) {
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const byMat = new Map();
+  const visit = (obj) => {
+    if (skip && skip.has(obj)) return;
+    if (obj !== root && canBatchMesh(obj)) {
+      const key = `${obj.material.uuid}|${obj.castShadow ? 1 : 0}|${obj.geometry.attributes.uv ? 1 : 0}`;
+      if (!byMat.has(key)) byMat.set(key, []);
+      byMat.get(key).push(obj);
+      return;
+    }
+    for (const c of obj.children) visit(c);
+  };
+  visit(root);
+
+  let before = 0;
+  let after = 0;
+  const inkGeos = [];
+  let inkMat = null;
+  const m = new THREE.Matrix4();
+  for (const list of byMat.values()) {
+    if (list.length < minGroup) continue;
+    const geos = list.map((o) => toRootSpace(o.geometry, m.multiplyMatrices(inv, o.matrixWorld)));
+    const merged = new THREE.Mesh(mergeInto(geos, Boolean(list[0].geometry.attributes.uv)), list[0].material);
+    merged.castShadow = list[0].castShadow;
+    merged.receiveShadow = list.some((o) => o.receiveShadow);
+    merged.userData.batched = list.length;
+    for (const g of geos) g.dispose();
+    for (const o of list) {
+      before += 1 + o.children.length;
+      for (const line of o.children) {
+        inkMat = inkMat || line.material;
+        line.updateMatrixWorld(true);
+        inkGeos.push(toRootSpace(line.geometry, new THREE.Matrix4().multiplyMatrices(inv, line.matrixWorld)));
+      }
+      o.parent.remove(o);
+    }
+    root.add(merged);
+    after += 1;
+  }
+  if (inkGeos.length) {
+    const lines = new THREE.LineSegments(mergeInto(inkGeos, null), inkMat);
+    lines.userData.ink = true;
+    lines.userData.batched = inkGeos.length;
+    for (const g of inkGeos) g.dispose();
+    root.add(lines);
+    after += 1;
+  }
+  return { before, after };
+}

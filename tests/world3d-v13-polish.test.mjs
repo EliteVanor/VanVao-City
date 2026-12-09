@@ -68,7 +68,7 @@ test('on a roof edge the pet tucks in behind the player instead of standing on a
 test('small props cull sooner on phones than on laptops, and well inside the fog start', () => {
   assert.ok(DETAIL_CULL.mobileDist < DETAIL_CULL.desktopDist);
   assert.ok(DETAIL_CULL.desktopDist < 280, 'fog starts at 280 m');
-  assert.ok(isDetailInRange(100 * 100, true));
+  assert.ok(isDetailInRange((DETAIL_CULL.mobileDist - 5) ** 2, true));
   assert.equal(isDetailInRange((DETAIL_CULL.mobileDist + 1) ** 2, true), false);
   assert.ok(isDetailInRange((DETAIL_CULL.mobileDist + 1) ** 2, false));
   assert.ok(DETAIL_CULL.mobilePeopleDist < DETAIL_CULL.desktopPeopleDist);

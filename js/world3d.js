@@ -8,6 +8,7 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
+import { batchStaticMeshes } from './world3d-batch.js?v=26';
 import { buildStreetLife3D } from './world3d-streetlife.js?v=26';
 import { buildLuckyCats3D } from './world3d-luckycats.js?v=26';
 import { SKINS } from './bodies.js';
@@ -22,13 +23,14 @@ import {
   cameraPitchLimits, applyLookDelta, firstPersonLookDir, FIRST_PERSON_ENTRY_PITCH,
   vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, cameraClearFraction, isPointInsideBuilding, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
-  stepWanted, addWantedStar, lerpAngle, vehicleCameraYaw, cameraFollowPaused, stepAbandonedCar, pickTakeoverRoute, getTimeOfDayPalette, spendCash, earnCash,
-  pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
+  stepWanted, addWantedStar, lerpAngle, vehicleCameraYaw, cameraFollowPaused, stepAbandonedCar, getTimeOfDayPalette, spendCash, earnCash,
+  pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose,
 } from './world3d-logic.js?v=26';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
+  trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved,
 } from './world3d-city-logic.js?v=26';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
@@ -66,7 +68,7 @@ import { buildWeatherSystem3D } from './world3d-weather.js?v=26';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
-  createPresentBalloonState, spawnPresentBalloon, stepPresentBalloon, tryPopPresentBalloon,
+  createPresentBalloonState, spawnPresentBalloon, stepPresentBalloon, tryPopPresentBalloon, stepBalloonGroundHold,
   SCENIC_RIDES, findNearestScenicRide, computeRidePose, PET_CATALOG, stepPetFollow,
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
@@ -102,23 +104,15 @@ function disposeTransientGroup(obj) {
   });
 }
 
-const TRAFFIC_LOOPS = {
-  outerCW: [[115.5, 115.5], [3.5, 115.5], [3.5, -115.5], [115.5, -115.5]],
-  outerCCW: [[-108.5, -108.5], [108.5, -108.5], [108.5, 108.5], [-108.5, 108.5]],
-  innerCW: [[-3.5, -108.5], [108.5, -108.5], [108.5, 3.5], [-3.5, 3.5]],
-  beachLoop: [[171.5, -108.5], [115.5, -108.5], [115.5, 108.5], [171.5, 108.5]],
-  westLoop: [[-220.5, 3.5], [-115.5, 3.5], [-115.5, -108.5], [-220.5, -108.5]],
-  southLoop: [[-3.5, 108.5], [-108.5, 108.5], [-108.5, -3.5], [-3.5, -3.5]],
-  hotelLoop: [[108.5, 3.5], [108.5, -108.5], [3.5, -108.5], [3.5, 3.5]],
-};
+// V_21: the traffic routes live in world3d-city-logic.js (TRAFFIC_LOOP_CENTERS), driven on the right.
 
 // Extra road vehicles among the 18 VEHICLE_SPECS assigned to cruise cleanly (total 10 autonomous cruisers, 8 parked!)
 const EXTRA_AI_ROUTES = {
-  'meowami-bus': { loop: 'outerCW', entryPt: null },
-  'purple-buggy': { loop: 'beachLoop', entryPt: null },
-  'hills-jeep': { loop: 'westLoop', entryPt: [-220.5, 0] },
-  'garage-gt': { loop: 'southLoop', entryPt: [-3.5, 52] },
-  'pink-limo': { loop: 'hotelLoop', entryPt: [56, 3.5] },
+  'meowami-bus': { loop: 'outerCW' },
+  'purple-buggy': { loop: 'beachLoop' },
+  'hills-jeep': { loop: 'westLoop' },
+  'garage-gt': { loop: 'southLoop' },
+  'pink-limo': { loop: 'hotelLoop' },
 };
 
 // V_16: blocks (corner intersections) that police officers walk around on foot.
@@ -475,6 +469,10 @@ export class World3D {
   _collectDetailCull() {
     const skip = new Set([
       ...this.cars.map((c) => c.mesh?.root),
+      // V_21: drivers and passengers ride with their car. Culling them at their start spot hid
+      // their bodies (the ink cull kept the outlines), so a driver showed as a wire frame.
+      ...this.cars.map((c) => c.npcDriver?.mesh?.root),
+      ...this.cars.flatMap((c) => (c.npcPassengers || []).map((p) => p.mesh?.root)),
       ...this.npcs.map((n) => n.mesh?.root),
       ...(this.shopWorkers || []).map((w) => w.mesh?.root || w.root),
       this.taskVisualGroup, this.streetEventGroup, this.ferris?.group, this.rollerCoaster,
@@ -495,7 +493,8 @@ export class World3D {
         const r = bs.radius * Math.max(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z));
         if (r < DETAIL_CULL.maxRadius) {
           center.copy(bs.center).applyMatrix4(obj.matrixWorld);
-          items.push({ obj, x: center.x, z: center.z, shown: true });
+          const e = obj.matrixWorld.elements;
+          items.push({ obj, x: center.x, z: center.z, mx: e[12], mz: e[14], shown: true });
         }
       }
       for (const child of obj.children) visit(child);
@@ -506,6 +505,18 @@ export class World3D {
 
   _updateDetailCull() {
     if (!this.detailCullItems?.length) return;
+    // V_21: this list is for things that never move. Anything that moved since it was collected
+    // (a new mover nobody added to the skip list) leaves the list and is always drawn again.
+    const now = this.elapsed || 0;
+    if (now - (this._detailMoveCheckAt ?? -99) > 2) {
+      this._detailMoveCheckAt = now;
+      this.detailCullItems = this.detailCullItems.filter((it) => {
+        const e = it.obj.matrixWorld.elements;
+        if (!detailItemMoved(it, e[12], e[14])) return true;
+        it.obj.layers.enable(0);
+        return false;
+      });
+    }
     const cx = this.camera.position.x;
     const cz = this.camera.position.z;
     for (const it of this.detailCullItems) {
@@ -587,6 +598,15 @@ export class World3D {
       reducedMotion: this._reducedMotion,
     });
     this.skyDome = this.outsideVista.skyDome;
+    if (this._isMobile) {
+      // V_21: phones see less far: fog ends sooner, the sky dome shrinks to fit, and the far clip
+      // follows, so far buildings and mountains (hidden by fog anyway) cost nothing.
+      const k = PHONE_VIEW.skyScale;
+      this.skyDome?.dome?.scale.setScalar(k);
+      this.skyDome?.stars?.scale.setScalar(k);
+      this.camera.far = PHONE_VIEW.cameraFar;
+      this.camera.updateProjectionMatrix();
+    }
     this.sunGroup = this.outsideVista.sunGroup;
     this.ocean = this.outsideVista.ocean;
     this.shoreFoam = this.outsideVista.shoreFoam;
@@ -963,8 +983,14 @@ export class World3D {
 
     this.buildingLodItems = [];
     this.friendBillboards = [];
+    this._batchStats = { before: 0, after: 0 };
     BUILDINGS.forEach((b, i) => {
       const mesh = buildBuilding3D(b, i, this.nightGlowList);
+      // V_21: one draw per material instead of ~110 small meshes and outlines per building.
+      const skip = new Set([mesh.userData?.detailGroup].filter(Boolean));
+      const st = batchStaticMeshes(mesh, { skip });
+      this._batchStats.before += st.before;
+      this._batchStats.after += st.after;
       ext.add(mesh);
       if (mesh.userData?.detailGroup) {
         this.buildingLodItems.push({
@@ -1196,6 +1222,13 @@ export class World3D {
   _buildTraffic() {
     this.cars = VEHICLE_SPECS.map((spec) => {
       const mesh = buildVehicle3D(spec, this.nightGlowList);
+      // V_21: merge the body's static parts (paint, lights, sirens, rotor, flames and wheels stay separate).
+      batchStaticMeshes(mesh.chassis, {
+        skip: new Set([
+          ...(mesh.paintTargets || []), ...(mesh.headlights || []), ...(mesh.taillights || []),
+          mesh.nitroFlames, mesh.sirenL, mesh.sirenR, mesh.rotor, ...(mesh.wheels || []),
+        ].filter(Boolean)),
+      });
       mesh.root.position.set(spec.x, spec.y || 0, spec.z);
       mesh.root.rotation.y = spec.yaw;
       this.exteriorGroup.add(mesh.root);
@@ -1206,37 +1239,31 @@ export class World3D {
 
       const seats = getVehicleSeats(spec);
       let waypointIdx = 0;
-      if (aiActive && loopName && TRAFFIC_LOOPS[loopName]) {
-        const pts = TRAFFIC_LOOPS[loopName];
-        if (extraRoute?.entryPt) {
-          const [ex, ez] = extraRoute.entryPt;
-          let bestDist = Infinity;
-          pts.forEach(([px, pz], idx) => {
-            const d = Math.hypot(px - ex, pz - ez);
-            if (d < bestDist) { bestDist = d; waypointIdx = idx; }
-          });
-        } else {
-          const fx = Math.sin(spec.yaw || 0);
-          const fz = Math.cos(spec.yaw || 0);
-          let bestScore = -Infinity;
-          pts.forEach(([px, pz], idx) => {
-            const dx = px - spec.x;
-            const dz = pz - spec.z;
-            const d = Math.hypot(dx, dz) || 1;
-            const dot = (dx * fx + dz * fz) / d;
-            if (dot > bestScore) { bestScore = dot; waypointIdx = idx; }
-          });
-        }
+      let startX = spec.x;
+      let startZ = spec.z;
+      let startYaw = spec.yaw || 0;
+      const lane = aiActive && loopName ? trafficLane(loopName, spec.kind) : null;
+      if (lane) {
+        // V_21: start on the right-hand lane of its own route, facing along it.
+        const entry = nearestLaneEntry({ [loopName]: lane }, spec.x, spec.z);
+        [startX, startZ] = entry.pt;
+        startYaw = entry.yaw;
+        waypointIdx = entry.waypointIdx;
+        mesh.root.position.set(startX, spec.y || 0, startZ);
+        mesh.root.rotation.y = startYaw;
       }
 
       return {
         ...spec,
-        homeX: spec.x,
-        homeZ: spec.z,
+        x: startX,
+        z: startZ,
+        yaw: startYaw,
+        homeX: startX,
+        homeZ: startZ,
         homeLoop: aiActive,
         idleS: 0,
         loop: loopName,
-        entryPt: extraRoute?.entryPt ? [...extraRoute.entryPt] : null,
+        entryPt: null,
         y: spec.y || 0,
         vy: 0,
         grounded: true,
@@ -1288,11 +1315,12 @@ export class World3D {
     const res = stepAbandonedCar(car.idleS, car, dt, pd);
     car.idleS = res.idle;
     if (!res.takeOver) return;
-    const route = pickTakeoverRoute(car.x, car.z, TRAFFIC_LOOPS);
+    // V_21: join the closest right-hand lane (not a corner, which could be across the road).
+    const route = nearestLaneEntry(trafficLanes(car.kind), car.x, car.z);
     if (!route) return;
     car.loop = route.loop;
     car.waypointIdx = route.waypointIdx;
-    car.entryPt = route.entryPt;
+    car.entryPt = route.pt;
     car.idleS = 0;
     car.speed = 0;
     car.ai = true;
@@ -2675,8 +2703,9 @@ export class World3D {
     if (this.activeDoorBuilding && !force) return;
     const cx = this.camera?.position?.x ?? this.player.x;
     const cz = this.camera?.position?.z ?? this.player.z;
-    const lodSq = 150 * 150;
-    const dropSq = 230 * 230;
+    const lod = BUILDING_LOD[this._isMobile ? 'mobile' : 'desktop'];
+    const lodSq = lod.near * lod.near;
+    const dropSq = lod.drop * lod.drop;
     // Facade kits (V_16) are built lazily near the camera, a few per frame, and freed far away.
     let builds = 0;
     const maxBuilds = force ? 64 : 4;
@@ -3746,8 +3775,9 @@ export class World3D {
     this.outsideVista?.setRainbowAlpha?.(atmos.rainbowAlpha);
 
     this.scene.fog.color.set(pal.fog);
-    this.scene.fog.near = atmos.fogNear;
-    this.scene.fog.far = atmos.fogFar;
+    const fog = fogForDevice(atmos.fogNear, atmos.fogFar, this._isMobile);
+    this.scene.fog.near = fog.near;
+    this.scene.fog.far = fog.far;
     this.sunLight.color.set(pal.sunColor);
     this.sunLight.intensity = pal.sunIntensity * atmos.lightMul;
     this.hemiLight.color.set(pal.hemiSky);
@@ -4186,8 +4216,8 @@ export class World3D {
         car.boosting = !!car.remoteTarget.boosting;
         car.drifting = !!car.remoteTarget.drifting;
         car.braking = car.drifting;
-      } else if (car.ai && car.loop && TRAFFIC_LOOPS[car.loop]) {
-        const pts = TRAFFIC_LOOPS[car.loop];
+      } else if (car.ai && car.loop && trafficLane(car.loop, car.kind)) {
+        const pts = trafficLane(car.loop, car.kind);
         const chasing = !this.activeDoorBuilding && car.police && this.wanted.stars > 0;
         let tx, tz;
         if (chasing) {
@@ -4240,7 +4270,9 @@ export class World3D {
               const odx = other.x - car.x;
               const odz = other.z - car.z;
               const od = Math.hypot(odx, odz);
-              if (od < 9.5 && (odx * fx + odz * fz) > 2.2) {
+              // V_21: only brake for a vehicle in this lane (scooters on the edge do not hold cars up).
+              const oSide = Math.abs(odx * fz - odz * fx);
+              if (od < 9.5 && (odx * fx + odz * fz) > 2.2 && oSide < 1.7) {
                 shouldBrake = true;
                 break;
               }
@@ -4252,7 +4284,7 @@ export class World3D {
         car.boosting = false;
         car.drifting = false;
         car.yaw = lerpAngle(car.yaw, Math.atan2(dx, dz), Math.min(1, dt * (chasing ? 3.5 : 4.2)));
-        const targetSpd = shouldBrake ? 0 : (chasing ? 15 : (car.bus ? 9.2 : 11.2));
+        const targetSpd = shouldBrake ? 0 : (chasing ? 15 : (car.bus ? 9.2 : car.kind === 'bike' ? 9.8 : 11.2));
         car.speed += (targetSpd - car.speed) * Math.min(1, dt * (shouldBrake ? 7 : 3.8));
         const next = stepVehicle(car, { throttle: 0, steer: 0 }, dt);
         car.x = next.x;
@@ -4300,6 +4332,11 @@ export class World3D {
       const bob = car.kind === 'boat' ? Math.sin(this.elapsed * 3.2 + car.x) * 0.14 : 0;
       car.mesh.root.position.set(car.x, (car.y || 0) + bob, car.z);
       car.mesh.root.rotation.y = car.yaw;
+      // V_21: far vehicles are a few pixels in the haze; skip their draws (phones sooner).
+      const carCamSq = (car.x - this.camera.position.x) ** 2 + (car.z - this.camera.position.z) ** 2;
+      const carShown = car === this.inCar || car === this.ridingCar || isVehicleInRange(carCamSq, this._isMobile);
+      car.mesh.root.visible = carShown;
+      if (car.npcDriver) car.npcDriver.mesh.root.visible = carShown;
       if (car.kind === 'car') {
         car.mesh.chassis.position.y = Math.abs(car.speed) > 1 ? Math.sin(this.elapsed * 22) * 0.03 : 0;
       }
@@ -4922,6 +4959,21 @@ export class World3D {
             if (hit.popped) { popRes = hit; break; }
           }
         }
+        if (!popRes) {
+          // V_21: stand in the ring under it for a second.
+          const hold = stepBalloonGroundHold(this.balloonState, {
+            x: this.player.x, y: this.player.y, z: this.player.z,
+            inVehicle: Boolean(this.inCar || this.ridingCar),
+          }, dt);
+          this.balloonState = hold.state;
+          if (hold.popped) popRes = hold;
+          const hb = this.balloonState.balloon;
+          if (!popRes && hb && hb.id !== this._balloonHintId
+            && Math.hypot(hb.x - this.player.x, hb.z - this.player.z) < 16) {
+            this._balloonHintId = hb.id;
+            this.cb.onToast?.('🎈 Đứng vào vòng hồng dưới bóng bay 1 giây để mở quà!');
+          }
+        }
         if (!popRes && (this.player.y || 0) > 2.4) {
           const hit = tryPopPresentBalloon(
             this.balloonState,
@@ -4940,7 +4992,7 @@ export class World3D {
           audio.play('pickup');
           this._petHeartSeq += 1;
           this._showLocalBubble(`🎈 +💵 ${popRes.reward}!`);
-          this.cb.onToast?.(`🎁 Bắn trúng Bóng Bay Quà Tặng! +💵 ${popRes.reward}!`);
+          this.cb.onToast?.(`🎁 Mở được Bóng Bay Quà Tặng! +💵 ${popRes.reward}!`);
           this._emitHud();
         }
       }
