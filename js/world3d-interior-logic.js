@@ -294,6 +294,8 @@ class Builder {
     this.box(boardX, 0, boardZ, alongZ ? d : 0.1, 1.05, alongZ ? 0.1 : d, frame);
     // Lie with the head on the pillow: feet point away from the headboard.
     this.spot('sleep', x, z, alongZ ? 0 : Math.PI / 2, 0.68);
+    // Where the head rests (the pillow), so the body is laid from the head, not from the feet.
+    Object.assign(this.spots[this.spots.length - 1], { hx, hz, len: w });
     if (rails) {
       for (const s of [-1, 1]) {
         if (alongZ) this.box(x + s * (d / 2), 0.7, z + 0.2, 0.06, 0.25, w * 0.6, STEEL);

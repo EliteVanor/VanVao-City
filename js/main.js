@@ -6,13 +6,13 @@ import { loadJSON, saveJSON } from './storage.js';
 import { loadFriendFace } from './face.js';
 import { SKINS, SKIN_ORDER, layout } from './bodies.js';
 import { BACKGROUNDS, BG_ORDER } from './backgrounds.js';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=26';
-import { Entrance } from './entrance.js?v=26';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=27';
+import { Entrance } from './entrance.js?v=27';
 import { setBoil } from './crayon.js';
-import { loadRewards, RewardPopup } from './rewards.js?v=26';
-import { PrizeCinema } from './cinema.js?v=26';
+import { loadRewards, RewardPopup } from './rewards.js?v=27';
+import { PrizeCinema } from './cinema.js?v=27';
 import { getBlob } from './storage.js';
-import * as audio from './audio.js?v=26';
+import * as audio from './audio.js?v=27';
 
 const $ = (id) => document.getElementById(id);
 
@@ -127,15 +127,15 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=26'),
-      import('./world3d-logic.js?v=26'),
-      import('./world3d-events.js?v=26'),
-      import('./world3d-touch.js?v=26'),
+      import('./world3d.js?v=27'),
+      import('./world3d-logic.js?v=27'),
+      import('./world3d-events.js?v=27'),
+      import('./world3d-touch.js?v=27'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=26').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=27').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {

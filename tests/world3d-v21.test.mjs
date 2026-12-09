@@ -369,3 +369,39 @@ test('a cat visits after you sit a while: waits, walks in from the door, pays on
     }
   }
 });
+
+test('lying down: head on the pillow, whole body inside the room, on every bed', async () => {
+  const { lyingRoot, LIE_FIT } = await import('../js/world3d-logic.js?v=27');
+  let beds = 0;
+  for (const kind of Object.keys(INTERIOR_KINDS)) {
+    for (const seed of [5, 4242]) {
+      for (const s of interiorLayout(kind, seed).spots.filter((p) => p.type === 'sleep')) {
+        beds++;
+        assert.ok(Number.isFinite(s.hx) && Number.isFinite(s.hz), `${kind}: bed spot knows its pillow`);
+        const L = interiorLayout(kind, seed);
+        const r = lyingRoot(s);
+        const f = [Math.sin(s.yaw), Math.cos(s.yaw)];
+        // The head is on the pillow end and its top stops short of the headboard (0.05 m from the bed's end).
+        const bedEnd = [s.hx - f[0] * 0.3, s.hz - f[1] * 0.3];
+        const top = [r.head.x - f[0] * LIE_FIT.headHalf * r.scale, r.head.z - f[1] * LIE_FIT.headHalf * r.scale];
+        const along = (top[0] - bedEnd[0]) * f[0] + (top[1] - bedEnd[1]) * f[1];
+        assert.ok(along >= 0.1 - 1e-9, `${kind}: head top ${along.toFixed(2)} m from the bed end (headboard is 0.1)`);
+        // Head top and feet stay inside the walls; the feet end in no other furniture.
+        for (const [x, z, what] of [[top[0], top[1], 'head'], [r.feet.x, r.feet.z, 'feet']]) {
+          assert.ok(Math.abs(x) < ROOM.halfW - 0.05 && Math.abs(z) < ROOM.halfD - 0.05,
+            `${kind}/${seed}: ${what} at (${x.toFixed(2)}, ${z.toFixed(2)}) goes into the wall`);
+        }
+        const inBox = (c, x, z) => x > c.minX && x < c.maxX && z > c.minZ && z < c.maxZ;
+        const others = L.colliders.filter((c) => !inBox(c, s.x, s.z));
+        assert.ok(!others.some((c) => inBox(c, r.feet.x, r.feet.z)), `${kind}/${seed}: feet go into furniture`);
+        // The back rests on the mattress.
+        assert.ok(Math.abs(r.y - LIE_FIT.backHalf * r.scale - LIE_FIT.mattressTop) < 1e-9);
+        // Head top to feet fits on the bed, within 0.2 m past its foot end.
+        const footEnd = [bedEnd[0] + f[0] * s.len, bedEnd[1] + f[1] * s.len];
+        const past = (r.feet.x - footEnd[0]) * f[0] + (r.feet.z - footEnd[1]) * f[1];
+        assert.ok(past < 0.2, `${kind}: feet ${past.toFixed(2)} m past the foot of the bed`);
+      }
+    }
+  }
+  assert.ok(beds >= 10, `checked ${beds} beds`);
+});

@@ -5,7 +5,7 @@
 
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=26';
+} from './world3d-city-logic.js?v=27';
 
 export const WORLD = {
   minX: -320,
@@ -3147,6 +3147,31 @@ export function kneeBend(legRot) {
   const f = -legRot;
   const t = Math.max(0, Math.min(1, (f - 0.6) / 0.4));
   return Math.min(Math.PI / 2, f * (0.3 + 0.7 * t));
+}
+
+/**
+ * V_21: where a lying body's root (its feet) goes so the head rests on the pillow.
+ * The body lies on its back with its head toward -yaw; the head centre is `headY`
+ * from the root, and the back is `backHalf` below the root's height.
+ */
+export const LIE_FIT = { scale: 0.85, headY: 2.22, headHalf: 0.51, boardGap: 0.12, backHalf: 0.26, mattressTop: 0.65, kneesUp: -0.6, feetReach: 0.74 };
+export function lyingRoot(spot) {
+  const k = LIE_FIT.scale; // a sleeping body curls up a little, so it fits a 2.2 m bed
+  const f = [Math.sin(spot.yaw), Math.cos(spot.yaw)];
+  // The pillow sits 0.3 m from the bed's head end; the top of the head stops at the headboard.
+  const shift = Number.isFinite(spot?.hx) ? LIE_FIT.headHalf * k + LIE_FIT.boardGap - 0.3 : 0;
+  const hx = (Number.isFinite(spot?.hx) ? spot.hx : spot.x) + f[0] * shift;
+  const hz = (Number.isFinite(spot?.hz) ? spot.hz : spot.z) + f[1] * shift;
+  // Knees bent up, so the feet end `feetReach` past the hip instead of 0.85.
+  const feet = (LIE_FIT.headY - 0.85 + LIE_FIT.feetReach) * k;
+  return {
+    x: hx + f[0] * LIE_FIT.headY * k,
+    z: hz + f[1] * LIE_FIT.headY * k,
+    y: LIE_FIT.mattressTop + LIE_FIT.backHalf * k,
+    scale: k,
+    head: { x: hx, z: hz },
+    feet: { x: hx + f[0] * feet, z: hz + f[1] * feet },
+  };
 }
 
 /** V_21: root height that puts a seated body's thighs on a seat of height `seatY`. */
