@@ -167,3 +167,16 @@ export function pressTimingGame(g, rules = TIMING_GAME) {
   }
   return { ...g, hits, results, round, lastHit: hit, pos: 0, dir: 1, zone: zoneFor(round, g.seed, rules) };
 }
+
+/** V_21: what the HUD shows for a spot: its button emoji, the button label and the prompt verb. */
+export function spotHud(spot, kind = 'shop') {
+  if (!spot) return null;
+  switch (spot.type) {
+    case 'sleep': return { type: 'sleep', emoji: '😴', label: 'Nằm nghỉ', verb: 'nằm nghỉ' };
+    case 'sit': return { type: 'sit', emoji: '🪑', label: 'Ngồi xuống', verb: 'ngồi nghỉ' };
+    case 'stairs': return spot.dir === 'down'
+      ? { type: 'stairs', emoji: '⬇️', label: 'Xuống tầng 1', verb: 'xuống tầng 1' }
+      : { type: 'stairs', emoji: '⬆️', label: 'Lên tầng 2', verb: 'lên tầng 2' };
+    default: return { type: 'fun', emoji: (ROOM_FUN[kind] || ROOM_FUN.shop)[0], label: 'Thử món đồ đặc biệt', verb: 'thử ngay' };
+  }
+}

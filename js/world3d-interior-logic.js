@@ -1691,10 +1691,12 @@ export function interiorKindFor(b) {
  * Furnish a room. Same building id → same layout on every co-op screen.
  * `lite` drops the `fine` pieces (phones).
  */
-export function interiorLayout(kind, seed = 1, { lite = false } = {}) {
+export function interiorLayout(kind, seed = 1, { lite = false, stairs = null } = {}) {
   const def = INTERIOR_KINDS[kind] || INTERIOR_KINDS.shop;
   const L = new Builder(seed);
   def.build(L);
+  // V_21: a staircase up (floor 1 of a two-floor building) or down (floor 2).
+  const stairsAt = stairs ? placeStairs(L, stairs) : null;
   const keep = (p) => !(lite && p.fine);
   return {
     kind: INTERIOR_KINDS[kind] ? kind : 'shop',
@@ -1708,12 +1710,120 @@ export function interiorLayout(kind, seed = 1, { lite = false } = {}) {
     anim: L.anim,
     colliders: L.colliders,
     spots: L.spots,
+    stairs: stairsAt,
   };
 }
 
 /** Layout for a building (kind from its sign, seed from its id). */
 export function buildingInteriorLayout(b, opts = {}) {
   return interiorLayout(interiorKindFor(b), seedFromId(b?.id), opts);
+}
+
+/**
+ * V_21: buildings with a second floor, and what that floor is. Floor 2 is a room of a
+ * related kind, reached by stairs. Co-op tells the floors apart with `${id}#2`.
+ */
+export const UPPER_FLOORS = {
+  'coral-hotel': { kind: 'home', name: 'Phòng suite tầng 2' },
+  'meo-hospital': { kind: 'clinic', name: 'Phòng khám tầng 2' },
+  'meo-library': { kind: 'museum', name: 'Phòng trưng bày tầng 2' },
+  'harbor-cafe': { kind: 'lounge', name: 'Sân thượng chill' },
+  'hilltop-mansion': { kind: 'karaoke', name: 'Phòng karaoke gia đình' },
+  'meowami-plaza': { kind: 'gym', name: 'Phòng gym tầng 2' },
+};
+
+export function upperFloorFor(id) {
+  return UPPER_FLOORS[id] || null;
+}
+
+/** Room id for co-op and cooldowns: the building id, plus `#2` upstairs. */
+export function floorRoomId(id, floor = 1) {
+  return id ? (floor >= 2 ? `${id}#2` : id) : null;
+}
+
+/** Layout of one floor of a building. Floor 1 gets stairs up only if the building has a floor 2. */
+export function buildingFloorLayout(b, floor = 1, opts = {}) {
+  const up = upperFloorFor(b?.id);
+  if (floor >= 2 && up) {
+    const L = interiorLayout(up.kind, (seedFromId(b.id) + 7) >>> 0, { ...opts, stairs: 'down' });
+    return { ...L, floor: 2, floorName: up.name };
+  }
+  const L = interiorLayout(interiorKindFor(b), seedFromId(b?.id), { ...opts, stairs: up ? 'up' : null });
+  return { ...L, floor: 1 };
+}
+
+export const STAIRS = { w: 1.3, len: 2.6, steps: 8, rise: 0.28, landing: 1.0 };
+
+/** Floor area a piece covers (rotation ignored: the bigger side both ways). */
+function pieceRect(p) {
+  const [, x, , z, w, , d] = p;
+  const r = Math.max(w, d) / 2;
+  return { minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r };
+}
+
+const rectsOverlap = (a, b) => a.minX < b.maxX && a.maxX > b.minX && a.minZ < b.maxZ && a.maxZ > b.minZ;
+
+/**
+ * Find a free stretch of side wall for the stairs (plus a landing in front, where the spot is),
+ * clear of every collider, piece, sign and moving part, then add them. Returns where, or null.
+ */
+function placeStairs(L, dir) {
+  const S = STAIRS;
+  // The floor opening (down) stays below 1 m, so things hung high on the wall do not block it.
+  const blocks = (p) => (p[5] > 0.06 || p[2] > 0.1) && (dir === 'up' || p[2] - p[5] / 2 < 1.0);
+  const taken = [
+    ...L.colliders,
+    ...L.solid.filter(blocks).map(pieceRect),
+    ...L.glow.filter(blocks).map(pieceRect),
+    ...L.signs.map((g) => ({ minX: g.x - g.w / 2 - 0.2, maxX: g.x + g.w / 2 + 0.2, minZ: g.z - g.w / 2 - 0.2, maxZ: g.z + g.w / 2 + 0.2 })),
+    ...L.anim.map((a) => ({ minX: a.x - 1, maxX: a.x + 1, minZ: a.z - 1, maxZ: a.z + 1 })),
+    ...L.spots.map((sp) => ({ minX: sp.x - 0.5, maxX: sp.x + 0.5, minZ: sp.z - 0.5, maxZ: sp.z + 0.5 })),
+  ];
+  for (const side of [1, -1]) {
+    for (let zc = 3.4; zc >= -4.2; zc -= 0.2) {
+      const x0 = side > 0 ? ROOM.halfW - S.w - 0.05 : -ROOM.halfW;
+      const area = {
+        minX: Math.min(x0, x0 + S.w) - 0.6, maxX: Math.max(x0, x0 + S.w),
+        minZ: zc - S.len / 2, maxZ: zc + S.len / 2 + S.landing,
+      };
+      if (area.maxZ > ROOM.walk.maxZ) continue;
+      if (taken.some((t) => rectsOverlap(t, area))) continue;
+      const cx = x0 + S.w / 2;
+      addStairs(L, side, cx, zc, dir);
+      return { side, x: cx, z: zc, dir };
+    }
+  }
+  return null;
+}
+
+function addStairs(L, side, cx, zc, dir) {
+  const S = STAIRS;
+  const south = zc + S.len / 2;
+  const spotX = cx - side * 0.15;
+  const spotZ = south + 0.55;
+  const depth = S.len / S.steps;
+  if (dir === 'up') {
+    // Steps climb north to a doorway in the side wall.
+    for (let i = 0; i < S.steps; i++) {
+      L.box(cx, 0, south - depth * (i + 0.5), S.w, S.rise * (i + 1), depth, i % 2 ? WOOD : '#d9a06b');
+    }
+    const top = S.rise * S.steps;
+    for (let i = 0; i <= 2; i++) L.box(cx - side * (S.w / 2 - 0.05), 0, south - i * (S.len / 2) - 0.05, 0.08, top * (i / 2) + 0.95, 0.08, WOOD_D, 0, i === 1);
+    L.box(cx - side * (S.w / 2 - 0.05), top + 0.9, zc, 0.08, 0.08, S.len, WOOD_D);
+    L.sideWall(side, zc - S.len / 2 + 0.55, top, 1.0, 2.0, INK, 0.12);
+    L.sideWall(side, zc - S.len / 2 + 0.55, top - 0.05, 1.2, 0.12, WOOD_D, 0.16);
+    L.sign('⬆ TẦNG 2', side * (ROOM.halfW - 0.2), top + 2.3, zc - S.len / 2 + 0.55, 1.4, 0.4, '#ffe14d', INK, -side * Math.PI / 2);
+  } else {
+    // An opening in the floor with a rail round it and the top steps showing.
+    L.box(cx, 0, zc, S.w, 0.03, S.len, INK);
+    for (let i = 0; i < 3; i++) L.box(cx, 0.03, south - depth * (i + 0.5), S.w - 0.1, 0.02, depth - 0.06, i % 2 ? WOOD : '#d9a06b');
+    L.box(cx - side * (S.w / 2 + 0.05), 0, zc, 0.08, 0.95, S.len, WOOD_D);
+    L.box(cx, 0, zc - S.len / 2 - 0.05, S.w + 0.1, 0.95, 0.08, WOOD_D);
+    L.sign('⬇ TẦNG 1', side * (ROOM.halfW - 0.2), 2.4, zc, 1.4, 0.4, '#7ce8c8', INK, -side * Math.PI / 2);
+  }
+  L.collide(cx, zc, S.w + 0.1, S.len + 0.1);
+  L.spot('stairs', spotX, spotZ, Math.PI, 0);
+  L.spots[L.spots.length - 1].dir = dir;
 }
 
 // ---------------------------------------------------------------------------

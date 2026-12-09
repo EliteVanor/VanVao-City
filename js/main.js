@@ -870,7 +870,7 @@ function update3dHud(h) {
       actBtn.hidden = false;
       actBtn.textContent = currentRoomSeated ? '🧍' : currentNearRoomSpot.emoji;
       actBtn.setAttribute('aria-label', currentRoomSeated ? 'Đứng dậy'
-        : currentNearRoomSpot.type === 'sleep' ? 'Nằm nghỉ' : currentNearRoomSpot.type === 'sit' ? 'Ngồi xuống' : 'Thử món đồ đặc biệt');
+        : currentNearRoomSpot.label);
     } else if (currentActiveRide) {
       actBtn.hidden = false;
       actBtn.textContent = '🚪';
@@ -945,7 +945,7 @@ function update3dHud(h) {
     prompt.hidden = false;
     prompt.textContent = isTouchLayout ? '🧍 Chạm 🧍 hoặc kéo cần để đứng dậy' : '🧍 Bấm F hoặc đi để đứng dậy';
   } else if (currentNearRoomSpot) {
-    const what = currentNearRoomSpot.type === 'sleep' ? 'nằm nghỉ' : currentNearRoomSpot.type === 'sit' ? 'ngồi nghỉ' : 'thử ngay';
+    const what = currentNearRoomSpot.verb;
     prompt.hidden = false;
     prompt.textContent = isTouchLayout ? `${currentNearRoomSpot.emoji} Chạm ${currentNearRoomSpot.emoji} để ${what}` : `${currentNearRoomSpot.emoji} Bấm F để ${what}`;
   } else if (h.nearInteriorExit) {

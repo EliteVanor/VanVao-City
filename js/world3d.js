@@ -75,10 +75,10 @@ import {
   getCollectionSummary,
 } from './world3d-activities-logic.js?v=26';
 import { buildActivitiesSystem3D } from './world3d-activities.js?v=26';
-import { buildingInteriorLayout, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=26';
+import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=26';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
-  createTimingGame, stepTimingGame, pressTimingGame,
+  createTimingGame, stepTimingGame, pressTimingGame, spotHud,
 } from './world3d-room-actions-logic.js?v=26';
 import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=26';
 
@@ -284,6 +284,7 @@ export class World3D {
     this.localBubbleTimer = 0;
 
     this.activeDoorBuilding = null;
+    this.roomFloor = 1;
     this.interiorState = null;
     this.exteriorReturnPos = null;
     this._doorBusy = false;
@@ -2130,21 +2131,7 @@ export class World3D {
       this.interiorGlowList = [];
       this.stuntState = createStuntState();
 
-      const interaction = getBuildingInteraction(b.id) || {};
-      // V_20: each building is furnished for what it is (hospital, nail spa, phở shop, ...).
-      const layout = buildingInteriorLayout(b, { lite: this._isMobile });
-      this.interiorState = buildInteriorRoom3D(layout.palette, b, interaction, this.interiorGlowList, { furnished: true, job: layout.job });
-      const furnished = buildInteriorLayout3D(this.interiorState.group, layout, { makeSign: getSignMat });
-      this.interiorState.layout = layout;
-      this.interiorState.colliders = layout.colliders;
-      this.interiorState.anims = furnished.anims;
-      this.interiorGroup.add(this.interiorState.group);
-      this.activeDoorBuilding = b;
-      // V_21: seats, beds and the fun spot of this room.
-      this.roomSpots = roomSpots(layout);
-      this.roomSeat = null;
-      this.timingGame = null;
-      this._nearRoomSpot = null;
+      const interaction = this._buildRoom(b, 1);
 
       this.exteriorGroup.visible = false;
       this.interiorGroup.visible = true;
@@ -2173,6 +2160,76 @@ export class World3D {
       this._snapCamera();
 
       this.cb.onToast?.(`🚪 Chào mừng vào ${interaction.name || b.label}!`);
+      this._emitHud();
+      return true;
+    } finally {
+      if (this._doorToken === token) {
+        this._doorBusy = false;
+        this.cb.onDoorFade?.(false);
+      }
+    }
+  }
+
+  /**
+   * Build one floor of a building's room (V_20 furnishing, V_21 floors) and make it active.
+   * Returns the building's interaction, named for the floor.
+   */
+  _buildRoom(b, floor = 1) {
+    const base = getBuildingInteraction(b.id) || {};
+    // V_20: each building is furnished for what it is (hospital, nail spa, phở shop, ...).
+    const layout = buildingFloorLayout(b, floor, { lite: this._isMobile });
+    const interaction = layout.floor === 2 ? { ...base, name: layout.floorName } : base;
+    this.interiorState = buildInteriorRoom3D(layout.palette, b, interaction, this.interiorGlowList, { furnished: true, job: layout.job });
+    const furnished = buildInteriorLayout3D(this.interiorState.group, layout, { makeSign: getSignMat });
+    this.interiorState.layout = layout;
+    this.interiorState.colliders = layout.colliders;
+    this.interiorState.anims = furnished.anims;
+    this.interiorGroup.add(this.interiorState.group);
+    this.activeDoorBuilding = b;
+    this.roomFloor = layout.floor;
+    // V_21: seats, beds, stairs and the fun spot of this room.
+    this.roomSpots = roomSpots(layout);
+    this.roomSeat = null;
+    this.timingGame = null;
+    this._nearRoomSpot = null;
+    return interaction;
+  }
+
+  /** V_21: co-op and cooldown id of the room the player is in (`${id}#2` upstairs). */
+  _roomId() {
+    return floorRoomId(this.activeDoorBuilding?.id || null, this.roomFloor || 1);
+  }
+
+  /** V_21: take the stairs to the other floor of a two-floor building. */
+  async changeFloor() {
+    const b = this.activeDoorBuilding;
+    if (!b || this._doorBusy || !upperFloorFor(b.id)) return false;
+    const token = ++this._doorToken;
+    this._doorBusy = true;
+    try {
+      this.cb.onCloseShop?.();
+      this.cb.onDoorFade?.(true);
+      audio.play('door');
+      await new Promise((r) => setTimeout(r, 180));
+      if (!this.running || this._doorToken !== token || this.activeDoorBuilding !== b) return false;
+      if (this.timingGame) this.cb.onTimingGame?.(null);
+      while (this.interiorGroup.children.length) {
+        const child = this.interiorGroup.children[0];
+        this.interiorGroup.remove(child);
+        disposeTransientGroup(child);
+      }
+      this.interiorGlowList = [];
+      const interaction = this._buildRoom(b, this.roomFloor === 2 ? 1 : 2);
+      // Arrive at the stairs of the new floor, facing into the room.
+      const st = this.roomSpots.find((sp) => sp.type === 'stairs') || { x: 0, z: INDOOR_CAMERA.spawnZ };
+      this.player = { ...this.player, x: st.x, y: 0, z: st.z + 0.3, vy: 0, yaw: Math.PI, moving: false, speed: 0 };
+      if (this.playerMesh) {
+        this.playerMesh.root.position.set(this.player.x, 0, this.player.z);
+        this.playerMesh.root.rotation.set(0, Math.PI, 0, 'XYZ');
+      }
+      this._applyTimeOfDay(true);
+      this._snapCamera();
+      this.cb.onToast?.(this.roomFloor === 2 ? `⬆ Lên ${interaction.name}!` : `⬇ Xuống tầng 1: ${interaction.name || b.label}`);
       this._emitHud();
       return true;
     } finally {
@@ -2242,6 +2299,7 @@ export class World3D {
     }
 
     this.activeDoorBuilding = null;
+    this.roomFloor = 1;
     this.interiorState = null;
     this.exteriorReturnPos = null;
     this._leaveRoomActions();
@@ -2261,14 +2319,14 @@ export class World3D {
   }
 
   _roomCooldown(kind) {
-    const id = this.activeDoorBuilding?.id || '';
+    const id = this._roomId() || '';
     const until = this._roomCooldowns?.get(`${id}:${kind}`) || 0;
     return Math.max(0, until - this.elapsed);
   }
 
   _setRoomCooldown(kind, secs) {
     if (!this._roomCooldowns) this._roomCooldowns = new Map();
-    this._roomCooldowns.set(`${this.activeDoorBuilding?.id || ''}:${kind}`, this.elapsed + secs);
+    this._roomCooldowns.set(`${this._roomId() || ''}:${kind}`, this.elapsed + secs);
   }
 
   /** The room action under the player's thumb: stand up, or use the spot they are next to. */
@@ -2279,6 +2337,7 @@ export class World3D {
     const spot = this._nearRoomSpot;
     if (!spot) return false;
     if (spot.type === 'fun') return this._useFunSpot();
+    if (spot.type === 'stairs') { this.changeFloor(); return true; }
     this.roomSeat = { spot, rest: null };
     this.player = { ...this.player, x: spot.x, z: spot.z, y: 0, vy: 0, yaw: spot.yaw, moving: false, speed: 0 };
     audio.play('pop');
@@ -2955,7 +3014,7 @@ export class World3D {
       z: this.player.z,
     };
     const yaw = this.inCar ? this.inCar.yaw : this.player.yaw;
-    const interiorId = this.activeDoorBuilding?.id || null;
+    const interiorId = this._roomId();
     this._executeToyEffect(res.toy.id, origin, yaw, true);
     this.mp?.sendToy?.(res.toy.id, origin.x, origin.z, { y: origin.y, yaw, interiorId });
     this._emitHud();
@@ -3030,7 +3089,7 @@ export class World3D {
 
   _handleRemoteToy(pkt) {
     if (!pkt?.toyId) return;
-    if ((pkt.interiorId || null) !== (this.activeDoorBuilding?.id || null)) return;
+    if ((pkt.interiorId || null) !== (this._roomId())) return;
     const origin = { x: pkt.x ?? 0, y: pkt.y ?? 0, z: pkt.z ?? 0 };
     this._executeToyEffect(pkt.toyId, origin, pkt.yaw ?? 0, false);
   }
@@ -3779,7 +3838,7 @@ export class World3D {
       rp.chute = this._buildParachuteMesh();
       this.scene.add(rp.chute);
     }
-    const sameRoom = (rp.interiorId || null) === (this.activeDoorBuilding?.id || null);
+    const sameRoom = (rp.interiorId || null) === (this._roomId());
     if (sameRoom && (pose === 'swim') !== (prev === 'swim')) {
       const into = pose === 'swim';
       this._spawnPuff?.(rp.tx, into ? 0.2 : 0.3, rp.tz, {
@@ -4715,7 +4774,7 @@ export class World3D {
     }
 
     // 4. Interpolate Remote Co-Op Friends (seated neatly inside any seat 0..5!)
-    const localInteriorId = this.activeDoorBuilding?.id || null;
+    const localInteriorId = this._roomId();
     for (const rp of this.remotePlayers.values()) {
       rp.x += (rp.tx - rp.x) * Math.min(1, dt * 12);
       rp.y += (rp.ty - rp.y) * Math.min(1, dt * 12);
@@ -5267,7 +5326,7 @@ export class World3D {
       accessory: this.accessory,
       inCarId: activeVeh?.id || null,
       seatIndex: mySeatIndex,
-      interiorId: this.activeDoorBuilding?.id || null,
+      interiorId: this._roomId(),
       carX: this.inCar ? this.inCar.x : null,
       carY: this.inCar ? (this.inCar.y || 0) : null,
       carZ: this.inCar ? this.inCar.z : null,
@@ -5568,7 +5627,7 @@ export class World3D {
         : null,
       nearInteriorExit,
       // V_21: room actions
-      nearRoomSpot: this._nearRoomSpot ? { type: this._nearRoomSpot.type, emoji: this._nearRoomSpot.type === 'fun' ? ((ROOM_FUN[this.interiorState?.layout?.kind] || ROOM_FUN.shop)[0]) : (this._nearRoomSpot.type === 'sleep' ? '😴' : '🪑') } : null,
+      nearRoomSpot: spotHud(this._nearRoomSpot, this.interiorState?.layout?.kind),
       roomSeated: this.roomSeat ? this.roomSeat.spot.type : null,
       nearNpcForRide,
       passengerCount,
@@ -5748,7 +5807,7 @@ export class World3D {
 
     // Remote Co-Op Friends (map indoor peers to their building exterior position!)
     for (const rp of this.remotePlayers.values()) {
-      const b = rp.interiorId ? BUILDING_BY_ID.get(rp.interiorId) : null;
+      const b = rp.interiorId ? BUILDING_BY_ID.get(rp.interiorId.split('#')[0]) : null;
       const rx = b ? b.x : rp.x;
       const rz = b ? b.z : rp.z;
       g.fillStyle = '#4df5ff';
