@@ -102,9 +102,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=26'),
-      import('./js/world3d-art.js?v=26'),
-      import('./js/audio.js?v=26'),
+      import('./js/world3d-logic.js?v=27'),
+      import('./js/world3d-art.js?v=27'),
+      import('./js/audio.js?v=27'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -137,7 +137,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(w3dInfo.friendBillboards, 5, 'should have 5 friend-face rooftop billboards');
   assert.ok(w3dInfo.kiosks >= 18, `should track >= 18 interactive kiosks (saw ${w3dInfo.kiosks})`);
   assert.equal(w3dInfo.hasSoccerBall, true, 'stadium should have interactive soccer ball');
-  assert.equal(w3dInfo.cars, 28, `3D world should have 28 vehicles (saw ${w3dInfo.cars})`);
+  assert.equal(w3dInfo.cars, 32, `3D world should have 32 vehicles incl. 4 scooters (saw ${w3dInfo.cars})`);
   assert.equal(w3dInfo.busSeats, 6, 'Meowami bus should have 6 seats');
   assert.ok(w3dInfo.npcs >= 85, `3D world should have >= 85 lively NPCs (saw ${w3dInfo.npcs})`);
   assert.deepEqual(
@@ -299,7 +299,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=26');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=27');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -321,7 +321,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=26');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=27');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -716,6 +716,93 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.ok(zAfter > -0.9, `the counter stops the player (z=${zAfter.toFixed(2)})`);
   await page.evaluate(async () => { await window.__punchFace.getWorld3D().exitDoorBuilding(); });
   await page.waitForTimeout(900);
+  // V_21: drivers are drawn whole, cars keep to their right-hand lane, the gift balloon opens on foot,
+  // seats face their tables with knees bent, stairs lead to floor 2, and a cat comes to sit with you.
+  const v21 = await page.evaluate(async () => {
+    const w = window.__punchFace.getWorld3D();
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const city = await import('/js/world3d-city-logic.js?v=27');
+    const act = await import('/js/world3d-activities-logic.js?v=27');
+    w._updateDetailCull?.(true);
+    let driversHidden = 0; let drivers = 0; let laneOff = 0; let laneCars = 0;
+    for (const c of w.cars) {
+      if (c.npcDriver?.mesh?.root) {
+        drivers++;
+        let hidden = false;
+        c.npcDriver.mesh.root.traverse((o) => { if (o.isMesh && !o.layers.isEnabled(0)) hidden = true; });
+        if (hidden) driversHidden++;
+      }
+      if (c.ai && c.loop && !c.parked && c.speed > 2) {
+        const lane = city.trafficLane(c.loop, c.kind);
+        let best = Infinity;
+        lane.forEach((a, i) => {
+          const b = lane[(i + 1) % lane.length];
+          const dx = b[0] - a[0]; const dz = b[1] - a[1];
+          const t = Math.max(0, Math.min(1, ((c.x - a[0]) * dx + (c.z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+          best = Math.min(best, Math.hypot(c.x - a[0] - dx * t, c.z - a[1] - dz * t));
+        });
+        laneCars++;
+        if (best > 2.5) laneOff++;
+      }
+    }
+    // Gift balloon: stand in the ring for a second.
+    if (w.activeDoorBuilding) { await w.exitDoorBuilding(); await sleep(900); }
+    if (w.inCar || w.ridingCar) w.toggleVehicle();
+    const popped0 = w.collection.balloonsPopped || 0;
+    w.balloonState = act.spawnPresentBalloon({ x: w.player.x, z: w.player.z }, Math.random, w.balloonState);
+    for (let i = 0; i < 20 && w.balloonState.active; i++) {
+      const b = w.balloonState.balloon;
+      if (b) { w.player.x = b.x; w.player.z = b.z; w.player.y = 0; w.player.vy = 0; }
+      await sleep(100);
+    }
+    const balloonPopped = !w.balloonState.active && (w.collection.balloonsPopped || 0) === popped0 + 1;
+    // Sit at the nail table: facing it, knees bent, hips on the seat.
+    await w.enterDoorBuilding('lemon-bakery'); await sleep(700);
+    const chair = w.roomSpots.find((s) => s.type === 'sit' && Math.abs(s.x + 4.0) < 0.01);
+    w.player.x = chair.x + Math.sin(chair.yaw) * 0.9; w.player.z = chair.z + Math.cos(chair.yaw) * 0.9;
+    await sleep(400);
+    const sat = w.roomAction();
+    await sleep(500);
+    const m = w.playerMesh;
+    const sit = { sat, seated: w.roomSeat?.spot.type, yaw: chair.yaw, knee: m.kneeL?.rotation.x || 0, rootY: m.root.position.y };
+    w.standUp(); await sleep(200);
+    await w.exitDoorBuilding(); await sleep(900);
+    // Stairs to floor 2 and back.
+    await w.enterDoorBuilding('hilltop-mansion'); await sleep(700);
+    const st = w.roomSpots.find((s) => s.type === 'stairs');
+    w.player.x = st.x; w.player.z = st.z + 0.3; await sleep(400);
+    w.roomAction(); await sleep(900);
+    const up = { floor: w.roomFloor, kind: w.interiorState.layout.kind, id: w._roomId() };
+    // Sit upstairs and wait for the cat.
+    const seat = w.roomSpots.find((s) => s.type === 'sit');
+    w.player.x = seat.x + Math.sin(seat.yaw) * 0.9; w.player.z = seat.z + Math.cos(seat.yaw) * 0.9;
+    await sleep(400);
+    const cash0 = w.cash;
+    w.roomAction();
+    await sleep(9500);
+    const cat = { phase: w.roomSeat?.cat?.state?.phase, gain: w.cash - cash0 };
+    w.standUp(); await sleep(200);
+    const st2 = w.roomSpots.find((s) => s.type === 'stairs');
+    w.player.x = st2.x; w.player.z = st2.z + 0.3; await sleep(400);
+    w.roomAction(); await sleep(900);
+    const down = { floor: w.roomFloor, id: w._roomId() };
+    await w.exitDoorBuilding(); await sleep(900);
+    return { drivers, driversHidden, laneCars, laneOff, balloonPopped, sit, up, cat, down };
+  });
+  assert.ok(v21.drivers > 3, `cars have NPC drivers (${v21.drivers})`);
+  assert.equal(v21.driversHidden, 0, 'no NPC driver is hidden (no frame-only drivers)');
+  assert.ok(v21.laneCars > 3, `traffic is moving (${v21.laneCars} cars)`);
+  assert.ok(v21.laneOff <= 1, `cars keep to their right-hand lane (${v21.laneOff} of ${v21.laneCars} off)`);
+  assert.ok(v21.balloonPopped, 'standing in the ring opens the gift balloon');
+  assert.ok(v21.sit.sat && v21.sit.seated === 'sit', 'sat on the nail-table chair');
+  assert.ok(Math.abs(v21.sit.yaw + Math.PI / 2) < 1e-6, 'the chair faces the nail table (west)');
+  assert.ok(v21.sit.knee > 1.3, `knees bent when seated (${v21.sit.knee.toFixed(2)})`);
+  assert.ok(v21.sit.rootY < 0, `hips on the seat, not floating (root y ${v21.sit.rootY.toFixed(2)})`);
+  assert.deepEqual(v21.up, { floor: 2, kind: 'karaoke', id: 'hilltop-mansion#2' }, 'stairs lead to the karaoke room upstairs');
+  assert.equal(v21.cat.phase, 'stay', 'a cat came to sit with you');
+  assert.ok(v21.cat.gain >= 15, `the cat leaves a tip (+${v21.cat.gain})`);
+  assert.deepEqual(v21.down, { floor: 1, id: 'hilltop-mansion' }, 'stairs lead back down');
+
 
   // V_17: on an iPad the car camera starts behind the car, and a resting finger doesn't freeze it.
   const ipad = await browser.newContext({ ...devices['iPad Pro 11 landscape'] });
@@ -756,7 +843,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v26 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v27 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors) + V_21 (lanes, balloon, seats, knees, floor 2, cat), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });
