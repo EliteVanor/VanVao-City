@@ -102,9 +102,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=33'),
-      import('./js/world3d-art.js?v=33'),
-      import('./js/audio.js?v=33'),
+      import('./js/world3d-logic.js?v=34'),
+      import('./js/world3d-art.js?v=34'),
+      import('./js/audio.js?v=34'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -299,7 +299,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=33');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=34');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -321,7 +321,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=33');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=34');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -725,8 +725,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const v21 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const city = await import('/js/world3d-city-logic.js?v=33');
-    const act = await import('/js/world3d-activities-logic.js?v=33');
+    const city = await import('/js/world3d-city-logic.js?v=34');
+    const act = await import('/js/world3d-activities-logic.js?v=34');
     w._updateDetailCull?.(true);
     let driversHidden = 0; let drivers = 0; let laneOff = 0; let laneCars = 0;
     for (const c of w.cars) {
@@ -847,7 +847,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(await page.evaluate(() => window.__v23npc.mesh.root.visible), false, 'the dead NPC vanished in a puff');
   const shop23 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=33');
+    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=34');
     const post = BUILDING_INTERACTIONS.find((it) => it.specialAction === 'clearWanted');
     w.cash = 5000;
     const v = w.combat.vendor;
@@ -893,6 +893,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     const sn = w.combat.logic.WEAPONS.find((x) => x.cat === 'sniper' && x.scope >= 4 && w.combat.logic.vendorFor(x) === 'park');
     w.combat.buy('buy:' + sn.id, 'park');
     w.equipWeapon(sn.id);
+    if (w.cameraMode !== 'normal') { w.cameraMode = 'normal'; w._onCameraModeChanged('firstperson'); }
     const fov0 = w.camera.fov;
     w.toggleScope();
     return { id: sn.id, fov0, scoped: w.combat.scoped, weapon: w.combat.hud().weapon };
@@ -900,8 +901,19 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.ok(scope.scoped && scope.weapon === scope.id, 'the sniper is equipped and scoped');
   await page.waitForFunction((f0) => window.__punchFace.getWorld3D().camera.fov < f0 / 2, scope.fov0, { timeout: 30000 });
   assert.ok(await page.evaluate(() => !document.getElementById('w3d-scope').hidden), 'the scope overlay shows');
+  // V_30: a scope from third person looks through first person (free pitch both ways), and leaving
+  // the scope brings the third-person view back.
+  const scope30 = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const mode = w.cameraMode;
+    const look = (pitch) => { w.cameraPitch = pitch; w._step(0); const d = new w.camera.position.constructor(); w.camera.getWorldDirection(d); return +d.y.toFixed(2); };
+    return { mode, up: look(-1.1), down: look(1.1) };
+  });
+  assert.equal(scope30.mode, 'firstperson', 'V_30: scoping from third person switches to first person');
+  assert.ok(scope30.up > 0.8 && scope30.down < -0.8, `V_30: the scoped view looks far up and down ${JSON.stringify(scope30)}`);
   await page.evaluate(() => window.__punchFace.getWorld3D().toggleScope());
   await page.waitForFunction(() => document.getElementById('w3d-scope').hidden, null, { timeout: 20000 });
+  assert.equal(await page.evaluate(() => window.__punchFace.getWorld3D().cameraMode), 'normal', 'V_30: leaving the scope restores the third-person view');
 
   // V_25: status rows (10 hearts, 10 vests, 10 bolts, no food), the 6-slot hotbar (click and keys),
   // stamina (sprint drains, locked at 0 until 30%), and the armor seller at the gym with a perk and a worn vest.
@@ -1066,6 +1078,26 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(v29.n.view, 0, 'v29: stand-ins never draw in the view');
   assert.equal(v29.camLayer, false, 'v29: the view camera keeps only layer 0 between frames');
   assert.deepEqual(v29.audit, [], 'v29: nothing merged changed after the merge');
+  // V_30: each car's paint panels draw as one mesh and each light pair as one; repaint and the
+  // per-frame light colour still reach them.
+  const v30car = await page.evaluate(async () => {
+    const w = window.__punchFace.getWorld3D();
+    const car = w.cars.find((c) => c.kind === 'car' && !c.spec?.police && c.mesh.paintTargets?.length);
+    const ud = car.mesh.userData;
+    const art = await import('/js/world3d-art.js?v=34');
+    const before = car.mesh.paintTargets[0].material;
+    art.repaintVehicle3D(car.mesh, '#33cc66');
+    const repainted = car.mesh.paintTargets[0].material !== before;
+    car.mesh.paintTargets[0].material = before;
+    return {
+      repainted,
+      paint: car.mesh.paintTargets.length, merged: car.mesh.paintTargets[0].userData.batched || 0,
+      hl: ud.headlights.length, tl: ud.taillights.length, same: ud.headlights === car.mesh.headlights,
+      inScene: car.mesh.paintTargets.every((m) => m.parent === car.mesh.chassis),
+    };
+  });
+  assert.ok(v30car.paint === 1 && v30car.merged >= 3 && v30car.inScene && v30car.repainted, `v30: a car's paint panels are one mesh ${JSON.stringify(v30car)}`);
+  assert.ok(v30car.hl === 1 && v30car.tl === 1 && v30car.same, `v30: each light pair is one mesh ${JSON.stringify(v30car)}`);
 
   // V_22: on an iPhone a quick second tap never zooms the page (its default is cancelled, the button
   // still gets exactly one click), and the thumb controls are white glyph circles, not emoji.
@@ -1172,6 +1204,38 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(await lpage.evaluate(() => ['w3d-touch-sprint', 'w3d-touch-cam', 'w3d-touch-cam-foot'].filter((id) => document.getElementById(id))), [], 'iphone landscape: no sprint or camera-mode buttons on touch (V_27)');
   assert.deepEqual(mt27.map((r) => r.stillHeld), [true, true], 'iphone landscape: the thumb was still running when the slot switched');
   assert.deepEqual(mt27.map((r) => r.switched), [true, true], `iphone landscape: a second-finger tap switches the hotbar slot while running ${JSON.stringify(mt27)}`);
+  // V_30: thumb on the joystick pushing sideways, a second finger slowly dragging the view (1 px steps,
+  // as on 120 Hz screens): the drag turns the view as it does alone, and the foot follow camera
+  // no longer spins it away.
+  const drag30 = await (async () => {
+    const cdp = await land.newCDPSession(lpage);
+    const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+    const { h, pt } = await lpage.evaluate(() => {
+      let pt = null;
+      for (let y = innerHeight * 0.2; y < innerHeight * 0.7 && !pt; y += 10) for (let x = innerWidth * 0.5; x < innerWidth * 0.8; x += 10) { if (document.elementFromPoint(x, y)?.id === 'world3d-canvas') { pt = { x, y }; break; } }
+      return { h: innerHeight, pt };
+    });
+    const yaw = () => lpage.evaluate(() => window.__punchFace.getWorld3D().cameraYaw);
+    const run = async (joy) => {
+      const thumb = joy ? [{ x: 160, y: h - 90, id: 1 }] : [];
+      if (joy) { await touch('touchStart', [{ x: 120, y: h - 90, id: 1 }]); await touch('touchMove', thumb); await lpage.waitForTimeout(300); }
+      await touch('touchStart', [...thumb, { ...pt, id: 2 }]);
+      let y0 = 0;
+      for (let i = 1; i <= 40; i++) {
+        await touch('touchMove', [...thumb, { x: pt.x - i, y: pt.y, id: 2 }]);
+        await lpage.waitForTimeout(8);
+        if (i === 8) { await lpage.waitForTimeout(100); y0 = await yaw(); }
+      }
+      await lpage.waitForTimeout(100);
+      const d = (await yaw()) - y0;
+      if (joy) await touch('touchEnd', [{ ...pt, id: 2 }]);
+      await touch('touchEnd', []);
+      await lpage.waitForTimeout(300);
+      return +d.toFixed(3);
+    };
+    return { pt, solo: await run(false), joy: await run(true) };
+  })();
+  assert.ok(drag30.pt && drag30.solo > 0.15 && Math.abs(drag30.joy - drag30.solo) < 0.06, `V_30 iphone landscape: a slow drag turns the view the same with the joystick held ${JSON.stringify(drag30)}`);
   // Hearts and stamina sit just above the hotbar on phones too (Minecraft layout), not under the minimap.
   await lpage.waitForFunction(() => document.getElementById('w3d-status')?.getBoundingClientRect().width > 0, null, { timeout: 20000 });
   const rows26 = await lpage.evaluate(() => {
@@ -1224,7 +1288,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v33 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors) + V_21 (lanes, balloon, seats, knees, floor 2, cat) + V_22 (no iPhone zoom, glyph thumb controls) + V_23 (combat, vendor, armor, respawn) + V_24 (60-gun armory, pier vendor, scope) + V_25 (status rows, hotbar, stamina, armor seller) + V_26 (car damage, wrecks, props, police fire) + V_27 (wheel zoom, two-finger taps, bottom hotbar, fewer draw calls) + V_28 (empty-hands HUD) + V_29 (merge by area, shadow stand-ins), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v34 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors) + V_21 (lanes, balloon, seats, knees, floor 2, cat) + V_22 (no iPhone zoom, glyph thumb controls) + V_23 (combat, vendor, armor, respawn) + V_24 (60-gun armory, pier vendor, scope) + V_25 (status rows, hotbar, stamina, armor seller) + V_26 (car damage, wrecks, props, police fire) + V_27 (wheel zoom, two-finger taps, bottom hotbar, fewer draw calls) + V_28 (empty-hands HUD) + V_29 (merge by area, shadow stand-ins) + V_30 (first-person scope, two-finger look), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

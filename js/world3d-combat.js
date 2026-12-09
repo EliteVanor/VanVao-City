@@ -4,13 +4,13 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 import { loadJSON, saveJSON } from './storage.js';
-import * as audio from './audio.js?v=33';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=33';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle } from './world3d-logic.js?v=33';
-import * as C from './world3d-combat-logic.js?v=33';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=33';
-import * as G from './world3d-gear-logic.js?v=33';
-import * as C_FX from './world3d-wreck-logic.js?v=33';
+import * as audio from './audio.js?v=34';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=34';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle } from './world3d-logic.js?v=34';
+import * as C from './world3d-combat-logic.js?v=34';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=34';
+import * as G from './world3d-gear-logic.js?v=34';
+import * as C_FX from './world3d-wreck-logic.js?v=34';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
