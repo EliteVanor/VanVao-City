@@ -3154,15 +3154,15 @@ export function kneeBend(legRot) {
  * The body lies on its back with its head toward -yaw; the head centre is `headY`
  * from the root, and the back is `backHalf` below the root's height.
  */
-export const LIE_FIT = { scale: 0.85, headY: 2.22, headHalf: 0.51, boardGap: 0.12, backHalf: 0.26, mattressTop: 0.65, kneesUp: -0.6, feetReach: 0.74 };
+export const LIE_FIT = { scale: 0.8, headY: 2.22, headHalf: 0.51, boardGap: 0.1, backHalf: 0.26, mattressTop: 0.65, legs: 0, feetReach: 0.85 };
 export function lyingRoot(spot) {
-  const k = LIE_FIT.scale; // a sleeping body curls up a little, so it fits a 2.2 m bed
+  const k = LIE_FIT.scale; // a sleeping body is drawn at 80% so it fits a 2.2 m bed
   const f = [Math.sin(spot.yaw), Math.cos(spot.yaw)];
   // The pillow sits 0.3 m from the bed's head end; the top of the head stops at the headboard.
   const shift = Number.isFinite(spot?.hx) ? LIE_FIT.headHalf * k + LIE_FIT.boardGap - 0.3 : 0;
   const hx = (Number.isFinite(spot?.hx) ? spot.hx : spot.x) + f[0] * shift;
   const hz = (Number.isFinite(spot?.hz) ? spot.hz : spot.z) + f[1] * shift;
-  // Knees bent up, so the feet end `feetReach` past the hip instead of 0.85.
+  // Legs lie flat along the mattress: the feet end `feetReach` past the hip.
   const feet = (LIE_FIT.headY - 0.85 + LIE_FIT.feetReach) * k;
   return {
     x: hx + f[0] * LIE_FIT.headY * k,

@@ -405,3 +405,9 @@ test('lying down: head on the pillow, whole body inside the room, on every bed',
   }
   assert.ok(beds >= 10, `checked ${beds} beds`);
 });
+
+test('lying down: legs lie flat on the mattress, knees straight', async () => {
+  const { LIE_FIT } = await import('../js/world3d-logic.js?v=27');
+  assert.equal(LIE_FIT.legs, 0, 'hips straight, so the legs lie along the bed');
+  assert.equal(kneeBend(LIE_FIT.legs), 0, 'knees straight');
+});
