@@ -104,7 +104,7 @@ function applyRoomPose(m, type, x, y, z, yaw, t = 0, spot = null) {
     const r = lyingRoot(spot || { x, z, yaw });
     m.root.rotation.set(-Math.PI / 2, yaw, 0, 'YXZ');
     m.root.position.set(r.x, r.y, r.z);
-    m.legL.rotation.x = LIE_FIT.kneesUp; m.legR.rotation.x = LIE_FIT.kneesUp;
+    m.legL.rotation.x = LIE_FIT.legs; m.legR.rotation.x = LIE_FIT.legs;
     m.armL.rotation.x = 0; m.armR.rotation.x = 0;
     m.body.position.y = Math.sin(t * 1.6) * 0.02;
     m.root.scale.setScalar(r.scale);
