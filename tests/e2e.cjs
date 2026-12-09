@@ -464,7 +464,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/v10_eject.png` : '/dev/null' }).catch(() => {});
   await page.evaluate(() => window.__punchFace.getWorld3D().toggleVehicle());
 
-  // V_10: Mouse-wheel zoom for third person; zooming all the way in enters first person
+  // V_10: Mouse-wheel zoom for third person; zooming all the way in enters first person.
+  // V_25: on foot the plain wheel picks the hotbar slot, so zoom is Alt + wheel (held through the V_11 checks).
+  await page.keyboard.down('Alt');
   const box = await page.locator('#world3d-canvas').first().boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   const zoom0 = await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.cameraMode = 'normal'; w.cameraZoom = 1; return w.cameraZoom; });
@@ -504,6 +506,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.ok(fpLook.pitch < 0, 'mouse up looks up');
   assert.ok(fpLook.dirX > 0.4, 'camera really faces the new direction');
   await page.mouse.wheel(0, 120);
+  await page.keyboard.up('Alt');
   await page.waitForFunction(() => !document.pointerLockElement, null, { timeout: 5000 });
   await page.evaluate(() => { window.__punchFace.getWorld3D().cameraZoom = 1; });
 
