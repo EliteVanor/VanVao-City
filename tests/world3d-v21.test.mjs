@@ -294,3 +294,51 @@ test('a seated body rests its thighs on the seat, and its feet near the floor on
   const footY = seatedRootY(0.45) + SEAT_FIT.hipY - 0.32 - 0.21;
   assert.ok(footY > -0.05 && footY < 0.12, `feet at ${footY.toFixed(2)} m`);
 });
+
+// ---------- two floors ----------
+import { UPPER_FLOORS, buildingFloorLayout, floorRoomId, STAIRS } from '../js/world3d-interior-logic.js?v=27';
+import { BUILDINGS } from '../js/world3d-logic.js?v=27';
+
+test('two-floor buildings: stairs on both floors, reachable, clear of furniture', () => {
+  assert.ok(Object.keys(UPPER_FLOORS).length >= 5);
+  for (const id of Object.keys(UPPER_FLOORS)) {
+    const b = BUILDINGS.find((x) => x.id === id);
+    assert.ok(b && b.doorEnterable, `${id} is an enterable building`);
+    for (const floor of [1, 2]) {
+      for (const lite of [false, true]) {
+        const L = buildingFloorLayout(b, floor, { lite });
+        assert.equal(L.floor, floor);
+        assert.ok(L.stairs, `${id} floor ${floor} has stairs`);
+        assert.equal(L.stairs.dir, floor === 1 ? 'up' : 'down');
+        const st = L.spots.filter((s) => s.type === 'stairs');
+        assert.equal(st.length, 1, `${id} floor ${floor} has one stairs spot`);
+        const cells = reachableCells(L.colliders);
+        assert.ok(cells.some(([x, z]) => Math.hypot(x - st[0].x, z - st[0].z) <= 0.6), `${id} floor ${floor} stairs reachable from the door`);
+        // The stairs collider is the last one; it overlaps no furniture collider.
+        const sc = L.colliders[L.colliders.length - 1];
+        for (const c of L.colliders.slice(0, -1)) {
+          const hit = c.minX < sc.maxX && c.maxX > sc.minX && c.minZ < sc.maxZ && c.maxZ > sc.minZ;
+          assert.ok(!hit, `${id} floor ${floor}: stairs overlap furniture`);
+        }
+        // The spot to stand on is outside every collider.
+        assert.ok(L.colliders.every((c) => !(st[0].x > c.minX && st[0].x < c.maxX && st[0].z > c.minZ && st[0].z < c.maxZ)));
+      }
+    }
+    assert.equal(floorRoomId(id, 1), id);
+    assert.equal(floorRoomId(id, 2), `${id}#2`);
+  }
+  // A one-floor building gets no stairs.
+  const plain = BUILDINGS.find((x) => x.doorEnterable && !UPPER_FLOORS[x.id]);
+  assert.equal(buildingFloorLayout(plain, 1).stairs, null);
+  assert.ok(STAIRS.rise * STAIRS.steps < 2.5);
+});
+
+test('spot HUD: every spot type has an emoji, a label and a verb', async () => {
+  const { spotHud } = await import('../js/world3d-room-actions-logic.js?v=27');
+  assert.equal(spotHud(null), null);
+  for (const sp of [{ type: 'sit' }, { type: 'sleep' }, { type: 'fun' }, { type: 'stairs', dir: 'up' }, { type: 'stairs', dir: 'down' }]) {
+    const h = spotHud(sp, 'cafe');
+    assert.ok(h.emoji && h.label && h.verb, JSON.stringify(sp));
+  }
+  assert.notEqual(spotHud({ type: 'stairs', dir: 'up' }).emoji, spotHud({ type: 'stairs', dir: 'down' }).emoji);
+});
