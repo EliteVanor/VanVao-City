@@ -6,14 +6,14 @@ import { loadJSON, saveJSON } from './storage.js';
 import { loadFriendFace } from './face.js';
 import { SKINS, SKIN_ORDER, layout } from './bodies.js';
 import { BACKGROUNDS, BG_ORDER } from './backgrounds.js';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=28';
-import { Entrance } from './entrance.js?v=28';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=29';
+import { Entrance } from './entrance.js?v=29';
 import { setBoil } from './crayon.js';
-import { loadRewards, RewardPopup } from './rewards.js?v=28';
-import { PrizeCinema } from './cinema.js?v=28';
+import { loadRewards, RewardPopup } from './rewards.js?v=29';
+import { PrizeCinema } from './cinema.js?v=29';
 import { getBlob } from './storage.js';
-import * as audio from './audio.js?v=28';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=28';
+import * as audio from './audio.js?v=29';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=29';
 
 const $ = (id) => document.getElementById(id);
 
@@ -145,15 +145,15 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=28'),
-      import('./world3d-logic.js?v=28'),
-      import('./world3d-events.js?v=28'),
-      import('./world3d-touch.js?v=28'),
+      import('./world3d.js?v=29'),
+      import('./world3d-logic.js?v=29'),
+      import('./world3d-events.js?v=29'),
+      import('./world3d-touch.js?v=29'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=28').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=29').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -180,6 +180,7 @@ async function launch3dWorld(autoRoom = '') {
       // V_19: the task / event / hint dock starts closed every time the world opens.
       setDockOpen(false);
       applyGlyphs($('w3d-touch'));
+      $('w3d-weapon-chip')?.addEventListener('click', () => world3d?.cycleWeapon?.(1));
       touchCtrl = tmod.createTouchController({
         $,
         getWorld3D: () => world3d,
@@ -763,6 +764,7 @@ function update3dHud(h) {
     }
   }
   $('w3d-wanted').textContent = h.wanted > 0 ? '⭐'.repeat(h.wanted) : '';
+  if (h.combat) renderCombatHud(h.combat);
 
   const isPassenger = !!(h.ridingPeer || h.ridingCar);
   const onFoot = !h.inCar && !isPassenger;
@@ -1126,7 +1128,10 @@ function openShopModal(interaction) {
     priceSpan.textContent = item.price > 0 ? `💵 ${item.price}` : 'Miễn phí';
     b.append(nameSpan, priceSpan);
     b.addEventListener('click', () => {
-      if (world3d.buyShopItem(targetId, item.id)) syncBal();
+      if (!world3d.buyShopItem(targetId, item.id)) return;
+      syncBal();
+      // V_23: the vendor's list changes after a buy (a gun turns into its ammo row).
+      if (targetId === 'gun-vendor' && world3d.combat) openShopModal(world3d.combat.vendorInteraction());
     });
     return b;
   }));
@@ -1163,6 +1168,51 @@ function openShopModal(interaction) {
 
   const dlg = $('w3d-shop');
   if (!dlg.open) dlg.showModal();
+}
+
+// V_23: combat HUD (bars, weapon chip, hurt and adrenaline edge, the touch attack glyph).
+const WEAPON_CHIP_ICON = { melee: '👊', special: '⚡', backup: '🔫', primary: '🔫', sniper: '🎯', heavy: '💥' };
+const ATTACK_GLYPH = { melee: 'fist', bolt: 'rod' };
+function renderCombatHud(c) {
+  const hpK = c.maxHp ? c.hp / c.maxHp : 0;
+  const hp = $('w3d-hp');
+  if (hp) {
+    $('w3d-hp-fill').style.width = `${(hpK * 100).toFixed(1)}%`;
+    hp.classList.toggle('low', hpK < 0.3);
+    hp.classList.toggle('mid', hpK >= 0.3 && hpK < 0.6);
+    hp.setAttribute('aria-valuenow', String(c.hp));
+  }
+  const ar = $('w3d-armor');
+  if (ar) {
+    $('w3d-armor-fill').style.width = `${((c.armor / c.maxArmor) * 100).toFixed(1)}%`;
+    ar.classList.toggle('empty', c.armor <= 0);
+    ar.setAttribute('aria-valuenow', String(c.armor));
+  }
+  const chip = $('w3d-weapon-chip');
+  if (chip) {
+    $('w3d-weapon-ico').textContent = WEAPON_CHIP_ICON[c.cat] || '🔫';
+    const ammo = c.reloading ? 'Thay đạn…' : (c.mag === null ? '∞' : `${c.mag}/${c.reserve}`);
+    $('w3d-weapon-ammo').textContent = ammo;
+    chip.classList.toggle('reloading', c.reloading);
+    chip.setAttribute('aria-label', `Vũ khí: ${c.weaponName}, ${c.mag === null ? 'không cần đạn' : `${c.mag} viên, dự trữ ${c.reserve}`}. Chạm để đổi.`);
+    chip.title = c.weaponName;
+  }
+  const hurt = $('w3d-hurt');
+  if (hurt) {
+    hurt.classList.toggle('on', c.hurt);
+    hurt.classList.toggle('adrenaline', c.adrenaline && !c.hurt && !c.dead);
+    hurt.classList.toggle('dead', c.dead);
+  }
+  const atk = $('w3d-touch-attack');
+  if (atk) {
+    setGlyph(atk, ATTACK_GLYPH[c.mode] || 'fire');
+    atk.setAttribute('aria-label', `Tấn công bằng ${c.weaponName}`);
+  }
+  const rl = $('w3d-touch-reload');
+  if (rl) {
+    rl.hidden = c.mag === null;
+    rl.classList.toggle('busy', c.reloading);
+  }
 }
 
 // V_21: the room timing game overlay. The world owns the state; this only draws it.

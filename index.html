@@ -12,9 +12,9 @@
   <meta property="og:image" content="https://elitevanor.github.io/VanVao-City/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=28">
+  <link rel="stylesheet" href="css/style.css?v=29">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=28"></script>
+  <script type="module" src="js/main.js?v=29"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -133,6 +133,12 @@
         <canvas id="world3d-minimap" width="156" height="156" role="button" tabindex="0" aria-label="Chạm để mở bản đồ toàn thành phố Mèowami"></canvas>
         <span class="w3d-minimap-expand" aria-hidden="true">⤢</span>
       </div>
+      <!-- V_23: health and armor under the square minimap, then the weapon chip (tap to switch). -->
+      <div class="w3d-vitals" id="w3d-vitals">
+        <div class="w3d-bar w3d-bar-hp" id="w3d-hp" role="meter" aria-label="Máu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="w3d-hp-fill"></i></div>
+        <div class="w3d-bar w3d-bar-armor" id="w3d-armor" role="meter" aria-label="Giáp" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0"><i id="w3d-armor-fill"></i></div>
+        <button id="w3d-weapon-chip" class="w3d-weapon-chip" type="button" aria-label="Đổi vũ khí"><span id="w3d-weapon-ico" aria-hidden="true">🔫</span><span id="w3d-weapon-ammo" class="wc-ammo"></span></button>
+      </div>
       <div class="w3d-veh-meta">
         <div class="w3d-car-badge" id="w3d-car-badge" hidden></div>
         <div class="w3d-nitro-pill" id="w3d-nitro-pill" hidden aria-label="Bình Nitro">
@@ -167,7 +173,7 @@
         <p id="w3d-timing-dots" class="w3d-timing-dots" aria-live="polite"></p>
         <button id="w3d-timing-press" class="btn big-btn w3d-timing-press" type="button">👆 Bấm!</button>
       </div>
-      <div id="w3d-tip" class="w3d-controls-tip">WASD • Shift: Chạy/Nitro • Space: Nhảy/Drift • F: Tương tác/Lên xe • C: Góc nhìn • Lăn chuột: Phóng/Thu • Q: Đồ chơi • P: MeoOS • K: Chụp ảnh</div>
+      <div id="w3d-tip" class="w3d-controls-tip">WASD • Shift: Chạy/Nitro • Space: Nhảy/Drift • F: Tương tác/Lên xe • Chuột trái: Tấn công • 1-6: Vũ khí • R: Thay đạn • C: Góc nhìn • Q/E: Đồ chơi • P: MeoOS • K: Chụp ảnh</div>
     </div>
 
     <!-- Crayon Toy Wheel Overlay (Q / Gadget Button) -->
@@ -401,6 +407,10 @@
       </div>
     </aside>
 
+    <div id="w3d-fx-layer" class="w3d-fx-layer" aria-hidden="true"></div>
+    <div id="w3d-reticle" class="w3d-reticle" hidden aria-hidden="true"></div>
+    <div id="w3d-hurt" class="w3d-hurt" aria-hidden="true"></div>
+
     <!-- V_22 Gangstar-style thumb controls (data-mode: foot | drive | heli). Exempt from the crayon rule; glyphs come from js/touch-icons.js. -->
     <div id="w3d-touch" class="w3d-touch" data-mode="foot" aria-label="Điều khiển cảm ứng">
       <!-- Left controls -->
@@ -449,6 +459,8 @@
 
         <!-- On-Foot Thumb Arc -->
         <div class="w3d-foot-arc only-foot">
+          <button id="w3d-touch-attack" class="touch-btn circle-btn arc-attack" type="button" aria-label="Tấn công" data-glyph="fist"></button>
+          <button id="w3d-touch-reload" class="touch-btn circle-btn arc-reload" type="button" aria-label="Thay đạn" data-glyph="reload"></button>
           <button id="w3d-touch-sprint" class="touch-btn circle-btn arc-sprint" type="button" aria-pressed="false" aria-label="Chạy nhanh" data-glyph="sprint"></button>
           <button id="w3d-touch-toy" class="touch-btn circle-btn arc-toy" type="button" aria-label="Dùng đồ chơi đang cầm"><span class="tg" data-glyph="toy"></span><span id="w3d-touch-toy-badge" class="tbadge" aria-hidden="true">🎉</span></button>
           <button id="w3d-touch-jump" class="touch-btn circle-btn arc-jump" type="button" aria-label="Nhảy" data-glyph="jump"></button>

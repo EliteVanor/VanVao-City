@@ -3,9 +3,10 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=29';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=28';
+} from './world3d-city-logic.js?v=29';
 
 export const WORLD = {
   minX: -320,
@@ -1439,7 +1440,9 @@ for (const shop of SHOPS) {
 
 const SHOP_BY_ID = new Map(SHOPS.map((s) => [s.id, s]));
 
-export const BUILDING_INTERACTIONS = BUILDINGS.map((b) => {
+export const BUILDING_INTERACTIONS = BUILDINGS.map((b) => withPostItems(baseInteraction(b)));
+
+function baseInteraction(b) {
   const dp = doorPoint(b, 1.4);
   const doorPos = { x: Number(dp.x.toFixed(2)), z: Number(dp.z.toFixed(2)) };
   const shop = SHOP_BY_ID.get(b.id);
@@ -1472,7 +1475,14 @@ export const BUILDING_INTERACTIONS = BUILDINGS.map((b) => {
     helpReward: spec.helpReward,
     ...(spec.specialAction ? { specialAction: spec.specialAction } : {}),
   };
-});
+}
+
+// V_23: every police post (any interaction that clears stars) also sells the armor vest.
+function withPostItems(it) {
+  if (it?.specialAction !== 'clearWanted' || it.items.some((x) => x.id === ARMOR_ITEM.id)) return it;
+  return { ...it, items: [...it.items, ARMOR_ITEM] };
+}
+
 
 const INTERACTION_BY_ID = new Map();
 for (const entry of BUILDING_INTERACTIONS) {

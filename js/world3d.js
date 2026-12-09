@@ -8,9 +8,10 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes } from './world3d-batch.js?v=28';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=28';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=28';
+import { batchStaticMeshes } from './world3d-batch.js?v=29';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=29';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=29';
+import { Combat } from './world3d-combat.js?v=29';
 import { SKINS } from './bodies.js';
 import { loadJSON, saveJSON } from './storage.js';
 import {
@@ -27,21 +28,21 @@ import {
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=28';
+} from './world3d-logic.js?v=29';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved,
-} from './world3d-city-logic.js?v=28';
+} from './world3d-city-logic.js?v=29';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=28';
+} from './world3d-tasks.js?v=29';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=28';
+} from './world3d-events.js?v=29';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -56,15 +57,15 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=28';
-import { WorldMultiplayer } from './world3d-mp.js?v=28';
-import * as audio from './audio.js?v=28';
-import { buildOutsideVista3D } from './world3d-outside.js?v=28';
+} from './world3d-art.js?v=29';
+import { WorldMultiplayer } from './world3d-mp.js?v=29';
+import * as audio from './audio.js?v=29';
+import { buildOutsideVista3D } from './world3d-outside.js?v=29';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=28';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=28';
+} from './world3d-weather-logic.js?v=29';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=29';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -73,14 +74,14 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=28';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=28';
-import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=28';
+} from './world3d-activities-logic.js?v=29';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=29';
+import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=29';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=28';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=28';
+} from './world3d-room-actions-logic.js?v=29';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=29';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -466,6 +467,8 @@ export class World3D {
     this._buildTraffic();
     this._attachNpcDrivers();
     this._buildNpcs();
+    // V_23: weapons, NPC fights, deaths, the gun vendor and the spawn point.
+    this.combat = new Combat(this, { isSpotClear: (x, z) => isWorldSpotClear(x, z, { margin: 2.2, avoidRoads: true, avoidDoors: true }) });
     this.streetLife = buildStreetLife3D(this.exteriorGroup, {
       nightGlowList: this.nightGlowList,
       isClear: (x, z, margin) => isWorldSpotClear(x, z, { margin, avoidRoads: false, avoidDoors: true }),
@@ -2510,6 +2513,12 @@ export class World3D {
 
   /** Buy an item at any of the 58 Mèowami buildings using Bút Sáp Cash (💵)! */
   buyShopItem(buildingId, itemId) {
+    if (buildingId === 'gun-vendor') {
+      const ok = Boolean(this.combat?.buy(itemId));
+      this._vendorHud = null;
+      this._emitHud();
+      return ok;
+    }
     const shop = getBuildingInteraction(buildingId);
     const item = shop?.items?.find((it) => it.id === itemId);
     if (!item) return false;
@@ -2534,7 +2543,11 @@ export class World3D {
       this.buffs.speed = 30;
       this.buffs.jump = 30;
       this.cb.onToast?.(`✨ ${item.name} — Chạy nhanh + Nhảy cao 30s!`);
+    } else if (item.effect === 'armor') {
+      this.combat?.addArmor();
+      this.cb.onToast?.(`🦺 ${item.name}: giáp đầy, đỡ bớt sát thương!`);
     } else if (item.effect === 'heal') {
+      this.combat?.heal(60);
       this.buffs.speed = Math.max(this.buffs.speed, 18);
       this.buffs.jump = Math.max(this.buffs.jump, 18);
       this.cb.onToast?.(`💖 ${item.name} — Hồi đầy năng lượng Mèowami!`);
@@ -2724,6 +2737,10 @@ export class World3D {
         }
 
         if (!this.inCar && !this.ridingCar && !this.ridingPeerId) {
+          if (this.combat?.nearVendor()) {
+            this.cb.onOpenShop?.(this.combat.vendorInteraction());
+            return;
+          }
           const nearShop = findNearestShop(this.player.x, this.player.z, this.player.y);
           if (nearShop) {
             this.cb.onOpenShop?.(getBuildingInteraction(nearShop.id) || nearShop);
@@ -2776,9 +2793,14 @@ export class World3D {
       } else if (k === 'c') {
         e.preventDefault();
         this.cycleCameraMode();
-      } else if ((k === 'e' || k === 'r') && !e.defaultPrevented) {
+      } else if (k === 'e' && !e.defaultPrevented) {
         e.preventDefault();
         this.useActiveToy();
+      } else if (k === 'r') {
+        e.preventDefault();
+        this.combat?.reload();
+      } else if (k >= '1' && k <= '6') {
+        this.combat?.selectSlot(Number(k));
       }
     };
     this._onKeyUp = (e) => this.keys.delete(e.key.toLowerCase());
@@ -2792,6 +2814,8 @@ export class World3D {
     });
     this._coarsePointer = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     this.canvas.addEventListener('pointerdown', (e) => {
+      // V_23: the left mouse button attacks (hold for automatic weapons); dragging still turns the camera.
+      if (e.pointerType === 'mouse' && e.button === 0 && this.running) this.combat?.setTrigger(true);
       if (e.pointerType === 'mouse') this._requestMouseLook();
       if (this.dragPointerId !== null) return;
       this.dragging = true;
@@ -2829,6 +2853,7 @@ export class World3D {
       this.cameraPitch = look.pitch;
     });
     const endDrag = (e) => {
+      if (e.pointerType === 'mouse' && e.button === 0) this.combat?.setTrigger(false);
       if (e.pointerId === this.dragPointerId) {
         this.dragging = false;
         this.dragPointerId = null;
@@ -3996,7 +4021,8 @@ export class World3D {
     this.lastNow = performance.now();
     const tick = (now) => {
       if (!this.running) return;
-      const frameMs = now - this.lastNow;
+      // The first rAF timestamp can be earlier than the performance.now() taken in start(): never step backwards.
+      const frameMs = Math.max(0, now - this.lastNow);
       const dt = Math.min(frameMs / 1000, 0.05);
       this.lastNow = now;
       this._adaptiveRes = stepAdaptiveRes(this._adaptiveRes, frameMs);
@@ -4028,7 +4054,13 @@ export class World3D {
     this.touchJump = false;
     this.dragging = false;
     this.dragPointerId = null;
+    this.combat?.setTrigger(false);
   }
+
+  // V_23: touch and HUD entry points for combat.
+  setTrigger(on) { this.combat?.setTrigger(on); }
+  reloadWeapon() { return this.combat?.reload(); }
+  cycleWeapon(dir = 1) { this.combat?.cycleWeapon(dir); this._emitHud(); }
 
   stop() {
     this.running = false;
@@ -4121,6 +4153,7 @@ export class World3D {
   _step(dt) {
     this.elapsed += dt;
     const inp = this._readInput();
+    if (this.combat?.blocksMove()) { inp.forward = 0; inp.right = 0; inp.jump = false; inp.sprint = false; }
 
     if (this.buffs.speed > 0) this.buffs.speed = Math.max(0, this.buffs.speed - dt);
     if (this.buffs.jump > 0) this.buffs.jump = Math.max(0, this.buffs.jump - dt);
@@ -4392,7 +4425,7 @@ export class World3D {
         dive: inp.dive,
         jump: this.fishingState.phase === 'idle' ? inp.jump : false,
         cameraYaw: this.cameraYaw,
-        speedMul: buffMul * skateMul * haloMul,
+        speedMul: buffMul * skateMul * haloMul * (this.combat ? this.combat.moveMul() : 1),
         jumpMul: (this.buffs.jump > 0 ? 1.5 : 1) * (this.toyState.skateActive ? 1.18 : 1) * haloMul,
         allowSwim: true,
       }, dt);
@@ -4734,6 +4767,7 @@ export class World3D {
       // A far walker is a few pixels inside the fog: skip its ~10 draw calls.
       npc.mesh.root.visible = dCamSq <= npcDrawSq;
       if (dCamSq > npcLodSq) continue;
+      if (this.combat?.ownsNpc(npc, dt)) continue;
 
       // Check if an active exterior Boombox (<= 16m) or dance_flashmob ring (<= 18m) is nearby: turn & dance!
       let nearDance = null;
@@ -5373,6 +5407,7 @@ export class World3D {
 
     // 8. Ambient World Animations (Roller Coaster, Observatory, Ferris Wheel, Cruise Ship)
     this.wanted = stepWanted(this.wanted, dt);
+    this.combat?.step(dt);
     if (this.sirenCooldown > 0) this.sirenCooldown -= dt;
     if (this.ferris) this.ferris.wheel.rotation.z = this.elapsed * 0.22;
     if (this.rollerCoaster) this.rollerCoaster.update(this.elapsed);
@@ -5592,7 +5627,10 @@ export class World3D {
         if (Math.hypot(this.player.x - npcPos.x, this.player.z - npcPos.z) <= 3.8) {
           nearShop = getBuildingInteraction(this.activeDoorBuilding.id);
         }
+      } else if (this.combat?.nearVendor()) {
+        nearShop = this._vendorHud || (this._vendorHud = this.combat.vendorInteraction());
       } else {
+        this._vendorHud = null;
         const s = findNearestShop(this.player.x, this.player.z, this.player.y);
         if (s) nearShop = getBuildingInteraction(s.id) || s;
       }
@@ -5674,6 +5712,7 @@ export class World3D {
       total: this.prizes.length,
       cash: this.cash,
       wanted: this.wanted.stars,
+      combat: this.combat?.hud() || null,
       inCar: this.inCar ? this.inCar.name : null,
       vehicleKind: activeVeh ? activeVeh.kind : null,
       ridingPeer: this.ridingPeerId ? (this.remotePlayers.get(this.ridingPeerId)?.name || 'Bạn chơi') : null,

@@ -192,6 +192,16 @@ Một hòn đảo ven biển vẽ bằng bút sáp sống động từng góc ph
       Săn đủ <b>3 phần thưởng bí mật</b> (mở khóa sân thượng Khách Sạn Meo) để kích hoạt <b>5 kiểu nhiệm vụ bất tận</b> (Giao hàng, Taxi, Checkpoint, Kho báu, Gói bí mật) cùng chuỗi <b>Streak</b> tiền thưởng. Bật điện thoại <code>P</code> để <b>Dịch Chuyển Nhanh</b> tới 8 địa danh hoặc mở phòng <b>Co-Op P2P qua PeerJS</b> cho bạn bè vào chung chỉ với 1 đường link! Bạn bè thấy nhau <b>bung dù</b> và <b>bơi</b> y như trên máy mình.
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🥊 Đánh nhau kiểu bút sáp</h3>
+      Thanh <b>máu</b> và <b>giáp</b> nằm dưới bản đồ vuông. Đấm, vung <b>gậy sét</b> (làm choáng, giật lan) hoặc bắn <b>13 vũ khí</b>, mỗi kiểu bắn một món. Người bị đánh có người chạy, có người đánh lại, vài người rút súng; có sao truy nã thì cảnh sát vào cuộc. Ai gục sẽ vỡ vụn thành tro xám rồi tan thành khói. Dưới 30% máu bạn chảy máu nhưng được <b>adrenaline</b> chạy nhanh hơn.
+    </td>
+    <td width="50%" valign="top">
+      <h3>🏮 Người bán bí ẩn &amp; Điểm Hồi Sinh</h3>
+      Mua súng và đạn ở quầy đèn lồng của <b>Bóng Đêm</b> bên rìa công viên, mua <b>áo giáp</b> ở đồn cảnh sát. Gục ngã thì tỉnh lại ở <b>Điểm Hồi Sinh</b> gần chỗ bắt đầu, trả viện phí 10% tiền (tối đa 💵 100). Trong nhà luôn an toàn.
+    </td>
+  </tr>
 </table>
 
 <table>
@@ -310,7 +320,9 @@ Một hòn đảo ven biển vẽ bằng bút sáp sống động từng góc ph
 | Bấm vào màn hình (góc nhìn thứ nhất) | Khóa chuột để **di chuột là nhìn quanh** · `Esc` để thả chuột |
 | `C` | Đổi **5 góc camera**: Thường · Rộng · Ngắm cảnh · Góc nhìn thứ nhất · Nhìn sau |
 | Lăn chuột / chụm 2 ngón | Phóng to, thu nhỏ góc nhìn thứ ba · Phóng hết cỡ là sang **góc nhìn thứ nhất** |
-| `Q` / `E` / `R` | Mở vòng **4 đồ chơi** (`Q`) · Dùng món đồ chơi đang chọn (`E` / `R`) |
+| Chuột trái | **Tấn công**: đấm, gậy sét hoặc bắn súng đang cầm (giữ để bắn liên tục) |
+| `1`–`6` / `R` | Đổi **vũ khí** theo ô (`1` chính · `2` phụ · `3` cận chiến · `4` đặc biệt · `5` bắn tỉa · `6` hạng nặng) · Thay đạn (`R`) |
+| `Q` / `E` | Mở vòng **4 đồ chơi** (`Q`) · Dùng món đồ chơi đang chọn (`E`) |
 | `K` / `P` / `Esc` | Chụp ảnh **MeoGram** 4 bộ lọc (`K`) · Mở **MeoOS** (`P`) · Đóng bảng đang mở (`Esc`) |
 | Kéo chuột | Xoay tự do góc nhìn 360° (kể cả khi đang ngồi đu quay hoặc khinh khí cầu) |
 
@@ -394,7 +406,10 @@ The opening meadow has **zero text** — just 5 dancing crayon animals wearing y
 
 - **🚒 A City That Feels Real:** buildings now face their nearest street (N, S, E or W), every facade has windows, balconies, shutters, AC units, water tanks and lamps (lit windows at night), and new civic buildings join the map: a fire station, 2 police posts, an ambulance station, 2 schools, a post office and a gas station. Fire trucks, ambulances and police cars park inside their station bays and can be driven. Pedestrians now have **10 jobs** (police, firefighter, medic, worker, student, postman, chef, office worker, vendor, elder), police officers walk the beat and patrol cars loop the streets. Every moving car has a driver, and a car you leave alone for 2 minutes gets taken back into traffic by a local. Land on any roof (flat roofs and sloped villa roofs) on foot, by parachute or by helicopter. Hold `Shift` under the parachute (or switch on ⚡ on touch) to dive down faster. Picking up the **third gift** plays a full-screen video with sound for everyone in the co-op room (✕ or `Esc` closes it for you).
 - **🛋️ Rooms You Can Use (V_21):** sit on chairs, sofas and stools (facing their table, knees bent) or nap in a bed for a speed and jump boost, try each room's special spot, and play its own timing mini-game for 💵. Six buildings have **stairs to a second floor** (hotel suite, clinic, gallery, rooftop lounge, family karaoke, gym). Rest a while and a cat may come to sit with you. Traffic keeps to the right like in Vietnam, scooters hug the curb, and the gift balloon opens when you stand in its pink ring for a second. Phones run lighter (shorter draw distance, cheaper shadows) with bigger thumb controls.
-- **📱 Phone Controls (V_22):** clean see-through thumb buttons with white icons, a joystick that appears wherever your left thumb lands, and driving arrows, gas, brake, nitro and drift placed for two thumbs. Quick taps no longer zoom the page on iPhone. Combat is planned next (`docs/COMBAT_PLAN.md`).
+- **📱 Phone Controls (V_22):** clean see-through thumb buttons with white icons, a joystick that appears wherever your left thumb lands, and driving arrows, gas, brake, nitro and drift placed for two thumbs. Quick taps no longer zoom the page on iPhone.
+- **🥊 Combat (V_23):** HP and armor bars sit under the square minimap. Punch, swing the lightning rod (it stuns and chains), or fire one of 13 weapons, one per fire mode (pistol, SMG, shotgun, burst, sniper, charge, rocket, minigun, ice beam and more). Some people run, some punch back, a few pull a gun, and police join in once you have stars. The fallen crumble into grey ash and puff away. Below 30% HP you bleed red at the edges but get an adrenaline speed boost. Buy guns and ammo from the hooded vendor at the park's lantern kiosk, and an armor vest at police posts. Die and you wake up at the spawn point near the start, minus a 10% bill (at most 💵 100). Rooms stay safe. Plan: `docs/COMBAT_PLAN.md`.
+
+  <img src="docs/img/combat.jpg" width="640" alt="A lightning rod kill: the NPC crumbles grey with a skull damage number and wanted stars">
 
   ![Phone controls on foot and driving](docs/img/v22-phone-controls.jpg)
 **Controls:** `WASD` move/drive · `Shift` sprint / Nitro / descend · `Space` jump / Drift / climb / reel fish · `F` interact / enter buildings &amp; vehicles / cast / board rides · `G` passenger seat · `H` horn · `C` camera mode · mouse wheel / pinch zoom (all the way in = first person) · `Q` toy wheel (`E`/`R` use toy) · `K` photo mode · `P` MeoOS phone · `Esc` close overlay · drag to orbit 360°. Touch screens auto-switch controls for walking, driving, boating, flying, and fishing.

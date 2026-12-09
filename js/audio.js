@@ -7,8 +7,8 @@ import {
   formatNowPlaying,
   createAcBgmEngine,
   createAmbientSoundscape,
-} from './bgm-ac.js?v=28';
-import { loadJSON, saveJSON } from './storage.js?v=28';
+} from './bgm-ac.js?v=29';
+import { loadJSON, saveJSON } from './storage.js?v=29';
 
 let ctx = null;
 let master = null;
@@ -126,6 +126,15 @@ function crunch() {
 }
 
 const SFX = {
+  // V_23 combat (synthesized, no samples)
+  shot() { hiss({ dur: 0.07, vol: 0.55, type: 'bandpass', freq: 2600, freq1: 700, q: 0.9 }); tone({ type: 'square', f0: 220, f1: 70, dur: 0.07, vol: 0.18 }); },
+  shotgun() { hiss({ dur: 0.18, vol: 0.8, type: 'lowpass', freq: 2400, freq1: 300 }); tone({ f0: 120, f1: 40, dur: 0.16, vol: 0.6 }); },
+  sniper() { hiss({ dur: 0.22, vol: 0.7, type: 'bandpass', freq: 3200, freq1: 500, q: 0.7 }); tone({ type: 'square', f0: 300, f1: 50, dur: 0.25, vol: 0.2 }); },
+  zap() { tone({ type: 'sawtooth', f0: 1400, f1: 180, dur: 0.22, vol: 0.22, vibrato: 120, vibratoRate: 60 }); hiss({ dur: 0.2, vol: 0.35, freq: 5000, q: 3 }); },
+  beam() { tone({ type: 'triangle', f0: 1800, f1: 1650, dur: 0.12, vol: 0.08, vibrato: 40, vibratoRate: 30 }); },
+  rocket() { hiss({ dur: 0.45, vol: 0.45, type: 'lowpass', freq: 900, freq1: 2400 }); tone({ type: 'sawtooth', f0: 90, f1: 140, dur: 0.4, vol: 0.12 }); },
+  reload() { tone({ type: 'square', f0: 900, f1: 700, dur: 0.04, vol: 0.12 }); tone({ type: 'square', f0: 600, f1: 500, dur: 0.05, vol: 0.12, t: 0.12 }); },
+  hurt() { tone({ type: 'triangle', f0: 260, f1: 140, dur: 0.14, vol: 0.35 }); hiss({ dur: 0.06, vol: 0.3, type: 'lowpass', freq: 900 }); },
   whoosh() { hiss({ dur: 0.16, vol: 0.25, freq: 400, freq1: 2400, q: 2 }); },
   punch() {
     hiss({ dur: 0.1, vol: 0.9, type: 'lowpass', freq: 1800, freq1: 300 });

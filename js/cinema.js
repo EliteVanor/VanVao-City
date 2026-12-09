@@ -6,7 +6,7 @@
 // Sound: the player already clicked into the game, so unmuted playback is normally allowed.
 // If a browser still blocks it, the video plays muted and a big 🔊 button turns the sound on.
 
-import * as audio from './audio.js?v=28';
+import * as audio from './audio.js?v=29';
 
 const $ = (id) => document.getElementById(id);
 

@@ -2,10 +2,10 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=28';
-import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=28';
-import { facadePieces, shade } from './world3d-facade-logic.js?v=28';
-import { mergePieces } from './world3d-kit.js?v=28';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=29';
+import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=29';
+import { facadePieces, shade } from './world3d-facade-logic.js?v=29';
+import { mergePieces } from './world3d-kit.js?v=29';
 
 export const INK_HEX = 0x26221f;
 const INK_STR = '#26221f';
@@ -2117,7 +2117,7 @@ export function buildNpc3D(shirtColor, pantsColor, hatColor, seed = 1, opts = {}
     : (opts?.faceIndex !== undefined ? pickNpcFaceVariant(opts.faceIndex) : pickNpcFaceVariant(seed));
   const isPhoto = Boolean(variant?.src);
 
-  const skinMat = crayonMat(isPhoto ? (variant.tone || '#f2c29b') : '#ffd6b0', 1);
+  const skinMat = crayonMat(opts?.skinTone || (isPhoto ? (variant.tone || '#f2c29b') : '#ffd6b0'), 1);
   const hairMat = isPhoto ? crayonMat('#2b2320', 2) : crayonMat(hatColor, propSeed(seed, 4));
   const faceMat = getNpcFaceMaterial(variant, seed);
 

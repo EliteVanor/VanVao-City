@@ -322,6 +322,9 @@ export function createTouchController({
     syncSprint();
   });
   holdBtn($('w3d-touch-jump'), () => getWorld3D()?.setTouchJump?.(true), () => getWorld3D()?.setTouchJump?.(false));
+  // V_23: hold to attack (automatic weapons keep firing, charge weapons fire on release); tap to reload.
+  holdBtn($('w3d-touch-attack'), () => getWorld3D()?.setTrigger?.(true), () => getWorld3D()?.setTrigger?.(false));
+  $('w3d-touch-reload')?.addEventListener('click', () => getWorld3D()?.reloadWeapon?.());
 
   // 4. Driving / Boating / Flying pedals, Drift, Nitro & Altitude (dual-hold safe)
   let gasHeld = false;
