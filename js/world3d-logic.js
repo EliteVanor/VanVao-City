@@ -1692,6 +1692,12 @@ export const VEHICLE_SPECS = [
   makeVehicleSpec({ id: 'police-patrol-w', kind: 'car', name: 'Xe Tuần Tra Phía Tây', color: '#4da6ff', accent: '#ffffff', maxSpeed: 27, accel: 22, turnSpeed: 2.5, police: true, patrol: true, x: -115.5, z: -60, yaw: Math.PI, loop: 'westLoop' }, SEATS_4_CAR),
   makeVehicleSpec({ id: 'police-patrol-b', kind: 'car', name: 'Xe Tuần Tra Bãi Biển', color: '#4da6ff', accent: '#ffffff', maxSpeed: 27, accel: 22, turnSpeed: 2.5, police: true, patrol: true, x: 171.5, z: 40, yaw: 0, loop: 'beachLoop' }, SEATS_4_CAR),
 
+  // V_21: scooters (xe máy) ride the right edge of the road, like in Vietnam, each with a rider
+  makeVehicleSpec({ id: 'scooter-red', kind: 'bike', name: 'Xe Máy Đỏ', color: '#ff5252', accent: '#fbf7ec', maxSpeed: 26, accel: 24, turnSpeed: 3, scooter: true, x: -60, z: -110, yaw: Math.PI / 2, loop: 'outerCCW' }, SEATS_2_BIKE),
+  makeVehicleSpec({ id: 'scooter-mint', kind: 'bike', name: 'Xe Máy Bạc Hà', color: '#7ce8c8', accent: '#26221f', maxSpeed: 26, accel: 24, turnSpeed: 3, scooter: true, x: 60, z: -110, yaw: Math.PI / 2, loop: 'innerCW' }, SEATS_2_BIKE),
+  makeVehicleSpec({ id: 'scooter-sun', kind: 'bike', name: 'Xe Máy Vàng', color: '#ffd84a', accent: '#26221f', maxSpeed: 26, accel: 24, turnSpeed: 3, scooter: true, x: -60, z: 110, yaw: -Math.PI / 2, loop: 'southLoop' }, SEATS_2_BIKE),
+  makeVehicleSpec({ id: 'scooter-pink', kind: 'bike', name: 'Xe Máy Hồng', color: '#ff8fc8', accent: '#fbf7ec', maxSpeed: 26, accel: 24, turnSpeed: 3, scooter: true, x: 2, z: -60, yaw: Math.PI, loop: 'hotelLoop' }, SEATS_2_BIKE),
+
   // V_16: emergency vehicles parked inside their stations' garage bays, nose out, ready to drive
   ...stationVehicleSpecs(),
 ];
@@ -1749,14 +1755,40 @@ export const PLAYER_RULES = {
 export const DETAIL_CULL = {
   maxRadius: 2.5,
   desktopDist: 170,
-  mobileDist: 125,
+  // V_21: phones favour smooth frames over far detail (was 125 / 115 / 60).
+  mobileDist: 75,
   // Street people (about 10 parts each) are hidden past these distances.
   desktopPeopleDist: 165,
-  mobilePeopleDist: 115,
+  mobilePeopleDist: 70,
   // V_19: crayon ink outlines past these distances turn into sub-pixel black specks, so they are hidden.
   desktopInkDist: 140,
-  mobileInkDist: 60,
+  mobileInkDist: 40,
+  // V_21: whole vehicles past these distances are skipped.
+  desktopCarDist: 240,
+  mobileCarDist: 120,
 };
+
+/** V_21: the 3D facade kits are built within `near` metres and freed past `drop`. */
+export const BUILDING_LOD = {
+  desktop: { near: 150, drop: 230 },
+  mobile: { near: 85, drop: 140 },
+};
+
+/** V_21: how far a phone sees. The sky dome (radius 960) is scaled to sit inside the far clip. */
+export const PHONE_VIEW = { fogScale: 0.5, fogFarMax: 560, cameraFar: 620, skyScale: 0.58 };
+
+/** Fog range for this device: phones get a nearer fog so the far clip can come in with it. */
+export function fogForDevice(near, far, isMobile = false, view = PHONE_VIEW) {
+  if (!isMobile) return { near, far };
+  const f = Math.min(far * view.fogScale, view.fogFarMax);
+  return { near: Math.min(near * view.fogScale, f * 0.5), far: f };
+}
+
+/** True when a vehicle at squared distance `distSq` from the camera should be drawn. */
+export function isVehicleInRange(distSq, isMobile = false) {
+  const d = isMobile ? DETAIL_CULL.mobileCarDist : DETAIL_CULL.desktopCarDist;
+  return distSq < d * d;
+}
 
 /** True when an ink outline at squared distance `distSq` should still be drawn. */
 export function isInkInRange(distSq, isMobile = false) {
@@ -1770,7 +1802,8 @@ export function isInkInRange(distSq, isMobile = false) {
  */
 export function renderProfile(isMobile, devicePixelRatio = 1) {
   const dpr = devicePixelRatio > 0 ? devicePixelRatio : 1;
-  const maxRatio = Math.min(dpr, 2);
+  // V_21: phones cap at 1.5 (about half the pixels of 2) so frames stay smooth; the floor stays 1.
+  const maxRatio = Math.min(dpr, isMobile ? 1.5 : 2);
   return {
     antialias: true,
     maxRatio,

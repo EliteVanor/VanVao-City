@@ -786,8 +786,10 @@ export function stepPresentBalloon(state, dt = 0.016) {
   }
 
   const b = cur.balloon;
-  const nx = b.x + b.vx * step;
-  const nz = b.z + b.vz * step;
+  // V_21: while someone stands in its ground ring, the balloon hovers almost still.
+  const drift = (b.hold || 0) > 0 ? BALLOON_GROUND_POP.slowFactor : 1;
+  const nx = b.x + b.vx * step * drift;
+  const nz = b.z + b.vz * step * drift;
   const nextLife = b.life - step;
   const bobPhase = (b.bobPhase || 0) + step * 2.4;
   const ny = b.baseY + Math.sin(bobPhase) * 0.45;
@@ -818,6 +820,29 @@ export function stepPresentBalloon(state, dt = 0.016) {
       life: nextLife,
     },
   };
+}
+
+/**
+ * V_21: pop the gift balloon on foot. Stand inside the pink ring under it for `holdS` seconds
+ * (it drifts slowly while you do). Stepping out drains the progress again. A plain jump can't
+ * reach the balloon (it flies at 4.6–6.4 m, a jump peaks near 2 m), so this is the on-foot way.
+ */
+export const BALLOON_GROUND_POP = { radius: 2.6, holdS: 1.0, drainPerS: 1.6, maxFeetY: 1.6, slowFactor: 0.2 };
+
+/** Advance the stand-in-the-ring timer. Returns the new state, the progress 0..1 and whether it popped. */
+export function stepBalloonGroundHold(state, player, dt = 0.016, rules = BALLOON_GROUND_POP) {
+  const cur = state || createPresentBalloonState();
+  if (!cur.active || !cur.balloon || !player) return { state: cur, progress: 0, popped: false, reward: 0 };
+  const b = cur.balloon;
+  const step = Math.max(0, Number(dt) || 0);
+  const onFoot = !player.inVehicle && (player.y || 0) <= rules.maxFeetY;
+  const inside = onFoot && Math.hypot((player.x ?? 0) - b.x, (player.z ?? 0) - b.z) <= rules.radius;
+  const hold = inside ? (b.hold || 0) + step : Math.max(0, (b.hold || 0) - step * rules.drainPerS);
+  if (hold >= rules.holdS) {
+    const res = tryPopPresentBalloon(cur, { x: b.x, y: b.y, z: b.z }, 1);
+    return { state: res.state, progress: 1, popped: res.popped, reward: res.reward };
+  }
+  return { state: { ...cur, balloon: { ...b, hold } }, progress: hold / rules.holdS, popped: false, reward: 0 };
 }
 
 export function tryPopPresentBalloon(state, hitPos, radius = 4.8) {

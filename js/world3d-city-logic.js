@@ -396,3 +396,101 @@ export function roofPlatform(b) {
     y: b.h + roofSlabOffset(b),
   };
 }
+
+// === V_21: traffic keeps right, the Vietnamese way ===
+// Each route is a loop of road-centre corners plus its direction of travel. The lane points are
+// the corners pushed to the RIGHT of the travel direction, so every segment drives on the right
+// half of its road, whatever way the loop turns. Cars use the middle of the right half,
+// motorbikes ride the right edge of the road (where scooters ride in Vietnam).
+// Right of heading (hx, hz) in the game's frame (x right, z toward the camera, atan2(x, z) yaw) is (-hz, hx).
+
+export const TRAFFIC_LOOP_CENTERS = {
+  outerCW: [[112, 112], [0, 112], [0, -112], [112, -112]],
+  outerCCW: [[-112, -112], [112, -112], [112, 112], [-112, 112]],
+  innerCW: [[0, -112], [112, -112], [112, 0], [0, 0]],
+  beachLoop: [[168, -112], [112, -112], [112, 112], [168, 112]],
+  westLoop: [[-224, 0], [-112, 0], [-112, -112], [-224, -112]],
+  southLoop: [[0, 112], [-112, 112], [-112, 0], [0, 0]],
+  hotelLoop: [[112, 0], [112, -112], [0, -112], [0, 0]],
+};
+
+/** How far right of the road centre each kind of vehicle drives (roads are 16 m wide). */
+export const LANE_OFFSETS = { car: 4, bike: 6.2 };
+
+/** Unit right-hand vector of the segment a → b. */
+export function rightOf(a, b) {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const len = Math.hypot(dx, dz) || 1;
+  return [-dz / len, dx / len];
+}
+
+/** Lane points of a loop of road-centre corners, offset `offset` metres to the right of travel. */
+export function laneLoop(centers, offset = LANE_OFFSETS.car) {
+  const n = centers.length;
+  return centers.map((c, i) => {
+    const prev = centers[(i - 1 + n) % n];
+    const next = centers[(i + 1) % n];
+    const rIn = rightOf(prev, c);
+    const rOut = rightOf(c, next);
+    // Corners are right angles, so the two offsets just add up.
+    return [c[0] + (rIn[0] + rOut[0]) * offset, c[1] + (rIn[1] + rOut[1]) * offset];
+  });
+}
+
+const LANE_CACHE = new Map();
+/** Lane points for a named loop and vehicle kind ('bike' rides the edge, everything else the lane middle). */
+export function trafficLane(loopName, kind = 'car') {
+  const centers = TRAFFIC_LOOP_CENTERS[loopName];
+  if (!centers) return null;
+  const key = `${loopName}:${kind === 'bike' ? 'bike' : 'car'}`;
+  if (!LANE_CACHE.has(key)) LANE_CACHE.set(key, laneLoop(centers, kind === 'bike' ? LANE_OFFSETS.bike : LANE_OFFSETS.car));
+  return LANE_CACHE.get(key);
+}
+
+/** All lanes of one vehicle kind, keyed by loop name. */
+export function trafficLanes(kind = 'car') {
+  const out = {};
+  for (const name of Object.keys(TRAFFIC_LOOP_CENTERS)) out[name] = trafficLane(name, kind);
+  return out;
+}
+
+/** Signed side of a lane segment against its road centre: + means right of travel. */
+export function laneSideOffset(a, b, roadsX, roadsZ) {
+  const near = (v, list) => list.reduce((best, c) => (Math.abs(c - v) < Math.abs(best - v) ? c : best));
+  const r = rightOf(a, b);
+  const vertical = Math.abs(b[0] - a[0]) < 1e-6;
+  return vertical ? (a[0] - near(a[0], roadsX)) * r[0] : (a[1] - near(a[1], roadsZ)) * r[1];
+}
+
+/**
+ * Closest point on any lane to (x, z): where a car joins traffic (spawn, NPC takeover).
+ * Returns the loop, the point, the yaw along the lane and the index of the next corner.
+ */
+export function nearestLaneEntry(lanes, x, z) {
+  let best = null;
+  for (const [loop, pts] of Object.entries(lanes || {})) {
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % n];
+      const dx = b[0] - a[0];
+      const dz = b[1] - a[1];
+      const len2 = dx * dx + dz * dz || 1;
+      // Keep a little away from the corners so the car is clearly on one segment.
+      const t = Math.max(0.04, Math.min(0.96, ((x - a[0]) * dx + (z - a[1]) * dz) / len2));
+      const px = a[0] + dx * t;
+      const pz = a[1] + dz * t;
+      const d = Math.hypot(px - x, pz - z);
+      if (!best || d < best.d) {
+        best = { loop, pt: [px, pz], yaw: Math.atan2(dx, dz), waypointIdx: (i + 1) % n, d };
+      }
+    }
+  }
+  return best;
+}
+
+/** V_21: did a statically culled object move away from where it was collected? (metres) */
+export function detailItemMoved(item, x, z, tolerance = 0.5) {
+  return Math.hypot(x - item.mx, z - item.mz) > tolerance;
+}

@@ -693,12 +693,20 @@ export function buildActivitiesSystem3D(exteriorGroup, { nightGlowList = null } 
     }),
   );
   const balloonGroundRing = new THREE.Mesh(
-    tracker.trackGeo(new THREE.RingGeometry(1.1, 1.6, 20)),
+    // V_21: the ring is the spot to stand in (radius 2.6 = BALLOON_GROUND_POP.radius).
+    tracker.trackGeo(new THREE.RingGeometry(2.2, 2.6, 28)),
     balloonGroundMat,
   );
   balloonGroundRing.rotation.x = -Math.PI / 2;
   balloonGroundRing.visible = false;
-  root.add(presentBalloonMesh, balloonGroundRing);
+  // A disc that fills the ring while you stand in it.
+  const balloonHoldDisc = new THREE.Mesh(
+    tracker.trackGeo(new THREE.CircleGeometry(2.2, 28)),
+    new THREE.MeshBasicMaterial({ color: 0xffe14d, transparent: true, opacity: 0.55, depthWrite: false }),
+  );
+  balloonHoldDisc.rotation.x = -Math.PI / 2;
+  balloonHoldDisc.visible = false;
+  root.add(presentBalloonMesh, balloonGroundRing, balloonHoldDisc);
 
   // --- 5. THÚ CƯNG BÚT SÁP & HIỆU ỨNG TRÁI TIM ---
   let currentPetId = 'none';
@@ -1026,8 +1034,12 @@ export function buildActivitiesSystem3D(exteriorGroup, { nightGlowList = null } 
       presentBalloonMesh.rotation.z = Math.sin(elapsed * 2.1) * 0.08;
       balloonGroundRing.visible = true;
       balloonGroundRing.position.set(b.x, 0.09, b.z);
-      const bScale = 1 + Math.sin(elapsed * 4) * 0.15;
+      const holdP = Math.min(1, (b.hold || 0) / 1.0);
+      const bScale = holdP > 0 ? 1 : 1 + Math.sin(elapsed * 4) * 0.08;
       balloonGroundRing.scale.set(bScale, bScale, 1);
+      balloonHoldDisc.visible = holdP > 0.01;
+      balloonHoldDisc.position.set(b.x, 0.1, b.z);
+      balloonHoldDisc.scale.set(holdP, holdP, 1);
       prevBalloonActive = true;
       lastBalloonPos = { x: b.x, y: b.y, z: b.z };
     } else {
@@ -1037,6 +1049,7 @@ export function buildActivitiesSystem3D(exteriorGroup, { nightGlowList = null } 
       }
       presentBalloonMesh.visible = false;
       balloonGroundRing.visible = false;
+      balloonHoldDisc.visible = false;
     }
 
     // 5. Thú Cưng Bút Sáp đồng hành + trái tim
