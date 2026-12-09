@@ -196,6 +196,9 @@ const STEER_MODES = ['arrows', 'wheel', 'stick'];
 const CAMERA_MODES = ['normal', 'wide', 'scenic', 'firstperson', 'lookback'];
 const PUFF_GEO = new THREE.SphereGeometry(0.32, 6, 5);
 
+/** V_25: skating is a toy ride, not a sprint: it costs no stamina. */
+function onSkateStamina(toy) { return Boolean(toy?.skateActive || (toy?.speedMultiplier || 1) > 1); }
+
 /** Check whether a world (x, z) point is free of roads, water, all 180 buildings, doorways, and landmarks. */
 function isWorldSpotClear(x, z, {
   margin = 2.4,
@@ -2874,6 +2877,12 @@ export class World3D {
         return;
       }
       if (this.activeRide || !e.deltaY) return;
+      // V_25: on foot the wheel picks the hotbar slot (Minecraft style); Alt + wheel still zooms.
+      if (!e.altKey && this.combat && !this.combat.blocked) {
+        const now = e.timeStamp || performance.now();
+        if (now - (this._wheelSlotT || 0) > 140) { this._wheelSlotT = now; this.cycleWeapon(Math.sign(e.deltaY)); }
+        return;
+      }
       this.zoomCamera(Math.sign(e.deltaY), Math.min(2, Math.abs(e.deltaY) / 100 || 1));
     }, { passive: false });
 
@@ -4068,6 +4077,9 @@ export class World3D {
   reloadWeapon() { return this.combat?.reload(); }
   cycleWeapon(dir = 1) { this.combat?.cycleWeapon(dir); this._emitHud(); }
 
+  /** V_25: tap or click a hotbar slot (1-6, category order). */
+  selectWeaponSlot(n) { if (this.combat && !this.combat.blocked) { this.combat.selectSlot(n); this._emitHud(); } }
+
   stop() {
     this.running = false;
     this._releaseMouseLook();
@@ -4424,18 +4436,24 @@ export class World3D {
       const skateMul = this.toyState.speedMultiplier || (this.toyState.skateActive ? 1.65 : 1);
       const buffMul = this.buffs.speed > 0 ? 1.5 : 1;
       const haloMul = this.accessory === 'halo' ? 1.12 : 1;
+      // V_25: stamina gates sprinting on foot (the parachute dive and driving cost nothing).
+      const footSprint = inp.sprint && (!this.combat || this.combat.canSprint || this.player.parachute);
       const next = stepPlayer(this.player, {
         forward: inp.forward,
         right: inp.right,
-        sprint: inp.sprint,
+        sprint: footSprint,
         dive: inp.dive,
         jump: this.fishingState.phase === 'idle' ? inp.jump : false,
         cameraYaw: this.cameraYaw,
         speedMul: buffMul * skateMul * haloMul * (this.combat ? this.combat.moveMul() : 1),
-        jumpMul: (this.buffs.jump > 0 ? 1.5 : 1) * (this.toyState.skateActive ? 1.18 : 1) * haloMul,
+        jumpMul: (this.buffs.jump > 0 ? 1.5 : 1) * (this.toyState.skateActive ? 1.18 : 1) * haloMul * (this.combat ? this.combat.jumpMul : 1),
         allowSwim: true,
       }, dt);
       if (next.jumped) audio.play('jump');
+      this.combat?.stepStamina(dt, {
+        sprinting: footSprint && next.moving && !next.parachute && !next.swimming && !onSkateStamina(this.toyState),
+        jumped: Boolean(next.jumped) && !next.swimming,
+      });
       const propHit = resolvePropCollisions(next.x, next.z, PLAYER_RULES.radius, this.propGrid, next.y);
       if (propHit.hit) {
         next.x = propHit.x;
@@ -5644,7 +5662,7 @@ export class World3D {
         }
       } else if (this.combat?.nearVendor()) {
         const v = this.combat.nearVendor();
-        if (this._vendorHud?.armory !== v.kind) this._vendorHud = this.combat.vendorInteraction(v);
+        if (this._vendorHud?.vendorKind !== v.kind) this._vendorHud = this.combat.vendorInteraction(v);
         nearShop = this._vendorHud;
       } else {
         this._vendorHud = null;

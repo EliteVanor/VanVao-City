@@ -9,6 +9,7 @@ import { buildNpc3D, crayonMat } from './world3d-art.js?v=30';
 import { BUILDINGS, resolveBuildingCollisions, lerpAngle } from './world3d-logic.js?v=30';
 import * as C from './world3d-combat-logic.js?v=30';
 import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=30';
+import * as G from './world3d-gear-logic.js?v=30';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
@@ -44,6 +45,7 @@ function buildGun(w) {
 const VENDOR_DEFS = {
   park: { id: 'gun-vendor', title: '🏮 Quầy Đèn Lồng', spec: C.VENDOR, spots: C.VENDOR_SPOTS, faceTo: [56, 56] },
   pier: { id: 'gun-vendor-pier', title: '🎪 Lều Mặt Nạ', spec: C.PIER_VENDOR, spots: C.PIER_VENDOR_SPOTS, faceTo: [220, -126] },
+  armor: { id: 'armor-seller', title: '💪 Ki-ốt Giáp Neon', spec: G.ARMOR_SELLER, spots: G.ARMOR_SELLER_SPOTS, faceTo: [56, -40] },
 };
 
 export class Combat {
@@ -52,6 +54,13 @@ export class Combat {
     this.isSpotClear = isSpotClear;
     this.f = C.newFighter();
     this.lo = C.cleanLoadout(loadJSON('w3d-loadout', null));
+    // V_25: worn armor piece (perks) and stamina
+    this.gear = G.cleanGear(loadJSON('w3d-gear', null));
+    this.st = G.newStamina();
+    this.canSprint = true;
+    this._swung = false;
+    this.vestFor = null;
+    this._applyGear(true);
     this.cd = 0;
     this.reloadT = 0;
     this.trigger = false;
@@ -78,7 +87,7 @@ export class Combat {
     this.group.add(this.beam);
     for (const npc of world.npcs) this._initNpc(npc);
     this._buildSpawnPad();
-    this.vendors = [this._buildVendor('park'), this._buildPierVendor()];
+    this.vendors = [this._buildVendor('park'), this._buildPierVendor(), this._buildArmorSeller()];
     this.vendor = this.vendors[0];
     this.scoped = false;
     this.gunMesh = null;
@@ -219,7 +228,7 @@ export class Combat {
   moveMul() {
     if (this.dead) return 0;
     const held = this.blocked ? 1 : C.weaponMoveMul(C.activeWeapon(this.lo), this.scoped);
-    return (C.moveMul(this.f) || 0.0001) * held;
+    return (C.moveMul(this.f) || 0.0001) * held * this.gearFx.speedMul;
   }
 
   /** The vendor you stand next to (or null). */
@@ -233,8 +242,14 @@ export class Combat {
     const def = VENDOR_DEFS[v.kind];
     const spec = def.spec;
     v.lineI = (v.lineI + 1) % spec.lines.length;
+    if (v.kind === 'armor') {
+      return {
+        id: def.id, buildingId: def.id, vendorKind: v.kind, name: def.title, workerName: spec.name,
+        workerQuote: spec.lines[v.lineI], items: G.armorShopItems(this.gear), helpLabel: '💪 Hỏi mẹo tập (không có việc đâu)', helpReward: 0,
+      };
+    }
     return {
-      id: def.id, buildingId: def.id, armory: v.kind, name: def.title, workerName: spec.name,
+      id: def.id, buildingId: def.id, armory: v.kind, vendorKind: v.kind, name: def.title, workerName: spec.name,
       workerQuote: spec.lines[v.lineI], items: C.vendorItems(this.lo, v.kind), helpLabel: '🤫 Hỏi chuyện (không có việc đâu)', helpReward: 0,
     };
   }
@@ -262,6 +277,7 @@ export class Combat {
   }
 
   buy(itemId, kind = 'park') {
+    if (kind === 'armor') return this.buyArmor(itemId);
     const row = C.vendorItems(this.lo, kind).find((r) => r.id === itemId);
     if (!row) return false;
     if (this.w.cash < row.price) {
@@ -279,7 +295,62 @@ export class Combat {
     return true;
   }
 
-  addArmor() { this.f = { ...this.f, armor: R.maxArmor }; }
+  /** The police post vest: the basic piece, worn and filled. */
+  addArmor() { this.wearArmor('armor-vest', true); }
+
+  /** V_25: wear a piece (one at a time). fill=true tops its armor up to the piece's value. */
+  wearArmor(id, fill = false) {
+    const a = G.ARMOR_BY_ID[id];
+    if (!a) return false;
+    this.gear = G.wearArmor(this.gear, id);
+    this._applyGear();
+    if (fill) this.f = { ...this.f, armor: a.armor };
+    else this.f = { ...this.f, armor: Math.min(this.f.armor, a.armor) };
+    saveJSON('w3d-gear', this.gear);
+    return true;
+  }
+
+  buyArmor(itemId) {
+    const row = G.armorShopItems(this.gear).find((r) => r.id === itemId);
+    if (!row) return false;
+    if (this.w.cash < row.price) {
+      this.w.cb.onToast?.('💸 Thiếu tiền rồi. Tập thêm vài vòng rồi quay lại nhé.');
+      audio.play('bonk');
+      return false;
+    }
+    this.w.cash -= row.price;
+    saveJSON('w3d-cash', this.w.cash);
+    const a = G.ARMOR_BY_ID[row.armor];
+    this.wearArmor(row.armor, row.kind !== 'wear');
+    audio.play('reload');
+    const perks = G.perkLabels(a).join(', ');
+    this.w.cb.onToast?.(row.kind === 'patch' ? `🧵 Đã vá đầy ${a.name}.` : `🛡️ Đang mặc ${a.name}${perks ? ` · ${perks}` : ''}.`);
+    return true;
+  }
+
+  /** Apply the worn piece's perks to HP cap, armor soak, regen and stamina. */
+  _applyGear(first = false) {
+    const e = G.armorEffects(this.gear.worn);
+    const maxHp = R.maxHp + e.maxHpAdd;
+    const hp = first ? maxHp : Math.min(maxHp, this.f.hp + Math.max(0, maxHp - this.f.maxHp));
+    this.f = { ...this.f, maxHp, hp, soak: e.soak, regenMul: e.regenMul };
+    this.st = G.withStaminaMax(this.st, G.STAMINA_RULES.max + e.staminaAdd);
+    this.gearFx = e;
+  }
+
+  get armorMax() { return G.ARMOR_BY_ID[this.gear.worn]?.armor || R.maxArmor; }
+
+  get jumpMul() { return this.dead ? 1 : this.gearFx.jumpMul; }
+
+  /** V_25: one frame of stamina, called by the world on foot (sprint, jump) and by melee swings. */
+  stepStamina(dt, { sprinting = false, jumped = false } = {}) {
+    const r = G.stepStamina(this.st, { dt, sprinting, jumped, swung: this._swung, refillMul: this.gearFx.staminaRefillMul });
+    this._swung = false;
+    this._stStepped = true;
+    this.st = r.st;
+    this.canSprint = r.canSprint;
+    return r.canSprint;
+  }
 
   heal(amount) { if (!this.dead) this.f = { ...this.f, hp: Math.min(this.f.maxHp, this.f.hp + amount), bleed: 0, burn: 0 }; }
 
@@ -347,11 +418,15 @@ export class Combat {
       if (s.killed) this._playerDie();
     }
     this._stepWeapon(dt);
+    // V_25: in cars, rooms and rides the world skips the on-foot stamina step: it still refills.
+    if (!this._stStepped) this.stepStamina(dt);
+    this._stStepped = false;
     this._stepNpcTimers(dt);
     this._stepRockets(dt);
     this._stepFx(dt);
     this._poseArms();
     this._syncGun();
+    this._syncVest();
     this._updateDom();
     if (this.scoped && this.blocked) this.scoped = false;
     if (this.lantern) this.lantern.glow.material.opacity = 0.28 + Math.sin(w.elapsed * 3.1) * 0.07;
@@ -447,6 +522,7 @@ export class Combat {
 
     if (wpn.mode === 'melee') {
       this.punchT = 0.22;
+      this._swung = true; // V_25: melee swings cost stamina
       audio.play(wpn.id === 'punch' ? 'punch' : 'bonk');
       for (const n of C.meleeHits(o, yaw, targets, wpn, t)) this._hitNpc(n, dmg, wpn, yaw);
       return;
@@ -870,6 +946,8 @@ export class Combat {
     w.player.vy = 0;
     w.player.yaw = C.SPAWN_POINT.yaw;
     this.f = C.newFighter();
+    this._applyGear(true);
+    this.st = { ...this.st, v: this.st.max, exhausted: false };
     this.dead = false;
     for (const npc of w.npcs) if (npc.cs) { npc.cs.aggro = 0; }
     w._snapCamera?.();
@@ -895,6 +973,63 @@ export class Combat {
       m.armR.rotation.x = -1.5;
       if (wpn.cat === 'primary' || wpn.cat === 'heavy' || wpn.cat === 'sniper') m.armL.rotation.x = -1.3;
     }
+  }
+
+  /** V_25: the worn armor piece shows as a vest over the torso, in its colours. */
+  _syncVest() {
+    const pm = this.w.playerMesh;
+    if (!pm?.torso) return;
+    const want = this.gear.worn || null;
+    if (this.vestFor === want && this.vestMesh?.parent === pm.torso) return;
+    if (this.vestMesh) { this.vestMesh.parent?.remove(this.vestMesh); this.vestMesh = null; }
+    this.vestFor = want;
+    const a = G.ARMOR_BY_ID[want];
+    if (!a) return;
+    const p = pm.torso.geometry?.parameters || { width: 0.7, height: 0.95, depth: 0.52 };
+    const g = new THREE.Group();
+    const shell = new THREE.Mesh(new THREE.BoxGeometry(p.width * 1.08, p.height * 0.78, p.depth * 1.12), crayonMat(a.colors[0], 7));
+    shell.position.y = p.height * 0.06;
+    const band = new THREE.Mesh(new THREE.BoxGeometry(p.width * 1.1, p.height * 0.14, p.depth * 1.14), crayonMat(a.colors[1], 7));
+    band.position.y = -p.height * 0.18;
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(p.width * 0.42, p.height * 0.3, 0.04), new THREE.MeshBasicMaterial({ color: a.colors[1] }));
+    plate.position.set(0, p.height * 0.14, p.depth * 0.58);
+    g.add(shell, band, plate);
+    g.userData.vest = want;
+    pm.torso.add(g);
+    this.vestMesh = g;
+  }
+
+  _buildArmorSeller() {
+    const { x, z, yaw } = this._vendorSpot('armor');
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = yaw;
+    const box = (sx, sy, sz, c, px, py, pz, basic = false) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), basic ? new THREE.MeshBasicMaterial({ color: c }) : crayonMat(c, 7));
+      m.position.set(px, py, pz);
+      m.castShadow = !basic;
+      g.add(m);
+      return m;
+    };
+    box(2.4, 1.0, 0.8, '#2b2f36', 0, 0.5, 0.95);            // counter
+    box(2.4, 0.08, 0.8, '#ff4fd8', 0, 1.04, 0.95, true);     // neon edge
+    box(2.8, 0.14, 2.0, '#ff9ebb', 0, 2.8, 0.3);             // roof
+    box(2.6, 0.08, 0.08, '#ffe14d', 0, 2.68, 1.32, true);    // neon strip
+    for (const sx of [-1.25, 1.25]) box(0.12, 2.75, 0.12, '#1c1b40', sx, 1.37, 1.2);
+    // three vests on a rail behind the seller, in the colours of real pieces
+    G.ARMOR_PIECES.filter((a) => !a.police).slice(-3).forEach((a, i) => {
+      box(0.55, 0.62, 0.18, a.colors[0], -0.9 + i * 0.9, 1.95, -0.55);
+      box(0.56, 0.1, 0.19, a.colors[1], -0.9 + i * 0.9, 1.78, -0.55);
+    });
+    box(2.4, 0.05, 0.05, '#55606b', 0, 2.3, -0.55);
+    const m = buildNpc3D('#ff4fd8', '#1c1b40', '#2b2f36', 993, { faceVariant: 2, skinTone: G.ARMOR_SELLER.skin });
+    m.root.position.set(0, 0, 0.1);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.1, 0.62), new THREE.MeshBasicMaterial({ color: '#4df5ff' }));
+    band.position.set(0, 2.12, 0);
+    m.root.add(band);
+    g.add(m.root);
+    this.w.exteriorGroup.add(g);
+    return { kind: 'armor', x: x + Math.sin(yaw) * 1.7, z: z + Math.cos(yaw) * 1.7, group: g, mesh: m, lineI: 0 };
   }
 
   _syncGun() {
@@ -1021,12 +1156,20 @@ export class Combat {
     const wpn = C.activeWeapon(this.lo);
     const a = this.lo.ammo[wpn.id];
     return {
-      hp: Math.round(this.f.hp), maxHp: this.f.maxHp, armor: Math.round(this.f.armor), maxArmor: R.maxArmor,
+      hp: Math.round(this.f.hp), maxHp: this.f.maxHp, armor: Math.round(this.f.armor), maxArmor: this.armorMax,
+      hearts: G.heartRow(this.f.hp, this.f.maxHp), vests: G.vestRow(this.f.armor), bolts: G.boltRow(this.st),
+      blocked: this.blocked, stamina: Math.round(this.st.v), staminaMax: this.st.max, exhausted: this.st.exhausted, worn: this.gear.worn,
       weapon: wpn.id, weaponName: wpn.name, mode: wpn.mode, cat: wpn.cat,
       mag: a ? a.mag : null, reserve: a ? a.reserve : null, reloading: this.reloadT > 0,
       charge: wpn.mode === 'charge' ? Math.min(1, this.holdT / (wpn.chargeS || 1)) : 0,
       adrenaline: C.isAdrenaline(this.f), bleeding: this.f.bleed > 0, hurt: this.hurtT > 0, dead: this.dead,
       slots: C.filledSlots(this.lo).map((c) => ({ cat: c, id: this.lo.slots[c], active: c === this.lo.active })),
+      hotbar: C.CATEGORIES.map((c, i) => {
+        const id = this.lo.slots[c];
+        const sw = id ? C.WEAPON_BY_ID[id] : null;
+        const am = id ? this.lo.ammo[id] : null;
+        return { key: i + 1, cat: c, id: id || null, name: sw?.name || '', icon: sw ? gunIconUrl(sw, 2) : '', rarity: sw?.rarity || '', ammo: am ? am.mag + am.reserve : null, active: c === this.lo.active };
+      }),
       nearVendor: Boolean(this.nearVendor()),
       scoped: this.scoped, scope: C.scopeZoom(wpn), rarity: wpn.rarity, icon: gunIconUrl(wpn, 3),
     };
