@@ -3,10 +3,10 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=34';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=35';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=34';
+} from './world3d-city-logic.js?v=35';
 
 export const WORLD = {
   minX: -320,
@@ -1762,6 +1762,20 @@ export const PLAYER_RULES = {
  * Small static props (lamps, benches, signs, edge outlines) stop drawing past this distance.
  * Fog starts at 280 m, so a 2.5 m prop past ~150 m is only a few pixels. Phones cut sooner.
  */
+/**
+ * V_31: an NPC past the people draw distance is hidden, so it moves only every NPC_HIDDEN_STEP_S
+ * with the time it saved up (capped at 0.5 s so a long pause never throws it through a wall).
+ * Returns whether it runs this frame, the dt to use and the saved time to keep.
+ */
+export const NPC_HIDDEN_STEP_S = 0.2;
+export function hiddenNpcStep(saved, dt, hidden) {
+  dt = Math.max(0, Number(dt) || 0);
+  if (!hidden) return { run: true, dt, saved: 0 };
+  const total = (Number(saved) || 0) + dt;
+  if (total < NPC_HIDDEN_STEP_S - 1e-9) return { run: false, dt: 0, saved: total };
+  return { run: true, dt: Math.min(total, 0.5), saved: 0 };
+}
+
 export const DETAIL_CULL = {
   maxRadius: 2.5,
   desktopDist: 170,
@@ -2802,6 +2816,12 @@ export function spendCash(balance, price) {
   const p = Math.max(0, Number(price) || 0);
   if (balance < p) return { ok: false, balance };
   return { ok: true, balance: balance - p };
+}
+
+/** V_31: a saved wallet that is not a finite number of 0 or more (a string, NaN, a hand edit) starts over. */
+export function cleanCash(raw) {
+  const n = typeof raw === 'number' ? raw : NaN;
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : PLAYER_RULES.startingCash;
 }
 
 export function earnCash(balance, amount) {

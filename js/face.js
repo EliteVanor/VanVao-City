@@ -2,7 +2,7 @@
 // (tools/landmarks.cjs -> assets/friend-landmarks.json), so no model loads at runtime.
 // js/morph.js fits the face to each head along those landmarks.
 
-import { prepareFace, renderHead, renderHeadWithEars, sampleSkin } from './morph.js';
+import { prepareFace, renderHead, renderHeadWithEars, sampleSkin } from './morph.js?v=35';
 
 export const FRIEND_URL = new URL('../assets/friend.jpg', import.meta.url).href;
 const LANDMARKS_URL = new URL('../assets/friend-landmarks.json', import.meta.url).href;

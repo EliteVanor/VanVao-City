@@ -1,20 +1,20 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS } from './game-logic.js';
-import { cleanSettings, fromV2Settings } from './defaults.js';
-import { loadJSON, saveJSON } from './storage.js';
-import { loadFriendFace } from './face.js';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=34';
-import { Entrance } from './entrance.js?v=34';
-import { setBoil } from './crayon.js';
-import { loadRewards, RewardPopup } from './rewards.js?v=34';
-import { PrizeCinema } from './cinema.js?v=34';
-import { getBlob } from './storage.js';
-import * as audio from './audio.js?v=34';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=34';
-import { createArmory } from './world3d-armory.js?v=34';
+import { TOOLS } from './game-logic.js?v=35';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=35';
+import { loadJSON, saveJSON } from './storage.js?v=35';
+import { loadFriendFace } from './face.js?v=35';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=35';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=35';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=35';
+import { Entrance } from './entrance.js?v=35';
+import { setBoil } from './crayon.js?v=35';
+import { loadRewards, RewardPopup } from './rewards.js?v=35';
+import { PrizeCinema } from './cinema.js?v=35';
+import { getBlob } from './storage.js?v=35';
+import * as audio from './audio.js?v=35';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=35';
+import { createArmory } from './world3d-armory.js?v=35';
 
 const $ = (id) => document.getElementById(id);
 
@@ -187,19 +187,18 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=34'),
-      import('./world3d-logic.js?v=34'),
-      import('./world3d-events.js?v=34'),
-      import('./world3d-touch.js?v=34'),
+      import('./world3d.js?v=35'),
+      import('./world3d-logic.js?v=35'),
+      import('./world3d-events.js?v=35'),
+      import('./world3d-touch.js?v=35'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=34').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=35').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
-      started3d = true;
       world3d = new mod.World3D($('world3d-canvas'), $('world3d-minimap'), {
         onHud: (h) => update3dHud(h),
         onPrize: (m) => (m.cinema ? playPrizeCinema(m) : popup.push(m)),
@@ -262,6 +261,9 @@ async function launch3dWorld(autoRoom = '') {
       });
       wire3dPhone();
       wire3dInteractiveOverlays();
+      // V_31: only now is the world really built. A build that threw (no WebGL, lost GPU) used to
+      // leave started3d true with world3d null, so every retry failed until a reload.
+      started3d = true;
     } else {
       world3d.setSkin(SKINS[settings.skin]);
     }
@@ -281,6 +283,7 @@ async function launch3dWorld(autoRoom = '') {
     }
   } catch (err) {
     console.error(err);
+    if (!started3d) { world3d = null; show('entrance'); }
     toast('Không mở được thế giới 3D 😵');
   } finally {
     launching3d = false;
@@ -316,7 +319,11 @@ if (inviteRoom) {
 
 // ---------- 2. game ----------
 const popup = new RewardPopup();
-const cinema = new PrizeCinema();
+// V_31: while the video plays the world releases the mouse, drops held keys and keeps the player safe.
+const cinema = new PrizeCinema({
+  onOpen: () => world3d?.setCinemaOpen?.(true),
+  onClose: () => world3d?.setCinemaOpen?.(false),
+});
 let cinemaUrl = null;
 // Third 3D prize (V_16): its video plays full screen with sound for everyone in the room.
 async function playPrizeCinema(m) {
@@ -1068,7 +1075,10 @@ function update3dHud(h) {
   }
 
   const hints = h.hints || [];
-  const hintsKey = hints.map((it) => `${it.collected ? 1 : 0}:${it.locked ? 1 : 0}:${it.arrow || ''}:${it.dist ?? ''}:${it.title || ''}`).join('|');
+  // V_31: while the dock is closed the list is hidden, so distances and arrows (which change every
+  // metre) do not rebuild it. It still updates when a prize is found or unlocked, and in full when the dock opens.
+  const dockClosed = $('w3d-dock-panel')?.hidden;
+  const hintsKey = hints.map((it) => `${it.collected ? 1 : 0}:${it.locked ? 1 : 0}:${dockClosed ? '' : `${it.arrow || ''}:${it.dist ?? ''}`}:${it.title || ''}`).join('|');
   if (hintsKey !== lastHintsKey) {
     lastHintsKey = hintsKey;
     const list = $('w3d-hint-list');
