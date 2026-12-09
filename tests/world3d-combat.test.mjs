@@ -90,6 +90,9 @@ test('loadout: slots, keys 1-6, buy, ammo, reload, clean restore', () => {
   assert.equal(C.handsEmpty(held), true, 'picking the held weapon again puts it away');
   assert.equal(C.handsEmpty(C.selectSlotByKey(held, 2)), false, 'and picking it once more draws it');
   assert.equal(C.handsEmpty(C.cleanLoadout(JSON.parse(JSON.stringify(held)))), true, 'put away survives a reload');
+  assert.equal(C.slotLit(held, held.active), false, 'a weapon put away lights no slot');
+  assert.equal(C.slotLit(bare, bare.active), true, 'a picked empty slot stays lit');
+  assert.equal(C.slotLit(lo, lo.active), true);
   assert.equal(C.handsEmpty(C.cycleSlot(held, 1)), false, 'cycling draws a weapon');
   assert.equal(C.activeWeapon(C.cycleSlot(lo, 1)).id, 'punch');
   lo = C.buyWeapon(lo, 'thunder-burst');

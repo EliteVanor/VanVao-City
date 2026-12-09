@@ -913,12 +913,18 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.lo.active === 'backup', null, { timeout: 20000 });
   // V_27: an empty slot means empty hands (no gun model, the mouse does not attack).
   // With all 6 slots full (the armory runs above), picking the held weapon again puts it away.
-  const bareKey = await page.evaluate(() => (document.querySelector('#w3d-hotbar .hb-slot.empty') || document.querySelector('#w3d-hotbar .hb-slot.on')).dataset.key);
+  const { bareKey, bareWasEmpty } = await page.evaluate(() => { const e = document.querySelector('#w3d-hotbar .hb-slot.empty'); const b = e || document.querySelector('#w3d-hotbar .hb-slot.on'); return { bareKey: b.dataset.key, bareWasEmpty: Boolean(e) }; });
   await page.click(`#w3d-hotbar .hb-slot[data-key="${bareKey}"]`);
   await page.waitForFunction(() => { const c = window.__punchFace.getWorld3D().combat; return c.logic.handsEmpty(c.lo) && !c.gunMesh; }, null, { timeout: 20000 });
   assert.equal(await page.evaluate(() => window.__punchFace.getWorld3D().combat.hud().weaponName), 'Tay không', 'empty hands show as Tay không');
+  // V_28: the HUD agrees: a weapon put away lights no slot (a picked empty slot stays lit), and the
+  // attack button is marked unavailable instead of promising a hit.
+  const litWant = bareWasEmpty ? [bareKey] : [];
+  await page.waitForFunction((want) => { const lit = [...document.querySelectorAll('#w3d-hotbar .hb-slot[aria-pressed="true"]')].map((b) => b.dataset.key); return JSON.stringify(lit) === JSON.stringify(want) && document.getElementById('w3d-touch-attack')?.getAttribute('aria-disabled') === 'true'; }, litWant, { timeout: 20000 });
+  assert.equal(await page.evaluate(() => document.querySelectorAll('#w3d-hotbar .hb-slot.on').length), litWant.length, 'lit slots match empty hands');
   await page.keyboard.press('2');
   await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.lo.active === 'backup', null, { timeout: 20000 });
+  await page.waitForFunction(() => document.getElementById('w3d-touch-attack')?.getAttribute('aria-disabled') === 'false', null, { timeout: 20000 });
   // V_27: left held, then right pressed, then left released: the trigger lets go (it used to stay on and keep firing).
   await page.mouse.move(640, 300);
   await page.mouse.down();
