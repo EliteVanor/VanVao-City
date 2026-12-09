@@ -5,13 +5,13 @@ import assert from 'node:assert/strict';
 import {
   BUILDINGS, SHOPS, WORLD, VEHICLE_SPECS, CIVIC_BUILDINGS, getBuildingInteraction, isWaterPoint,
   resolveBuildingCollisions, findInteriorBuilding, findNearestDoorBuilding, findNearestShop, createWorldPrizes,
-} from '../js/world3d-logic.js?v=29';
+} from '../js/world3d-logic.js?v=30';
 import {
   localDims, localToWorld, worldToLocal, doorPoint, exitPose, buildingColliders, bayParkingSpots, bayWallSpans,
   roadSegments, faceRoadGap, FACING_YAW, NPC_JOBS, NPC_JOB_IDS, pickNpcJob, blockPatrolRoute, stepPatrol,
   prizeOpensCinema, STATION_KINDS,
-} from '../js/world3d-city-logic.js?v=29';
-import { facadePieces, groundFloorHeight, upperFloors, shade, hash01 } from '../js/world3d-facade-logic.js?v=29';
+} from '../js/world3d-city-logic.js?v=30';
+import { facadePieces, groundFloorHeight, upperFloors, shade, hash01 } from '../js/world3d-facade-logic.js?v=30';
 import { DEFAULT_REWARDS } from '../js/defaults.js';
 
 const byId = (id) => BUILDINGS.find((b) => b.id === id);
@@ -282,7 +282,7 @@ test('V_17: facade pieces stay on their building (side-wall pieces are not turne
 });
 
 test('V_17: vehicle camera sits behind the car (front in lookback) and a resting finger does not freeze it', async () => {
-  const { vehicleCameraYaw, cameraFollowPaused } = await import('../js/world3d-logic.js?v=29');
+  const { vehicleCameraYaw, cameraFollowPaused } = await import('../js/world3d-logic.js?v=30');
   // camera position = player + (sin, cos)(yaw) * dist; the car drives along (sin, cos)(car.yaw)
   for (const carYaw of [0, 1.2, -2.5, Math.PI]) {
     const y = vehicleCameraYaw(carYaw, 'normal');

@@ -4,10 +4,11 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 import { loadJSON, saveJSON } from './storage.js';
-import * as audio from './audio.js?v=29';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=29';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle } from './world3d-logic.js?v=29';
-import * as C from './world3d-combat-logic.js?v=29';
+import * as audio from './audio.js?v=30';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=30';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle } from './world3d-logic.js?v=30';
+import * as C from './world3d-combat-logic.js?v=30';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=30';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
@@ -35,43 +36,15 @@ function setLine(l, pts) {
   l.geometry.setDrawRange(0, Math.min(6, pts.length));
 }
 
-/** Blocky pixel-style gun model. Barrel along +z; the caller turns it to the hand. */
+/** V_24: the voxel model built from the weapon's pixel art (barrel along +z, origin on the grip). */
 function buildGun(w) {
-  const g = new THREE.Group();
-  const mat = (c, s = 3) => crayonMat(c, s);
-  const add = (sx, sy, sz, c, x, y, z) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat(c));
-    m.position.set(x, y, z);
-    g.add(m);
-    return m;
-  };
-  if (w.id === 'punch') return null;
-  if (w.id === 'rod') {
-    add(0.07, 0.07, 1.05, '#6b4a2b', 0, 0, 0.35);
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshBasicMaterial({ color: '#fff3a0' }));
-    tip.position.set(0, 0, 0.9);
-    g.add(tip);
-    g.userData.tip = tip;
-    return g;
-  }
-  const len = { backup: 0.36, primary: 0.72, sniper: 1.0, heavy: 0.85 }[w.cat] || 0.5;
-  const thick = w.cat === 'heavy' ? 0.2 : 0.12;
-  add(thick, thick + 0.04, len, w.color, 0, 0.02, len / 2 - 0.05);           // body
-  add(0.1, 0.18, 0.1, '#3a332e', 0, -0.12, 0.02);                            // grip
-  if (w.mode === 'shotgun') {
-    add(0.05, 0.05, len * 0.5, '#26221f', -0.035, 0.07, len * 0.95);
-    add(0.05, 0.05, len * 0.5, '#26221f', 0.035, 0.07, len * 0.95);
-  } else if (w.mode === 'rocket') {
-    add(0.24, 0.24, 0.3, '#26221f', 0, 0.02, len);
-  } else if (w.mode === 'beam') {
-    add(0.14, 0.14, 0.14, '#ffffff', 0, 0.02, len);
-  } else {
-    add(0.05, 0.05, len * 0.45, '#26221f', 0, 0.05, len * 0.95);             // barrel
-  }
-  if (w.cat === 'sniper') add(0.07, 0.07, 0.3, '#111111', 0, 0.14, len * 0.45); // scope
-  if (w.cat === 'primary' || w.cat === 'heavy') add(0.09, 0.14, 0.18, '#3a332e', 0, -0.02, -0.12); // stock
-  return g;
+  return buildGunModel(w);
 }
+
+const VENDOR_DEFS = {
+  park: { id: 'gun-vendor', title: '🏮 Quầy Đèn Lồng', spec: C.VENDOR, spots: C.VENDOR_SPOTS, faceTo: [56, 56] },
+  pier: { id: 'gun-vendor-pier', title: '🎪 Lều Mặt Nạ', spec: C.PIER_VENDOR, spots: C.PIER_VENDOR_SPOTS, faceTo: [220, -126] },
+};
 
 export class Combat {
   constructor(world, { isSpotClear = () => true } = {}) {
@@ -105,7 +78,9 @@ export class Combat {
     this.group.add(this.beam);
     for (const npc of world.npcs) this._initNpc(npc);
     this._buildSpawnPad();
-    this._buildVendor();
+    this.vendors = [this._buildVendor('park'), this._buildPierVendor()];
+    this.vendor = this.vendors[0];
+    this.scoped = false;
     this.gunMesh = null;
     this.gunFor = null;
     this.layer = document.getElementById('w3d-fx-layer');
@@ -139,12 +114,16 @@ export class Combat {
     this.w.exteriorGroup.add(g);
   }
 
-  _buildVendor() {
-    const spot = C.VENDOR_SPOTS.find(([x, z]) => this.isSpotClear(x, z)) || C.VENDOR_SPOTS[0];
-    const [x, z] = spot;
+  _vendorSpot(kind) {
+    const def = VENDOR_DEFS[kind];
+    const [x, z] = def.spots.find(([sx, sz]) => this.isSpotClear(sx, sz)) || def.spots[0];
+    return { x, z, yaw: Math.atan2(def.faceTo[0] - x, def.faceTo[1] - z) };
+  }
+
+  _buildVendor(kind) {
+    const { x, z, yaw } = this._vendorSpot(kind);
     const g = new THREE.Group();
     g.position.set(x, 0, z);
-    const yaw = Math.atan2(56 - x, 56 - z); // face the plaza
     g.rotation.y = yaw;
     const box = (sx, sy, sz, c, px, py, pz) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), crayonMat(c, 7));
@@ -174,8 +153,58 @@ export class Combat {
     shades.position.set(0, 1.92, 0.36);
     m.root.add(hood, shades);
     g.add(m.root);
-    this.vendor = { x: x + Math.sin(yaw) * 1.6, z: z + Math.cos(yaw) * 1.6, group: g, mesh: m, lineI: 0 };
     this.w.exteriorGroup.add(g);
+    return { kind, x: x + Math.sin(yaw) * 1.6, z: z + Math.cos(yaw) * 1.6, group: g, mesh: m, lineI: 0 };
+  }
+
+  /** V_24: the pier vendor's striped carnival tent, carnival half-mask and long coat. */
+  _buildPierVendor() {
+    const { x, z, yaw } = this._vendorSpot('pier');
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = yaw;
+    const box = (sx, sy, sz, c, px, py, pz) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), crayonMat(c, 7));
+      m.position.set(px, py, pz);
+      m.castShadow = true;
+      g.add(m);
+      return m;
+    };
+    box(2.6, 1.0, 0.8, '#5a1f3a', 0, 0.5, 0.95);
+    box(2.2, 0.16, 0.5, '#ffc93d', 0, 1.08, 0.95);
+    for (let i = 0; i < 8; i++) {   // striped cone roof: eight wedges in red and cream
+      const wedge = new THREE.Mesh(new THREE.ConeGeometry(2.1, 1.3, 8, 1, true, (i / 8) * Math.PI * 2, Math.PI / 4), crayonMat(i % 2 ? '#fff4dc' : '#d7263d', 7));
+      wedge.position.set(0, 3.35, 0.3);
+      wedge.material.side = THREE.DoubleSide;
+      g.add(wedge);
+    }
+    for (const [sx, sz] of [[-1.4, 1.2], [1.4, 1.2], [-1.4, -0.7], [1.4, -0.7]]) box(0.1, 2.7, 0.1, '#3a1a2a', sx, 1.35, sz);
+    const flag = box(0.5, 0.3, 0.04, '#ff4fd8', 0.25, 4.25, 0.3);
+    void flag;
+    const bulbs = [];
+    for (let i = 0; i < 7; i++) {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 5), new THREE.MeshBasicMaterial({ color: i % 2 ? '#ffe14d' : '#ff4fd8' }));
+      b.position.set(-1.35 + i * 0.45, 2.68, 1.22);
+      g.add(b);
+      bulbs.push(b);
+    }
+    const m = buildNpc3D('#2b1630', '#1a0d1d', '#1a0d1d', 992, { faceVariant: 1, skinTone: C.PIER_VENDOR.skin });
+    m.root.position.set(0, 0, 0.1);
+    const coat = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.9, 0.5), crayonMat('#3a1a40', 8));
+    coat.position.set(0, 0.62, 0);
+    const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.34, 10), crayonMat('#1a0d1d', 8));
+    hat.position.set(0, 2.34, 0);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.05, 12), crayonMat('#1a0d1d', 8));
+    brim.position.set(0, 2.18, 0);
+    const mask = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.2, 0.06), new THREE.MeshBasicMaterial({ color: '#ffc93d' }));
+    mask.position.set(0, 1.94, 0.36);
+    const gem = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.04), new THREE.MeshBasicMaterial({ color: '#ff4fd8' }));
+    gem.position.set(0, 2.06, 0.39);
+    m.root.add(coat, hat, brim, mask, gem);
+    g.add(m.root);
+    this.w.exteriorGroup.add(g);
+    this.pierBulbs = bulbs;
+    return { kind: 'pier', x: x + Math.sin(yaw) * 1.7, z: z + Math.cos(yaw) * 1.7, group: g, mesh: m, lineI: 0 };
   }
 
   // ---- queries the world uses ----
@@ -187,25 +216,53 @@ export class Combat {
 
   blocksMove() { return this.dead || this.f.stun > 0; }
 
-  moveMul() { return this.dead ? 0 : (C.moveMul(this.f) || 0.0001); }
-
-  nearVendor() {
-    const w = this.w;
-    if (w.activeDoorBuilding || w.inCar || this.dead) return false;
-    return Math.hypot(w.player.x - this.vendor.x, w.player.z - this.vendor.z) <= 3.6;
+  moveMul() {
+    if (this.dead) return 0;
+    const held = this.blocked ? 1 : C.weaponMoveMul(C.activeWeapon(this.lo), this.scoped);
+    return (C.moveMul(this.f) || 0.0001) * held;
   }
 
-  vendorInteraction() {
-    const v = C.VENDOR;
-    this.vendor.lineI = (this.vendor.lineI + 1) % v.lines.length;
+  /** The vendor you stand next to (or null). */
+  nearVendor() {
+    const w = this.w;
+    if (w.activeDoorBuilding || w.inCar || this.dead) return null;
+    return this.vendors.find((v) => Math.hypot(w.player.x - v.x, w.player.z - v.z) <= 3.6) || null;
+  }
+
+  vendorInteraction(v = this.nearVendor() || this.vendors[0]) {
+    const def = VENDOR_DEFS[v.kind];
+    const spec = def.spec;
+    v.lineI = (v.lineI + 1) % spec.lines.length;
     return {
-      id: 'gun-vendor', buildingId: 'gun-vendor', name: '🏮 Quầy Đèn Lồng', workerName: v.name,
-      workerQuote: v.lines[this.vendor.lineI], items: C.vendorItems(this.lo), helpLabel: '🤫 Hỏi chuyện (không có việc đâu)', helpReward: 0,
+      id: def.id, buildingId: def.id, armory: v.kind, name: def.title, workerName: spec.name,
+      workerQuote: spec.lines[v.lineI], items: C.vendorItems(this.lo, v.kind), helpLabel: '🤫 Hỏi chuyện (không có việc đâu)', helpReward: 0,
     };
   }
 
-  buy(itemId) {
-    const row = C.vendorItems(this.lo).find((r) => r.id === itemId);
+  vendorKindFor(id) {
+    return Object.keys(VENDOR_DEFS).find((k) => VENDOR_DEFS[k].id === id) || null;
+  }
+
+  get logic() { return C; }
+
+  previewModel(id) { const w = C.WEAPON_BY_ID[id]; return w ? buildGun(w) : null; }
+
+  iconUrl(id, px = 4) {
+    const w = C.WEAPON_BY_ID[id];
+    return w ? gunIconUrl(w, px) : '';
+  }
+
+  /** Armory: put an owned weapon in its slot. */
+  equip(id) {
+    const before = this.lo;
+    this.lo = C.equipWeapon(this.lo, id);
+    if (this.lo === before) return false;
+    this._afterSwitch();
+    return true;
+  }
+
+  buy(itemId, kind = 'park') {
+    const row = C.vendorItems(this.lo, kind).find((r) => r.id === itemId);
     if (!row) return false;
     if (this.w.cash < row.price) {
       this.w.cb.onToast?.('💸 Thiếu tiền. Hàng ở đây không bán chịu đâu.');
@@ -217,6 +274,7 @@ export class Combat {
     this.lo = row.kind === 'weapon' ? C.buyWeapon(this.lo, row.weapon) : C.buyAmmo(this.lo, row.weapon);
     this._save();
     audio.play('reload');
+    if (row.kind === 'weapon') this._afterSwitch();
     this.w.cb.onToast?.(row.kind === 'weapon' ? `🔫 Đã có ${C.WEAPON_BY_ID[row.weapon].name}. Bấm 1-6 hoặc chạm vào ô vũ khí để đổi.` : `📦 ${row.name}`);
     return true;
   }
@@ -239,8 +297,25 @@ export class Combat {
 
   cycleWeapon(dir = 1) { this.lo = C.cycleSlot(this.lo, dir); this._afterSwitch(); }
 
+  /** V_24: scope in or out (right click / the touch scope button). Only scoped weapons zoom. */
+  setScope(on) {
+    const z = C.scopeZoom(C.activeWeapon(this.lo));
+    const next = Boolean(on && z > 0 && !this.blocked);
+    if (next === this.scoped) return this.scoped;
+    this.scoped = next;
+    audio.play('pop');
+    return this.scoped;
+  }
+
+  toggleScope() { return this.setScope(!this.scoped); }
+
+  get hidesPlayer() { return this.scoped || Boolean(this.dead && this._playerAsh?.puffed); }
+
+  get scopeZoom() { return C.scopeZoom(C.activeWeapon(this.lo)) || 1; }
+
   _afterSwitch() {
     this.reloadT = 0; this.holdT = 0; this.spin = 0; this.burstLeft = 0;
+    this.scoped = false;
     this._save();
     audio.play('pop');
   }
@@ -249,6 +324,7 @@ export class Combat {
     const w = C.activeWeapon(this.lo);
     if (this.reloadT > 0 || !C.canReload(this.lo, w)) return false;
     this.reloadT = w.reload;
+    this.scoped = false;
     audio.play('reload');
     return true;
   }
@@ -277,7 +353,9 @@ export class Combat {
     this._poseArms();
     this._syncGun();
     this._updateDom();
+    if (this.scoped && this.blocked) this.scoped = false;
     if (this.lantern) this.lantern.glow.material.opacity = 0.28 + Math.sin(w.elapsed * 3.1) * 0.07;
+    if (this.pierBulbs) this.pierBulbs.forEach((b, i) => { b.visible = Math.sin(w.elapsed * 4 + i) > -0.6; });
     if (this.spawnRing) this.spawnRing.material.opacity = 0.55 + Math.sin(w.elapsed * 2.2) * 0.2;
   }
 
@@ -313,7 +391,7 @@ export class Combat {
     if (this.blocked) { this.holdT = 0; this.spin = 0; this.aimTarget = null; this.edge = false; return; }
     const o = this._origin();
     const yaw = this._aimYaw();
-    this.aimTarget = C.pickAimTarget(o, yaw, this._targets(), C.reachOf(wpn));
+    this.aimTarget = C.pickAimTarget(o, yaw, this._targets(), C.reachOf(wpn), this.scoped ? 0.06 : undefined);
 
     if (this.burstLeft > 0) {
       this.burstCd -= dt;
@@ -369,8 +447,8 @@ export class Combat {
 
     if (wpn.mode === 'melee') {
       this.punchT = 0.22;
-      audio.play('punch');
-      if (t && Math.hypot(t.x - o.x, t.z - o.z) <= C.reachOf(wpn)) this._hitNpc(t, dmg, wpn, yaw);
+      audio.play(wpn.id === 'punch' ? 'punch' : 'bonk');
+      for (const n of C.meleeHits(o, yaw, targets, wpn, t)) this._hitNpc(n, dmg, wpn, yaw);
       return;
     }
     if (wpn.mode === 'bolt') {
@@ -395,7 +473,7 @@ export class Combat {
       mesh.position.set(muzzle.x, muzzle.y, muzzle.z);
       mesh.rotation.y = yaw;
       this.group.add(mesh);
-      this.rockets.push({ mesh, yaw, left: dist, wpn, dmg });
+      this.rockets.push({ mesh, yaw, left: wpn.attrs.includes('homing') ? wpn.range : dist, wpn, dmg, target: wpn.attrs.includes('homing') ? t : null });
       return;
     }
     audio.play(wpn.mode === 'shotgun' ? 'shotgun' : wpn.cat === 'sniper' ? 'sniper' : 'shot');
@@ -412,6 +490,14 @@ export class Combat {
       }
     });
     for (const [n, d] of dmgBy) this._hitNpc(n, d, wpn, yaw);
+    if (wpn.attrs.includes('ricochet') && dmgBy.size) {
+      const first = [...dmgBy.keys()][0];
+      const next = C.ricochetTarget(first, targets, [...dmgBy.keys()]);
+      if (next) {
+        this._tracer({ x: first.x, y: (first.y || 0) + 1.2, z: first.z }, { x: next.x, y: (next.y || 0) + 1.2, z: next.z }, '#ffe14d');
+        this._hitNpc(next, dmg * R.ricochetMul, wpn, yaw);
+      }
+    }
   }
 
   _beam(wpn, dt, o, yaw) {
@@ -444,6 +530,7 @@ export class Combat {
     for (let i = this.rockets.length - 1; i >= 0; i--) {
       const r = this.rockets[i];
       const step = r.wpn.rocketSpeed * dt;
+      if (r.target) { r.yaw = C.homingYaw(r.yaw, r.mesh.position, r.target, dt); r.mesh.rotation.y = r.yaw; }
       r.mesh.position.x += Math.sin(r.yaw) * step;
       r.mesh.position.z += Math.cos(r.yaw) * step;
       r.left -= step;
@@ -488,6 +575,8 @@ export class Combat {
     this.stats.hits++;
     this.hitMarkT = 0.18;
     this._floater(npc.x, (npc.y || 0) + 2.4, npc.z, amount, r.killed);
+    const heal = C.lifestealHeal(wpn, r.lost);
+    if (heal > 0 && !this.dead) this.f = { ...this.f, hp: Math.min(this.f.maxHp, this.f.hp + heal) };
     this._drawBar(npc);
     if (wpn.attrs.includes('knockback') && !r.killed) {
       npc.vy = Math.max(npc.vy || 0, 3.5);
@@ -633,12 +722,16 @@ export class Combat {
         if (cs.bar) cs.bar.visible = cs.barT > 0;
       }
       const f = cs.f;
-      if (f.bleed > 0 || f.burn > 0 || f.stun > 0 || f.slow > 0) {
+      if (f.bleed > 0 || f.burn > 0 || f.poison > 0 || f.stun > 0 || f.slow > 0) {
         const s = C.stepFighter(f, dt, { regen: false });
         cs.f = s.f;
         if (s.dot > 0) {
           this._drawBar(npc);
-          if (Math.random() < dt * 5) this._bloodDrop(npc.x, (npc.y || 0) + 1.2, npc.z);
+          if (Math.random() < dt * 5) {
+            if (f.poison > 0) this.w._spawnPuff?.(npc.x, (npc.y || 0) + 1.4, npc.z, { color: '#7cff6b', vy: 0.8, scale: 0.3, life: 0.5 });
+            else if (f.burn > 0) this.w._spawnPuff?.(npc.x, (npc.y || 0) + 1.4, npc.z, { color: '#ff944d', vy: 1.2, scale: 0.3, life: 0.4 });
+            else this._bloodDrop(npc.x, (npc.y || 0) + 1.2, npc.z);
+          }
         }
         if (s.killed) this._npcDie(npc);
       }
@@ -792,7 +885,10 @@ export class Combat {
     if (!m?.armR) return;
     const wpn = C.activeWeapon(this.lo);
     if (wpn.mode === 'melee') {
-      if (this.punchT > 0) { m.armR.rotation.x = -1.65; m.armL.rotation.x = -0.6; }
+      if (this.punchT > 0) {
+        m.armR.rotation.x = wpn.id === 'punch' ? -1.65 : -2.6 + (0.22 - this.punchT) * 9;
+        m.armL.rotation.x = -0.6;
+      }
       return;
     }
     if (this.aimT > 0 || this.trigger) {
@@ -813,7 +909,7 @@ export class Combat {
     const g = buildGun(C.WEAPON_BY_ID[id]);
     if (!g) return;
     g.rotation.x = Math.PI / 2;
-    g.position.set(0, -0.85, 0.02);
+    g.position.set(0, -0.82, 0.04);
     m.armR.add(g);
     this.gunMesh = g;
   }
@@ -931,7 +1027,8 @@ export class Combat {
       charge: wpn.mode === 'charge' ? Math.min(1, this.holdT / (wpn.chargeS || 1)) : 0,
       adrenaline: C.isAdrenaline(this.f), bleeding: this.f.bleed > 0, hurt: this.hurtT > 0, dead: this.dead,
       slots: C.filledSlots(this.lo).map((c) => ({ cat: c, id: this.lo.slots[c], active: c === this.lo.active })),
-      nearVendor: this.nearVendor(),
+      nearVendor: Boolean(this.nearVendor()),
+      scoped: this.scoped, scope: C.scopeZoom(wpn), rarity: wpn.rarity, icon: gunIconUrl(wpn, 3),
     };
   }
 }

@@ -34,7 +34,8 @@ Static browser game, no build step. Serve with `npm start`, open http://localhos
 - Zoom guard (V_22): the viewport caps the scale, `html, body` use `touch-action: manipulation`, and `main.js` cancels a quick second touchend (timed by `e.timeStamp`) and re-sends one click. e2e checks it in iPhone emulation.
 - Combat rounds V_23–V_26: every decision is in `docs/COMBAT_PLAN.md`. Read it before building combat.
 - Combat (V_23): rules are pure in `js/world3d-combat-logic.js`; the runtime is `world.combat` (`js/world3d-combat.js`). world3d.js hooks it in `_step` (`blocksMove`, `moveMul`, `step`) and the NPC loop (`ownsNpc(npc, dt)` takes over hurt, fighting and dead NPCs). Clamp every dt at 0 or above: a negative first frame once drained HP. Rooms, cars and rides are safe (`combat.blocked`). Desktop: left mouse attacks, 1–6 pick the slot in category order, R reloads, F at the vendor opens its shop. e2e waits on state (shots, `npc.dead`, `cs.puffed`), never fixed sleeps.
-- Cache bust is `?v=29` on every module import, index.html and tests: bump all of them together.
+- Arsenal (V_24): weapon data is in `js/world3d-arsenal-logic.js` (60 guns, `look` drives the art); `js/world3d-gun-sprite.js` paints the 32x16 pixel sprite (Pixel Gun 3D style, our own designs, never copies: exempt from the crayon rule); `js/world3d-guns.js` makes icons and voxel models; `js/world3d-armory.js` is the shop. New bodies or decorations need a painter (a test checks), and every silhouette must stay unique.
+- Cache bust is `?v=30` on every module import, index.html and tests: bump all of them together.
 
 - Shipping: the owner gave standing approval to push, open the PR and merge it right away once the work is done and verified (tests, e2e, screenshots). Merge with `merge_method=rebase` so commits keep the EliteVanor noreply author.
 

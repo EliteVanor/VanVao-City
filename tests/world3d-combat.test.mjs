@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as C from '../js/world3d-combat-logic.js?v=29';
+import * as C from '../js/world3d-combat-logic.js?v=30';
 
 test('weapons: 6 categories, every fire mode, starter set free', () => {
   for (const w of C.WEAPONS) {
@@ -8,8 +8,9 @@ test('weapons: 6 categories, every fire mode, starter set free', () => {
     assert.ok(C.FIRE_MODES.includes(w.mode), w.id);
     assert.ok(w.dmg > 0 && w.rate > 0 && w.range > 0, w.id);
   }
+  assert.equal(C.WEAPONS.length, 60, 'V_24: 60 weapons');
+  for (const cat of C.CATEGORIES) assert.equal(C.WEAPONS.filter((w) => w.cat === cat).length, 10, `10 in ${cat}`);
   const guns = C.WEAPONS.filter((w) => w.mag > 0);
-  assert.ok(guns.length >= 11, `about 12 starter guns (${guns.length})`);
   for (const m of ['automatic', 'single', 'burst', 'charge', 'shotgun', 'beam', 'rocket']) {
     assert.ok(guns.some((w) => w.mode === m), `a gun with fire mode ${m}`);
   }
@@ -167,6 +168,18 @@ test('wanted stars and vendor rows', () => {
   assert.equal(C.wantedStarsFor({ police: true, firstHit: false }), 0);
   const lo = C.newLoadout();
   const rows = C.vendorItems(lo);
+  const pier = C.vendorItems(lo, 'pier');
+  for (const r of rows.filter((x) => x.kind === 'weapon')) {
+    const w = C.WEAPON_BY_ID[r.weapon];
+    assert.ok(w.cat !== 'heavy' && C.RARITIES.indexOf(w.rarity) <= 2, `park sells common-rare, no heavy (${w.id})`);
+  }
+  for (const r of pier.filter((x) => x.kind === 'weapon')) {
+    const w = C.WEAPON_BY_ID[r.weapon];
+    assert.ok(w.cat === 'heavy' || C.RARITIES.indexOf(w.rarity) >= 3, `pier sells epic+ and heavy (${w.id})`);
+  }
+  assert.ok(pier.some((r) => r.id === 'ammo:pocket-pistol'), 'both vendors sell ammo');
+  const buyable = C.WEAPONS.filter((w) => w.price > 0).length;
+  assert.equal(rows.filter((r) => r.kind === 'weapon').length + pier.filter((r) => r.kind === 'weapon').length, buyable, 'every paid weapon has exactly one vendor');
   assert.ok(rows.some((r) => r.id === 'buy:cat-rifle'));
   assert.ok(rows.some((r) => r.id === 'ammo:pocket-pistol'));
   assert.ok(!rows.some((r) => r.id === 'buy:pocket-pistol'), 'owned guns sell ammo, not the gun');
@@ -190,7 +203,7 @@ test('a punch reaches an NPC standing a step away (regression)', () => {
 });
 
 test('every police post sells the armor vest (regression: police-hq came from the shop branch and missed it)', async () => {
-  const { BUILDING_INTERACTIONS, getBuildingInteraction } = await import('../js/world3d-logic.js?v=29');
+  const { BUILDING_INTERACTIONS, getBuildingInteraction } = await import('../js/world3d-logic.js?v=30');
   const posts = BUILDING_INTERACTIONS.filter((it) => it.specialAction === 'clearWanted');
   assert.ok(posts.length >= 2);
   for (const it of posts) {

@@ -93,3 +93,15 @@ Style spec, reverse-engineered from the owner's Pixel Gun 3D armory screenshot (
 - Wanted stars per victim, not per hit (a regression test pins it). The armor vest is added to every police post interaction after all branches (`withPostItems`).
 - Spawn point at (0, 14). Vendor "Bóng Đêm" at the first clear spot in `VENDOR_SPOTS`.
 - Not yet: scope, rarity, stat bars, the full 60 guns (V_24); vehicle damage, props, police cars shooting, co-op sync of hits (V_26). Friends in co-op do not see combat yet.
+
+## What V_24 shipped
+
+- `js/world3d-arsenal-logic.js` (pure): the 60 weapons with rarity, attributes, scope, price (rarity x category, rounded to 50) and a `look` (palette, body, barrel, stock, magazine, scope, decorations). `vendorFor`: free guns nowhere, heavy and Epic+ at the pier, the rest in the park. The 13 V_23 ids are kept, so saved loadouts still load.
+- `js/world3d-gun-sprite.js` (pure): paints each gun as a 32x16 pixel sprite from its look (28 bodies, about 50 decorations), with 2-3 tone shading, a black outline, and a glowing part on every gun and on melee above Common. Tests keep every silhouette unique.
+- `js/world3d-guns.js`: the sprite becomes the card icon (canvas) and the voxel model in the hand (exposed faces only, baked shading, a separate glow mesh). Grip at the origin, barrel along +z.
+- `js/world3d-armory.js` + `#w3d-armory`: the shop from the owner's screenshot (lime active tab, teal cards, purple price strip, green selected card with a gold border, check on owned, rarity corner, turning preview, brown info panel, orange button). Phones: 3 columns and a bottom sheet.
+- New combat rules: poison, lifesteal, ricochet, homing rockets, melee area swings, weapon mobility, scope (FOV / zoom, player hidden, slower walk). Right mouse or the touch scope button.
+- Pier vendor "Mặt Nạ" in a striped tent at the first clear spot in `PIER_VENDOR_SPOTS` (each 6+ m from the coaster track, tested).
+- Fixed: the dead player's ash came back after the puff (e2e regression check).
+- Not yet: hotbar, stamina, armor seller (V_25); vehicles, props, police shooting, co-op sync (V_26).
+

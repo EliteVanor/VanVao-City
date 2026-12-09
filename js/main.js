@@ -6,14 +6,15 @@ import { loadJSON, saveJSON } from './storage.js';
 import { loadFriendFace } from './face.js';
 import { SKINS, SKIN_ORDER, layout } from './bodies.js';
 import { BACKGROUNDS, BG_ORDER } from './backgrounds.js';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=29';
-import { Entrance } from './entrance.js?v=29';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=30';
+import { Entrance } from './entrance.js?v=30';
 import { setBoil } from './crayon.js';
-import { loadRewards, RewardPopup } from './rewards.js?v=29';
-import { PrizeCinema } from './cinema.js?v=29';
+import { loadRewards, RewardPopup } from './rewards.js?v=30';
+import { PrizeCinema } from './cinema.js?v=30';
 import { getBlob } from './storage.js';
-import * as audio from './audio.js?v=29';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=29';
+import * as audio from './audio.js?v=30';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=30';
+import { createArmory } from './world3d-armory.js?v=30';
 
 const $ = (id) => document.getElementById(id);
 
@@ -145,15 +146,15 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=29'),
-      import('./world3d-logic.js?v=29'),
-      import('./world3d-events.js?v=29'),
-      import('./world3d-touch.js?v=29'),
+      import('./world3d.js?v=30'),
+      import('./world3d-logic.js?v=30'),
+      import('./world3d-events.js?v=30'),
+      import('./world3d-touch.js?v=30'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=29').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=30').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -1083,8 +1084,15 @@ function update3dHud(h) {
   }
 }
 
+let armory = null;
 function openShopModal(interaction) {
   if (!interaction || !world3d) return;
+  // V_24: both gun vendors open the armory instead of the plain list.
+  if (interaction.armory) {
+    if (!armory) armory = createArmory({ $, getWorld: () => world3d, getLogic: () => world3d.combat.logic, toast });
+    armory.open(interaction);
+    return;
+  }
   const targetId = interaction.buildingId || interaction.id;
   $('shop-title').textContent = interaction.name;
 
@@ -1130,8 +1138,6 @@ function openShopModal(interaction) {
     b.addEventListener('click', () => {
       if (!world3d.buyShopItem(targetId, item.id)) return;
       syncBal();
-      // V_23: the vendor's list changes after a buy (a gun turns into its ammo row).
-      if (targetId === 'gun-vendor' && world3d.combat) openShopModal(world3d.combat.vendorInteraction());
     });
     return b;
   }));
@@ -1190,7 +1196,13 @@ function renderCombatHud(c) {
   }
   const chip = $('w3d-weapon-chip');
   if (chip) {
-    $('w3d-weapon-ico').textContent = WEAPON_CHIP_ICON[c.cat] || '🔫';
+    const ico = $('w3d-weapon-ico');
+    if (ico.dataset.w !== c.weapon) {
+      ico.dataset.w = c.weapon;
+      ico.replaceChildren();
+      if (c.icon) { const img = document.createElement('img'); img.src = c.icon; img.alt = ''; ico.append(img); } else ico.textContent = WEAPON_CHIP_ICON[c.cat] || '🔫';
+    }
+    chip.dataset.rarity = c.rarity || 'common';
     const ammo = c.reloading ? 'Thay đạn…' : (c.mag === null ? '∞' : `${c.mag}/${c.reserve}`);
     $('w3d-weapon-ammo').textContent = ammo;
     chip.classList.toggle('reloading', c.reloading);
@@ -1207,6 +1219,17 @@ function renderCombatHud(c) {
   if (atk) {
     setGlyph(atk, ATTACK_GLYPH[c.mode] || 'fire');
     atk.setAttribute('aria-label', `Tấn công bằng ${c.weaponName}`);
+  }
+  const sc = $('w3d-touch-scope');
+  if (sc) {
+    sc.hidden = !c.scope;
+    sc.classList.toggle('on', Boolean(c.scoped));
+    sc.setAttribute('aria-pressed', String(Boolean(c.scoped)));
+  }
+  const scope = $('w3d-scope');
+  if (scope) {
+    scope.hidden = !c.scoped;
+    if (c.scoped) $('w3d-scope-zoom').textContent = `x${c.scope}`;
   }
   const rl = $('w3d-touch-reload');
   if (rl) {

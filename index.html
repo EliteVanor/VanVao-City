@@ -12,9 +12,9 @@
   <meta property="og:image" content="https://elitevanor.github.io/VanVao-City/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=29">
+  <link rel="stylesheet" href="css/style.css?v=30">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=29"></script>
+  <script type="module" src="js/main.js?v=30"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -409,6 +409,7 @@
 
     <div id="w3d-fx-layer" class="w3d-fx-layer" aria-hidden="true"></div>
     <div id="w3d-reticle" class="w3d-reticle" hidden aria-hidden="true"></div>
+    <div id="w3d-scope" class="w3d-scope" hidden aria-hidden="true"><span class="w3d-scope-zoom" id="w3d-scope-zoom"></span></div>
     <div id="w3d-hurt" class="w3d-hurt" aria-hidden="true"></div>
 
     <!-- V_22 Gangstar-style thumb controls (data-mode: foot | drive | heli). Exempt from the crayon rule; glyphs come from js/touch-icons.js. -->
@@ -461,6 +462,7 @@
         <div class="w3d-foot-arc only-foot">
           <button id="w3d-touch-attack" class="touch-btn circle-btn arc-attack" type="button" aria-label="Tấn công" data-glyph="fist"></button>
           <button id="w3d-touch-reload" class="touch-btn circle-btn arc-reload" type="button" aria-label="Thay đạn" data-glyph="reload"></button>
+          <button id="w3d-touch-scope" class="touch-btn circle-btn arc-scope" type="button" aria-label="Ống ngắm" aria-pressed="false" data-glyph="scope" hidden></button>
           <button id="w3d-touch-sprint" class="touch-btn circle-btn arc-sprint" type="button" aria-pressed="false" aria-label="Chạy nhanh" data-glyph="sprint"></button>
           <button id="w3d-touch-toy" class="touch-btn circle-btn arc-toy" type="button" aria-label="Dùng đồ chơi đang cầm"><span class="tg" data-glyph="toy"></span><span id="w3d-touch-toy-badge" class="tbadge" aria-hidden="true">🎉</span></button>
           <button id="w3d-touch-jump" class="touch-btn circle-btn arc-jump" type="button" aria-label="Nhảy" data-glyph="jump"></button>
@@ -507,6 +509,36 @@
       <div id="shop-items" class="shop-items"></div>
       <button id="shop-special-btn" class="big-btn shop-special-btn" type="button" hidden></button>
       <button id="shop-help-btn" class="big-btn primary" type="button"></button>
+    </div>
+  </dialog>
+
+  <!-- V_24: the armory (Pixel Gun 3D-style layout) for both gun vendors -->
+  <dialog id="w3d-armory" class="armory" aria-labelledby="armory-title">
+    <div class="armory-top">
+      <div class="armory-tabs" id="armory-tabs" role="tablist" aria-label="Loại vũ khí"></div>
+      <div class="armory-wallet"><span id="armory-wallet">💵 0</span>
+        <form method="dialog"><button class="armory-close" data-close aria-label="Đóng">✕</button></form>
+      </div>
+    </div>
+    <div class="armory-main">
+      <div class="armory-grid-wrap">
+        <p class="armory-quote"><b id="armory-title"></b> <span id="armory-quote"></span></p>
+        <div class="armory-grid" id="armory-grid" role="listbox" aria-label="Vũ khí"></div>
+      </div>
+      <aside class="armory-side" id="armory-side">
+        <button class="armory-sheet-close" id="armory-sheet-close" type="button" aria-label="Quay lại danh sách">⌄</button>
+        <canvas class="armory-preview" id="armory-preview" width="320" height="260" aria-hidden="true"></canvas>
+        <div class="armory-info">
+          <h3 class="armory-name" id="armory-name"></h3>
+          <p class="armory-rarity" id="armory-rarity"></p>
+          <ul class="armory-stats" id="armory-stats"></ul>
+          <ul class="armory-attrs" id="armory-attrs"></ul>
+        </div>
+        <div class="armory-actions">
+          <button class="armory-ammo" id="armory-ammo" type="button" hidden></button>
+          <button class="armory-btn" id="armory-action" type="button"></button>
+        </div>
+      </aside>
     </div>
   </dialog>
 
