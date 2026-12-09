@@ -45,14 +45,21 @@ Each round ships on its own branch `V_<x>-<desc>`, verified (npm test, e2e, coop
 
 ## Gun design (V_24)
 
-- Style: reverse-engineer the Pixel Gun 3D look, not its models. Copy the style only: chunky low-poly blocks, oversized barrels, magazines and scopes, short stubby proportions, glossy saturated colors with flat shading, glowing energy parts (cores, coils, tips), clean dark outlines. Not crayon. Every gun is our own design: never trace or rebuild a specific Pixel Gun 3D weapon (their art is copyrighted; repo rule: no copyrighted images).
+- Style: reverse-engineer the Pixel Gun 3D look (the owner's armory screenshot), not its models. Copy the style only: voxel guns, as if pixel art were extruded into 3D (visible square pixel steps on the edges, small pixel details painted on the faces); chunky oversized barrels, magazines, drums and scopes; short stubby proportions; very saturated neon colors (magenta, cyan, lime, gold, red) with 2-3 tone pixel shading; thick black outlines; glowing energy parts (cores, coils, tips, liquid tanks). Mythical guns have extra trim (gold, gems, bubbles, goo). Not crayon. Every gun is our own design: never trace or rebuild a specific Pixel Gun 3D weapon (their art is copyrighted; repo rule: no copyrighted images).
 - Each of the 60 guns gets its own recipe built from shared parts (body, barrel, stock, magazine, scope, grip, muzzle, decoration) with its own colors and a theme that matches its name (the shark cannon has a shark mouth, the candy SMG has candy stripes). Rarity adds a glow and trim: Common none, Uncommon green, Rare blue, Epic purple, Legendary gold, Mythical a pulsing rainbow edge.
 - One model is used everywhere: held in the hand, turning in the shop detail panel, and drawn once to a small icon (offscreen render, cached) for shop cards, the weapon chip and the V_25 hotbar.
 - Tune the look in screenshots: guns read clearly at hotbar size and in the hand from the default camera. Keep the triangle count low on phones (measure with `renderer.info`).
 
 ## Armory shop (V_24)
 
-- Replaces the text list. Pixel Gun 3D armory layout: 6 category tabs; a grid of cards (gun icon, name, rarity color, price, owned / equipped mark); a detail panel with the gun turning slowly, 5 stat bars (damage, fire rate, capacity, mobility, range, 0-100), its attributes, and Buy / Equip / Ammo buttons. On phones the detail panel is a bottom sheet.
+Style spec, reverse-engineered from the owner's Pixel Gun 3D armory screenshot ("copy this style: I like it"). Copy the layout and look, with our own icons, names and text:
+
+- Layout (landscape and desktop): a top row of 6 category tabs, each a square tile showing a gun icon of that category with its name under it in white bold text with a dark outline; the active tab is lime green with a lighter rim. A grid of square cards fills the left two thirds (5 columns on desktop, scrolls). The right third shows the player model holding the selected gun (slowly turning, on the plain blurred world behind), with the info panel under it and a big Equip / Buy button at the bottom right.
+- Cards: dark teal-to-navy gradient fill, a thin light-blue border, the gun icon large and tilted about 30 degrees, overflowing the card a little. A bottom strip in a purple gradient with the price in bold white (we have no levels). Selected card: bright green fill and a gold border. Owned cards show a small check badge; rarity shows as a coloured corner triangle.
+- Info panel: dark brown, about 80% opaque, rounded corners, a light rim. Gun name in gold bold, the rarity name under it in its rarity colour (Mythical purple), then stat rows: a small white pictogram, the stat name, and the number right-aligned (damage, fire rate, capacity, mobility, range); the first row highlighted in green with an up arrow when the gun beats the equipped one. Attribute icons with tiny two-line captions under the stats.
+- Button: orange gradient with a dark outline and bold white text ("Trang bị" / "Mua 💵 X" / "Đạn").
+- Type: rounded heavy sans (the game's font), white with a dark outline on coloured tiles. Wallet top right (💵 cash).
+- Phones in portrait: tabs scroll sideways at the top, 3 columns of cards, the player preview and info panel open as a bottom sheet when a card is tapped.
 - Both gun vendors use it. Vietnamese labels.
 
 ## Second gun vendor (V_24)
