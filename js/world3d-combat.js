@@ -1,0 +1,937 @@
+// V_23: combat at runtime. The rules are pure in world3d-combat-logic.js; this file fires weapons,
+// moves fighting / fleeing NPCs, draws tracers, bolts, rockets, bars, damage numbers and deaths,
+// and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
+
+import * as THREE from '../vendor/three.module.min.js';
+import { loadJSON, saveJSON } from './storage.js';
+import * as audio from './audio.js?v=29';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=29';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle } from './world3d-logic.js?v=29';
+import * as C from './world3d-combat-logic.js?v=29';
+
+const R = C.COMBAT_RULES;
+const DIR = new THREE.Vector3();
+const PROJ = new THREE.Vector3();
+const ASH_GREY = new THREE.Color('#9b9b9b');
+const ASH_BLACK = new THREE.Color('#1d1c1b');
+
+function lineObj(color, opacity = 1) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6 * 6), 3));
+  const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+  const l = new THREE.Line(geo, mat);
+  l.frustumCulled = false;
+  l.renderOrder = 5;
+  return l;
+}
+
+function setLine(l, pts) {
+  const a = l.geometry.attributes.position;
+  for (let i = 0; i < 6; i++) {
+    const p = pts[Math.min(i, pts.length - 1)];
+    a.setXYZ(i, p.x, p.y, p.z);
+  }
+  a.needsUpdate = true;
+  l.geometry.setDrawRange(0, Math.min(6, pts.length));
+}
+
+/** Blocky pixel-style gun model. Barrel along +z; the caller turns it to the hand. */
+function buildGun(w) {
+  const g = new THREE.Group();
+  const mat = (c, s = 3) => crayonMat(c, s);
+  const add = (sx, sy, sz, c, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat(c));
+    m.position.set(x, y, z);
+    g.add(m);
+    return m;
+  };
+  if (w.id === 'punch') return null;
+  if (w.id === 'rod') {
+    add(0.07, 0.07, 1.05, '#6b4a2b', 0, 0, 0.35);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshBasicMaterial({ color: '#fff3a0' }));
+    tip.position.set(0, 0, 0.9);
+    g.add(tip);
+    g.userData.tip = tip;
+    return g;
+  }
+  const len = { backup: 0.36, primary: 0.72, sniper: 1.0, heavy: 0.85 }[w.cat] || 0.5;
+  const thick = w.cat === 'heavy' ? 0.2 : 0.12;
+  add(thick, thick + 0.04, len, w.color, 0, 0.02, len / 2 - 0.05);           // body
+  add(0.1, 0.18, 0.1, '#3a332e', 0, -0.12, 0.02);                            // grip
+  if (w.mode === 'shotgun') {
+    add(0.05, 0.05, len * 0.5, '#26221f', -0.035, 0.07, len * 0.95);
+    add(0.05, 0.05, len * 0.5, '#26221f', 0.035, 0.07, len * 0.95);
+  } else if (w.mode === 'rocket') {
+    add(0.24, 0.24, 0.3, '#26221f', 0, 0.02, len);
+  } else if (w.mode === 'beam') {
+    add(0.14, 0.14, 0.14, '#ffffff', 0, 0.02, len);
+  } else {
+    add(0.05, 0.05, len * 0.45, '#26221f', 0, 0.05, len * 0.95);             // barrel
+  }
+  if (w.cat === 'sniper') add(0.07, 0.07, 0.3, '#111111', 0, 0.14, len * 0.45); // scope
+  if (w.cat === 'primary' || w.cat === 'heavy') add(0.09, 0.14, 0.18, '#3a332e', 0, -0.02, -0.12); // stock
+  return g;
+}
+
+export class Combat {
+  constructor(world, { isSpotClear = () => true } = {}) {
+    this.w = world;
+    this.isSpotClear = isSpotClear;
+    this.f = C.newFighter();
+    this.lo = C.cleanLoadout(loadJSON('w3d-loadout', null));
+    this.cd = 0;
+    this.reloadT = 0;
+    this.trigger = false;
+    this.edge = false;
+    this.holdT = 0;
+    this.spin = 0;
+    this.burstLeft = 0;
+    this.burstCd = 0;
+    this.aimT = 0;       // arm stays raised for a moment after a shot
+    this.punchT = 0;
+    this.aimTarget = null;
+    this.dead = false;
+    this.deadT = 0;
+    this.fx = [];
+    this.rockets = [];
+    this.floaters = [];
+    this.hitMarkT = 0;
+    this.hurtT = 0;
+    this.stats = { shots: 0, hits: 0, kills: 0, deaths: 0, playerHits: 0 };
+    this.group = new THREE.Group();
+    world.scene.add(this.group);
+    this.beam = lineObj('#bff6ff', 0.9);
+    this.beam.visible = false;
+    this.group.add(this.beam);
+    for (const npc of world.npcs) this._initNpc(npc);
+    this._buildSpawnPad();
+    this._buildVendor();
+    this.gunMesh = null;
+    this.gunFor = null;
+    this.layer = document.getElementById('w3d-fx-layer');
+    this.reticle = document.getElementById('w3d-reticle');
+  }
+
+  // ---- setup ----
+
+  _initNpc(npc) {
+    const police = npc.job === 'police';
+    npc.dead = false;
+    npc.r = 0.35;
+    npc.cs = {
+      f: C.newFighter(police ? R.policeHp : R.npcHp),
+      temper: C.npcTemperament(npc.job, npc.index),
+      aggro: 0, fleeT: 0, atkCd: 0.6 + (npc.index % 5) * 0.15, barT: 0, respawnT: 0, puffed: false, ash: null, saved: null, gun: null, bar: null,
+    };
+  }
+
+  _buildSpawnPad() {
+    const g = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.9, 32), new THREE.MeshBasicMaterial({ color: '#7ce8c8', transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.05;
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(1.4, 32), new THREE.MeshBasicMaterial({ color: '#e9fff8', transparent: true, opacity: 0.45, depthWrite: false }));
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.y = 0.04;
+    g.add(ring, disc);
+    g.position.set(C.SPAWN_POINT.x, 0, C.SPAWN_POINT.z);
+    this.spawnRing = ring;
+    this.w.exteriorGroup.add(g);
+  }
+
+  _buildVendor() {
+    const spot = C.VENDOR_SPOTS.find(([x, z]) => this.isSpotClear(x, z)) || C.VENDOR_SPOTS[0];
+    const [x, z] = spot;
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    const yaw = Math.atan2(56 - x, 56 - z); // face the plaza
+    g.rotation.y = yaw;
+    const box = (sx, sy, sz, c, px, py, pz) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), crayonMat(c, 7));
+      m.position.set(px, py, pz);
+      m.castShadow = true;
+      g.add(m);
+      return m;
+    };
+    box(2.4, 1.0, 0.8, '#3b2f4a', 0, 0.5, 0.9);        // counter
+    box(2.6, 0.12, 1.9, '#2a2233', 0, 2.75, 0.3);      // roof
+    for (const sx of [-1.15, 1.15]) box(0.12, 2.7, 0.12, '#1f1a26', sx, 1.35, 1.15);
+    box(1.2, 0.18, 0.5, '#5d8fd6', -0.5, 1.09, 0.9);   // guns laid out on the counter
+    box(0.8, 0.14, 0.4, '#9aa3ad', 0.6, 1.07, 0.85);
+    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshBasicMaterial({ color: '#ffb347' }));
+    lantern.position.set(0.95, 2.35, 1.15);
+    g.add(lantern);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ color: '#ffb347', transparent: true, opacity: 0.35, depthWrite: false }));
+    glow.scale.set(1.6, 1.6, 1);
+    glow.position.copy(lantern.position);
+    g.add(glow);
+    this.lantern = { lantern, glow };
+    const m = buildNpc3D('#23202b', '#17151c', '#17151c', 991, { faceVariant: 0, skinTone: C.VENDOR.skin });
+    m.root.position.set(0, 0, 0.1);
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), crayonMat('#23202b', 9));
+    hood.position.set(0, 1.92, -0.06);
+    const shades = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, 0.06), new THREE.MeshBasicMaterial({ color: '#0d0d10' }));
+    shades.position.set(0, 1.92, 0.36);
+    m.root.add(hood, shades);
+    g.add(m.root);
+    this.vendor = { x: x + Math.sin(yaw) * 1.6, z: z + Math.cos(yaw) * 1.6, group: g, mesh: m, lineI: 0 };
+    this.w.exteriorGroup.add(g);
+  }
+
+  // ---- queries the world uses ----
+
+  get blocked() {
+    const w = this.w;
+    return Boolean(this.dead || w.activeDoorBuilding || w.inCar || w.ridingCar || w.ridingPeerId || w.photoMode || w.activeRide);
+  }
+
+  blocksMove() { return this.dead || this.f.stun > 0; }
+
+  moveMul() { return this.dead ? 0 : (C.moveMul(this.f) || 0.0001); }
+
+  nearVendor() {
+    const w = this.w;
+    if (w.activeDoorBuilding || w.inCar || this.dead) return false;
+    return Math.hypot(w.player.x - this.vendor.x, w.player.z - this.vendor.z) <= 3.6;
+  }
+
+  vendorInteraction() {
+    const v = C.VENDOR;
+    this.vendor.lineI = (this.vendor.lineI + 1) % v.lines.length;
+    return {
+      id: 'gun-vendor', buildingId: 'gun-vendor', name: '🏮 Quầy Đèn Lồng', workerName: v.name,
+      workerQuote: v.lines[this.vendor.lineI], items: C.vendorItems(this.lo), helpLabel: '🤫 Hỏi chuyện (không có việc đâu)', helpReward: 0,
+    };
+  }
+
+  buy(itemId) {
+    const row = C.vendorItems(this.lo).find((r) => r.id === itemId);
+    if (!row) return false;
+    if (this.w.cash < row.price) {
+      this.w.cb.onToast?.('💸 Thiếu tiền. Hàng ở đây không bán chịu đâu.');
+      audio.play('bonk');
+      return false;
+    }
+    this.w.cash -= row.price;
+    saveJSON('w3d-cash', this.w.cash);
+    this.lo = row.kind === 'weapon' ? C.buyWeapon(this.lo, row.weapon) : C.buyAmmo(this.lo, row.weapon);
+    this._save();
+    audio.play('reload');
+    this.w.cb.onToast?.(row.kind === 'weapon' ? `🔫 Đã có ${C.WEAPON_BY_ID[row.weapon].name}. Bấm 1-6 hoặc chạm vào ô vũ khí để đổi.` : `📦 ${row.name}`);
+    return true;
+  }
+
+  addArmor() { this.f = { ...this.f, armor: R.maxArmor }; }
+
+  heal(amount) { if (!this.dead) this.f = { ...this.f, hp: Math.min(this.f.maxHp, this.f.hp + amount), bleed: 0, burn: 0 }; }
+
+  _save() { saveJSON('w3d-loadout', { owned: this.lo.owned, slots: this.lo.slots, ammo: this.lo.ammo, active: this.lo.active }); }
+
+  // ---- input ----
+
+  setTrigger(on) {
+    if (on && !this.trigger) this.edge = true;
+    this.trigger = Boolean(on);
+    if (!on) this.edge = false;
+  }
+
+  selectSlot(n) { this.lo = C.selectSlotByKey(this.lo, n); this._afterSwitch(); }
+
+  cycleWeapon(dir = 1) { this.lo = C.cycleSlot(this.lo, dir); this._afterSwitch(); }
+
+  _afterSwitch() {
+    this.reloadT = 0; this.holdT = 0; this.spin = 0; this.burstLeft = 0;
+    this._save();
+    audio.play('pop');
+  }
+
+  reload() {
+    const w = C.activeWeapon(this.lo);
+    if (this.reloadT > 0 || !C.canReload(this.lo, w)) return false;
+    this.reloadT = w.reload;
+    audio.play('reload');
+    return true;
+  }
+
+  // ---- per frame ----
+
+  /** Called once per frame after the world moved the player and the NPCs. */
+  step(dt) {
+    dt = Math.max(0, Math.min(0.1, Number(dt) || 0));
+    const w = this.w;
+    this.hitMarkT = Math.max(0, this.hitMarkT - dt);
+    this.hurtT = Math.max(0, this.hurtT - dt);
+    this.aimT = Math.max(0, this.aimT - dt);
+    this.punchT = Math.max(0, this.punchT - dt);
+    if (this.dead) this._stepDeath(dt);
+    else {
+      const s = C.stepFighter(this.f, dt);
+      this.f = s.f;
+      if (s.dot > 0 && Math.random() < dt * 6) this._bloodDrop(w.player.x, (w.player.y || 0) + 1.2, w.player.z);
+      if (s.killed) this._playerDie();
+    }
+    this._stepWeapon(dt);
+    this._stepNpcTimers(dt);
+    this._stepRockets(dt);
+    this._stepFx(dt);
+    this._poseArms();
+    this._syncGun();
+    this._updateDom();
+    if (this.lantern) this.lantern.glow.material.opacity = 0.28 + Math.sin(w.elapsed * 3.1) * 0.07;
+    if (this.spawnRing) this.spawnRing.material.opacity = 0.55 + Math.sin(w.elapsed * 2.2) * 0.2;
+  }
+
+  _aimYaw() {
+    this.w.camera.getWorldDirection(DIR);
+    return Math.atan2(DIR.x, DIR.z);
+  }
+
+  _origin() {
+    const p = this.w.player;
+    return { x: p.x, y: (p.y || 0) + 1.45, z: p.z };
+  }
+
+  _targets() {
+    const out = [];
+    const p = this.w.player;
+    for (const npc of this.w.npcs) {
+      if (npc.dead || npc.seatedCarId || !npc.mesh.root.visible) continue;
+      if (Math.abs(npc.x - p.x) > 95 || Math.abs(npc.z - p.z) > 95) continue;
+      out.push(npc);
+    }
+    return out;
+  }
+
+  _stepWeapon(dt) {
+    const wpn = C.activeWeapon(this.lo);
+    this.cd = Math.max(0, this.cd - dt);
+    if (this.reloadT > 0) {
+      this.reloadT -= dt;
+      if (this.reloadT <= 0) { this.reloadT = 0; this.lo = C.finishReload(this.lo, wpn); this._save(); }
+    }
+    this.beam.visible = false;
+    if (this.blocked) { this.holdT = 0; this.spin = 0; this.aimTarget = null; this.edge = false; return; }
+    const o = this._origin();
+    const yaw = this._aimYaw();
+    this.aimTarget = C.pickAimTarget(o, yaw, this._targets(), C.reachOf(wpn));
+
+    if (this.burstLeft > 0) {
+      this.burstCd -= dt;
+      if (this.burstCd <= 0) { this.burstLeft--; this.burstCd = 0.075; this._shoot(wpn, wpn.dmg); }
+    }
+    if (wpn.mode === 'charge') {
+      if (this.trigger && this.reloadT <= 0) { this.holdT += dt; this.aimT = 0.4; }
+      else if (this.holdT > 0) {
+        const held = this.holdT;
+        this.holdT = 0;
+        if (this.cd <= 0) this._pull(wpn, C.chargeDamage(wpn, held));
+      }
+      this.edge = false;
+      return;
+    }
+    if (wpn.mode === 'beam') {
+      if (this.trigger && this.reloadT <= 0) this._beam(wpn, dt, o, yaw);
+      this.edge = false;
+      return;
+    }
+    if (wpn.spinUpS) this.spin = this.trigger ? this.spin + dt : 0;
+    const wants = wpn.mode === 'single' ? this.edge : this.trigger;
+    if (wants && this.cd <= 0 && this.reloadT <= 0 && (!wpn.spinUpS || this.spin >= wpn.spinUpS)) this._pull(wpn, wpn.dmg);
+    this.edge = false;
+  }
+
+  /** One trigger pull: ammo, cooldown, then the shot(s). */
+  _pull(wpn, dmg) {
+    const r = C.spendRound(this.lo, wpn);
+    if (r.empty) {
+      if (!this.reload()) { audio.play('bonk'); this.w.cb.onToast?.('🔫 Hết đạn. Mua thêm ở Quầy Đèn Lồng.'); }
+      this.cd = 0.3;
+      return;
+    }
+    this.lo = r.lo;
+    this.cd = 1 / wpn.rate;
+    this.stats.shots++;
+    if (wpn.mode === 'burst') { this.burstLeft = r.shots - 1; this.burstCd = 0.075; }
+    this._shoot(wpn, dmg);
+    if (wpn.mag > 0 && this.lo.ammo[wpn.id]?.mag === 0) this.reload();
+  }
+
+  _shoot(wpn, dmg) {
+    const o = this._origin();
+    const targets = this._targets();
+    const t = this.aimTarget && !this.aimTarget.dead ? this.aimTarget : null;
+    const yaw = t ? Math.atan2(t.x - o.x, t.z - o.z) : this._aimYaw();
+    this.w.player.yaw = yaw;
+    this.w.playerMesh.root.rotation.y = yaw;
+    this.aimT = 0.9;
+    const muzzle = { x: o.x + Math.sin(yaw) * 0.9, y: o.y, z: o.z + Math.cos(yaw) * 0.9 };
+    this._alarmNear(o, wpn.mode === 'melee' ? 6 : 18);
+
+    if (wpn.mode === 'melee') {
+      this.punchT = 0.22;
+      audio.play('punch');
+      if (t && Math.hypot(t.x - o.x, t.z - o.z) <= C.reachOf(wpn)) this._hitNpc(t, dmg, wpn, yaw);
+      return;
+    }
+    if (wpn.mode === 'bolt') {
+      audio.play('zap');
+      const chain = C.boltChain(t, targets, wpn.chain || 1);
+      let from = muzzle;
+      if (!chain.length) {
+        this._bolt(from, { x: o.x + Math.sin(yaw) * wpn.range, y: o.y - 0.3, z: o.z + Math.cos(yaw) * wpn.range });
+      }
+      for (const n of chain) {
+        const to = { x: n.x, y: (n.y || 0) + 1.2, z: n.z };
+        this._bolt(from, to);
+        this._hitNpc(n, dmg, wpn, yaw);
+        from = to;
+      }
+      return;
+    }
+    if (wpn.mode === 'rocket') {
+      audio.play('rocket');
+      const dist = t ? Math.hypot(t.x - o.x, t.z - o.z) : wpn.range;
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.6), new THREE.MeshBasicMaterial({ color: '#ff944d' }));
+      mesh.position.set(muzzle.x, muzzle.y, muzzle.z);
+      mesh.rotation.y = yaw;
+      this.group.add(mesh);
+      this.rockets.push({ mesh, yaw, left: dist, wpn, dmg });
+      return;
+    }
+    audio.play(wpn.mode === 'shotgun' ? 'shotgun' : wpn.cat === 'sniper' ? 'sniper' : 'shot');
+    const offsets = C.pelletOffsets(wpn);
+    const pierce = wpn.attrs.includes('piercing') ? 3 : 1;
+    const dmgBy = new Map();
+    offsets.forEach((off, i) => {
+      const py = yaw + off;
+      const hits = C.rayHits(o, py, targets, wpn.range, { pierce, width: offsets.length > 1 ? 0.55 : 0.8 });
+      for (const h of hits) dmgBy.set(h, (dmgBy.get(h) || 0) + dmg);
+      if (i % 2 === 0 || offsets.length < 4) {
+        const end = hits[0] ? Math.hypot(hits[0].x - o.x, hits[0].z - o.z) : wpn.range;
+        this._tracer(muzzle, { x: o.x + Math.sin(py) * end, y: o.y - (hits[0] ? 0.25 : 0), z: o.z + Math.cos(py) * end }, wpn.cat === 'sniper' ? '#ffffff' : '#ffe9a3');
+      }
+    });
+    for (const [n, d] of dmgBy) this._hitNpc(n, d, wpn, yaw);
+  }
+
+  _beam(wpn, dt, o, yaw) {
+    const t = this.aimTarget;
+    const by = t ? Math.atan2(t.x - o.x, t.z - o.z) : yaw;
+    const len = t ? Math.hypot(t.x - o.x, t.z - o.z) : wpn.range;
+    this.beam.visible = true;
+    const m = { x: o.x + Math.sin(by) * 0.9, y: o.y, z: o.z + Math.cos(by) * 0.9 };
+    const pts = [];
+    for (let i = 0; i < 6; i++) {
+      const k = i / 5;
+      const wob = i === 0 || i === 5 ? 0 : Math.sin(this.w.elapsed * 40 + i * 2) * 0.08;
+      pts.push({ x: m.x + Math.sin(by) * len * k + wob, y: m.y + wob - (t ? 0.25 * k : 0), z: m.z + Math.cos(by) * len * k });
+    }
+    setLine(this.beam, pts);
+    this.w.player.yaw = by;
+    this.w.playerMesh.root.rotation.y = by;
+    this.aimT = 0.4;
+    if (this.cd > 0) return;
+    const r = C.spendRound(this.lo, wpn);
+    if (r.empty) { this.reload(); this.cd = 0.3; return; }
+    this.lo = r.lo;
+    this.cd = 1 / wpn.rate;
+    if (Math.random() < 0.3) audio.play('beam');
+    if (t) this._hitNpc(t, wpn.dmg / wpn.rate, wpn, by);
+    if (this.lo.ammo[wpn.id]?.mag === 0) this.reload();
+  }
+
+  _stepRockets(dt) {
+    for (let i = this.rockets.length - 1; i >= 0; i--) {
+      const r = this.rockets[i];
+      const step = r.wpn.rocketSpeed * dt;
+      r.mesh.position.x += Math.sin(r.yaw) * step;
+      r.mesh.position.z += Math.cos(r.yaw) * step;
+      r.left -= step;
+      if (Math.random() < 0.6) this.w._spawnPuff?.(r.mesh.position.x, r.mesh.position.y, r.mesh.position.z, { color: '#d9d4cc', vy: 0.4, scale: 0.4, life: 0.4 });
+      const p = r.mesh.position;
+      const close = this._targets().some((n) => Math.hypot(n.x - p.x, n.z - p.z) < 1.1);
+      const wall = resolveBuildingCollisions(p.x, p.z, 0.2, BUILDINGS, 0).hit;
+      if (r.left <= 0 || close || wall) {
+        this._explode({ x: p.x, y: p.y, z: p.z }, r.wpn, r.dmg);
+        this.group.remove(r.mesh);
+        r.mesh.geometry.dispose();
+        this.rockets.splice(i, 1);
+      }
+    }
+  }
+
+  _explode(c, wpn, dmg) {
+    audio.play('boom');
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 9) * Math.PI * 2;
+      this.w._spawnPuff?.(c.x, c.y, c.z, { color: k % 2 ? '#ff944d' : '#4a4642', vx: Math.sin(a) * 3, vy: 2 + (k % 3), vz: Math.cos(a) * 3, scale: 1.4, life: 0.7 });
+    }
+    for (const { t, falloff } of C.areaHits(c, this._targets(), wpn.radius)) {
+      this._hitNpc(t, dmg * falloff, wpn, Math.atan2(t.x - c.x, t.z - c.z));
+    }
+    const p = this.w.player;
+    const d = Math.hypot(p.x - c.x, p.z - c.z);
+    if (d < wpn.radius) this.damagePlayer(dmg * 0.35 * (1 - d / wpn.radius), [], null);
+  }
+
+  // ---- hits ----
+
+  _hitNpc(npc, dmg, wpn, yaw) {
+    const cs = npc.cs;
+    if (!cs || npc.dead) return;
+    const amount = Math.max(1, Math.round(dmg));
+    const r = C.applyDamage(cs.f, amount, wpn.attrs, wpn);
+    cs.f = r.f;
+    cs.barT = R.npcBarS;
+    cs.aggro = R.npcAggroS;
+    if (cs.temper === 'flee') cs.fleeT = R.npcFleeS;
+    this.stats.hits++;
+    this.hitMarkT = 0.18;
+    this._floater(npc.x, (npc.y || 0) + 2.4, npc.z, amount, r.killed);
+    this._drawBar(npc);
+    if (wpn.attrs.includes('knockback') && !r.killed) {
+      npc.vy = Math.max(npc.vy || 0, 3.5);
+      const col = resolveBuildingCollisions(npc.x + Math.sin(yaw) * 0.7, npc.z + Math.cos(yaw) * 0.7, 0.6, BUILDINGS, 0, { solidEnterable: true });
+      npc.x = col.x; npc.z = col.z;
+    }
+    if (wpn.attrs.includes('bleeding') || Math.random() < 0.5) this._bloodDrop(npc.x, (npc.y || 0) + 1.3, npc.z);
+    const stars = C.wantedStarsFor({ police: npc.job === 'police', killed: r.killed, firstHit: !cs.hitByPlayer });
+    cs.hitByPlayer = true;
+    for (let i = 0; i < stars; i++) this.w._triggerWanted?.();
+    if (r.killed) this._npcDie(npc);
+    else if (Math.random() < 0.25) this.w._showNpcBubble?.(npc, cs.temper === 'flee' ? 'Cứu với!' : 'Dám đánh tôi hả?!');
+  }
+
+  _alarmNear(o, radius) {
+    for (const npc of this.w.npcs) {
+      const cs = npc.cs;
+      if (!cs || npc.dead || cs.temper !== 'flee') continue;
+      if (Math.abs(npc.x - o.x) < radius && Math.abs(npc.z - o.z) < radius) cs.fleeT = Math.max(cs.fleeT, R.npcFleeS * 0.6);
+    }
+  }
+
+  damagePlayer(dmg, attrs = [], weapon = null) {
+    if (this.dead || this.w.activeDoorBuilding || this.w.inCar) return;
+    const r = C.applyDamage(this.f, Math.max(1, Math.round(dmg)), attrs, weapon);
+    this.f = r.f;
+    this.stats.playerHits++;
+    this.hurtT = 0.35;
+    audio.play('hurt');
+    if (r.killed) this._playerDie();
+  }
+
+  // ---- NPC behaviour ----
+
+  /** From the world's NPC loop: true when combat moves this NPC this frame (fighting, fleeing, dead). */
+  ownsNpc(npc, dt) {
+    dt = Math.max(0, dt || 0);
+    const cs = npc.cs;
+    if (!cs) return false;
+    if (npc.dead) return true;
+    const w = this.w;
+    const p = w.player;
+    const dist = Math.hypot(p.x - npc.x, p.z - npc.z);
+    const playerHere = !this.dead && !w.activeDoorBuilding && !w.inCar && !w.ridingCar;
+    let intent = C.npcCombatIntent({ temperament: cs.temper, aggro: cs.aggro, dist, stars: w.wanted?.stars || 0, fleeT: cs.fleeT });
+    if (!playerHere && intent !== 'flee') intent = 'calm';
+    if (intent === 'calm' && cs.f.stun <= 0) return false;
+    const mul = C.moveMul(cs.f);
+    const face = Math.atan2(p.x - npc.x, p.z - npc.z);
+    let speed = 0;
+    if (cs.f.stun > 0) {
+      npc.yaw += Math.sin(w.elapsed * 20) * 0.05;
+    } else if (intent === 'flee') {
+      npc.yaw = lerpAngle(npc.yaw, face + Math.PI, Math.min(1, dt * 6));
+      speed = R.npcFleeSpeed * mul;
+    } else if (intent === 'chase') {
+      npc.yaw = lerpAngle(npc.yaw, face, Math.min(1, dt * 8));
+      speed = R.npcChaseSpeed * mul;
+    } else {
+      npc.yaw = lerpAngle(npc.yaw, face, Math.min(1, dt * 10));
+      if (intent === 'shoot' && dist > 12) speed = R.npcChaseSpeed * 0.5 * mul;
+      cs.atkCd -= dt;
+      if (cs.atkCd <= 0) {
+        if (intent === 'punch') {
+          cs.atkCd = 1 / R.npcFistRate;
+          cs.punchT = 0.22;
+          audio.play('punch');
+          this.damagePlayer(R.npcFistDmg);
+        } else {
+          cs.atkCd = 1 / R.npcGunRate;
+          this._npcShoot(npc, dist);
+        }
+      }
+    }
+    if (speed > 0) {
+      const col = resolveBuildingCollisions(npc.x + Math.sin(npc.yaw) * speed * dt, npc.z + Math.cos(npc.yaw) * speed * dt, 0.6, BUILDINGS, 0, { solidEnterable: true });
+      npc.x = col.x; npc.z = col.z;
+      if (col.hit) npc.yaw += 0.9;
+    }
+    if (npc.y > 0 || npc.vy > 0) {
+      npc.vy -= 22 * dt;
+      npc.y = Math.max(0, npc.y + npc.vy * dt);
+      if (npc.y === 0) npc.vy = 0;
+    }
+    if (npc.bubble) {
+      npc.bubbleTimer -= dt;
+      if (npc.bubbleTimer <= 0) { npc.mesh.root.remove(npc.bubble); npc.bubble = null; }
+    }
+    // pose
+    npc.walkPhase += dt * (speed > 0 ? 12 : 3);
+    const m = npc.mesh;
+    m.root.position.set(npc.x, npc.y, npc.z);
+    m.root.rotation.y = npc.yaw;
+    const swing = speed > 0 ? Math.sin(npc.walkPhase) * 0.8 : 0;
+    m.legL.rotation.x = swing;
+    m.legR.rotation.x = -swing;
+    if (intent === 'flee') {
+      m.armL.rotation.x = -2.6 + Math.sin(npc.walkPhase * 1.3) * 0.4;
+      m.armR.rotation.x = -2.6 - Math.sin(npc.walkPhase * 1.3) * 0.4;
+    } else if (intent === 'shoot' || intent === 'shoot-back') {
+      this._npcGun(npc);
+      m.armR.rotation.x = -1.5;
+      m.armL.rotation.x = -swing * 0.5;
+    } else {
+      const jab = (cs.punchT || 0) > 0 ? -1.6 : -0.6;
+      cs.punchT = Math.max(0, (cs.punchT || 0) - dt);
+      m.armR.rotation.x = jab;
+      m.armL.rotation.x = -0.9;
+    }
+    if (cs.temper === 'flee' && intent === 'flee' && Math.random() < dt * 0.4) w._showNpcBubble?.(npc, 'Á á á!');
+    return true;
+  }
+
+  _npcGun(npc) {
+    if (npc.cs.gun) return;
+    const g = buildGun(C.WEAPON_BY_ID['pocket-pistol']);
+    g.rotation.x = Math.PI / 2;
+    g.position.set(0, -0.36, 0);
+    npc.mesh.armR.add(g);
+    npc.cs.gun = g;
+  }
+
+  _npcShoot(npc, dist) {
+    const p = this.w.player;
+    const from = { x: npc.x + Math.sin(npc.yaw) * 0.6, y: (npc.y || 0) + 1.25, z: npc.z + Math.cos(npc.yaw) * 0.6 };
+    const hit = Math.random() < Math.max(0.25, Math.min(0.85, 0.9 - dist / 35));
+    const miss = hit ? 0 : 0.8;
+    this._tracer(from, { x: p.x + miss, y: (p.y || 0) + 1.2, z: p.z - miss }, '#ffd0a0');
+    audio.play('shot');
+    if (hit) this.damagePlayer(R.npcGunDmg);
+  }
+
+  _stepNpcTimers(dt) {
+    const p = this.w.player;
+    for (const npc of this.w.npcs) {
+      const cs = npc.cs;
+      if (!cs) continue;
+      if (npc.dead) { this._stepNpcDeath(npc, dt); continue; }
+      if (cs.aggro > 0) cs.aggro = Math.max(0, cs.aggro - dt);
+      if (cs.fleeT > 0) cs.fleeT = Math.max(0, cs.fleeT - dt);
+      if (cs.barT > 0) {
+        cs.barT -= dt;
+        if (cs.bar) cs.bar.visible = cs.barT > 0;
+      }
+      const f = cs.f;
+      if (f.bleed > 0 || f.burn > 0 || f.stun > 0 || f.slow > 0) {
+        const s = C.stepFighter(f, dt, { regen: false });
+        cs.f = s.f;
+        if (s.dot > 0) {
+          this._drawBar(npc);
+          if (Math.random() < dt * 5) this._bloodDrop(npc.x, (npc.y || 0) + 1.2, npc.z);
+        }
+        if (s.killed) this._npcDie(npc);
+      }
+    }
+    void p;
+  }
+
+  _npcDie(npc) {
+    const cs = npc.cs;
+    npc.dead = true;
+    cs.puffed = false;
+    cs.respawnT = R.npcRespawnS;
+    cs.aggro = 0;
+    cs.fleeT = 0;
+    if (cs.bar) cs.bar.visible = false;
+    this.stats.kills++;
+    audio.play('thud');
+    if (npc.bubble) { npc.mesh.root.remove(npc.bubble); npc.bubble = null; }
+    this._ashify(npc.mesh.root, cs);
+  }
+
+  _stepNpcDeath(npc, dt) {
+    const cs = npc.cs;
+    cs.f = { ...cs.f, deathT: cs.f.deathT + dt };
+    const pose = C.deathPose(cs.f.deathT);
+    const root = npc.mesh.root;
+    if (!cs.puffed) {
+      root.scale.set(pose.scaleXZ, pose.scaleY, pose.scaleXZ);
+      root.rotation.z = pose.tilt;
+      this._tintAsh(cs, pose);
+      if (pose.puff) {
+        cs.puffed = true;
+        this._deathPuff(npc.x, npc.y || 0, npc.z);
+        root.visible = false;
+      }
+      return;
+    }
+    root.visible = false;
+    cs.respawnT -= dt;
+    const p = this.w.player;
+    if (cs.respawnT <= 0 && Math.hypot(p.x - npc.homeX, p.z - npc.homeZ) > 35) this._npcRespawn(npc);
+  }
+
+  _npcRespawn(npc) {
+    const cs = npc.cs;
+    this._unashify(npc.mesh.root, cs);
+    npc.mesh.root.scale.set(1, 1, 1);
+    npc.mesh.root.rotation.z = 0;
+    npc.x = npc.homeX; npc.z = npc.homeZ; npc.y = 0; npc.vy = 0;
+    npc.dead = false;
+    cs.f = C.newFighter(cs.f.maxHp);
+    cs.puffed = false;
+    cs.hitByPlayer = false;
+    if (cs.gun) { cs.gun.parent?.remove(cs.gun); cs.gun = null; }
+    npc.mesh.root.visible = true;
+  }
+
+  // ---- death look ----
+
+  _ashify(root, holder) {
+    const mat = new THREE.MeshToonMaterial({ color: ASH_GREY.clone() });
+    const saved = [];
+    root.traverse((o) => {
+      if (o.isMesh && !o.isLine && !o.isSprite) { saved.push([o, o.material]); o.material = mat; }
+    });
+    holder.ash = mat;
+    holder.saved = saved;
+  }
+
+  _tintAsh(holder, pose) {
+    if (!holder.ash) return;
+    holder.ash.color.copy(ASH_GREY).lerp(ASH_BLACK, pose.dark);
+  }
+
+  _unashify(root, holder) {
+    for (const [o, m] of holder.saved || []) o.material = m;
+    holder.ash?.dispose();
+    holder.ash = null;
+    holder.saved = null;
+  }
+
+  _deathPuff(x, y, z) {
+    audio.play('poof');
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * Math.PI * 2;
+      this.w._spawnPuff?.(x + Math.sin(a) * 0.3, y + 0.3, z + Math.cos(a) * 0.3, { color: k % 2 ? '#5a5652' : '#8a8580', vx: Math.sin(a) * 1.2, vy: 1.4, vz: Math.cos(a) * 1.2, scale: 0.9, life: 0.8 });
+    }
+  }
+
+  _playerDie() {
+    const w = this.w;
+    this.dead = true;
+    this.deadT = 0;
+    this.trigger = false;
+    this.stats.deaths++;
+    this.f = { ...this.f, hp: 0, dead: true, deathT: 0, bleed: 0, burn: 0 };
+    this._playerAsh = {};
+    this._ashify(w.playerMesh.root, this._playerAsh);
+    audio.play('thud');
+    w.cb.onToast?.('💀 Bạn gục ngã rồi...');
+  }
+
+  _stepDeath(dt) {
+    const w = this.w;
+    this.deadT += dt;
+    const pose = C.deathPose(this.deadT);
+    const root = w.playerMesh.root;
+    if (!this._playerAsh.puffed) {
+      root.scale.set(pose.scaleXZ, pose.scaleY, pose.scaleXZ);
+      root.rotation.z = pose.tilt;
+      this._tintAsh(this._playerAsh, pose);
+      if (pose.puff) {
+        this._playerAsh.puffed = true;
+        this._deathPuff(w.player.x, w.player.y || 0, w.player.z);
+        root.visible = false;
+      }
+    }
+    if (this.deadT >= R.deathS + 1.4) this._respawn();
+  }
+
+  _respawn() {
+    const w = this.w;
+    const pen = C.respawnPenalty(w.cash);
+    w.cash = pen.cash;
+    saveJSON('w3d-cash', w.cash);
+    w.wanted = { stars: 0, timer: 0 };
+    this._unashify(w.playerMesh.root, this._playerAsh);
+    this._playerAsh = null;
+    const root = w.playerMesh.root;
+    root.scale.set(1, 1, 1);
+    root.rotation.z = 0;
+    root.visible = w.cameraMode !== 'firstperson';
+    w.player.x = C.SPAWN_POINT.x;
+    w.player.z = C.SPAWN_POINT.z;
+    w.player.y = 0;
+    w.player.vy = 0;
+    w.player.yaw = C.SPAWN_POINT.yaw;
+    this.f = C.newFighter();
+    this.dead = false;
+    for (const npc of w.npcs) if (npc.cs) { npc.cs.aggro = 0; }
+    w._snapCamera?.();
+    w.cb.onToast?.(pen.lose > 0 ? `🏥 Hồi sinh ở Điểm Hồi Sinh. Viện phí 💵 ${pen.lose}.` : '🏥 Hồi sinh ở Điểm Hồi Sinh.');
+    w._emitHud?.();
+  }
+
+  // ---- visuals ----
+
+  _poseArms() {
+    if (this.dead || this.blocked) return;
+    const m = this.w.playerMesh;
+    if (!m?.armR) return;
+    const wpn = C.activeWeapon(this.lo);
+    if (wpn.mode === 'melee') {
+      if (this.punchT > 0) { m.armR.rotation.x = -1.65; m.armL.rotation.x = -0.6; }
+      return;
+    }
+    if (this.aimT > 0 || this.trigger) {
+      m.armR.rotation.x = -1.5;
+      if (wpn.cat === 'primary' || wpn.cat === 'heavy' || wpn.cat === 'sniper') m.armL.rotation.x = -1.3;
+    }
+  }
+
+  _syncGun() {
+    const m = this.w.playerMesh;
+    if (!m?.armR) return;
+    const id = this.blocked && !this.dead ? null : C.activeWeapon(this.lo).id;
+    if (this.gunFor === id && this.gunMesh?.parent === m.armR) return;
+    if (this.gunMesh) this.gunMesh.parent?.remove(this.gunMesh);
+    this.gunMesh = null;
+    this.gunFor = id;
+    if (!id) return;
+    const g = buildGun(C.WEAPON_BY_ID[id]);
+    if (!g) return;
+    g.rotation.x = Math.PI / 2;
+    g.position.set(0, -0.85, 0.02);
+    m.armR.add(g);
+    this.gunMesh = g;
+  }
+
+  _tracer(a, b, color) {
+    const l = lineObj(color, 0.95);
+    setLine(l, [a, b]);
+    this.group.add(l);
+    this.fx.push({ obj: l, life: 0.07, max: 0.07 });
+  }
+
+  _bolt(a, b) {
+    const pts = [];
+    for (let i = 0; i < 6; i++) {
+      const k = i / 5;
+      const j = i === 0 || i === 5 ? 0 : 0.35;
+      pts.push({ x: a.x + (b.x - a.x) * k + (Math.random() - 0.5) * j, y: a.y + (b.y - a.y) * k + (Math.random() - 0.5) * j, z: a.z + (b.z - a.z) * k + (Math.random() - 0.5) * j });
+    }
+    for (const c of ['#fffbd1', '#ffe14d']) {
+      const l = lineObj(c, 1);
+      setLine(l, pts);
+      this.group.add(l);
+      this.fx.push({ obj: l, life: 0.18, max: 0.18 });
+    }
+  }
+
+  _bloodDrop(x, y, z) {
+    this.w._spawnPuff?.(x, y, z, { color: '#c0262d', vx: (Math.random() - 0.5) * 1.6, vy: 1.2, vz: (Math.random() - 0.5) * 1.6, scale: 0.28, life: 0.45 });
+  }
+
+  _stepFx(dt) {
+    for (let i = this.fx.length - 1; i >= 0; i--) {
+      const e = this.fx[i];
+      e.life -= dt;
+      e.obj.material.opacity = Math.max(0, e.life / e.max);
+      if (e.life <= 0) {
+        this.group.remove(e.obj);
+        e.obj.geometry.dispose();
+        e.obj.material.dispose();
+        this.fx.splice(i, 1);
+      }
+    }
+  }
+
+  _drawBar(npc) {
+    const cs = npc.cs;
+    if (!cs.bar) {
+      const cv = document.createElement('canvas');
+      cv.width = 64; cv.height = 10;
+      const tex = new THREE.CanvasTexture(cv);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+      sp.scale.set(1.3, 0.2, 1);
+      sp.position.y = 2.75;
+      sp.renderOrder = 9;
+      npc.mesh.root.add(sp);
+      cs.bar = sp;
+      cs.barCv = cv;
+    }
+    const ctx = cs.barCv.getContext('2d');
+    const k = Math.max(0, cs.f.hp / cs.f.maxHp);
+    ctx.clearRect(0, 0, 64, 10);
+    ctx.fillStyle = 'rgba(20,20,24,0.8)';
+    ctx.fillRect(0, 0, 64, 10);
+    ctx.fillStyle = k > 0.5 ? '#5ad16a' : k > 0.25 ? '#ffc93d' : '#ff4d4d';
+    ctx.fillRect(2, 2, Math.round(60 * k), 6);
+    cs.bar.material.map.needsUpdate = true;
+    cs.bar.visible = cs.barT > 0;
+  }
+
+  _floater(x, y, z, amount, kill) {
+    if (!this.layer) return;
+    if (this.floaters.length > 18) { const old = this.floaters.shift(); old.el.remove(); }
+    const el = document.createElement('span');
+    el.className = `w3d-dmg${kill ? ' kill' : ''}`;
+    el.textContent = kill ? `💀 ${amount}` : String(amount);
+    this.layer.append(el);
+    this.floaters.push({ el, x, y, z, t: 0 });
+  }
+
+  _project(x, y, z) {
+    const cam = this.w.camera;
+    PROJ.set(x, y, z).project(cam);
+    if (PROJ.z > 1) return null;
+    const cv = this.w.canvas;
+    return { x: (PROJ.x + 1) * 0.5 * cv.clientWidth, y: (1 - PROJ.y) * 0.5 * cv.clientHeight };
+  }
+
+  _updateDom() {
+    for (let i = this.floaters.length - 1; i >= 0; i--) {
+      const f = this.floaters[i];
+      f.t += 1 / 60;
+      const s = this._project(f.x, f.y + f.t * 1.4, f.z);
+      if (!s || f.t > 0.85) { f.el.remove(); this.floaters.splice(i, 1); continue; }
+      f.el.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) translate(-50%, -50%)`;
+      f.el.style.opacity = String(Math.min(1, (0.85 - f.t) * 4));
+    }
+    if (this.reticle) {
+      const t = this.aimTarget;
+      const show = Boolean(t && !t.dead && !this.blocked);
+      const s = show ? this._project(t.x, (t.y || 0) + 1.3, t.z) : null;
+      this.reticle.hidden = !s;
+      if (s) this.reticle.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) translate(-50%, -50%)`;
+      this.reticle.classList.toggle('hit', this.hitMarkT > 0);
+    }
+  }
+
+  /** What the HUD shows. */
+  hud() {
+    const wpn = C.activeWeapon(this.lo);
+    const a = this.lo.ammo[wpn.id];
+    return {
+      hp: Math.round(this.f.hp), maxHp: this.f.maxHp, armor: Math.round(this.f.armor), maxArmor: R.maxArmor,
+      weapon: wpn.id, weaponName: wpn.name, mode: wpn.mode, cat: wpn.cat,
+      mag: a ? a.mag : null, reserve: a ? a.reserve : null, reloading: this.reloadT > 0,
+      charge: wpn.mode === 'charge' ? Math.min(1, this.holdT / (wpn.chargeS || 1)) : 0,
+      adrenaline: C.isAdrenaline(this.f), bleeding: this.f.bleed > 0, hurt: this.hurtT > 0, dead: this.dead,
+      slots: C.filledSlots(this.lo).map((c) => ({ cat: c, id: this.lo.slots[c], active: c === this.lo.active })),
+      nearVendor: this.nearVendor(),
+    };
+  }
+}
