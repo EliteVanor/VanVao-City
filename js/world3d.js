@@ -582,7 +582,7 @@ export class World3D {
     for (const list of groupByCell(shadowSrc).values()) {
       st.shadowProxies += mergeShadowCasters(list.map((it) => it.o), ext, SHADOW_LAYER).length;
     }
-    this._areaAudit = snapshotSources(shadowSrc.map((it) => it.o), ext);
+    this._areaAudit = snapshotSources(shadowSrc.map((it) => it.o), ext, { material: false });
     for (const list of groupByCell(colorSrc).values()) {
       const objs = list.map((it) => it.o);
       this._areaAudit.push(...snapshotSources(objs, ext));
@@ -615,6 +615,7 @@ export class World3D {
       this.taskVisualGroup, this.streetEventGroup, this.ferris?.group, this.rollerCoaster,
       this.observatory, this.cruiseShip, this.soccerBallMesh, this.parachuteMesh,
       ...(this.buildingLodItems || []).map((it) => it.detailGroup),
+      ...(this._vistaRoots || []), ...(this.clouds || []), this.ocean, this.shoreFoam,
     ].filter(Boolean));
   }
 
@@ -732,6 +733,7 @@ export class World3D {
   }
 
   _buildSky() {
+    const vistaFrom = this.exteriorGroup.children.length;
     this.outsideVista = buildOutsideVista3D({
       scene: this.scene,
       exteriorGroup: this.exteriorGroup,
@@ -754,6 +756,8 @@ export class World3D {
     this.shoreFoam = this.outsideVista.shoreFoam;
     this.clouds = this.outsideVista.clouds;
     this.seagulls = this.outsideVista.seagulls;
+    // V_29: the vista animates most of what it adds (boats, seaplanes, balloons, lighthouse, clouds, sea).
+    this._vistaRoots = this.exteriorGroup.children.slice(vistaFrom);
   }
 
   _buildCity() {
@@ -1389,7 +1393,7 @@ export class World3D {
     this._carAudit = this._carAudit || [];
     enableShadowLayer(this.renderer, SHADOW_LAYER);
     mergeShadowCasters(src, mesh.chassis, SHADOW_LAYER);
-    this._carAudit.push(...snapshotSources(src, mesh.chassis));
+    this._carAudit.push(...snapshotSources(src, mesh.chassis, { material: false }));
   }
 
   _buildTraffic() {
