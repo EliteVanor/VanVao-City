@@ -2,30 +2,20 @@
 // Weapons follow Pixel Gun 3D's mechanics (categories, fire modes, magazines, attributes) with our own
 // names, models and sounds.
 
+import { ARSENAL, vendorFor, RARITIES } from './world3d-arsenal-logic.js?v=30';
+
+export { RARITIES, RARITY_NAMES, RARITY_COLORS, ATTRIBUTES, ATTRIBUTE_NAMES, vendorFor } from './world3d-arsenal-logic.js?v=30';
+
 export const CATEGORIES = ['primary', 'backup', 'melee', 'special', 'sniper', 'heavy'];
 export const CATEGORY_NAMES = {
   primary: 'Súng chính', backup: 'Súng phụ', melee: 'Cận chiến', special: 'Đặc biệt', sniper: 'Bắn tỉa', heavy: 'Hạng nặng',
 };
 export const FIRE_MODES = ['melee', 'automatic', 'single', 'burst', 'charge', 'shotgun', 'beam', 'rocket', 'bolt'];
 
+// V_24: the 60 weapons live in world3d-arsenal-logic.js (stats, rarity, pixel-art recipe).
 // dmg is per hit (per pellet for shotguns, per second for beams). rate = shots per second.
-// mag 0 means no ammo (punch, rod). reserve = spare ammo when bought. range in metres.
-// attrs: bleeding, burning, stun, slow, area, piercing, knockback, chain.
-export const WEAPONS = [
-  { id: 'punch', name: 'Nắm Đấm', cat: 'melee', mode: 'melee', dmg: 12, rate: 2.4, range: 1.9, mag: 0, reserve: 0, reload: 0, price: 0, attrs: ['knockback'], color: '#ffd6b0' },
-  { id: 'rod', name: 'Gậy Sét', cat: 'special', mode: 'bolt', dmg: 22, rate: 0.8, range: 12, mag: 0, reserve: 0, reload: 0, price: 0, attrs: ['stun', 'chain'], color: '#ffe14d', stunS: 2, chain: 1 },
-  { id: 'pocket-pistol', name: 'Súng Ngắn Bỏ Túi', cat: 'backup', mode: 'single', dmg: 14, rate: 3, range: 32, mag: 12, reserve: 48, reload: 1.1, price: 0, attrs: [], color: '#9aa3ad' },
-  { id: 'candy-smg', name: 'Tiểu Liên Kẹo Ngọt', cat: 'backup', mode: 'automatic', dmg: 7, rate: 11, range: 24, mag: 30, reserve: 120, reload: 1.4, price: 450, attrs: [], color: '#ff8fc8' },
-  { id: 'twin-pocket', name: 'Hai Nòng Bỏ Túi', cat: 'backup', mode: 'shotgun', dmg: 6, pellets: 6, spread: 0.2, rate: 1.6, range: 12, mag: 2, reserve: 24, reload: 1.3, price: 600, attrs: ['bleeding'], color: '#b07a4f' },
-  { id: 'cat-rifle', name: 'Liên Thanh Mèo', cat: 'primary', mode: 'automatic', dmg: 10, rate: 8, range: 40, mag: 30, reserve: 150, reload: 1.6, price: 900, attrs: [], color: '#4f6b8a' },
-  { id: 'thunder-burst', name: 'Ba Phát Sấm', cat: 'primary', mode: 'burst', dmg: 13, burst: 3, rate: 2.2, range: 42, mag: 24, reserve: 120, reload: 1.7, price: 1100, attrs: ['piercing'], color: '#7a5cff' },
-  { id: 'bloom-shotgun', name: 'Hoa Cải Nổ', cat: 'primary', mode: 'shotgun', dmg: 8, pellets: 8, spread: 0.16, rate: 1.2, range: 16, mag: 6, reserve: 36, reload: 2.0, price: 1000, attrs: ['knockback'], color: '#3fa34d' },
-  { id: 'hawk-eye', name: 'Mắt Diều Hâu', cat: 'sniper', mode: 'single', dmg: 60, rate: 0.9, range: 90, mag: 5, reserve: 25, reload: 2.2, price: 1500, attrs: ['piercing'], color: '#2b2f36' },
-  { id: 'full-charge', name: 'Nạp Đầy Rồi Bắn', cat: 'sniper', mode: 'charge', dmg: 90, chargeS: 1.2, rate: 0.7, range: 85, mag: 4, reserve: 20, reload: 2.4, price: 1800, attrs: ['burning'], color: '#ff944d' },
-  { id: 'shark-cannon', name: 'Pháo Cá Mập', cat: 'heavy', mode: 'rocket', dmg: 70, radius: 4.5, rate: 0.6, range: 60, mag: 3, reserve: 12, reload: 2.6, price: 2400, attrs: ['area', 'knockback'], color: '#5d8fd6', rocketSpeed: 34 },
-  { id: 'windmill', name: 'Cối Xay Gió', cat: 'heavy', mode: 'automatic', dmg: 6, rate: 16, range: 30, mag: 90, reserve: 270, reload: 3.0, price: 2000, attrs: [], color: '#c9a227', spinUpS: 0.35 },
-  { id: 'ice-beam', name: 'Tia Kem Lạnh', cat: 'heavy', mode: 'beam', dmg: 28, rate: 10, range: 18, mag: 60, reserve: 180, reload: 2.2, price: 1700, attrs: ['slow'], color: '#7ce8ff' },
-];
+// mag 0 means no ammo (melee, rod). reserve = spare ammo when bought. range in metres.
+export const WEAPONS = ARSENAL;
 export const WEAPON_BY_ID = Object.fromEntries(WEAPONS.map((w) => [w.id, w]));
 export const STARTER_WEAPONS = ['punch', 'rod', 'pocket-pistol'];
 
@@ -41,6 +31,13 @@ export const COMBAT_RULES = {
   bleedS: 5,
   burnDps: 5,
   burnS: 3,
+  poisonDps: 4,
+  poisonS: 5,
+  lifesteal: 0.2,      // share of damage dealt that heals the attacker
+  ricochetHop: 7,      // a ricochet jumps to the nearest other target this close
+  ricochetMul: 0.6,
+  scopedMoveMul: 0.55,
+  meleeAreaCone: 1.0,  // half-angle of an area melee swing
   slowMul: 0.55,
   slowS: 2,
   deathS: 1.3,         // crumble + squash before the puff
@@ -71,6 +68,18 @@ export const COMBAT_RULES = {
 export const SPAWN_POINT = { x: 0, z: 14, yaw: 0.2 };
 // The gun vendor stands at the edge of the park plaza (first clear candidate wins at runtime).
 export const VENDOR_SPOTS = [[40, 74], [36, 70], [74, 40], [44, 38], [70, 74]];
+// V_24: the second vendor, in a striped carnival tent between the pier Arcade and the coaster.
+export const PIER_VENDOR_SPOTS = [[244, -128], [248, -128], [240, -128], [252, -128], [256, -126]]; // 6+ m clear of the coaster track (a test checks)
+export const PIER_VENDOR = {
+  name: 'Mặt Nạ',
+  lines: [
+    'Lại gần đây... hàng hiếm không bày ngoài sáng đâu.',
+    'Tiếng nhạc tàu lượn át hết mọi câu hỏi. Cứ chọn đi.',
+    'Đồ ở đây có linh hồn riêng. Đối xử tử tế với nó.',
+    'Ai hỏi thì bảo mua ở quầy kẹo bông nhé.',
+  ],
+  skin: '#4a2e22',
+};
 export const VENDOR = {
   name: 'Bóng Đêm',
   lines: [
@@ -83,7 +92,7 @@ export const VENDOR = {
 };
 
 export function newFighter(maxHp = COMBAT_RULES.maxHp) {
-  return { hp: maxHp, maxHp, armor: 0, sinceHit: 99, bleed: 0, burn: 0, slow: 0, stun: 0, dead: false, deathT: 0 };
+  return { hp: maxHp, maxHp, armor: 0, sinceHit: 99, bleed: 0, burn: 0, poison: 0, slow: 0, stun: 0, dead: false, deathT: 0 };
 }
 
 /** Damage soaks armor first. Returns the new state plus how much HP was lost. */
@@ -100,10 +109,11 @@ export function applyDamage(f, dmg, attrs = [], weapon = null) {
   const next = { ...f, hp, armor, sinceHit: 0 };
   if (attrs.includes('bleeding')) next.bleed = COMBAT_RULES.bleedS;
   if (attrs.includes('burning')) next.burn = COMBAT_RULES.burnS;
+  if (attrs.includes('poison')) next.poison = COMBAT_RULES.poisonS;
   if (attrs.includes('slow')) next.slow = COMBAT_RULES.slowS;
   if (attrs.includes('stun')) next.stun = Math.max(next.stun, weapon?.stunS || 2);
   const killed = hp <= 0;
-  if (killed) { next.dead = true; next.deathT = 0; next.bleed = 0; next.burn = 0; }
+  if (killed) { next.dead = true; next.deathT = 0; next.bleed = 0; next.burn = 0; next.poison = 0; }
   return { f: next, lost: f.hp - hp, killed };
 }
 
@@ -115,6 +125,7 @@ export function stepFighter(f, dt, { regen = true } = {}) {
   let dot = 0;
   if (f.bleed > 0) dot += COMBAT_RULES.bleedDps * Math.min(dt, f.bleed);
   if (f.burn > 0) dot += COMBAT_RULES.burnDps * Math.min(dt, f.burn);
+  if (f.poison > 0) dot += COMBAT_RULES.poisonDps * Math.min(dt, f.poison);
   hp -= dot;
   const sinceHit = dot > 0 ? 0 : f.sinceHit + dt;
   const cap = f.maxHp * COMBAT_RULES.regenTo;
@@ -125,6 +136,7 @@ export function stepFighter(f, dt, { regen = true } = {}) {
     sinceHit,
     bleed: Math.max(0, f.bleed - dt),
     burn: Math.max(0, f.burn - dt),
+    poison: Math.max(0, (f.poison || 0) - dt),
     slow: Math.max(0, f.slow - dt),
     stun: Math.max(0, f.stun - dt),
   };
@@ -397,27 +409,86 @@ export function wantedStarsFor({ police = false, killed = false, firstHit = true
 
 // ---- Shop rows ----
 
-export function vendorItems(lo) {
+/** Rows a vendor sells: weapons it stocks that you don't own, and ammo for every gun you own. */
+export function vendorItems(lo, vendor = 'park') {
   const rows = [];
   for (const w of WEAPONS) {
-    if (w.mag <= 0) continue;
     const owned = lo.owned.includes(w.id);
-    if (!owned && w.price > 0) rows.push({ id: `buy:${w.id}`, name: `${w.name} (${CATEGORY_NAMES[w.cat]})`, price: w.price, weapon: w.id, kind: 'weapon' });
-    if (owned) rows.push({ id: `ammo:${w.id}`, name: `Đạn ${w.name} (+${w.reserve})`, price: ammoPrice(w), weapon: w.id, kind: 'ammo' });
+    if (!owned && w.price > 0 && vendorFor(w) === vendor) rows.push({ id: `buy:${w.id}`, name: `${w.name} (${CATEGORY_NAMES[w.cat]})`, price: w.price, weapon: w.id, kind: 'weapon' });
+    if (owned && w.mag > 0) rows.push({ id: `ammo:${w.id}`, name: `Đạn ${w.name} (+${w.reserve})`, price: ammoPrice(w), weapon: w.id, kind: 'ammo' });
   }
   return rows;
 }
 
+/** Equip an owned weapon into its category slot (the armory's "Trang bị"). */
+export function equipWeapon(lo, id) {
+  const w = WEAPON_BY_ID[id];
+  if (!w || !lo.owned.includes(id)) return lo;
+  return { ...lo, slots: { ...lo.slots, [w.cat]: id }, active: w.cat };
+}
+
 export const ARMOR_ITEM = { id: 'armor-vest', name: '🦺 Áo giáp chống đạn', price: 250, effect: 'armor' };
 
+/** The armory's 0-100 bars: damage, fire rate, capacity, mobility, range (plus dps for sorting). */
 export function weaponStats(w) {
-  // 0-100 bars like the shop in the reference game
-  const dps = w.mode === 'beam' ? w.dmg : w.dmg * (w.pellets || 1) * (w.burst || 1) * w.rate;
+  const hit = w.dmg * (w.pellets || 1) * (w.burst || 1);
+  const dps = w.mode === 'beam' ? w.dmg : hit * w.rate;
+  const pct = (v, max) => Math.max(0, Math.min(100, Math.round((v / max) * 100)));
   return {
-    damage: Math.min(100, Math.round(((w.dmg * (w.pellets || 1)) / 90) * 100)),
-    fireRate: Math.min(100, Math.round((w.rate / 16) * 100)),
-    capacity: w.mag > 0 ? Math.min(100, Math.round((w.mag / 90) * 100)) : 100,
-    range: Math.min(100, Math.round((w.range / 90) * 100)),
+    damage: pct(w.mode === 'beam' ? w.dmg / 2.5 : hit, 140),
+    fireRate: pct(w.rate, 18),
+    capacity: w.mag > 0 ? pct(w.mag, 120) : 100,
+    mobility: pct(w.mob ?? 70, 100),
+    range: pct(w.range, 110),
     dps: Math.round(dps),
   };
+}
+
+/** Holding a weapon: heavy guns slow you a little, a scope slows you a lot. */
+export function weaponMoveMul(w, scoped = false) {
+  const m = 0.78 + 0.22 * Math.min(1, Math.max(0, (w?.mob ?? 100) / 100));
+  return scoped ? m * COMBAT_RULES.scopedMoveMul : m;
+}
+
+/** Scope zoom for a weapon (0 = it has no scope). */
+export function scopeZoom(w) {
+  return w?.scope || 0;
+}
+
+/** Melee swing: the aimed target, or everyone in the cone within reach for area weapons. */
+export function meleeHits(origin, yaw, targets, w, aimed) {
+  const reach = reachOf(w);
+  if (!w.attrs.includes('area')) return aimed && Math.hypot(aimed.x - origin.x, aimed.z - origin.z) <= reach ? [aimed] : [];
+  return targets.filter((t) => {
+    if (!t || t.dead) return false;
+    const d = Math.hypot(t.x - origin.x, t.z - origin.z);
+    if (d > reach) return false;
+    return d < 1.2 || Math.abs(angleDiff(Math.atan2(t.x - origin.x, t.z - origin.z), yaw)) <= COMBAT_RULES.meleeAreaCone;
+  });
+}
+
+/** Ricochet: the nearest other living target within hop range of the one just hit. */
+export function ricochetTarget(from, targets, exclude = [], hop = COMBAT_RULES.ricochetHop) {
+  let best = null;
+  let bestD = hop;
+  for (const t of targets) {
+    if (!t || t.dead || exclude.includes(t) || t === from) continue;
+    const d = Math.hypot(t.x - from.x, t.z - from.z);
+    if (d < bestD) { bestD = d; best = t; }
+  }
+  return best;
+}
+
+/** Homing rockets turn toward their target by at most turnRate radians per second. */
+export function homingYaw(yaw, from, target, dt, turnRate = 3) {
+  if (!target || target.dead) return yaw;
+  const want = Math.atan2(target.x - from.x, target.z - from.z);
+  const d = angleDiff(want, yaw);
+  const step = Math.max(-turnRate * dt, Math.min(turnRate * dt, d));
+  return yaw + step;
+}
+
+/** HP healed by lifesteal for damage dealt. */
+export function lifestealHeal(w, dealt) {
+  return w.attrs.includes('lifesteal') ? Math.round(dealt * COMBAT_RULES.lifesteal * 10) / 10 : 0;
 }
