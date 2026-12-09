@@ -779,7 +779,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     await sleep(400);
     const cash0 = w.cash;
     w.roomAction();
-    await sleep(9500);
+    // Game time runs slower than wall time at swiftshader's low fps (dt is capped), so wait on the cat itself.
+    for (let i = 0; i < 300 && w.roomSeat?.cat?.state?.phase !== 'stay'; i++) await sleep(100);
     const cat = { phase: w.roomSeat?.cat?.state?.phase, gain: w.cash - cash0 };
     w.standUp(); await sleep(200);
     const st2 = w.roomSpots.find((s) => s.type === 'stairs');
