@@ -76,6 +76,10 @@ import {
 } from './world3d-activities-logic.js?v=26';
 import { buildActivitiesSystem3D } from './world3d-activities.js?v=26';
 import { buildingInteriorLayout, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=26';
+import {
+  ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
+  createTimingGame, stepTimingGame, pressTimingGame,
+} from './world3d-room-actions-logic.js?v=26';
 import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=26';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
@@ -2107,6 +2111,11 @@ export class World3D {
       this.interiorState.anims = furnished.anims;
       this.interiorGroup.add(this.interiorState.group);
       this.activeDoorBuilding = b;
+      // V_21: seats, beds and the fun spot of this room.
+      this.roomSpots = roomSpots(layout);
+      this.roomSeat = null;
+      this.timingGame = null;
+      this._nearRoomSpot = null;
 
       this.exteriorGroup.visible = false;
       this.interiorGroup.visible = true;
@@ -2206,6 +2215,160 @@ export class World3D {
     this.activeDoorBuilding = null;
     this.interiorState = null;
     this.exteriorReturnPos = null;
+    this._leaveRoomActions();
+  }
+
+  // ---------- V_21: room actions ----------
+
+  _leaveRoomActions() {
+    if (this.playerMesh) this.playerMesh.root.rotation.set(0, this.player.yaw || 0, 0, 'XYZ');
+    this.roomSpots = [];
+    this.roomSeat = null;
+    this._nearRoomSpot = null;
+    if (this.timingGame) {
+      this.timingGame = null;
+      this.cb.onTimingGame?.(null);
+    }
+  }
+
+  _roomCooldown(kind) {
+    const id = this.activeDoorBuilding?.id || '';
+    const until = this._roomCooldowns?.get(`${id}:${kind}`) || 0;
+    return Math.max(0, until - this.elapsed);
+  }
+
+  _setRoomCooldown(kind, secs) {
+    if (!this._roomCooldowns) this._roomCooldowns = new Map();
+    this._roomCooldowns.set(`${this.activeDoorBuilding?.id || ''}:${kind}`, this.elapsed + secs);
+  }
+
+  /** The room action under the player's thumb: stand up, or use the spot they are next to. */
+  roomAction() {
+    if (!this.activeDoorBuilding || !this.interiorState) return false;
+    if (this.timingGame) return this.pressTimingGame();
+    if (this.roomSeat) { this.standUp(); return true; }
+    const spot = this._nearRoomSpot;
+    if (!spot) return false;
+    if (spot.type === 'fun') return this._useFunSpot();
+    this.roomSeat = { spot, rest: null };
+    this.player = { ...this.player, x: spot.x, z: spot.z, y: 0, vy: 0, yaw: spot.yaw, moving: false, speed: 0 };
+    audio.play('pop');
+    this.cb.onToast?.(spot.type === 'sleep'
+      ? '😴 Chợp mắt một chút… (đi để dậy)'
+      : '🪑 Ngồi nghỉ một chút… (đi để đứng dậy)');
+    this._emitHud();
+    return true;
+  }
+
+  standUp() {
+    const seat = this.roomSeat;
+    if (!seat) return;
+    const p = standUpPoint(seat.spot, this.interiorState?.colliders || []);
+    this.roomSeat = null;
+    this.player = { ...this.player, x: p.x, z: p.z, y: 0, vy: 0 };
+    if (this.playerMesh) {
+      this.playerMesh.root.rotation.set(0, this.player.yaw || 0, 0, 'XYZ');
+      this.playerMesh.body.position.y = 0;
+    }
+    this._emitHud();
+  }
+
+  _useFunSpot() {
+    if (this._roomCooldown('fun') > 0) return false;
+    this._setRoomCooldown('fun', 1.5);
+    const kind = this.interiorState?.layout?.kind || 'shop';
+    const [emoji, line] = ROOM_FUN[kind] || ROOM_FUN.shop;
+    const spot = this._nearRoomSpot;
+    this.fireConfetti({ x: spot.x, y: 1.6, z: spot.z }, false, this.interiorGroup);
+    audio.play('confetti');
+    this._showLocalBubble(emoji);
+    this.cb.onToast?.(`${emoji} ${line}`);
+    this.mp?.sendEmote?.(emoji);
+    return true;
+  }
+
+  /** Start the room's timing game (the panel's "help" button inside a room). */
+  startTimingGame() {
+    if (!this.activeDoorBuilding || !this.interiorState || this.timingGame) return false;
+    const wait = this._roomCooldown('game');
+    if (wait > 0) {
+      this.cb.onToast?.(`⏳ Chờ ${Math.ceil(wait)}s nữa rồi phụ việc tiếp nhé!`);
+      return false;
+    }
+    if (this.roomSeat) this.standUp();
+    const kind = this.interiorState.layout?.kind || 'shop';
+    this.timingGame = createTimingGame(kind, Math.floor(this.elapsed * 1000));
+    audio.play('pop');
+    this.cb.onTimingGame?.(this.timingGame);
+    return true;
+  }
+
+  pressTimingGame() {
+    const g = this.timingGame;
+    if (!g || g.done) return false;
+    const next = pressTimingGame(g);
+    this.timingGame = next;
+    audio.play(next.lastHit ? 'pickup' : 'bonk');
+    if (next.done) {
+      this._setRoomCooldown('game', ROOM_ACTION_RULES.gameCooldownS);
+      this.cash = earnCash(this.cash, next.reward);
+      saveJSON('w3d-cash', this.cash);
+      const stars = '⭐'.repeat(next.hits) || '💫';
+      this.cb.onToast?.(`${next.emoji} ${next.verb}: ${stars} +💵 ${next.reward}!`);
+      if (next.hits === 3) this.fireConfetti({ x: this.player.x, y: 2, z: this.player.z }, false, this.interiorGroup);
+      this._emitHud();
+      setTimeout(() => {
+        if (this.timingGame === next) {
+          this.timingGame = null;
+          this.cb.onTimingGame?.(null);
+        }
+      }, 1100);
+    }
+    this.cb.onTimingGame?.(next);
+    return true;
+  }
+
+  /** Per frame inside a room while seated: hold the pose, rest, stand up on any move. Returns true when seated. */
+  _tickRoomSeat(inp, dt) {
+    const seat = this.roomSeat;
+    if (!seat) return false;
+    if (Math.hypot(inp.forward || 0, inp.right || 0) > 0.35 || inp.jump) {
+      this.standUp();
+      return false;
+    }
+    const sleeping = seat.spot.type === 'sleep';
+    const kindKey = sleeping ? 'sleep' : 'rest';
+    seat.rest = stepRest(seat.rest, dt, { sleeping, cooldownLeft: this._roomCooldown(kindKey) });
+    if (seat.rest.buffS) {
+      this._setRoomCooldown(kindKey, ROOM_ACTION_RULES.restCooldownS);
+      this.buffs.speed = Math.max(this.buffs.speed, seat.rest.buffS);
+      this.buffs.jump = Math.max(this.buffs.jump, seat.rest.buffS);
+      audio.play('pickup');
+      this.cb.onToast?.(sleeping
+        ? `😴💖 Ngủ ngon! Chạy nhanh & nhảy cao ${seat.rest.buffS}s!`
+        : `💖 Khỏe lại rồi! Chạy nhanh & nhảy cao ${seat.rest.buffS}s!`);
+      this._emitHud();
+    }
+    const sp = seat.spot;
+    this.player = { ...this.player, x: sp.x, z: sp.z, y: sp.y, vy: 0, yaw: sp.yaw, moving: false, speed: 0 };
+    const m = this.playerMesh;
+    if (m) {
+      if (sleeping) {
+        m.root.rotation.set(-Math.PI / 2, sp.yaw, 0, 'YXZ');
+        m.root.position.set(sp.x, sp.y + 0.3, sp.z);
+        m.legL.rotation.x = 0; m.legR.rotation.x = 0;
+        m.armL.rotation.x = 0; m.armR.rotation.x = 0;
+        m.body.position.y = Math.sin(this.elapsed * 1.6) * 0.02;
+      } else {
+        m.root.rotation.set(0, sp.yaw, 0, 'XYZ');
+        m.root.position.set(sp.x, Math.max(0, sp.y - 0.42), sp.z);
+        m.legL.rotation.x = -1.45; m.legR.rotation.x = -1.45;
+        m.armL.rotation.x = -0.35; m.armR.rotation.x = -0.35 + Math.sin(this.elapsed * 2) * 0.08;
+        m.body.position.y = 0;
+      }
+      m.root.scale.set(1, 1, 1);
+    }
+    return true;
   }
 
   /** Buy an item at any of the 58 Mèowami buildings using Bút Sáp Cash (💵)! */
@@ -2383,6 +2546,11 @@ export class World3D {
       if (e.target.closest('input, textarea, dialog')) return;
       const k = e.key.toLowerCase();
       if (this.photoMode) return;
+      if ((k === ' ' || k === 'enter') && this.timingGame) {
+        e.preventDefault();
+        if (!e.repeat) this.pressTimingGame();
+        return;
+      }
       if (k === ' ' && this.fishingState.phase !== 'idle') {
         e.preventDefault();
         if (!e.repeat) this.reelFishing();
@@ -2396,7 +2564,9 @@ export class World3D {
           const npcPos = this.interiorState.npcPos || { x: 0, z: -2.0 };
           const exitPos = this.interiorState.exitPos || { x: 0, z: 5.4 };
           const nearNpc = Math.hypot(this.player.x - npcPos.x, this.player.z - npcPos.z) <= 3.8;
-          if (nearNpc) {
+          if (this.timingGame || this.roomSeat || this._nearRoomSpot) {
+            this.roomAction();
+          } else if (nearNpc) {
             this.cb.onOpenShop?.(getBuildingInteraction(this.activeDoorBuilding.id));
           } else if (this.player.z >= exitPos.z - 1.5) {
             this.exitDoorBuilding();
@@ -3853,6 +4023,13 @@ export class World3D {
       // Freeze local walking/driving cleanly while allowing full free 360° camera orbit!
     } else if (this.activeRide) {
       this.activeRide.elapsed += dt;
+    } else if (this.activeDoorBuilding && this.interiorState && (this.timingGame || this._tickRoomSeat(inp, dt))) {
+      // V_21: seated, or busy with the timing game: the body stays put.
+      if (this.timingGame && !this.timingGame.done) {
+        this.timingGame = stepTimingGame(this.timingGame, dt);
+        this.cb.onTimingGame?.(this.timingGame);
+      }
+      animateInterior(this.interiorState.anims, this.elapsed, this._reducedMotion);
     } else if (this.activeDoorBuilding && this.interiorState) {
       const next = stepPlayer(this.player, {
         forward: inp.forward,
@@ -3873,6 +4050,15 @@ export class World3D {
       next.z = moved.z;
       this.player = next;
       animateInterior(this.interiorState.anims, this.elapsed, this._reducedMotion);
+      const npcSpot = this.interiorState.npcPos || { x: 0, z: -2.0 };
+      // A spot wins when you are closer to it than to the worker (beds and seats can be near the counter).
+      const workerD = Math.hypot(next.x - npcSpot.x, next.z - npcSpot.z);
+      const cand = nearestRoomSpot(this.roomSpots, next.x, next.z);
+      const nearSpot = cand && Math.hypot(cand.x - next.x, cand.z - next.z) < workerD ? cand : null;
+      if (nearSpot !== this._nearRoomSpot) {
+        this._nearRoomSpot = nearSpot;
+        this._emitHud();
+      }
 
       if (this.playerMesh) {
         this.playerMesh.root.position.set(this.player.x, this.player.y, this.player.z);
@@ -4528,7 +4714,7 @@ export class World3D {
         const pos = getSeatWorldPos(drivenCar, seatIdx);
         const bob = drivenCar.kind === 'boat' ? Math.sin(this.elapsed * 3.2 + drivenCar.x) * 0.14 : 0;
         rp.mesh.root.position.set(pos.x, pos.y + bob, pos.z);
-        rp.mesh.root.rotation.y = pos.yaw;
+        rp.mesh.root.rotation.set(0, pos.yaw, 0, 'XYZ');
         rp.mesh.root.scale.set(0.88, 0.88, 0.88);
         rp.mesh.legL.rotation.x = -1.1;
         rp.mesh.legR.rotation.x = -1.1;
@@ -4536,7 +4722,7 @@ export class World3D {
         rp.mesh.armR.rotation.x = seatIdx === 0 ? -0.9 : -0.45;
       } else {
         rp.mesh.root.position.set(rp.x, rp.y, rp.z);
-        rp.mesh.root.rotation.y = rp.yaw;
+        rp.mesh.root.rotation.set(0, rp.yaw, 0, 'XYZ');
         rp.mesh.root.scale.set(1, 1, 1);
         const t = this.elapsed + rp.phase;
         if (rp.pose === 'swim') {
@@ -4545,6 +4731,16 @@ export class World3D {
           applyLimbPose(rp.mesh, pose);
         } else if (rp.pose === 'chute') {
           applyLimbPose(rp.mesh, chutePose(t));
+        } else if (rp.pose === 'sit') {
+          // V_21: a friend sitting in the same room (their y is the seat height).
+          rp.mesh.root.position.y = Math.max(0, rp.y - 0.42);
+          rp.mesh.legL.rotation.x = -1.45; rp.mesh.legR.rotation.x = -1.45;
+          rp.mesh.armL.rotation.x = -0.35; rp.mesh.armR.rotation.x = -0.35;
+        } else if (rp.pose === 'sleep') {
+          rp.mesh.root.rotation.set(-Math.PI / 2, rp.yaw, 0, 'YXZ');
+          rp.mesh.root.position.y = rp.y + 0.3;
+          rp.mesh.legL.rotation.x = 0; rp.mesh.legR.rotation.x = 0;
+          rp.mesh.armL.rotation.x = 0; rp.mesh.armR.rotation.x = 0;
         } else {
           const sw = rp.moving ? Math.sin(this.elapsed * 11) * 0.65 : 0;
           rp.mesh.legL.rotation.x = sw;
@@ -5073,6 +5269,7 @@ export class World3D {
       drifting: Boolean(this.inCar?.drifting),
       parachute: Boolean(this.player.parachute) && !activeVeh,
       swimming: Boolean(this.player.swimming) && !activeVeh,
+      roomPose: this.roomSeat ? this.roomSeat.spot.type : null,
     }, { timePhase: this.timePhase });
 
     // 10. Mèowami Camera Follow (Normal / Wide / Scenic / First-Person / Lookback / Scenic Ride / Photo Orbit) + Outside Vista + Weather!
@@ -5361,6 +5558,9 @@ export class World3D {
         ? { id: this.activeDoorBuilding.id, label: this.activeDoorBuilding.label, theme: this.activeDoorBuilding.roomTheme }
         : null,
       nearInteriorExit,
+      // V_21: room actions
+      nearRoomSpot: this._nearRoomSpot ? { type: this._nearRoomSpot.type, emoji: this._nearRoomSpot.type === 'fun' ? ((ROOM_FUN[this.interiorState?.layout?.kind] || ROOM_FUN.shop)[0]) : (this._nearRoomSpot.type === 'sleep' ? '😴' : '🪑') } : null,
+      roomSeated: this.roomSeat ? this.roomSeat.spot.type : null,
       nearNpcForRide,
       passengerCount,
       seatCount,

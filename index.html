@@ -159,6 +159,14 @@
         <button id="w3d-ride-exit" class="chip-sm danger-chip" type="button">🚪 Xuống</button>
       </div>
       <div class="w3d-prompt" id="w3d-prompt" hidden></div>
+      <!-- V_21: room timing game (help the worker): press when the marker is in the green zone -->
+      <div id="w3d-timing" class="w3d-timing" hidden role="group" aria-labelledby="w3d-timing-title">
+        <p id="w3d-timing-title" class="w3d-timing-title"></p>
+        <div class="w3d-timing-bar" aria-hidden="true"><span id="w3d-timing-zone" class="w3d-timing-zone"></span><span id="w3d-timing-mark" class="w3d-timing-mark"></span></div>
+        <p class="w3d-timing-help">Bấm khi kim vào vùng xanh</p>
+        <p id="w3d-timing-dots" class="w3d-timing-dots" aria-live="polite"></p>
+        <button id="w3d-timing-press" class="btn big-btn w3d-timing-press" type="button">👆 Bấm!</button>
+      </div>
       <div id="w3d-tip" class="w3d-controls-tip">WASD • Shift: Chạy/Nitro • Space: Nhảy/Drift • F: Tương tác/Lên xe • C: Góc nhìn • Lăn chuột: Phóng/Thu • Q: Đồ chơi • P: MeoOS • K: Chụp ảnh</div>
     </div>
 

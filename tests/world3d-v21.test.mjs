@@ -112,3 +112,137 @@ test('phone fog ends inside the far clip, and the shrunken sky dome fits too', a
   }
   assert.ok(960 * PHONE_VIEW.skyScale < PHONE_VIEW.cameraFar, 'sky dome stays inside the far clip');
 });
+
+// ---------- room actions ----------
+import { INTERIOR_KINDS, interiorLayout, ROOM, PLAYER_RADIUS } from '../js/world3d-interior-logic.js?v=27';
+import {
+  ROOM_GAMES, ROOM_FUN, ROOM_ACTION_RULES, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
+  createTimingGame, stepTimingGame, pressTimingGame, TIMING_GAME,
+} from '../js/world3d-room-actions-logic.js?v=27';
+
+/** Walkable 0.25 m cells reachable from the exit mat (circle of PLAYER_RADIUS against the colliders). */
+function reachableCells(colliders) {
+  const step = 0.25;
+  const free = (x, z) => x >= ROOM.walk.minX && x <= ROOM.walk.maxX && z >= ROOM.walk.minZ && z <= ROOM.walk.maxZ
+    && colliders.every((c) => {
+      const nx = Math.max(c.minX, Math.min(c.maxX, x));
+      const nz = Math.max(c.minZ, Math.min(c.maxZ, z));
+      return Math.hypot(x - nx, z - nz) >= PLAYER_RADIUS;
+    });
+  const key = (i, j) => `${i},${j}`;
+  const start = [Math.round(ROOM.exit.x / step), Math.round(ROOM.exit.z / step)];
+  const seen = new Set([key(...start)]);
+  const out = [];
+  const queue = [start];
+  while (queue.length) {
+    const [i, j] = queue.pop();
+    out.push([i * step, j * step]);
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ni = i + di; const nj = j + dj;
+      if (seen.has(key(ni, nj)) || !free(ni * step, nj * step)) continue;
+      seen.add(key(ni, nj));
+      queue.push([ni, nj]);
+    }
+  }
+  return out;
+}
+
+test('every interior kind has a game, a fun spot and text in Vietnamese', () => {
+  for (const kind of Object.keys(INTERIOR_KINDS)) {
+    assert.ok(ROOM_GAMES[kind], `${kind} has a timing game`);
+    assert.ok(ROOM_FUN[kind], `${kind} has a fun spot line`);
+    const spots = roomSpots(interiorLayout(kind, 11));
+    assert.equal(spots.filter((s) => s.type === 'fun').length, 1, `${kind} has one fun spot`);
+  }
+});
+
+test('every seat, bed and fun spot can be reached on foot from the door, in full and lite layouts', () => {
+  for (const kind of Object.keys(INTERIOR_KINDS)) {
+    for (const seed of [3, 4242]) {
+      for (const lite of [false, true]) {
+        const L = interiorLayout(kind, seed, { lite });
+        const cells = reachableCells(L.colliders);
+        for (const s of roomSpots(L)) {
+          const near = cells.some(([x, z]) => Math.hypot(x - s.x, z - s.z) <= ROOM_ACTION_RULES.reach - 0.1);
+          assert.ok(near, `${kind}/${seed}${lite ? '/lite' : ''} ${s.type} at (${s.x.toFixed(2)}, ${s.z.toFixed(2)}) is out of reach`);
+        }
+      }
+    }
+  }
+});
+
+test('standing up puts you outside the furniture and inside the room', () => {
+  for (const kind of ['restaurant', 'hospital', 'lounge', 'dorm', 'spa']) {
+    const L = interiorLayout(kind, 5);
+    for (const s of L.spots) {
+      const p = standUpPoint(s, L.colliders);
+      assert.ok(p.x >= ROOM.walk.minX && p.x <= ROOM.walk.maxX && p.z >= ROOM.walk.minZ && p.z <= ROOM.walk.maxZ);
+      for (const c of L.colliders) {
+        const nx = Math.max(c.minX, Math.min(c.maxX, p.x));
+        const nz = Math.max(c.minZ, Math.min(c.maxZ, p.z));
+        assert.ok(Math.hypot(p.x - nx, p.z - nz) >= PLAYER_RADIUS - 0.02, `${kind}: stood up inside furniture`);
+      }
+    }
+  }
+});
+
+test('the nearest spot wins, and nothing shows past the reach', () => {
+  const spots = [{ type: 'sit', x: 0, z: 0 }, { type: 'fun', x: 1, z: 0 }];
+  assert.equal(nearestRoomSpot(spots, 0.8, 0).type, 'fun');
+  assert.equal(nearestRoomSpot(spots, 5, 5), null);
+  // a chair right next to the fun spot does not hide it
+  // a bed reaches further (its spot is in its middle): from the foot end 1.45 m away
+  assert.equal(nearestRoomSpot([{ type: 'sleep', x: 0, z: 0 }], 1.45, 0)?.type, 'sleep');
+  const crowded = [{ type: 'sit', x: 0, z: 0 }, { type: 'fun', x: 0.6, z: 0 }];
+  assert.equal(nearestRoomSpot(crowded, 0.1, 0).type, 'fun');
+});
+
+test('resting gives the buff once after 3 s, more for a nap, nothing while the room cools down', () => {
+  let r = stepRest(null, 2);
+  assert.equal(r.buffS, 0);
+  r = stepRest(r, 1.2);
+  assert.equal(r.buffS, ROOM_ACTION_RULES.restBuffS);
+  r = stepRest(r, 10);
+  assert.equal(r.buffS, 0, 'once per sit');
+  assert.equal(stepRest(null, 5, { sleeping: true }).buffS, ROOM_ACTION_RULES.sleepBuffS);
+  assert.equal(stepRest(null, 5, { cooldownLeft: 3 }).buffS, 0);
+});
+
+test('timing game: hits inside the zone, three rounds, reward by hits', () => {
+  let g = createTimingGame('gym', 9);
+  assert.equal(g.verb, 'Nâng tạ');
+  // Perfect play: put the marker on the zone centre every round.
+  for (let i = 0; i < TIMING_GAME.rounds; i++) g = pressTimingGame({ ...g, pos: g.zone.c });
+  assert.equal(g.done, true);
+  assert.equal(g.hits, 3);
+  assert.equal(g.reward, TIMING_GAME.rewards[3]);
+  // All misses: press at the far end from the zone.
+  let m = createTimingGame('bakery', 9);
+  for (let i = 0; i < TIMING_GAME.rounds; i++) m = pressTimingGame({ ...m, pos: m.zone.c > 0.5 ? 0 : 1 });
+  assert.equal(m.hits, 0);
+  assert.equal(m.reward, TIMING_GAME.rewards[0]);
+  assert.equal(createTimingGame('nope').verb, ROOM_GAMES.shop[0]);
+});
+
+test('timing game marker bounces inside the bar and zones stay inside it', () => {
+  let g = createTimingGame('cafe', 1);
+  for (let i = 0; i < 200; i++) {
+    g = stepTimingGame(g, 0.07);
+    assert.ok(g.pos >= 0 && g.pos <= 1);
+  }
+  for (let seed = 0; seed < 50; seed++) {
+    let h = createTimingGame('cafe', seed);
+    for (let r = 0; r < TIMING_GAME.rounds; r++) {
+      assert.ok(h.zone.c - h.zone.w / 2 >= 0 && h.zone.c + h.zone.w / 2 <= 1, `zone inside the bar (seed ${seed})`);
+      h = pressTimingGame(h);
+    }
+  }
+});
+
+test('co-op: a friend sitting or napping in a room shows that pose; junk values are dropped', async () => {
+  const { remotePose } = await import('../js/world3d-logic.js?v=27');
+  assert.equal(remotePose({ roomPose: 'sit' }), 'sit');
+  assert.equal(remotePose({ roomPose: 'sleep' }), 'sleep');
+  assert.equal(remotePose({ roomPose: 'fly' }), 'walk');
+  assert.equal(remotePose({ inCarId: 'taxi', roomPose: 'sit' }), 'seat');
+});
