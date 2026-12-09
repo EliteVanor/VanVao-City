@@ -1413,18 +1413,16 @@ button, input, select { font: inherit; color: inherit; }
 .hb-slot[data-rarity="mythical"] { background-image: linear-gradient(0deg, rgba(255, 79, 216, 0.75) 0 4px, transparent 4px); }
 .hb-slot:focus-visible { outline: 3px solid #ffd23d; outline-offset: -1px; }
 .w3d-bottom-center .w3d-status { margin-bottom: -2px; }
-/* Touch: the rows sit under the minimap (moved there by main.js), the hotbar in the bottom column above the thumbs. */
-.w3d-minimap-wrap .w3d-status { --ico: 7.6px; grid-template-columns: auto; grid-template-areas: "hearts" "vests" "bolts"; column-gap: 0; row-gap: 2px; }
-.w3d-minimap-wrap .st-bolts { flex-direction: row; }
-.w3d-minimap-wrap .st-row { gap: 1px; }
 @media (pointer: coarse), (max-width: 760px), (max-height: 500px) and (max-width: 960px) {
   .w3d-hotbar { --slot: 38px; padding: 2px; }
   .hb-slot .hb-key { display: none; }
   .hb-slot .hb-ammo { font-size: 9.5px; }
   .w3d-ammo-line { font-size: 11px; min-height: 14px; }
+  /* Touch: same Minecraft rows as desktop, sized so hearts + stamina span the hotbar (10 icons each side). */
+  .w3d-bottom-center .w3d-status { --ico: 10px; column-gap: 12px; row-gap: 1px; }
 }
-@media (max-width: 360px) { .w3d-hotbar { --slot: 31px; } }
-@media (max-height: 500px) and (pointer: coarse), (max-height: 500px) and (max-width: 960px) { .w3d-hotbar { --slot: 32px; } .w3d-ammo-line { display: none; } }
+@media (max-width: 360px) { .w3d-hotbar { --slot: 31px; } .w3d-bottom-center .w3d-status { --ico: 8.6px; column-gap: 10px; } }
+@media (max-height: 500px) and (pointer: coarse), (max-height: 500px) and (max-width: 960px) { .w3d-hotbar { --slot: 32px; } .w3d-ammo-line { display: none; } .w3d-bottom-center .w3d-status { --ico: 8.6px; column-gap: 10px; } }
 /* Phone portrait: the bottom column ends ~50px above the thumb buttons; the hotbar drops into that gap, off the player. */
 @media (pointer: coarse) and (orientation: portrait), (max-width: 760px) and (min-height: 501px) {
   .w3d-hotbar-wrap { margin-bottom: -40px; }

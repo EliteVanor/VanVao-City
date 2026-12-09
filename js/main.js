@@ -1207,11 +1207,9 @@ function renderCombatHud(c) {
   // V_25: status rows (vests, hearts, bolts) and the hotbar. Icons only change when their state does.
   const status = $('w3d-status');
   if (status) {
-    const home = isTouchLayout ? document.querySelector('.w3d-minimap-wrap') : $('w3d-hotbar-wrap')?.parentElement;
-    if (home && status.parentElement !== home) {
-      if (isTouchLayout) home.insertBefore(status, home.querySelector('.w3d-veh-meta'));
-      else home.insertBefore(status, $('w3d-hotbar-wrap'));
-    }
+    // Minecraft layout on every screen: hearts left and stamina right, just above the hotbar.
+    const home = $('w3d-hotbar-wrap')?.parentElement;
+    if (home && status.parentElement !== home) home.insertBefore(status, $('w3d-hotbar-wrap'));
     status.hidden = Boolean(c.blocked && !c.dead);
     paintRow($('w3d-hearts'), 'heart', c.hearts, `${c.hp}/${c.maxHp}`, c.hp, c.maxHp);
     paintRow($('w3d-vests'), 'vest', c.vests, String(c.armor), c.armor, 100);
