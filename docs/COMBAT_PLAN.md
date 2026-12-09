@@ -105,3 +105,11 @@ Style spec, reverse-engineered from the owner's Pixel Gun 3D armory screenshot (
 - Fixed: the dead player's ash came back after the puff (e2e regression check).
 - Not yet: hotbar, stamina, armor seller (V_25); vehicles, props, police shooting, co-op sync (V_26).
 
+## What V_25 shipped
+
+- `js/world3d-gear-logic.js` (pure, tested in `tests/world3d-v25.test.mjs`): stamina (`stepStamina`: sprint 14/s, jump 8, melee swing 6, refill after 1 s, full in about 6 s, locked at 0 until 30%), the armor pieces with rarity, armor value and perks (max HP, defense, speed, jump, HP regen, stamina, stamina refill), the seller's rows (buy, wear one you own, patch the worn one), and the 10-icon rows (`heartRow`, `vestRow`, `boltRow`). No food, hunger or eating anywhere.
+- HUD: armor vests above the hearts on the left, stamina bolts on the right, own 8x8 pixel icons with a black outline (half hearts, half bolts). Desktop: bottom centre above the 6-slot hotbar, with the weapon name and ammo between them; the controls tip got shorter so it clears the minimap. Touch: the rows sit under the minimap, the hotbar drops into the gap above the thumb buttons (checked in iPhone 13, SE and landscape emulation). The V_23 bars and weapon chip are gone.
+- Hotbar: one slot per category (keys 1-6, a tap or click, the mouse wheel on foot). Alt + wheel still zooms the camera (wheel zoom in cars, rides and photo mode is unchanged).
+- Armor seller "Khang" at a neon kiosk beside the Phòng Gym Neon door (`ARMOR_SELLER_SPOTS`). One piece worn at a time, shown as a vest in its colours on the player. The police post vest is the basic piece (50 armor, no perk). Armor drops to 0 on death, the worn piece and its perks stay; the seller patches it.
+- Not yet: V_26 (vehicles, props, police shooting, co-op sync).
+

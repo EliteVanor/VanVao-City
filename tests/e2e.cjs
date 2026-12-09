@@ -821,8 +821,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     window.__v23npc = npc;
     return npc.cs.f.hp;
   });
-  const hud23 = await page.evaluate(() => ({ hp: !!document.getElementById('w3d-hp-fill'), armor: !!document.getElementById('w3d-armor'), chip: document.getElementById('w3d-weapon-chip')?.offsetParent !== null }));
-  assert.ok(hud23.hp && hud23.armor && hud23.chip, 'HP bar, armor bar and weapon chip are on the HUD');
+  const hud23 = await page.evaluate(() => ({ hp: document.querySelectorAll('#w3d-hearts .st-ico').length === 10, armor: !!document.getElementById('w3d-vests'), chip: document.getElementById('w3d-hotbar')?.offsetParent !== null }));
+  assert.ok(hud23.hp && hud23.armor && hud23.chip, 'hearts, armor row and hotbar are on the HUD');
   const hp0 = await placeNpc();
   await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.combat.stats.shots = 0; });
   await page.keyboard.press('Digit3'); // slot 3 = melee (fists)
@@ -898,6 +898,32 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.ok(await page.evaluate(() => !document.getElementById('w3d-scope').hidden), 'the scope overlay shows');
   await page.evaluate(() => window.__punchFace.getWorld3D().toggleScope());
   await page.waitForFunction(() => document.getElementById('w3d-scope').hidden, null, { timeout: 20000 });
+
+  // V_25: status rows (10 hearts, 10 vests, 10 bolts, no food), the 6-slot hotbar (click and keys),
+  // stamina (sprint drains, locked at 0 until 30%), and the armor seller at the gym with a perk and a worn vest.
+  const rows25 = await page.evaluate(() => ({ hearts: document.querySelectorAll('#w3d-hearts .st-ico').length, vests: document.querySelectorAll('#w3d-vests .st-ico').length, bolts: document.querySelectorAll('#w3d-bolts .st-ico').length, slots: document.querySelectorAll('#w3d-hotbar .hb-slot').length, food: !!document.querySelector('[id*="food"], [class*="hunger"]') }));
+  assert.deepEqual(rows25, { hearts: 10, vests: 10, bolts: 10, slots: 6, food: false }, 'Minecraft-style rows and a 6-slot hotbar, no food');
+  await page.click('#w3d-hotbar .hb-slot[data-key="3"]');
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.lo.active === 'melee', null, { timeout: 20000 });
+  await page.keyboard.press('2');
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.lo.active === 'backup', null, { timeout: 20000 });
+  await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.x = 0; w.player.z = 14; w.combat.st = { ...w.combat.st, v: w.combat.st.max, exhausted: false }; });
+  await page.mouse.click(640, 300);
+  await page.keyboard.down('w'); await page.keyboard.down('Shift');
+  await page.waitForFunction(() => { const c = window.__punchFace.getWorld3D().combat; return c.st.v < c.st.max - 5; }, null, { timeout: 60000 });
+  await page.keyboard.up('Shift'); await page.keyboard.up('w');
+  const locked = await page.evaluate(() => { const c = window.__punchFace.getWorld3D().combat; c.st = { ...c.st, v: 0.5, exhausted: false, idle: 0 }; c.stepStamina(0.1, { sprinting: true }); return { canSprint: c.canSprint, exhausted: c.st.exhausted }; });
+  assert.deepEqual(locked, { canSprint: false, exhausted: true }, 'at 0 stamina you cannot sprint');
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.canSprint, null, { timeout: 60000 });
+  const armor25 = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D(); const v = w.combat.vendors.find((x) => x.kind === 'armor');
+    w.cash = 5000; w.player.x = v.x + 1; w.player.z = v.z + 1;
+    const it = w.combat.vendorInteraction();
+    const ok = w.buyShopItem(it.buildingId, 'armor:dragon-scale');
+    return { near: w.combat.nearVendor()?.kind, ok, worn: w.combat.gear.worn, maxHp: w.combat.f.maxHp, armor: w.combat.f.armor, cash: w.cash };
+  });
+  assert.deepEqual(armor25, { near: 'armor', ok: true, worn: 'dragon-scale', maxHp: 130, armor: 80, cash: 2000 }, 'the gym kiosk sells armor with perks');
+  await page.waitForFunction(() => { const w = window.__punchFace.getWorld3D(); return w.combat.vestMesh?.parent === w.playerMesh.torso; }, null, { timeout: 20000 });
 
   // V_22: on an iPhone a quick second tap never zooms the page (its default is cancelled, the button
   // still gets exactly one click), and the thumb controls are white glyph circles, not emoji.
@@ -986,7 +1012,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v30 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors) + V_21 (lanes, balloon, seats, knees, floor 2, cat) + V_22 (no iPhone zoom, glyph thumb controls) + V_23 (combat, vendor, armor, respawn) + V_24 (60-gun armory, pier vendor, scope), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v30 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors) + V_21 (lanes, balloon, seats, knees, floor 2, cat) + V_22 (no iPhone zoom, glyph thumb controls) + V_23 (combat, vendor, armor, respawn) + V_24 (60-gun armory, pier vendor, scope) + V_25 (status rows, hotbar, stamina, armor seller), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

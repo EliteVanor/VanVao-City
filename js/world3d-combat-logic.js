@@ -101,7 +101,7 @@ export function applyDamage(f, dmg, attrs = [], weapon = null) {
   let left = dmg;
   let armor = f.armor;
   if (armor > 0) {
-    const soak = Math.min(armor, left * 0.7);
+    const soak = Math.min(armor, left * (f.soak ?? 0.7)); // V_25: armor perks raise the soaked share
     armor -= soak;
     left -= soak;
   }
@@ -129,7 +129,7 @@ export function stepFighter(f, dt, { regen = true } = {}) {
   hp -= dot;
   const sinceHit = dot > 0 ? 0 : f.sinceHit + dt;
   const cap = f.maxHp * COMBAT_RULES.regenTo;
-  if (regen && sinceHit >= COMBAT_RULES.regenDelayS && hp < cap) hp = Math.min(cap, hp + COMBAT_RULES.regenPerS * dt);
+  if (regen && sinceHit >= COMBAT_RULES.regenDelayS && hp < cap) hp = Math.min(cap, hp + COMBAT_RULES.regenPerS * (f.regenMul || 1) * dt);
   const next = {
     ...f,
     hp: Math.max(0, hp),

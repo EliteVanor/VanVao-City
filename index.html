@@ -133,11 +133,12 @@
         <canvas id="world3d-minimap" width="156" height="156" role="button" tabindex="0" aria-label="Chạm để mở bản đồ toàn thành phố Mèowami"></canvas>
         <span class="w3d-minimap-expand" aria-hidden="true">⤢</span>
       </div>
-      <!-- V_23: health and armor under the square minimap, then the weapon chip (tap to switch). -->
-      <div class="w3d-vitals" id="w3d-vitals">
-        <div class="w3d-bar w3d-bar-hp" id="w3d-hp" role="meter" aria-label="Máu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="w3d-hp-fill"></i></div>
-        <div class="w3d-bar w3d-bar-armor" id="w3d-armor" role="meter" aria-label="Giáp" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0"><i id="w3d-armor-fill"></i></div>
-        <button id="w3d-weapon-chip" class="w3d-weapon-chip" type="button" aria-label="Đổi vũ khí"><span id="w3d-weapon-ico" aria-hidden="true">🔫</span><span id="w3d-weapon-ammo" class="wc-ammo"></span></button>
+      <!-- V_25: Minecraft-style status rows (armor vests, hearts, stamina bolts; no food). main.js puts them
+           under the minimap on touch screens and above the hotbar on desktop. -->
+      <div class="w3d-status" id="w3d-status">
+        <div class="st-row st-vests" id="w3d-vests" role="meter" aria-label="Giáp" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+        <div class="st-row st-hearts" id="w3d-hearts" role="meter" aria-label="Máu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
+        <div class="st-row st-bolts" id="w3d-bolts" role="meter" aria-label="Thể lực" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
       </div>
       <div class="w3d-veh-meta">
         <div class="w3d-car-badge" id="w3d-car-badge" hidden></div>
@@ -173,7 +174,12 @@
         <p id="w3d-timing-dots" class="w3d-timing-dots" aria-live="polite"></p>
         <button id="w3d-timing-press" class="btn big-btn w3d-timing-press" type="button">👆 Bấm!</button>
       </div>
-      <div id="w3d-tip" class="w3d-controls-tip">WASD • Shift: Chạy/Nitro • Space: Nhảy/Drift • F: Tương tác/Lên xe • Chuột trái: Tấn công • 1-6: Vũ khí • R: Thay đạn • C: Góc nhìn • Q/E: Đồ chơi • P: MeoOS • K: Chụp ảnh</div>
+      <!-- V_25: the 6-slot hotbar, one slot per weapon category (keys 1-6, mouse wheel, tap). -->
+      <div class="w3d-hotbar-wrap" id="w3d-hotbar-wrap">
+        <p class="w3d-ammo-line" id="w3d-ammo-line" aria-live="off"></p>
+        <div class="w3d-hotbar" id="w3d-hotbar" role="toolbar" aria-label="Thanh vũ khí"></div>
+      </div>
+      <div id="w3d-tip" class="w3d-controls-tip">WASD • Shift: Chạy/Nitro • Space: Nhảy • F: Tương tác • Chuột trái: Tấn công • 1-6/Lăn: Vũ khí • Alt+Lăn: Thu phóng • R: Thay đạn • C: Góc nhìn • Q/E: Đồ chơi • P: MeoOS • K: Chụp ảnh</div>
     </div>
 
     <!-- Crayon Toy Wheel Overlay (Q / Gadget Button) -->

@@ -181,7 +181,6 @@ async function launch3dWorld(autoRoom = '') {
       // V_19: the task / event / hint dock starts closed every time the world opens.
       setDockOpen(false);
       applyGlyphs($('w3d-touch'));
-      $('w3d-weapon-chip')?.addEventListener('click', () => world3d?.cycleWeapon?.(1));
       touchCtrl = tmod.createTouchController({
         $,
         getWorld3D: () => world3d,
@@ -1138,6 +1137,8 @@ function openShopModal(interaction) {
     b.addEventListener('click', () => {
       if (!world3d.buyShopItem(targetId, item.id)) return;
       syncBal();
+      // V_25: a combat vendor's rows depend on what you own or wear: redraw them after a purchase.
+      if (interaction.vendorKind && world3d.combat?.nearVendor()) openShopModal(world3d.combat.vendorInteraction());
     });
     return b;
   }));
@@ -1176,38 +1177,71 @@ function openShopModal(interaction) {
   if (!dlg.open) dlg.showModal();
 }
 
-// V_23: combat HUD (bars, weapon chip, hurt and adrenaline edge, the touch attack glyph).
-const WEAPON_CHIP_ICON = { melee: '👊', special: '⚡', backup: '🔫', primary: '🔫', sniper: '🎯', heavy: '💥' };
+// V_23: combat HUD (hurt and adrenaline edge, the touch attack glyph); V_25: status rows and hotbar.
+function paintRow(el, kind, states, text, now, max) {
+  if (!el || !states) return;
+  const sig = states.join('');
+  if (el.dataset.sig === sig) return;
+  el.dataset.sig = sig;
+  if (el.children.length !== states.length) {
+    el.replaceChildren(...states.map(() => { const i = document.createElement('i'); i.className = `st-ico st-${kind}`; return i; }));
+  }
+  states.forEach((st, i) => { el.children[i].className = `st-ico st-${kind} ${st}`; });
+  el.setAttribute('aria-valuenow', String(now));
+  el.setAttribute('aria-valuemax', String(max));
+  el.setAttribute('aria-valuetext', text);
+}
 const ATTACK_GLYPH = { melee: 'fist', bolt: 'rod' };
 function renderCombatHud(c) {
-  const hpK = c.maxHp ? c.hp / c.maxHp : 0;
-  const hp = $('w3d-hp');
-  if (hp) {
-    $('w3d-hp-fill').style.width = `${(hpK * 100).toFixed(1)}%`;
-    hp.classList.toggle('low', hpK < 0.3);
-    hp.classList.toggle('mid', hpK >= 0.3 && hpK < 0.6);
-    hp.setAttribute('aria-valuenow', String(c.hp));
-  }
-  const ar = $('w3d-armor');
-  if (ar) {
-    $('w3d-armor-fill').style.width = `${((c.armor / c.maxArmor) * 100).toFixed(1)}%`;
-    ar.classList.toggle('empty', c.armor <= 0);
-    ar.setAttribute('aria-valuenow', String(c.armor));
-  }
-  const chip = $('w3d-weapon-chip');
-  if (chip) {
-    const ico = $('w3d-weapon-ico');
-    if (ico.dataset.w !== c.weapon) {
-      ico.dataset.w = c.weapon;
-      ico.replaceChildren();
-      if (c.icon) { const img = document.createElement('img'); img.src = c.icon; img.alt = ''; ico.append(img); } else ico.textContent = WEAPON_CHIP_ICON[c.cat] || '🔫';
+  // V_25: status rows (vests, hearts, bolts) and the hotbar. Icons only change when their state does.
+  const status = $('w3d-status');
+  if (status) {
+    const home = isTouchLayout ? document.querySelector('.w3d-minimap-wrap') : $('w3d-hotbar-wrap')?.parentElement;
+    if (home && status.parentElement !== home) {
+      if (isTouchLayout) home.insertBefore(status, home.querySelector('.w3d-veh-meta'));
+      else home.insertBefore(status, $('w3d-hotbar-wrap'));
     }
-    chip.dataset.rarity = c.rarity || 'common';
-    const ammo = c.reloading ? 'Thay đạn…' : (c.mag === null ? '∞' : `${c.mag}/${c.reserve}`);
-    $('w3d-weapon-ammo').textContent = ammo;
-    chip.classList.toggle('reloading', c.reloading);
-    chip.setAttribute('aria-label', `Vũ khí: ${c.weaponName}, ${c.mag === null ? 'không cần đạn' : `${c.mag} viên, dự trữ ${c.reserve}`}. Chạm để đổi.`);
-    chip.title = c.weaponName;
+    status.hidden = Boolean(c.blocked && !c.dead);
+    paintRow($('w3d-hearts'), 'heart', c.hearts, `${c.hp}/${c.maxHp}`, c.hp, c.maxHp);
+    paintRow($('w3d-vests'), 'vest', c.vests, String(c.armor), c.armor, 100);
+    paintRow($('w3d-bolts'), 'bolt', c.bolts, `${c.stamina}/${c.staminaMax}`, c.stamina, c.staminaMax);
+    $('w3d-hearts').classList.toggle('low', c.hp > 0 && c.hp / c.maxHp < 0.3);
+    $('w3d-vests').classList.toggle('none', c.armor <= 0 && !c.worn);
+    $('w3d-bolts').classList.toggle('exhausted', Boolean(c.exhausted));
+  }
+  const bar = $('w3d-hotbar');
+  if (bar && c.hotbar) {
+    $('w3d-hotbar-wrap').hidden = Boolean(c.blocked);
+    if (bar.children.length !== c.hotbar.length) {
+      bar.replaceChildren(...c.hotbar.map((h) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hb-slot';
+        b.dataset.key = String(h.key);
+        b.innerHTML = `<span class="hb-key">${h.key}</span><img alt=""><span class="hb-ammo"></span>`;
+        b.addEventListener('click', () => world3d?.selectWeaponSlot?.(h.key));
+        return b;
+      }));
+    }
+    c.hotbar.forEach((h, i) => {
+      const b = bar.children[i];
+      const sig = `${h.id}|${h.active}|${h.ammo}`;
+      if (b.dataset.sig === sig) return;
+      b.dataset.sig = sig;
+      b.classList.toggle('on', h.active);
+      b.classList.toggle('empty', !h.id);
+      b.dataset.rarity = h.rarity || '';
+      const img = b.querySelector('img');
+      if (h.icon && img.getAttribute('src') !== h.icon) img.src = h.icon;
+      b.querySelector('.hb-ammo').textContent = h.ammo === null ? '' : String(h.ammo);
+      b.setAttribute('aria-pressed', String(h.active));
+      b.setAttribute('aria-label', h.id ? `${h.key}: ${h.name}${h.ammo === null ? '' : `, ${h.ammo} viên`}` : `${h.key}: trống`);
+      b.title = h.name || '';
+    });
+    const line = $('w3d-ammo-line');
+    const ammo = c.reloading ? 'Thay đạn…' : (c.mag === null ? '' : ` · ${c.mag}/${c.reserve}`);
+    line.textContent = c.reloading ? `${c.weaponName} · Thay đạn…` : `${c.weaponName}${ammo}`;
+    line.classList.toggle('reloading', c.reloading);
   }
   const hurt = $('w3d-hurt');
   if (hurt) {
