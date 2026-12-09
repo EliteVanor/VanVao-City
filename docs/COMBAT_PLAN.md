@@ -113,3 +113,12 @@ Style spec, reverse-engineered from the owner's Pixel Gun 3D armory screenshot (
 - Armor seller "Khang" at a neon kiosk beside the Phòng Gym Neon door (`ARMOR_SELLER_SPOTS`). One piece worn at a time, shown as a vest in its colours on the player. The police post vest is the basic piece (50 armor, no perk). Armor drops to 0 on death, the worn piece and its perks stay; the seller patches it.
 - Not yet: V_26 (vehicles, props, police shooting, co-op sync).
 
+
+## What V_26 shipped
+
+- `js/world3d-wreck-logic.js` (pure, tested in `tests/world3d-v26.test.mjs`): vehicle engine HP by kind (police, fire trucks and ambulances are tougher), stages (dents below 75%, white smoke below 50%, black smoke below 25%, fire at 0), the 4 s fuse, the 6 m blast with falloff, crash damage (only speed lost above 7 m/s in one hit), the 30 s wreck respawn with nobody within 35 m; smashable props (`SMASHABLE`), `knockProp` / `stepProp` (fly, land on a side, settle, home after 60 s with nobody within 25 m); police car fire (`POLICE_FIRE`: 3 stars, 30 m, at most 2 cars at once); co-op effect packets (`cleanFx`, `fxAllow` token bucket).
+- `js/world3d-wreck.js` (runtime): bullets, rockets, crashes and blasts damage vehicles; a bar shows for 3 s after a hit; dents squash and tilt the body; smoke from the hood; flames; the explosion (flash, shock ring, smoke, debris, `blast` sound) hurts people, the driver, other cars (chain reactions) and knocks props over. The NPC driver jumps out when the fire starts. Wrecks turn charcoal; lights and sirens keep their own materials and are hidden (the world recolours them every frame, so a shared material would be repainted: e2e checks the colour). Burning cars and wrecks cannot be driven or taken over.
+- Smashable props: food kiosks, café patios, benches, hydrants, traffic lights (new `signal` collider), the street-life scooters and plastic-stool cafés (instanced: their instance matrices move). A knocked prop stops blocking (`src.down` in the prop grid). Power-line poles, lamps and palms stay solid. Signs and bins are in `SMASHABLE` but the city has none yet.
+- Police cars with a driver shoot at 3 stars; NPC and police shots at a player in a car hit the car (80%).
+- Co-op: the state packet carries the weapon in hand and `dead`; `fx` packets carry shots, hits, explosions, car blasts (the same car becomes a wreck on the friend's screen) and deaths. No PvP; each screen keeps its NPCs.
+- Not yet: shooting from a moving car, fire spreading, damage on aircraft and boats beyond the engine bar.

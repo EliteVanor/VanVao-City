@@ -168,6 +168,25 @@ const SFX = {
     tone({ type: 'triangle', f0: 150, f1: 60, dur: 0.9, vol: 0.5, dest: d });
     hiss({ dur: 0.9, vol: 0.5, type: 'lowpass', freq: 400, freq1: 80 });
   },
+  // V_26: a car explodes: a deep boom, a long rumble and falling debris ticks.
+  blast() {
+    const d = crunch();
+    tone({ f0: 90, f1: 28, dur: 1.8, vol: 1.0, dest: d });
+    tone({ type: 'square', f0: 60, f1: 30, dur: 0.6, vol: 0.35, dest: d });
+    hiss({ dur: 1.6, vol: 0.7, type: 'lowpass', freq: 900, freq1: 60 });
+    for (let i = 0; i < 5; i++) hiss({ dur: 0.05, vol: 0.18, t: 0.5 + i * 0.17 + Math.random() * 0.08, type: 'bandpass', freq: 2400 + Math.random() * 1800, q: 6 });
+  },
+  // V_26: metal crunch when a car hits something hard.
+  crash() {
+    hiss({ dur: 0.28, vol: 0.6, type: 'bandpass', freq: 1500, freq1: 500, q: 2.5 });
+    tone({ type: 'square', f0: 140, f1: 55, dur: 0.22, vol: 0.35 });
+    tone({ type: 'triangle', f0: 2300, f1: 1800, dur: 0.12, vol: 0.12, t: 0.03 });
+  },
+  // V_26: a bullet pings off a car body.
+  clang() {
+    tone({ type: 'triangle', f0: 1900, f1: 1500, dur: 0.12, vol: 0.18 });
+    hiss({ dur: 0.04, vol: 0.18, type: 'highpass', freq: 3000 });
+  },
   ding() {
     [0, 0.35].forEach((t) => {
       tone({ f0: 1320, dur: 1.1, vol: 0.35, t });

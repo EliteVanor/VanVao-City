@@ -10,6 +10,7 @@ import { BUILDINGS, resolveBuildingCollisions, lerpAngle } from './world3d-logic
 import * as C from './world3d-combat-logic.js?v=30';
 import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=30';
 import * as G from './world3d-gear-logic.js?v=30';
+import * as C_FX from './world3d-wreck-logic.js?v=30';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
@@ -556,15 +557,24 @@ export class Combat {
     const offsets = C.pelletOffsets(wpn);
     const pierce = wpn.attrs.includes('piercing') ? 3 : 1;
     const dmgBy = new Map();
+    const carDmg = new Map();
+    // V_26: bullets hit vehicles too (the first thing along the ray takes the bullet).
+    const rayTargets = targets.concat(this.w.wrecks?.shootables(o, wpn.range + 5) || []);
     offsets.forEach((off, i) => {
       const py = yaw + off;
-      const hits = C.rayHits(o, py, targets, wpn.range, { pierce, width: offsets.length > 1 ? 0.55 : 0.8 });
-      for (const h of hits) dmgBy.set(h, (dmgBy.get(h) || 0) + dmg);
+      const hits = C.rayHits(o, py, rayTargets, wpn.range, { pierce, width: offsets.length > 1 ? 0.55 : 0.8 });
+      for (const h of hits) {
+        if (h.isCar) carDmg.set(h.car, (carDmg.get(h.car) || 0) + dmg);
+        else dmgBy.set(h, (dmgBy.get(h) || 0) + dmg);
+      }
       if (i % 2 === 0 || offsets.length < 4) {
-        const end = hits[0] ? Math.hypot(hits[0].x - o.x, hits[0].z - o.z) : wpn.range;
-        this._tracer(muzzle, { x: o.x + Math.sin(py) * end, y: o.y - (hits[0] ? 0.25 : 0), z: o.z + Math.cos(py) * end }, wpn.cat === 'sniper' ? '#ffffff' : '#ffe9a3');
+        const end = hits[0] ? Math.max(0.5, Math.hypot(hits[0].x - o.x, hits[0].z - o.z) - (hits[0].r || 0)) : wpn.range;
+        const tip = { x: o.x + Math.sin(py) * end, y: o.y - (hits[0] ? 0.25 : 0), z: o.z + Math.cos(py) * end };
+        this._tracer(muzzle, tip, wpn.cat === 'sniper' ? '#ffffff' : '#ffe9a3');
+        if (i === 0) this._sendFx({ k: 'shot', x: muzzle.x, y: muzzle.y, z: muzzle.z, x2: tip.x, y2: tip.y, z2: tip.z });
       }
     });
+    for (const [car, d] of carDmg) this.w.wrecks?.damageCar(car, d, { byPlayer: true });
     for (const [n, d] of dmgBy) this._hitNpc(n, d, wpn, yaw);
     if (wpn.attrs.includes('ricochet') && dmgBy.size) {
       const first = [...dmgBy.keys()][0];
@@ -612,7 +622,8 @@ export class Combat {
       r.left -= step;
       if (Math.random() < 0.6) this.w._spawnPuff?.(r.mesh.position.x, r.mesh.position.y, r.mesh.position.z, { color: '#d9d4cc', vy: 0.4, scale: 0.4, life: 0.4 });
       const p = r.mesh.position;
-      const close = this._targets().some((n) => Math.hypot(n.x - p.x, n.z - p.z) < 1.1);
+      const close = this._targets().some((n) => Math.hypot(n.x - p.x, n.z - p.z) < 1.1)
+        || (this.w.wrecks?.shootables(p, 4) || []).some((c) => Math.hypot(c.x - p.x, c.z - p.z) < 1.1 + c.r);
       const wall = resolveBuildingCollisions(p.x, p.z, 0.2, BUILDINGS, 0).hit;
       if (r.left <= 0 || close || wall) {
         this._explode({ x: p.x, y: p.y, z: p.z }, r.wpn, r.dmg);
@@ -625,6 +636,11 @@ export class Combat {
 
   _explode(c, wpn, dmg) {
     audio.play('boom');
+    this._sendFx({ k: 'boom', x: c.x, y: c.y, z: c.z, r: wpn.radius });
+    // V_26: rockets and grenades hurt vehicles in the blast too.
+    for (const { t, falloff } of C.areaHits(c, this.w.wrecks?.shootables(c, wpn.radius + 3) || [], wpn.radius + 1)) {
+      this.w.wrecks.damageCar(t.car, dmg * falloff * 1.4, { byPlayer: true, quiet: true });
+    }
     for (let k = 0; k < 9; k++) {
       const a = (k / 9) * Math.PI * 2;
       this.w._spawnPuff?.(c.x, c.y, c.z, { color: k % 2 ? '#ff944d' : '#4a4642', vx: Math.sin(a) * 3, vy: 2 + (k % 3), vz: Math.cos(a) * 3, scale: 1.4, life: 0.7 });
@@ -651,6 +667,7 @@ export class Combat {
     this.stats.hits++;
     this.hitMarkT = 0.18;
     this._floater(npc.x, (npc.y || 0) + 2.4, npc.z, amount, r.killed);
+    this._sendFx({ k: 'hit', x: npc.x, y: (npc.y || 0) + 1.3, z: npc.z, n: amount });
     const heal = C.lifestealHeal(wpn, r.lost);
     if (heal > 0 && !this.dead) this.f = { ...this.f, hp: Math.min(this.f.maxHp, this.f.hp + heal) };
     this._drawBar(npc);
@@ -676,13 +693,76 @@ export class Combat {
   }
 
   damagePlayer(dmg, attrs = [], weapon = null) {
-    if (this.dead || this.w.activeDoorBuilding || this.w.inCar) return;
+    if (this.dead || this.w.activeDoorBuilding) return;
+    // V_26: in a car the car takes the hits (its engine, then fire, then the blast).
+    if (this.w.inCar) { this.w.wrecks?.damageCar(this.w.inCar, dmg * 0.8); return; }
     const r = C.applyDamage(this.f, Math.max(1, Math.round(dmg)), attrs, weapon);
     this.f = r.f;
     this.stats.playerHits++;
     this.hurtT = 0.35;
     audio.play('hurt');
     if (r.killed) this._playerDie();
+  }
+
+  /** V_26: an explosion hurts the player wherever they are (even a car they sit in); rooms stay safe. */
+  hurtPlayer(dmg) {
+    if (this.dead || this.w.activeDoorBuilding || !(dmg > 0)) return;
+    const r = C.applyDamage(this.f, Math.max(1, Math.round(dmg)), [], null);
+    this.f = r.f;
+    this.stats.playerHits++;
+    this.hurtT = 0.5;
+    audio.play('hurt');
+    if (r.killed) this._playerDie();
+  }
+
+  /** V_26: a vehicle blast hurts NPCs around it; stars only when the player caused it. */
+  blastNpcs(c, dmg, radius, byPlayer = false) {
+    const boom = { id: 'car-blast', attrs: ['burning', 'knockback'], radius };
+    for (const { t, falloff } of C.areaHits(c, this._targets(), radius)) {
+      const yaw = Math.atan2(t.x - c.x, t.z - c.z);
+      if (byPlayer) { this._hitNpc(t, dmg * falloff, boom, yaw); continue; }
+      const cs = t.cs;
+      if (!cs) continue;
+      const r = C.applyDamage(cs.f, Math.max(1, Math.round(dmg * falloff)), boom.attrs, boom);
+      cs.f = r.f;
+      cs.barT = R.npcBarS;
+      if (cs.temper === 'flee' || cs.temper === 'fists') cs.fleeT = R.npcFleeS;
+      this._drawBar(t);
+      t.vy = Math.max(t.vy || 0, 4.5);
+      if (r.killed) this._npcDie(t);
+    }
+  }
+
+  /** V_26: co-op. Friends see shots, hits, explosions and deaths (visuals only, each screen keeps its NPCs). */
+  _sendFx(fx) {
+    const mp = this.w.mp;
+    if (!mp?.connected || !mp.sendFx) return;
+    const now = (this.w.elapsed || 0);
+    const r = C_FX.fxAllow(this._fxBucket, now);
+    this._fxBucket = r.bucket;
+    if (r.ok) mp.sendFx(fx);
+  }
+
+  /** A peer's combat effect: draw it here. */
+  remoteFx(fx, peer = null) {
+    if (!fx || this.w.activeDoorBuilding) return;
+    const p = this.w.player;
+    const far = Math.hypot(fx.x - p.x, fx.z - p.z);
+    if (far > 160) return;
+    if (fx.k === 'shot') {
+      this._tracer({ x: fx.x, y: fx.y, z: fx.z }, { x: fx.x2, y: fx.y2, z: fx.z2 }, '#ffe9a3');
+      if (far < 60) audio.play('shot');
+    } else if (fx.k === 'hit') {
+      this._bloodDrop(fx.x, fx.y, fx.z);
+      this._floater(fx.x, fx.y + 0.8, fx.z, fx.n, false);
+    } else if (fx.k === 'boom') {
+      this.w.wrecks?.blastFx({ x: fx.x, y: fx.y, z: fx.z }, fx.r, { sound: far < 90 });
+    } else if (fx.k === 'carboom') {
+      this.w.wrecks?.remoteCarBoom(fx, far < 110);
+    } else if (fx.k === 'die') {
+      this._deathPuff(fx.x, fx.y, fx.z);
+      if (peer) this.w.cb.onToast?.(`💀 ${peer} vừa gục. Sẽ hồi sinh ở điểm xuất phát.`);
+    }
   }
 
   // ---- NPC behaviour ----
@@ -908,6 +988,7 @@ export class Combat {
     this._ashify(w.playerMesh.root, this._playerAsh);
     audio.play('thud');
     w.cb.onToast?.('💀 Bạn gục ngã rồi...');
+    this._sendFx({ k: 'die', x: w.player.x, y: (w.player.y || 0) + 0.8, z: w.player.z });
   }
 
   _stepDeath(dt) {
@@ -1047,6 +1128,24 @@ export class Combat {
     g.position.set(0, -0.82, 0.04);
     m.armR.add(g);
     this.gunMesh = g;
+  }
+
+  /** V_26: a friend's gun in their hand (only real weapon ids; fists and melee show nothing). */
+  syncRemoteGear(rp, st) {
+    const w = st.wpn ? C.WEAPON_BY_ID[st.wpn] : null;
+    const id = w && w.mode !== 'melee' ? w.id : null;
+    rp.dead = Boolean(st.dead);
+    if (rp.gunId === id && (!id || rp.gun?.parent === rp.mesh.armR)) return;
+    if (rp.gun) rp.gun.parent?.remove(rp.gun);
+    rp.gun = null;
+    rp.gunId = id;
+    if (!id || !rp.mesh?.armR) return;
+    const g = buildGun(w);
+    if (!g) return;
+    g.rotation.x = Math.PI / 2;
+    g.position.set(0, -0.82, 0.04);
+    rp.mesh.armR.add(g);
+    rp.gun = g;
   }
 
   _tracer(a, b, color) {
