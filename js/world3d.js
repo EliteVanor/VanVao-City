@@ -8,12 +8,13 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes, compactMaterialGroups } from './world3d-batch.js?v=32';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=32';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=32';
-import { Combat } from './world3d-combat.js?v=32';
-import { Wrecks } from './world3d-wreck.js?v=32';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=32';
+import { batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=33';
+import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=33';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=33';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=33';
+import { Combat } from './world3d-combat.js?v=33';
+import { Wrecks } from './world3d-wreck.js?v=33';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=33';
 import { SKINS } from './bodies.js';
 import { loadJSON, saveJSON } from './storage.js';
 import {
@@ -30,21 +31,21 @@ import {
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=32';
+} from './world3d-logic.js?v=33';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved,
-} from './world3d-city-logic.js?v=32';
+} from './world3d-city-logic.js?v=33';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=32';
+} from './world3d-tasks.js?v=33';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=32';
+} from './world3d-events.js?v=33';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -59,15 +60,15 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=32';
-import { WorldMultiplayer } from './world3d-mp.js?v=32';
-import * as audio from './audio.js?v=32';
-import { buildOutsideVista3D } from './world3d-outside.js?v=32';
+} from './world3d-art.js?v=33';
+import { WorldMultiplayer } from './world3d-mp.js?v=33';
+import * as audio from './audio.js?v=33';
+import { buildOutsideVista3D } from './world3d-outside.js?v=33';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=32';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=32';
+} from './world3d-weather-logic.js?v=33';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=33';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -76,14 +77,14 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=32';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=32';
-import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=32';
+} from './world3d-activities-logic.js?v=33';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=33';
+import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=33';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=32';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=32';
+} from './world3d-room-actions-logic.js?v=33';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=33';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -262,6 +263,9 @@ function isWorldSpotClear(x, z, {
   return true;
 }
 
+
+// Groups of moving or self-managed things (people, cats, activities, weather): never treated as static.
+const MOVER_GROUP_NAMES = new Set(['streetlife', 'lucky-cats', 'activities-system-3d', 'weather-system']);
 export class World3D {
   constructor(canvas, minimapCanvas, callbacks = {}) {
     this.canvas = canvas;
@@ -521,16 +525,86 @@ export class World3D {
     this.activitiesSys.setPet(this.petId);
     this._applyTimeOfDay(true);
     this._collectDetailCull();
+    this._mergeByArea();
     this._updateBuildingLod(true);
   }
+
+  /**
+   * V_29: merge the static city by area (64 m cells). Every static shadow caster in a cell feeds
+   * one shadow-only stand-in (on SHADOW_LAYER, seen only by the sun's shadow camera), and static
+   * single-material meshes that share a material merge into one draw per cell. Left alone: small
+   * pieces (the phone detail cull hides them one by one), movers, smashable props, building detail
+   * groups, material arrays (setNear), anything hidden at build time. Run after _collectDetailCull.
+   */
+  _mergeByArea() {
+    const ext = this.exteriorGroup;
+    const movers = this._moverSkip();
+    for (const it of this._propItems || []) if (it.obj) movers.add(it.obj);
+    for (const tl of this.trafficLights || []) movers.add(tl.group);
+    const small = new Set((this.detailCullItems || []).map((it) => it.obj));
+    const shadowSrc = [];
+    const colorSrc = [];
+    const skipped = {};
+    const c = new THREE.Vector3();
+    ext.updateMatrixWorld(true);
+    const visit = (o, hiddenAbove) => {
+      if (movers.has(o) || MOVER_GROUP_NAMES.has(o.name) || o.userData.shadowProxy) return;
+      const hidden = hiddenAbove || !o.visible || !o.layers.isEnabled(0);
+      if (o.isMesh) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        const g = o.geometry;
+        const p = {
+          small: small.has(o),
+          hidden,
+          instanced: o.isInstancedMesh,
+          skinned: o.isSkinnedMesh,
+          morph: Boolean(g?.morphAttributes && Object.keys(g.morphAttributes).length),
+          custom: !g?.attributes?.position || o.userData.noBatch || o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender || mats.some((m) => !m),
+          multiMaterial: Array.isArray(o.material),
+          // See-through pieces sort per object: merging them across buildings changes the blend order.
+          transparent: mats.some((m) => m && m.transparent),
+          extraChildren: !canBatchMesh(o, { transparent: true }) && !Array.isArray(o.material),
+          castShadow: o.castShadow,
+          alphaCut: mats.some((m) => m && (m.alphaTest > 0 || m.alphaMap || m.displacementMap || m.wireframe)),
+        };
+        if (!g.boundingSphere) g.computeBoundingSphere();
+        c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);
+        if (!shadowSkipReason(p)) shadowSrc.push({ o, x: c.x, z: c.z });
+        const why = areaSkipReason(p);
+        if (!why) colorSrc.push({ o, x: c.x, z: c.z });
+        else skipped[why] = (skipped[why] || 0) + 1;
+      }
+      for (const ch of [...o.children]) visit(ch, hidden);
+    };
+    visit(ext, false);
+    enableShadowLayer(this.renderer, SHADOW_LAYER);
+    const st = { shadowSources: shadowSrc.length, shadowProxies: 0, areaSources: colorSrc.length, areaBefore: 0, areaAfter: 0, cells: 0, skipped };
+    for (const list of groupByCell(shadowSrc).values()) {
+      st.shadowProxies += mergeShadowCasters(list.map((it) => it.o), ext, SHADOW_LAYER).length;
+    }
+    this._areaAudit = snapshotSources(shadowSrc.map((it) => it.o), ext);
+    for (const list of groupByCell(colorSrc).values()) {
+      const objs = list.map((it) => it.o);
+      this._areaAudit.push(...snapshotSources(objs, ext));
+      const r = mergeArea(objs, ext);
+      st.areaBefore += r.before;
+      st.areaAfter += r.after;
+      st.cells++;
+    }
+    this._batchStats.area = st;
+  }
+
+  /** V_29 test hook: merged pieces something changed after the merge (should stay empty). */
+  areaBatchAudit() { return [...auditBatched(this._areaAudit || []), ...auditBatched(this._carAudit || []).map((b) => ({ ...b, car: true }))]; }
 
   /**
    * Gather small STATIC props for distance culling. Moving or animated things (vehicles, people,
    * pets, rides, weather, collectibles) are skipped: their position at build time would go stale.
    * Culling uses layers, not .visible, so it never fights code that shows or hides props.
    */
-  _collectDetailCull() {
-    const skip = new Set([
+  /** Things that move, animate or get toggled: never culled as static, never merged by area. */
+  _moverSkip() {
+    return new Set([
       ...this.cars.map((c) => c.mesh?.root),
       // V_21: drivers and passengers ride with their car. Culling them at their start spot hid
       // their bodies (the ink cull kept the outlines), so a driver showed as a wire frame.
@@ -542,7 +616,11 @@ export class World3D {
       this.observatory, this.cruiseShip, this.soccerBallMesh, this.parachuteMesh,
       ...(this.buildingLodItems || []).map((it) => it.detailGroup),
     ].filter(Boolean));
-    const skipNames = new Set(['streetlife', 'lucky-cats', 'activities-system-3d', 'weather-system']);
+  }
+
+  _collectDetailCull() {
+    const skip = this._moverSkip();
+    const skipNames = MOVER_GROUP_NAMES;
     const items = [];
     const center = new THREE.Vector3();
     const scale = new THREE.Vector3();
@@ -1286,6 +1364,34 @@ export class World3D {
     });
   }
 
+  /**
+   * V_29: one shadow stand-in per car body. Parts that move or hide on their own (wheels, rotor,
+   * flames, lights and sirens the wreck code hides) keep their own shadows.
+   */
+  _carShadowStandIn(mesh) {
+    const ud = mesh.userData || {};
+    const own = new Set([
+      ...(mesh.headlights || []), ...(mesh.taillights || []), ...(ud.headlights || []), ...(ud.taillights || []),
+      mesh.nitroFlames, ud.nitroFlames, mesh.sirenL, mesh.sirenR, mesh.rotor, ...(mesh.wheels || []),
+    ].filter(Boolean));
+    const src = [];
+    const visit = (o, hiddenAbove) => {
+      if (own.has(o)) return;
+      const hidden = hiddenAbove || !o.visible;
+      if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.castShadow && !hidden) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        if (!mats.some((m) => !m || m.alphaTest > 0 || m.alphaMap || m.displacementMap || m.wireframe)) src.push(o);
+      }
+      for (const ch of o.children) visit(ch, hidden);
+    };
+    visit(mesh.chassis, false);
+    if (src.length < 2) return;
+    this._carAudit = this._carAudit || [];
+    enableShadowLayer(this.renderer, SHADOW_LAYER);
+    mergeShadowCasters(src, mesh.chassis, SHADOW_LAYER);
+    this._carAudit.push(...snapshotSources(src, mesh.chassis));
+  }
+
   _buildTraffic() {
     this.cars = VEHICLE_SPECS.map((spec) => {
       const mesh = buildVehicle3D(spec, this.nightGlowList);
@@ -1296,6 +1402,7 @@ export class World3D {
           mesh.nitroFlames, mesh.sirenL, mesh.sirenR, mesh.rotor, ...(mesh.wheels || []),
         ].filter(Boolean)),
       });
+      this._carShadowStandIn(mesh);
       mesh.root.position.set(spec.x, spec.y || 0, spec.z);
       mesh.root.rotation.y = spec.yaw;
       this.exteriorGroup.add(mesh.root);

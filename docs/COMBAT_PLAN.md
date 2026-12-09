@@ -132,12 +132,18 @@ Style spec, reverse-engineered from the owner's Pixel Gun 3D armory screenshot (
 - Measured in iPhone 13 emulation (draw calls per frame): idle 2,134 → 1,332, six burning cars 2,425 → about 1,680, a six-car blast chain 2,450 → about 1,710. Fire and blasts themselves add only about 50 to 70; the cars and the city are the cost. Same pixels before and after.
 - Next for frame rate (not built): about 400 single-material meshes per building set and about 740 unnamed props and street objects still draw one by one; merging them across buildings by area would need its own LOD and culling plan.
 
-## Handoff: V_29 (frame rate: merge buildings and props by area)
+## What V_29 shipped
 
-- Goal: cut phone draw calls further (smooth gameplay on phones comes first, owner's rule). Target the two biggest sources left after V_27: about 400 single-material building meshes ("mesh BUILDING") and about 740 unnamed props and street objects ("mesh ?"). Also look at "transp BUILDING" (about 390) and shadow casters (about 375).
-- Decisions: the owner said yes to merging by area. Empty hands keep blocking attacks (melee and punch weapons can be customised later). Pixel parity is the bar: the 3D view must look the same.
-- Constraints to respect: facade kits are built within 150 m and disposed past 230 m (LOD loop); ink outlines are culled by distance; smashable props (`item.obj`, `item.down`) and traffic lights or sirens the world recolours every frame must stay separate meshes or keep their per-item control; `compactMaterialGroups` arrays keep their length so `setNear` swaps work.
-- How V_27 measured: a `renderBufferDirect` hook in iPhone 13 emulation over a few frames, labelled by mesh name and material; idle 1,332 calls. Swiftshader frame times are not phone frame times; count calls.
-- Ruled out in V_27: batching facade detail groups (no gain), the one-off 3,006 reading (a single frame; reruns give 1,332).
-- Next step: plan first (cells or chunks, how merged chunks cull and LOD, what stays separate, memory cost on phones), ask the owner, wait for "go". Branch `V_29-<desc>` from origin/main.
+- Owner decisions: merge by area; pixel parity is the bar; building walls stay per building (their near/far swap is per building and their materials barely repeat); car wheels keep their own shadows (front wheels steer). Empty hands keep blocking attacks.
+- Shadow stand-ins: each 64 m cell's static shadow casters (298 meshes) feed 83 shadow-only meshes, and each car body casts through one stand-in. They live on layer 1, which only the shadow pass sees (`enableShadowLayer`).
+- Merge by area: 148 static single-material meshes that share a material inside a cell became 58 draws. Most of the 708 candidates have a material no neighbour in their cell shares, so the visible pass gained little; 128 m and 256 m cells helped at one spot and cost at another, so 64 m stays.
+- Measured in iPhone 13 emulation, live, draw calls per render (visible pass / frame with a shadow update), before → after: spawn 740 / 1,118 → 731 / 889; (0, -150) 389 / 608 → 386 / 530; (110, 0) 547 / 793 → 543 / 647; (250, 0) 367 / 537 → 367 / 477. Phones update shadows every other frame, so the average at spawn drops from about 929 to about 810 (-13%). The shadow pass itself at spawn: 378 → 158.
+- Pixel parity: 16 frozen shots (4 spots, day and night, iPhone and desktop). At most 61 changed pixels out of a million per shot, all single pixels along ink lines and shadow edges where depth ties break differently. See-through meshes were taken out of the area merge because merging them changed blend order on two glow pieces.
+- Memory: about 1 MB for the stand-ins (positions and index only); GPU geometries at spawn 722 → 692.
+- Not verified: real phone frame rate (swiftshader frame times are not phone frame times). The owner checks on their phone.
 
+## Handoff: V_30 (frame rate, next)
+
+- Biggest draws left at spawn on a phone: building walls and roofs (160, material arrays), cars (120, about 10 each), small pieces under 2.5 m (culled one by one past 75 m), people. Shadow pass: small pieces and benches (about 60), car wheels (about 48), people.
+- Options not built: per-cell near/far for building walls (about 40 fewer draws, buildings at the 150 m edge would switch detail as a block); folding car wheels into the body stand-in (about 48 fewer shadow draws, front-wheel shadows stop turning); a crayon texture atlas (colours are baked into each canvas texture and use repeat wrapping, so it needs a shader change).
+- Ruled out: sharing one material through vertex colours (colour is in the texture), `BatchedMesh` (iOS multi-draw support unconfirmed; without it there is no saving), bigger cells (no net gain).

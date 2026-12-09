@@ -192,3 +192,209 @@ export function compactMaterialGroups(root) {
   });
   return saved;
 }
+
+// ---------------------------------------------------------------------------------------------
+// V_29: shadow stand-ins and merging by area.
+
+/**
+ * Let the shadow pass see `layer`. three builds the view's draw list first, then renders shadow
+ * maps testing the MAIN camera's layers; so the layer is switched on for exactly that pass and
+ * stand-ins on it never reach the view.
+ */
+export function enableShadowLayer(renderer, layer) {
+  const sm = renderer.shadowMap;
+  if (sm.userData?.shadowLayer === layer) return;
+  const orig = sm.render.bind(sm);
+  sm.render = (lights, scene, camera) => {
+    const had = camera.layers.isEnabled(layer);
+    camera.layers.enable(layer);
+    try { orig(lights, scene, camera); } finally { if (!had) camera.layers.disable(layer); }
+  };
+  sm.userData = { ...(sm.userData || {}), shadowLayer: layer };
+}
+
+const proxyMatCache = new Map();
+/** Shadow-only material with the same face side the shadow pass would use for `m`. */
+function shadowProxyMat(m) {
+  const key = `${m.side}|${m.shadowSide}`;
+  let pm = proxyMatCache.get(key);
+  if (!pm) {
+    pm = new THREE.MeshBasicMaterial({ side: m.side, colorWrite: false, depthWrite: false });
+    pm.shadowSide = m.shadowSide;
+    pm.userData.shared = true;
+    proxyMatCache.set(key, pm);
+  }
+  return pm;
+}
+
+/** Positions (and the index slice of each group) of a mesh, copied into `frameInv`'s space. */
+function shadowParts(obj, frameInv, out) {
+  const geo = obj.geometry;
+  const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+  const groups = Array.isArray(obj.material) && geo.groups.length
+    ? geo.groups
+    : [{ start: 0, count: geo.index ? geo.index.count : geo.attributes.position.count, materialIndex: 0 }];
+  const m = new THREE.Matrix4().multiplyMatrices(frameInv, obj.matrixWorld);
+  const a = geo.attributes.position;
+  let pos = null;
+  for (const g of groups) {
+    const mat = mats[g.materialIndex];
+    if (!mat || mat.visible === false) continue;
+    if (!pos) {
+      pos = new Float32Array(a.count * 3);
+      const v = new THREE.Vector3();
+      for (let k = 0; k < a.count; k++) {
+        v.fromBufferAttribute(a, k).applyMatrix4(m);
+        pos[k * 3] = v.x; pos[k * 3 + 1] = v.y; pos[k * 3 + 2] = v.z;
+      }
+    }
+    const count = Math.min(g.count, (geo.index ? geo.index.count : a.count) - g.start);
+    const idx = new Uint32Array(count);
+    for (let k = 0; k < count; k++) idx[k] = geo.index ? geo.index.getX(g.start + k) : g.start + k;
+    // A negative-determinant matrix flips winding; three flips the face side for those meshes, so keep them apart.
+    const key = `${mat.side}|${mat.shadowSide}|${m.determinant() < 0 ? 1 : 0}`;
+    if (!out.has(key)) out.set(key, { mat, flip: m.determinant() < 0, parts: [] });
+    out.get(key).parts.push({ pos, idx });
+  }
+}
+
+function mergeParts(parts) {
+  let verts = 0;
+  let idx = 0;
+  const seen = new Map();
+  for (const p of parts) { if (!seen.has(p.pos)) { seen.set(p.pos, verts); verts += p.pos.length / 3; } idx += p.idx.length; }
+  const pos = new Float32Array(verts * 3);
+  for (const [arr, at] of seen) pos.set(arr, at * 3);
+  const index = new Uint32Array(idx);
+  let i = 0;
+  for (const p of parts) {
+    const base = seen.get(p.pos);
+    for (let k = 0; k < p.idx.length; k++) index[i + k] = p.idx[k] + base;
+    i += p.idx.length;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(index, 1));
+  g.computeBoundingSphere();
+  return g;
+}
+
+/**
+ * Replace the shadows of `sources` (meshes that never move relative to `frame`) with shadow-only
+ * stand-ins added to `frame`: one per face-side pattern, on `layer` (only the shadow camera sees
+ * it). The sources keep drawing in the view but stop casting. Returns the stand-ins.
+ */
+export function mergeShadowCasters(sources, frame, layer) {
+  if (!sources.length) return [];
+  frame.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(frame.matrixWorld).invert();
+  const byKey = new Map();
+  for (const o of sources) shadowParts(o, inv, byKey);
+  const out = [];
+  for (const { mat, flip, parts } of byKey.values()) {
+    const geo = mergeParts(parts);
+    if (flip) {
+      // Undo the mirror by reversing each triangle, so the stand-in can sit in a plain frame.
+      const ix = geo.index.array;
+      for (let k = 0; k < ix.length; k += 3) { const t = ix[k + 1]; ix[k + 1] = ix[k + 2]; ix[k + 2] = t; }
+    }
+    const proxy = new THREE.Mesh(geo, shadowProxyMat(mat));
+    proxy.castShadow = true;
+    proxy.receiveShadow = false;
+    proxy.layers.set(layer);
+    proxy.matrixAutoUpdate = false;
+    proxy.userData.shadowProxy = parts.length;
+    proxy.userData.noBatch = true;
+    frame.add(proxy);
+    proxy.updateMatrixWorld(true);
+    out.push(proxy);
+  }
+  for (const o of sources) o.castShadow = false;
+  return out;
+}
+
+/** Key for meshes that may share one merged draw. */
+function areaKey(o) {
+  const g = o.geometry;
+  return `${o.material.uuid}|${o.receiveShadow ? 1 : 0}|${o.castShadow ? 1 : 0}|${g.attributes.uv ? 1 : 0}|${o.renderOrder}|${o.frustumCulled ? 1 : 0}`;
+}
+
+/**
+ * Merge `sources` (single-material static meshes, already grouped into one area) into `frame`,
+ * one mesh per material. Ink outlines move to `frame` unchanged (same world place, so the ink
+ * cull still treats each one as before). Returns { before, after }.
+ */
+export function mergeArea(sources, frame, { minGroup = 2 } = {}) {
+  frame.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(frame.matrixWorld).invert();
+  const byKey = new Map();
+  for (const o of sources) {
+    const k = areaKey(o);
+    if (!byKey.has(k)) byKey.set(k, []);
+    byKey.get(k).push(o);
+  }
+  let before = 0;
+  let after = 0;
+  const m = new THREE.Matrix4();
+  for (const list of byKey.values()) {
+    if (list.length < minGroup) continue;
+    for (const o of list) o.updateMatrixWorld(true);
+    // A mirrored mesh would need its winding reversed: leave those alone.
+    const ok = list.filter((o) => m.multiplyMatrices(inv, o.matrixWorld).determinant() > 0);
+    if (ok.length < minGroup) continue;
+    const geos = ok.map((o) => toRootSpace(o.geometry, m.multiplyMatrices(inv, o.matrixWorld)));
+    const geo = mergeInto(geos, Boolean(ok[0].geometry.attributes.uv));
+    // Sit the mesh at the middle of its parts: the view sorts opaque draws by object position.
+    const mid = geo.boundingSphere.center.clone();
+    geo.translate(-mid.x, -mid.y, -mid.z);
+    geo.computeBoundingSphere();
+    geo.computeBoundingBox();
+    const merged = new THREE.Mesh(geo, ok[0].material);
+    merged.position.copy(mid);
+    merged.castShadow = ok[0].castShadow;
+    merged.receiveShadow = ok[0].receiveShadow;
+    merged.renderOrder = ok[0].renderOrder;
+    merged.frustumCulled = ok[0].frustumCulled;
+    merged.userData.batched = ok.length;
+    merged.userData.area = true;
+    for (const g of geos) g.dispose();
+    for (const o of ok) {
+      before += 1;
+      for (const line of [...o.children]) frame.attach(line);
+      o.parent.remove(o);
+    }
+    frame.add(merged);
+    after += 1;
+  }
+  return { before, after };
+}
+
+/**
+ * Snapshot of what merged pieces looked like when they were merged: their own transform,
+ * visibility, material and shadow flag, plus every ancestor up to `stop`. auditBatched() lists
+ * any that changed later (an animation or toggle nobody told the batcher about).
+ */
+export function snapshotSources(sources, stop) {
+  return sources.map((o) => {
+    const chain = [];
+    for (let p = o; p && p !== stop; p = p.parent) {
+      chain.push({ o: p, pos: p.position.clone(), q: p.quaternion.clone(), s: p.scale.clone(), visible: p.visible });
+    }
+    return { o, material: o.material, castShadow: o.castShadow, chain };
+  });
+}
+
+export function auditBatched(snap) {
+  const bad = [];
+  for (const r of snap) {
+    const why = [];
+    if (r.o.material !== r.material) why.push('material');
+    if (r.o.castShadow !== r.castShadow) why.push('castShadow');
+    for (const c of r.chain) {
+      if (!c.o.position.equals(c.pos) || !c.o.quaternion.equals(c.q) || !c.o.scale.equals(c.s)) why.push(`moved:${c.o.name || c.o.type}`);
+      if (c.o.visible !== c.visible) why.push(`visible:${c.o.name || c.o.type}`);
+    }
+    if (why.length) bad.push({ name: r.o.name || r.o.parent?.name || r.o.type, why: [...new Set(why)] });
+  }
+  return bad;
+}

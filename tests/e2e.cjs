@@ -102,9 +102,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=32'),
-      import('./js/world3d-art.js?v=32'),
-      import('./js/audio.js?v=32'),
+      import('./js/world3d-logic.js?v=33'),
+      import('./js/world3d-art.js?v=33'),
+      import('./js/audio.js?v=33'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -299,7 +299,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=32');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=33');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -321,7 +321,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=32');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=33');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -725,8 +725,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const v21 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const city = await import('/js/world3d-city-logic.js?v=32');
-    const act = await import('/js/world3d-activities-logic.js?v=32');
+    const city = await import('/js/world3d-city-logic.js?v=33');
+    const act = await import('/js/world3d-activities-logic.js?v=33');
     w._updateDetailCull?.(true);
     let driversHidden = 0; let drivers = 0; let laneOff = 0; let laneCars = 0;
     for (const c of w.cars) {
@@ -847,7 +847,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(await page.evaluate(() => window.__v23npc.mesh.root.visible), false, 'the dead NPC vanished in a puff');
   const shop23 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=32');
+    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=33');
     const post = BUILDING_INTERACTIONS.find((it) => it.specialAction === 'clearWanted');
     w.cash = 5000;
     const v = w.combat.vendor;
@@ -1038,6 +1038,35 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.waitForFunction(() => window.__punchFace.getWorld3D().wrecks.stats.policeShots > 0, null, { timeout: 60000 });
   await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.wanted = { ...w.wanted, stars: 0 }; w.combat.f = { ...w.combat.f, hp: w.combat.f.maxHp }; w.player.x = 0; w.player.z = 14; });
 
+  // V_29: the static city is merged by area. Shadow stand-ins cast only in the shadow pass, and after
+  // all of the above (driving, day/night, weather, fights, wrecks, police fire) nothing that was
+  // merged has moved, hidden or swapped material behind the batcher's back.
+  await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.setTimeMode('night'); });
+  await page.waitForTimeout(400);
+  await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.setTimeMode('auto'); });
+  await page.waitForTimeout(400);
+  const v29 = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const r = w.renderer;
+    const orig = r.renderBufferDirect;
+    const n = { shadow: 0, view: 0, shadowAll: 0 };
+    r.renderBufferDirect = function (cam, sc, geo, mat, obj) {
+      const shadowPass = mat.isMeshDepthMaterial || mat.isMeshDistanceMaterial;
+      if (shadowPass) n.shadowAll++;
+      if (obj.userData.shadowProxy) n[shadowPass ? 'shadow' : 'view']++;
+      return orig.apply(this, arguments);
+    };
+    r.shadowMap.needsUpdate = true;
+    w._render();
+    r.renderBufferDirect = orig;
+    return { n, area: w._batchStats.area, audit: w.areaBatchAudit(), camLayer: w.camera.layers.isEnabled(1) };
+  });
+  assert.ok(v29.area.shadowProxies > 20 && v29.area.areaAfter > 10, `v29: area stand-ins and merges built (${JSON.stringify(v29.area)})`);
+  assert.ok(v29.n.shadow > 0, `v29: stand-ins cast in the shadow pass (${JSON.stringify(v29.n)})`);
+  assert.equal(v29.n.view, 0, 'v29: stand-ins never draw in the view');
+  assert.equal(v29.camLayer, false, 'v29: the view camera keeps only layer 0 between frames');
+  assert.deepEqual(v29.audit, [], 'v29: nothing merged changed after the merge');
+
   // V_22: on an iPhone a quick second tap never zooms the page (its default is cancelled, the button
   // still gets exactly one click), and the thumb controls are white glyph circles, not emoji.
   const phone = await browser.newContext({ ...devices['iPhone 13'] });
@@ -1195,7 +1224,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v32 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors) + V_21 (lanes, balloon, seats, knees, floor 2, cat) + V_22 (no iPhone zoom, glyph thumb controls) + V_23 (combat, vendor, armor, respawn) + V_24 (60-gun armory, pier vendor, scope) + V_25 (status rows, hotbar, stamina, armor seller) + V_26 (car damage, wrecks, props, police fire) + V_27 (wheel zoom, two-finger taps, bottom hotbar, fewer draw calls) + V_28 (empty-hands HUD), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v33 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors) + V_21 (lanes, balloon, seats, knees, floor 2, cat) + V_22 (no iPhone zoom, glyph thumb controls) + V_23 (combat, vendor, armor, respawn) + V_24 (60-gun armory, pier vendor, scope) + V_25 (status rows, hotbar, stamina, armor seller) + V_26 (car damage, wrecks, props, police fire) + V_27 (wheel zoom, two-finger taps, bottom hotbar, fewer draw calls) + V_28 (empty-hands HUD) + V_29 (merge by area, shadow stand-ins), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });
