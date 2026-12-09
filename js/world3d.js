@@ -12,6 +12,8 @@ import { batchStaticMeshes } from './world3d-batch.js?v=30';
 import { buildStreetLife3D } from './world3d-streetlife.js?v=30';
 import { buildLuckyCats3D } from './world3d-luckycats.js?v=30';
 import { Combat } from './world3d-combat.js?v=30';
+import { Wrecks } from './world3d-wreck.js?v=30';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=30';
 import { SKINS } from './bodies.js';
 import { loadJSON, saveJSON } from './storage.js';
 import {
@@ -486,6 +488,23 @@ export class World3D {
     for (const sc of this.streetLife?.plan?.scooters || []) this._propItems.push({ kind: 'scooter', x: sc.x, z: sc.z });
     for (const c of this.streetLife?.plan?.cafes || []) this._propItems.push({ kind: 'cafe', x: c.x, z: c.z });
     this.propGrid = buildPropGrid(this._propItems);
+    // V_26: vehicle damage, smashable props, police cars that shoot.
+    this.wrecks = new Wrecks(this, { lite: this._isMobile });
+    for (const it of this._propItems) if (it.obj) this.wrecks.addProp(it.kind, it, { obj: it.obj });
+    const slPlan = this.streetLife?.plan;
+    const slPieces = this.streetLife?.pieces;
+    if (slPlan && slPieces) {
+      const byKind = { scooter: [...slPlan.scooters], cafe: [...slPlan.cafes] };
+      const parts = { scooter: slPieces.scooters, cafe: slPieces.cafes };
+      for (const it of this._propItems) {
+        if (it.obj || !byKind[it.kind]) continue;
+        const i = byKind[it.kind].findIndex((o) => o && o.x === it.x && o.z === it.z);
+        if (i < 0) continue;
+        const src = byKind[it.kind][i];
+        byKind[it.kind][i] = null;
+        this.wrecks.addProp(it.kind, it, { parts: parts[it.kind][i], yaw: src.yaw || 0, onDown: (d) => { src.down = d; } });
+      }
+    }
     this.luckyCats = buildLuckyCats3D(this.exteriorGroup, {
       isClear: (x, z) => !isWaterPoint(x, z) && isWorldSpotClear(x, z, { margin: 2.2, avoidRoads: true, avoidDoors: true }),
     });
@@ -618,6 +637,7 @@ export class World3D {
         this.fireConfetti(pos, false);
       },
       onToy: (pkt) => this._handleRemoteToy(pkt),
+      onFx: (fx, name) => this.combat?.remoteFx(fx, name),
       onRemoteTask: (pkt) => {
         const who = pkt?.by || 'Bạn chơi';
         const summary = pkt?.summary || 'Nhiệm vụ Mèowami';
@@ -962,6 +982,7 @@ export class World3D {
       tlNS.axis = 'ns';
       ext.add(tlNS.group);
       this.trafficLights.push(tlNS);
+      this._propItems.push({ kind: 'signal', x: ix + 9.2, z: iz - 9.2, obj: tlNS.group });
 
       const tlEW = buildTrafficLight3D();
       tlEW.group.position.set(ix - 9.2, 0, iz + 9.2);
@@ -969,6 +990,7 @@ export class World3D {
       tlEW.axis = 'ew';
       ext.add(tlEW.group);
       this.trafficLights.push(tlEW);
+      this._propItems.push({ kind: 'signal', x: ix - 9.2, z: iz + 9.2, obj: tlEW.group });
     }
 
     const addInstancedQuads = (quads, mat) => {
@@ -1097,7 +1119,7 @@ export class World3D {
       if (!isWorldSpotClear(kx, kz, { margin: 2.4, placed: placedProps, minPlacedGap: 8.0 })) continue;
       const kiosk = buildFoodKiosk3D(kioskCount + 1, this.nightGlowList);
       kiosk.position.set(kx, 0, kz);
-      this._propItems.push({ kind: 'kiosk', x: kx, z: kz });
+      this._propItems.push({ kind: 'kiosk', x: kx, z: kz, obj: kiosk });
       kiosk.rotation.y = rot;
       ext.add(kiosk);
       this.kiosks.push({ x: kx, z: kz });
@@ -1113,7 +1135,7 @@ export class World3D {
             if (!isWorldSpotClear(kx, z, { margin: 2.4, placed: placedProps, minPlacedGap: 10.0 })) continue;
             const kiosk = buildFoodKiosk3D(kioskCount + 1, this.nightGlowList);
             kiosk.position.set(kx, 0, z);
-            this._propItems.push({ kind: 'kiosk', x: kx, z: z });
+            this._propItems.push({ kind: 'kiosk', x: kx, z: z, obj: kiosk });
             kiosk.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
             ext.add(kiosk);
             this.kiosks.push({ x: kx, z });
@@ -1143,7 +1165,7 @@ export class World3D {
       if (!isWorldSpotClear(px, pz, { margin: 2.0, placed: placedProps, minPlacedGap: 5.2 })) continue;
       const patio = buildCafePatio3D(patioCount + 1);
       patio.position.set(px, 0, pz);
-      this._propItems.push({ kind: 'cafe', x: px, z: pz });
+      this._propItems.push({ kind: 'cafe', x: px, z: pz, obj: patio });
       patio.rotation.y = (patioCount * 0.8) % (Math.PI * 2);
       ext.add(patio);
       placedProps.push([px, pz]);
@@ -1158,7 +1180,7 @@ export class World3D {
             if (!isWorldSpotClear(x, pz, { margin: 2.0, placed: placedProps, minPlacedGap: 6.5 })) continue;
             const patio = buildCafePatio3D(patioCount + 1);
             patio.position.set(x, 0, pz);
-            this._propItems.push({ kind: 'cafe', x: x, z: pz });
+            this._propItems.push({ kind: 'cafe', x: x, z: pz, obj: patio });
             ext.add(patio);
             placedProps.push([x, pz]);
             this._patioSpots.push([x, pz]);
@@ -1196,7 +1218,7 @@ export class World3D {
       if (!isWorldSpotClear(bx, bz, { margin: 1.2, avoidRoads: false, placed: placedProps, minPlacedGap: 3.0 })) continue;
       const bench = buildStreetBench3D(Math.abs(bx) + Math.abs(bz));
       bench.position.set(bx, 0, bz);
-      this._propItems.push({ kind: 'bench', x: bx, z: bz });
+      this._propItems.push({ kind: 'bench', x: bx, z: bz, obj: bench });
       bench.rotation.y = rot;
       ext.add(bench);
       placedProps.push([bx, bz]);
@@ -1211,7 +1233,7 @@ export class World3D {
       if (!isWorldSpotClear(hx, hz, { margin: 0.6, avoidRoads: false, avoidDoors: true })) continue;
       const hyd = buildHydrant3D(Math.abs(hx) + Math.abs(hz));
       hyd.position.set(hx, 0, hz);
-      this._propItems.push({ kind: 'hydrant', x: hx, z: hz });
+      this._propItems.push({ kind: 'hydrant', x: hx, z: hz, obj: hyd });
       ext.add(hyd);
     }
 
@@ -1355,6 +1377,7 @@ export class World3D {
 
   /** V_18: a car left standing for a while gets an NPC driver who takes it back into traffic. */
   _tickAbandonedCar(car, dt) {
+    if (car.wk && car.wk.state !== 'ok') return; // V_26: nobody takes a burning car or a wreck
     const pd = Math.hypot(this.player.x - car.x, this.player.z - car.z);
     const res = stepAbandonedCar(car.idleS, car, dt, pd);
     car.idleS = res.idle;
@@ -3436,6 +3459,12 @@ export class World3D {
 
     const near = findNearestCar(this.player.x, this.player.z, this.cars, PLAYER_RULES.enterCarRadius, this.player.y);
     if (!near) return;
+    if (!vehicleDrivable(near.wk)) {
+      // V_26: a burning car or a wreck cannot be driven.
+      this.cb.onToast?.(near.wk.state === 'wreck' ? '💥 Xe này nát rồi, chờ xe mới nhé!' : '🔥 Xe đang cháy, tránh xa ra!');
+      audio.play('bonk');
+      return;
+    }
     if (this.fishingState.phase !== 'idle') this.cancelFishing({ silent: true });
     const seatRes = assignVehicleSeat(near.seatsState, 'local', true);
     if (!seatRes.ok || seatRes.seatIndex !== 0) return;
@@ -3859,6 +3888,7 @@ export class World3D {
     rp.seatIndex = nextSeatIndex;
     rp.interiorId = st.interiorId || null;
     this._setRemotePose(rp, remotePose(st));
+    this.combat?.syncRemoteGear(rp, st);
 
     // Bind remote peer into their seat & sync driven vehicle if seatIndex === 0
     if (rp.inCarId) {
@@ -4312,6 +4342,7 @@ export class World3D {
     } else if (this.inCar) {
       const car = this.inCar;
       const isGroundCar = car.kind !== 'heli' && car.kind !== 'plane' && car.kind !== 'boat';
+      const speedBefore = car.speed || 0;
       const next = stepVehicle(car, {
         throttle: inp.forward,
         steer: -inp.right,
@@ -4324,8 +4355,12 @@ export class World3D {
       Object.assign(car, next);
       car.braking = inp.forward < -0.15 || car.drifting;
       if (next.hitWall) audio.play('thud');
+      if (isGroundCar && this.wrecks) {
+        // V_26: small street props fly away (they stop blocking) and the car loses a little speed.
+        car.speed *= this.wrecks.carHitsProps(car);
+      }
       if (isGroundCar) {
-        // Poles, lamps, palms, kiosks and parked scooters stop a car like a small wall.
+        // Poles, lamps, palms and power lines stop a car like a small wall.
         const bump = resolvePropCollisions(car.x, car.z, VEHICLE_PROP_RADIUS, this.propGrid, car.y || 0);
         if (bump.hit) {
           car.x = bump.x;
@@ -4338,6 +4373,8 @@ export class World3D {
         }
       }
       if (this._propThudCd > 0) this._propThudCd -= dt;
+      // V_26: hitting a wall or a post hard dents the engine (only the speed lost in the hit counts).
+      if (next.hitWall || isGroundCar) this.wrecks?.crash(car, speedBefore, car.speed);
 
       // Smooth ramp climbing & airborne arc physics for ground vehicles on STUNT_RAMPS!
       if (isGroundCar) {
@@ -4768,8 +4805,11 @@ export class World3D {
           const ang = Math.atan2(this.inCar.x - car.x, this.inCar.z - car.z);
           this.inCar.x += Math.sin(ang) * push;
           this.inCar.z += Math.cos(ang) * push;
+          const before = this.inCar.speed;
           this.inCar.speed *= -0.35;
           audio.play('bonk');
+          // V_26: both cars take the crash (the other one takes a bit less).
+          this.wrecks?.crash(this.inCar, before, this.inCar.speed, car);
           if (car.police) this._triggerWanted();
         }
       }
@@ -4901,7 +4941,8 @@ export class World3D {
       rp.z += (rp.tz - rp.z) * Math.min(1, dt * 12);
       rp.yaw = lerpAngle(rp.yaw, rp.tyaw, Math.min(1, dt * 12));
 
-      rp.mesh.root.visible = (rp.interiorId || null) === localInteriorId;
+      // V_26: a friend who is down vanishes (their death puff showed) until they respawn.
+      rp.mesh.root.visible = (rp.interiorId || null) === localInteriorId && !rp.dead;
 
       const drivenCar = rp.inCarId ? this.cars.find((c) => c.id === rp.inCarId) : null;
       if (drivenCar && !rp.interiorId) {
@@ -5432,6 +5473,7 @@ export class World3D {
     // 8. Ambient World Animations (Roller Coaster, Observatory, Ferris Wheel, Cruise Ship)
     this.wanted = stepWanted(this.wanted, dt);
     this.combat?.step(dt);
+    this.wrecks?.step(dt);
     if (this.sirenCooldown > 0) this.sirenCooldown -= dt;
     if (this.ferris) this.ferris.wheel.rotation.z = this.elapsed * 0.22;
     if (this.rollerCoaster) this.rollerCoaster.update(this.elapsed);
@@ -5463,6 +5505,8 @@ export class World3D {
       parachute: Boolean(this.player.parachute) && !activeVeh,
       swimming: Boolean(this.player.swimming) && !activeVeh,
       roomPose: this.roomSeat ? this.roomSeat.spot.type : null,
+      wpn: this.combat?.gunFor || null,
+      dead: Boolean(this.combat?.dead),
     }, { timePhase: this.timePhase });
 
     // 10. Mèowami Camera Follow (Normal / Wide / Scenic / First-Person / Lookback / Scenic Ride / Photo Orbit) + Outside Vista + Weather!

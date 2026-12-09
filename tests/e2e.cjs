@@ -928,6 +928,82 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(armor25, { near: 'armor', ok: true, worn: 'dragon-scale', maxHp: 130, armor: 80, cash: 2000 }, 'the gym kiosk sells armor with perks');
   await page.waitForFunction(() => { const w = window.__punchFace.getWorld3D(); return w.combat.vestMesh?.parent === w.playerMesh.torso; }, null, { timeout: 20000 });
 
+  // V_26: a real pistol shot dents a car; at 0 it burns, explodes 4 s later (6 m blast hurts the
+  // NPC beside it), stays charcoal (lights keep their own materials), and respawns at home with
+  // nobody near. A car knocks a bench flying (it stops blocking) and it comes back. Police cars
+  // shoot at 3 stars, and shots at a player in a car hit the car.
+  const shot26 = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const car = w.cars.find((c) => !c.ai && c.kind === 'car' && !c.police && (c.y || 0) < 0.5);
+    window.__car26 = car;
+    for (const n of w.npcs) if (Math.hypot(n.x - car.x, n.z - car.z) < 40) { n.x += 80; n.homeX = (n.homeX || 0) + 80; }
+    w.combat.lo = { ...w.combat.lo, owned: [...new Set([...w.combat.lo.owned, 'pocket-pistol'])] };
+    w.combat.equip('pocket-pistol');
+    w.player.x = car.x - Math.sin(car.yaw) * 9; w.player.z = car.z - Math.cos(car.yaw) * 9; w.player.y = car.y || 0;
+    w.player.yaw = car.yaw; w.cameraYaw = car.yaw + Math.PI; w._snapCamera();
+    return { max: car.wk.max, props: w.wrecks.props.length };
+  });
+  assert.ok(shot26.props > 50, `smashable props registered (${shot26.props})`);
+  await page.waitForFunction(() => { const w = window.__punchFace.getWorld3D(); return Math.abs(w.combat._aimYaw() - window.__car26.yaw) < 0.2; }, null, { timeout: 20000 });
+  await page.evaluate(() => window.__punchFace.getWorld3D().combat.setTrigger(true));
+  await page.waitForFunction(() => window.__car26.wk.hp < window.__car26.wk.max, null, { timeout: 30000 });
+  await page.evaluate(() => window.__punchFace.getWorld3D().combat.setTrigger(false));
+  await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D(); const car = window.__car26;
+    const npc = w.npcs.find((n) => !n.dead && n.cs && !n.seatedCarId);
+    window.__npc26 = npc; npc.x = car.x + 2.5; npc.z = car.z; npc.y = 0;
+    w.wrecks.damageCar(car, 999, { byPlayer: true });
+  });
+  await page.waitForFunction(() => window.__car26.wk.state === 'wreck', null, { timeout: 90000 });
+  await page.waitForTimeout(300);
+  const boom26 = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D(); const car = window.__car26;
+    const body = [...car.wkMats.keys()][0];
+    return { booms: w.wrecks.stats.booms, npcDead: Boolean(window.__npc26.dead), charcoal: body.material.color.getHexString() };
+  });
+  assert.equal(boom26.booms, 1, 'the car exploded once');
+  assert.equal(boom26.npcDead, true, 'the blast killed the NPC beside it');
+  assert.equal(boom26.charcoal, '2d2926', 'the wreck stays charcoal (the taillight code no longer repaints it)');
+  await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); const car = window.__car26; car.wk = { ...car.wk, wreckT: 31 }; w.player.x = car.x + 60; w._snapCamera(); });
+  await page.waitForFunction(() => window.__car26.wk.state === 'ok' && !window.__car26.wkMats, null, { timeout: 30000 });
+  const prop26 = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const pr = w.wrecks.props.find((q) => q.kind === 'bench');
+    window.__prop26 = pr;
+    const car = w.cars.find((c) => !c.ai && c.kind === 'car' && !c.police && c !== window.__car26 && (c.y || 0) < 0.5);
+    w.player.x = car.x + 1; w.player.z = car.z; w.player.y = 0;
+    w.toggleVehicle();
+    car.x = pr.st.x - 6; car.z = pr.st.z; car.yaw = Math.PI / 2; car.speed = 18;
+    return { inCar: w.inCar === car };
+  });
+  assert.equal(prop26.inCar, true, 'in a car for the prop check');
+  await page.keyboard.down('w');
+  await page.waitForFunction(() => window.__prop26.st.down, null, { timeout: 30000 });
+  await page.keyboard.up('w');
+  const propHit26 = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D(); const pr = window.__prop26;
+    return { itemDown: pr.item.down, kind: pr.kind };
+  });
+  assert.equal(propHit26.itemDown, true, 'the knocked bench stops blocking');
+  const carHit26 = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D(); const car = w.inCar;
+    const hp = car.wk.hp; const php = w.combat.f.hp;
+    w.combat.damagePlayer(20);
+    return { carLost: hp - car.wk.hp, playerLost: php - w.combat.f.hp };
+  });
+  assert.deepEqual(carHit26, { carLost: 16, playerLost: 0 }, 'shots at a player in a car hit the car');
+  await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.toggleVehicle(); window.__prop26.st = { ...window.__prop26.st, t: 61 }; w.player.x += 80; w._snapCamera(); });
+  await page.waitForFunction(() => !window.__prop26.st.down && !window.__prop26.item.down, null, { timeout: 30000 });
+  await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const pc = w.cars.find((c) => c.police && c.ai && c.npcDriver);
+    w.player.x = pc.x + 12; w.player.z = pc.z; w.player.y = 0; w._snapCamera();
+    w.combat.f = { ...w.combat.f, hp: w.combat.f.maxHp };
+    for (let i = 0; i < 3; i++) w._triggerWanted();
+  });
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().wrecks.stats.policeShots > 0, null, { timeout: 60000 });
+  await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.wanted = { ...w.wanted, stars: 0 }; w.combat.f = { ...w.combat.f, hp: w.combat.f.maxHp }; w.player.x = 0; w.player.z = 14; });
+
   // V_22: on an iPhone a quick second tap never zooms the page (its default is cancelled, the button
   // still gets exactly one click), and the thumb controls are white glyph circles, not emoji.
   const phone = await browser.newContext({ ...devices['iPhone 13'] });
@@ -1015,7 +1091,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v30 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors) + V_21 (lanes, balloon, seats, knees, floor 2, cat) + V_22 (no iPhone zoom, glyph thumb controls) + V_23 (combat, vendor, armor, respawn) + V_24 (60-gun armory, pier vendor, scope) + V_25 (status rows, hotbar, stamina, armor seller), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v30 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors) + V_21 (lanes, balloon, seats, knees, floor 2, cat) + V_22 (no iPhone zoom, glyph thumb controls) + V_23 (combat, vendor, armor, respawn) + V_24 (60-gun armory, pier vendor, scope) + V_25 (status rows, hotbar, stamina, armor seller) + V_26 (car damage, wrecks, props, police fire), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

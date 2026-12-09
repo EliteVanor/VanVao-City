@@ -3,6 +3,7 @@
 // Syncs players, outfits, accessories, interiors, multi-seat vehicles, nitro/drift states, parachute and swim poses, toys, confetti, tasks, emotes, time-of-day, and shared 3-prize unlocks!
 
 import { normalizeRoomCode, generateRoomCode } from './world3d-logic.js?v=30';
+import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=30';
 
 const PEER_PREFIX = 'vanngu-3d-';
 const ALLOWED_TOYS = new Set(['confetti', 'balloon', 'boombox', 'skate']);
@@ -63,6 +64,7 @@ export class WorldMultiplayer {
     this.conns = new Map(); // host: peerId -> DataConnection; guest: 'host' -> DataConnection
     this.peers = new Map(); // peerId -> { id, name, skin, ... }
     this._peerRate = new Map();
+    this._fxBuckets = new Map();
     this.sendTimer = 0;
     this.worldTimer = 0;
     this.connected = false;
@@ -279,6 +281,9 @@ export class WorldMultiplayer {
         swimming: !hasSeat && !msg.parachute && Boolean(msg.swimming),
         // V_21: sitting on a chair or napping on a bed inside a room.
         roomPose: !hasSeat && (msg.roomPose === 'sit' || msg.roomPose === 'sleep') ? msg.roomPose : null,
+        // V_26: the weapon in hand (the receiver checks it is a real one) and whether they are down.
+        wpn: !hasSeat && typeof msg.wpn === 'string' ? cleanStr(msg.wpn, 32, null) : null,
+        dead: Boolean(msg.dead),
       };
       this.peers.set(pid, cleanState);
       this.hooks.onRemoteState?.(pid, cleanState);
@@ -370,6 +375,21 @@ export class WorldMultiplayer {
       return;
     }
 
+    // V_26: combat effects (shots, hits, explosions, deaths). Visuals only: no PvP.
+    if (msg.t === 'fx') {
+      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
+      if (pid === this.myId) return;
+      const fx = cleanFx(msg);
+      if (!fx) return;
+      const r = fxAllow(this._fxBuckets.get(pid), Date.now() / 1000);
+      this._fxBuckets.set(pid, r.bucket);
+      if (!r.ok) return;
+      const packet = { ...fx, id: pid };
+      this.hooks.onFx?.(packet, this.peers.get(pid)?.name || null);
+      if (this.isHost) this._broadcast(packet, fromId);
+      return;
+    }
+
     if (msg.t === 'world') {
       if (this.isHost) return;
       if (typeof msg.timePhase === 'number' && Number.isFinite(msg.timePhase)) {
@@ -447,6 +467,11 @@ export class WorldMultiplayer {
     this._broadcast(payload);
   }
 
+  sendFx(fx) {
+    if (!this.connected) return;
+    this._broadcast({ ...fx, t: 'fx', id: this.myId });
+  }
+
   broadcastTaskDone(summary) {
     if (!this.connected) return;
     this._broadcast({ t: 'task', id: this.myId, by: this.myName, summary });
@@ -460,6 +485,7 @@ export class WorldMultiplayer {
     for (const pid of this.peers.keys()) this.hooks.onPeerLeft?.(pid);
     this.peers.clear();
     this._peerRate.clear();
+    this._fxBuckets.clear();
     if (this.peer) {
       try { this.peer.destroy(); } catch { /* ignore */ }
       this.peer = null;

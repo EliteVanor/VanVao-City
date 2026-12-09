@@ -414,6 +414,7 @@ The opening meadow has **zero text** — just 5 dancing crayon animals wearing y
 
   <img src="docs/img/armory.jpg" width="640" alt="The armory: six category tabs, ten gun cards, the selected gun's stats and the player holding it">
 - **❤️ Status Bar &amp; Armor (V_25):** a Minecraft-style status bar: 10 hearts, a row of armor vests and 10 stamina bolts, over a 6-slot hotbar (keys 1-6, the mouse wheel, or tap a slot). Sprinting, jumping and melee swings use stamina; rest a second and it refills. Run it to zero and you have to catch your breath until it is back to 30%. No food or hunger. Khang's neon kiosk beside the downtown gym sells armor that shows on your body, with perks: more HP, tougher armor, faster running, higher jumps, quicker healing or more stamina.
+- **💥 Wrecks &amp; Smashes (V_26):** cars take damage from bullets, rockets and crashes: dents, then white smoke, black smoke and fire, and 4 seconds later a big explosion that hurts everyone close by (and can set off the next car). The wreck goes home after 30 seconds when nobody is around. Ram a food cart, a café table, a bench, a hydrant or a traffic light and it flies away, then comes back a minute later. At 3 wanted stars, police cars shoot at you. In co-op your friends see your gun, your shots, your explosions and when you go down.
 
   <img src="docs/img/status-hotbar.jpg" width="640" alt="Hearts, armor vests and stamina bolts above the 6-slot hotbar, in front of the armor kiosk">
 

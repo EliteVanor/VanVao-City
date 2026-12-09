@@ -1883,6 +1883,7 @@ export const PROP_COLLIDERS = {
   scooter: { r: 0.6, h: 1.1 },
   cafe: { r: 1.15, h: 0.7 },
   kiosk: { r: 1.5, h: 3 },
+  signal: { r: 0.35, h: 5 }, // V_26: traffic lights (smashable)
 };
 const PROP_CELL = 8;
 /** A ground vehicle collides with props as a circle this wide. */
@@ -1894,7 +1895,8 @@ export function buildPropGrid(items) {
   for (const it of items) {
     const spec = PROP_COLLIDERS[it.kind];
     if (!spec || !Number.isFinite(it.x) || !Number.isFinite(it.z)) continue;
-    const c = { x: it.x, z: it.z, r: it.r ?? spec.r, h: spec.h, kind: it.kind };
+    // V_26: `src` is the prop item; a prop knocked away (`src.down`) stops blocking until it is back.
+    const c = { x: it.x, z: it.z, r: it.r ?? spec.r, h: spec.h, kind: it.kind, src: it };
     const key = `${Math.floor(c.x / PROP_CELL)},${Math.floor(c.z / PROP_CELL)}`;
     if (!cells.has(key)) cells.set(key, []);
     cells.get(key).push(c);
@@ -1914,7 +1916,7 @@ export function resolvePropCollisions(x, z, r, grid, y = 0) {
       const list = grid.cells.get(`${i},${j}`);
       if (!list) continue;
       for (const c of list) {
-        if (y >= c.h) continue;
+        if (y >= c.h || c.src?.down) continue;
         const dx = x - c.x;
         const dz = z - c.z;
         const min = r + c.r;

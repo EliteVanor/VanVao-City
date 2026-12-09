@@ -76,6 +76,35 @@ const init = () => {
   const swim = await host.evaluate(() => { const rp = [...window.__punchFace.getWorld3D().remotePlayers.values()][0]; return { pose: rp.pose, chute: Boolean(rp.chute?.visible), rootY: +rp.mesh.root.position.y.toFixed(2) }; });
   if (OUT) await host.screenshot({ path: OUT + '/coop2-host-sees-swim.png' });
 
+  // V_26: the host sees the guest's gun, their shot tracer, a car they blow up (it is a wreck on
+  // the host's screen too) and their death. Visuals only: no PvP, each screen keeps its NPCs.
+  await host.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    window.__fx = {};
+    const orig = w.combat.remoteFx.bind(w.combat);
+    w.combat.remoteFx = (fx, name) => { window.__fx[fx.k] = (window.__fx[fx.k] || 0) + 1; return orig(fx, name); };
+    w.player.x = 0; w.player.z = 40; w.player.y = 0;
+  });
+  const car26 = await guest.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    w.player.swimming = false; w.player.x = 4; w.player.z = 40; w.player.y = 0;
+    w.combat.lo = { ...w.combat.lo, owned: [...new Set([...w.combat.lo.owned, 'pocket-pistol'])] };
+    w.combat.equip('pocket-pistol');
+    const car = w.cars.find((c) => !c.ai && c.kind === 'car' && !c.police && (c.y || 0) < 0.5);
+    return car.id;
+  });
+  await host.waitForFunction(() => [...window.__punchFace.getWorld3D().remotePlayers.values()][0].gunId === 'pocket-pistol', null, { timeout: 15000 });
+  await guest.evaluate(() => window.__punchFace.getWorld3D().combat.setTrigger(true));
+  await host.waitForFunction(() => window.__fx.shot > 0, null, { timeout: 15000 });
+  await guest.evaluate(() => window.__punchFace.getWorld3D().combat.setTrigger(false));
+  await guest.evaluate((id) => { const w = window.__punchFace.getWorld3D(); w.wrecks.damageCar(w.cars.find((c) => c.id === id), 999, { byPlayer: true }); }, car26);
+  await host.waitForFunction((id) => window.__fx.carboom > 0 && window.__punchFace.getWorld3D().cars.find((c) => c.id === id).wk.state === 'wreck', car26, { timeout: 60000 });
+  await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.combat.hurtPlayer(9999); });
+  await host.waitForFunction(() => window.__fx.die > 0 && [...window.__punchFace.getWorld3D().remotePlayers.values()][0].dead, null, { timeout: 15000 });
+  const fx26 = await host.evaluate(() => ({ ...window.__fx, hidden: ![...window.__punchFace.getWorld3D().remotePlayers.values()][0].mesh.root.visible }));
+  await guest.evaluate(() => window.__punchFace.getWorld3D().combat._respawn());
+  await host.waitForFunction(() => ![...window.__punchFace.getWorld3D().remotePlayers.values()][0].dead, null, { timeout: 15000 });
+
   // V_16: the guest collects all three prizes. The third one plays its video full screen,
   // with sound, on BOTH tabs (the host never touched the prize).
   for (let i = 0; i < 3; i++) {
@@ -114,8 +143,10 @@ const init = () => {
     assert.equal(c.muted, false, `${who} hears the video`);
     assert.ok(c.cover, `${who} video covers the whole window`);
   }
+  assert.ok(fx26.shot > 0 && fx26.carboom > 0 && fx26.die > 0, `host saw the guest's shot, car blast and death (${JSON.stringify(fx26)})`);
+  assert.equal(fx26.hidden, true, "the guest's body is hidden while they are down");
   assert.deepEqual(errors, [], 'no page errors');
-  console.log(`co-op p2p ok: room ${code}, host saw the guest glide (y=${glide.y}) and swim (y=${swim.rootY}), both played the prize-3 video with sound (host t=${hostCinema.t.toFixed(1)}s), then leave`);
+  console.log(`co-op p2p ok: room ${code}, host saw the guest glide (y=${glide.y}) and swim (y=${swim.rootY}), their gun, shot, car blast and death (${JSON.stringify(fx26)}), both played the prize-3 video with sound (host t=${hostCinema.t.toFixed(1)}s), then leave`);
   await browser.close();
   // The signaling server keeps websockets open, so close() alone would leave the process running.
   signal.close();

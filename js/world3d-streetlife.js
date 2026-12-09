@@ -71,7 +71,10 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
     nightGlowList.push(m);
     return m;
   })() : white, n);
+  // V_26: which instances make up each scooter and café, so a car can knock them away.
+  const pieces = { scooters: [], cafes: [] };
   plan.scooters.forEach((sc, i) => {
+    pieces.scooters.push([[scBody, i], [scShield, i], [scSeat, i], [scBar, i], [scWheel, i * 2], [scWheel, i * 2 + 1], [scLamp, i]]);
     const { x, z, yaw } = sc;
     const sp = (mesh, idx, lx, ly, lz, o) => setPart(mesh, idx, x, 0, z, yaw, lx * S, ly * S, lz * S, o);
     sp(scBody, i, 0, 0.5, -0.05);
@@ -110,7 +113,10 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
     cp(tLeg, ci, 0, 0.24, 0);
     cp(cups, ci * 2, 0.15, 0.57, 0.08);
     cp(cups, ci * 2 + 1, -0.18, 0.57, -0.1);
+    const cafeParts = [[tTop, ci], [tLeg, ci], [cups, ci * 2], [cups, ci * 2 + 1]];
+    pieces.cafes.push(cafeParts);
     for (let k = 0; k < cafe.stools; k++) {
+      cafeParts.push([stools, si]);
       const a = (k / cafe.stools) * Math.PI * 2 + 0.3;
       cp(stools, si, Math.cos(a) * 0.78, 0.18, Math.sin(a) * 0.78);
       const red = !(cafe.blue ^ (k % 3 === 2));
@@ -245,6 +251,8 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
     if (steamOn) {
       plan.cafes.forEach((cafe, ci) => {
         for (let k = 0; k < 2; k++) {
+          // V_26: a café knocked over by a car has no steam.
+          if (cafe.down) { setPart(steam, ci * 2 + k, cafe.x, -5, cafe.z, 0, 0, 0, 0, { sx: 0.001, sy: 0.001, sz: 0.001 }); continue; }
           const t = (elapsed * 0.6 + ci * 0.37 + k * 0.5) % 1;
           const lx = k ? -0.18 : 0.15;
           const lz = k ? -0.1 : 0.08;
@@ -305,5 +313,5 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
     for (const o of owned) o.dispose?.();
   }
 
-  return { group, plan, update, stats, dispose, getPigeons: () => pigeons };
+  return { group, plan, pieces, update, stats, dispose, getPigeons: () => pigeons };
 }
