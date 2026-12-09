@@ -18,6 +18,7 @@ const $ = (id) => document.getElementById(id);
 
 // V_17: players can't select or copy the game's text (drag-select, Ctrl/Cmd+A, right-click menu).
 // Text fields (player name, room code) keep normal selection, typing and pasting.
+const DOUBLE_TAP_MS = 320;
 const isTextField = (el) => Boolean(el?.closest?.('input, textarea, [contenteditable="true"]'));
 document.addEventListener('selectstart', (e) => { if (!isTextField(e.target)) e.preventDefault(); });
 document.addEventListener('contextmenu', (e) => { if (!isTextField(e.target)) e.preventDefault(); });
@@ -25,6 +26,22 @@ document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A') && !isTextField(e.target)) e.preventDefault();
 }, true);
 document.addEventListener('dragstart', (e) => { if (!isTextField(e.target)) e.preventDefault(); });
+// V_22: iOS Safari zooms the whole page on a quick second tap and on a pinch, and the game is full screen,
+// so it stayed zoomed with huge controls. Cancel both (text fields excepted). Cancelling a tap also cancels
+// its click, so click-driven controls get exactly one click back.
+let lastTouchEndAt = -1e9;
+document.addEventListener('touchend', (e) => {
+  const now = e.timeStamp || performance.now(); // when the finger lifted, not when a busy frame got to it
+  const quick = now - lastTouchEndAt < DOUBLE_TAP_MS;
+  lastTouchEndAt = now;
+  if (!quick || !e.cancelable || isTextField(e.target) || e.touches.length) return;
+  e.preventDefault();
+  e.target.closest?.('button, [role="button"], a[href], label, summary, input[type="checkbox"], input[type="radio"]')?.click();
+}, { passive: false });
+for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+  document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+}
+document.addEventListener('dblclick', (e) => { if (!isTextField(e.target)) e.preventDefault(); }, { passive: false });
 // v3 key: ballet became the default outfit, so v2 settings are carried over without the outfit.
 const saved = loadJSON('settings-v3', null) ?? fromV2Settings(loadJSON('settings-v2', null));
 const settings = cleanSettings(saved, { skins: SKIN_ORDER, backgrounds: BG_ORDER });
