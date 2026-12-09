@@ -22,6 +22,9 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); color: var(--ink); font-family: var(--hand); }
+/* V_22: no double-tap zoom anywhere (panels still scroll); the canvas and thumb controls take every gesture. */
+html, body { touch-action: manipulation; }
+.w3d-touch, .w3d-touch * { touch-action: none; }
 /* No text selection anywhere in the game (drag, double-tap, Ctrl+A, iOS long-press). Text fields still work. */
 body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 input, textarea, [contenteditable="true"] { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
