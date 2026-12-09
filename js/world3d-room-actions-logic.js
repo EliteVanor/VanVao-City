@@ -180,3 +180,50 @@ export function spotHud(spot, kind = 'shop') {
     default: return { type: 'fun', emoji: (ROOM_FUN[kind] || ROOM_FUN.shop)[0], label: 'Thử món đồ đặc biệt', verb: 'thử ngay' };
   }
 }
+
+// ---------------------------------------------------------------------------
+// V_21 surprise: a cat comes to sit with you
+// ---------------------------------------------------------------------------
+
+export const CAT_VISIT = { waitS: 6, walkS: 2.2, cooldownS: 90, reward: 15 };
+
+/** Where the cat settles: on the floor at your right side, or curled on the bed at your feet. */
+export function catVisitTarget(spot, colliders = []) {
+  if (spot.type === 'sleep') {
+    // Feet point along yaw; curl up near the foot end of the mattress.
+    return { x: spot.x + Math.sin(spot.yaw) * 0.75 + Math.cos(spot.yaw) * 0.25, z: spot.z + Math.cos(spot.yaw) * 0.75 - Math.sin(spot.yaw) * 0.25, y: 0.66, yaw: spot.yaw + Math.PI / 2 };
+  }
+  const rx = spot.x + Math.cos(spot.yaw) * 0.7 + Math.sin(spot.yaw) * 0.2;
+  const rz = spot.z - Math.sin(spot.yaw) * 0.7 + Math.cos(spot.yaw) * 0.2;
+  const p = resolveInteriorMove(rx, rz, colliders, 0.25, ROOM.walk);
+  return { x: p.x, z: p.z, y: 0, yaw: Math.atan2(spot.x - p.x, spot.z - p.z) };
+}
+
+/**
+ * Advance a cat visit while seated. Phases: wait → walk (from the door) → stay.
+ * `reward` is true on the one step the cat arrives (pay out once). Pure.
+ */
+export function stepCatVisit(state, dt, spot, colliders = [], rules = CAT_VISIT) {
+  const s = state || { phase: 'wait', t: 0 };
+  const t = s.t + Math.max(0, dt || 0);
+  if (s.phase === 'wait') {
+    if (t < rules.waitS) return { phase: 'wait', t, reward: false };
+    const target = catVisitTarget(spot, colliders);
+    return { phase: 'walk', t: 0, from: { x: ROOM.exit.x, z: ROOM.exit.z - 0.4 }, target, ...catAt({ from: { x: ROOM.exit.x, z: ROOM.exit.z - 0.4 }, target }, 0), reward: false };
+  }
+  if (s.phase === 'walk') {
+    const k = Math.min(1, t / rules.walkS);
+    if (k >= 1) return { ...s, phase: 'stay', t: 0, ...s.target, reward: true };
+    return { ...s, t, ...catAt(s, k), reward: false };
+  }
+  return { ...s, t, reward: false };
+}
+
+function catAt(s, k) {
+  const e = k * k * (3 - 2 * k);
+  const x = s.from.x + (s.target.x - s.from.x) * e;
+  const z = s.from.z + (s.target.z - s.from.z) * e;
+  // A hop up onto the bed during the last fifth of the walk.
+  const y = s.target.y > 0 ? s.target.y * Math.max(0, (k - 0.8) / 0.2) : 0;
+  return { x, z, y, yaw: Math.atan2(s.target.x - s.from.x, s.target.z - s.from.z) };
+}

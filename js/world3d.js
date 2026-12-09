@@ -74,11 +74,11 @@ import {
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
 } from './world3d-activities-logic.js?v=26';
-import { buildActivitiesSystem3D } from './world3d-activities.js?v=26';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=26';
 import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=26';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
-  createTimingGame, stepTimingGame, pressTimingGame, spotHud,
+  createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
 } from './world3d-room-actions-logic.js?v=26';
 import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=26';
 
@@ -2187,6 +2187,7 @@ export class World3D {
     this.interiorGroup.add(this.interiorState.group);
     this.activeDoorBuilding = b;
     this.roomFloor = layout.floor;
+    this._removeRoomCat();
     // V_21: seats, beds, stairs and the fun spot of this room.
     this.roomSpots = roomSpots(layout);
     this.roomSeat = null;
@@ -2308,6 +2309,7 @@ export class World3D {
   // ---------- V_21: room actions ----------
 
   _leaveRoomActions() {
+    this._removeRoomCat();
     if (this.playerMesh) this.playerMesh.root.rotation.set(0, this.player.yaw || 0, 0, 'XYZ');
     this.roomSpots = [];
     this.roomSeat = null;
@@ -2351,6 +2353,7 @@ export class World3D {
   standUp() {
     const seat = this.roomSeat;
     if (!seat) return;
+    this._removeRoomCat();
     const p = standUpPoint(seat.spot, this.interiorState?.colliders || []);
     this.roomSeat = null;
     this.player = { ...this.player, x: p.x, z: p.z, y: 0, vy: 0 };
@@ -2443,7 +2446,58 @@ export class World3D {
     if (m) {
       applyRoomPose(m, sleeping ? 'sleep' : 'sit', sp.x, sp.y, sp.z, sp.yaw, this.elapsed);
     }
+    this._tickRoomCat(seat, dt);
     return true;
+  }
+
+  /** V_21 surprise: sit a while and a cat walks in from the door to keep you company. */
+  _tickRoomCat(seat, dt) {
+    if (!seat.cat) {
+      if (this._roomCooldown('cat') > 0) return;
+      seat.cat = { state: null, mesh: null };
+    }
+    const cat = seat.cat;
+    cat.state = stepCatVisit(cat.state, dt, seat.spot, this.interiorState?.colliders || []);
+    const st = cat.state;
+    if (st.phase === 'wait') return;
+    if (!cat.mesh) {
+      cat.mesh = buildPetCompanion3D('cat');
+      this.interiorGroup.add(cat.mesh);
+      audio.play('petHappy');
+    }
+    const g = cat.mesh;
+    const ud = g.userData;
+    g.position.set(st.x, st.y, st.z);
+    g.rotation.y = st.yaw;
+    const t = this.elapsed;
+    if (st.phase === 'walk') {
+      (ud.legs || []).forEach((leg, i) => { leg.rotation.x = Math.sin(t * 14 + (i % 2) * Math.PI) * 0.6; });
+      if (ud.body) ud.body.scale.set(1, 1, 1);
+    } else {
+      (ud.legs || []).forEach((leg) => { leg.rotation.x = 0; });
+      // Curled up and breathing, tail swishing.
+      if (ud.body) ud.body.scale.set(1.05, 0.72 + Math.sin(t * 2.2) * 0.03, 1.05);
+    }
+    if (ud.tail) ud.tail.rotation.z = Math.sin(t * (st.phase === 'walk' ? 8 : 2.5)) * 0.5;
+    if (st.reward) {
+      this._setRoomCooldown('cat', CAT_VISIT.cooldownS);
+      this.cash = earnCash(this.cash, CAT_VISIT.reward);
+      saveJSON('w3d-cash', this.cash);
+      audio.play('petHappy');
+      this._showLocalBubble('😻');
+      this.cb.onToast?.(seat.spot.type === 'sleep'
+        ? `🐱 Một bé mèo nhảy lên giường ngủ cùng bạn! +💵${CAT_VISIT.reward}`
+        : `🐱 Một bé mèo ghé ngồi cạnh bạn! +💵${CAT_VISIT.reward}`);
+      this._emitHud();
+    }
+  }
+
+  _removeRoomCat() {
+    const mesh = this.roomSeat?.cat?.mesh;
+    if (!mesh) return;
+    mesh.parent?.remove(mesh);
+    mesh.userData.disposeOwned?.();
+    this.roomSeat.cat.mesh = null;
   }
 
   /** Buy an item at any of the 58 Mèowami buildings using Bút Sáp Cash (💵)! */
