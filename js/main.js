@@ -6,15 +6,15 @@ import { loadJSON, saveJSON } from './storage.js';
 import { loadFriendFace } from './face.js';
 import { SKINS, SKIN_ORDER, layout } from './bodies.js';
 import { BACKGROUNDS, BG_ORDER } from './backgrounds.js';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=30';
-import { Entrance } from './entrance.js?v=30';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=31';
+import { Entrance } from './entrance.js?v=31';
 import { setBoil } from './crayon.js';
-import { loadRewards, RewardPopup } from './rewards.js?v=30';
-import { PrizeCinema } from './cinema.js?v=30';
+import { loadRewards, RewardPopup } from './rewards.js?v=31';
+import { PrizeCinema } from './cinema.js?v=31';
 import { getBlob } from './storage.js';
-import * as audio from './audio.js?v=30';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=30';
-import { createArmory } from './world3d-armory.js?v=30';
+import * as audio from './audio.js?v=31';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=31';
+import { createArmory } from './world3d-armory.js?v=31';
 
 const $ = (id) => document.getElementById(id);
 
@@ -55,6 +55,36 @@ for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
   document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
 }
 document.addEventListener('dblclick', (e) => { if (!isTextField(e.target)) e.preventDefault(); }, { passive: false });
+// V_27: iOS (and Chromium) send no click for a tap by a second finger, so with the left thumb on the
+// joystick the hotbar and other tap buttons ignored the right thumb. In the world, a touch tap on a
+// button fires on pointerup (any finger), and the browser's own click that may follow is dropped.
+// Hold buttons (attack, jump, pedals) carry data-hold and handle their own pointers.
+const tapStarts = new Map(); // pointerId -> button
+let tapDone = null; // { btn, until } : the button a touch tap just fired, and how long to drop its clicks
+let tapSending = false;
+const tapButton = (t) => t?.closest?.('#screen-3d button:not([data-hold])');
+document.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'touch') return;
+  const b = tapButton(e.target);
+  if (b) tapStarts.set(e.pointerId, b);
+}, true);
+document.addEventListener('pointercancel', (e) => tapStarts.delete(e.pointerId), true);
+document.addEventListener('pointerup', (e) => {
+  const b = tapStarts.get(e.pointerId);
+  tapStarts.delete(e.pointerId);
+  if (!b || b.disabled || !b.isConnected) return;
+  const r = b.getBoundingClientRect();
+  if (e.clientX < r.left - 6 || e.clientX > r.right + 6 || e.clientY < r.top - 6 || e.clientY > r.bottom + 6) return; // slid off: no tap
+  tapDone = { btn: b, until: performance.now() + 700 };
+  tapSending = true;
+  try { b.click(); } finally { tapSending = false; }
+}, true);
+document.addEventListener('click', (e) => {
+  if (tapSending || !tapDone || performance.now() > tapDone.until) return;
+  if (e.target?.closest?.('button') !== tapDone.btn) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+}, true);
 // v3 key: ballet became the default outfit, so v2 settings are carried over without the outfit.
 const saved = loadJSON('settings-v3', null) ?? fromV2Settings(loadJSON('settings-v2', null));
 const settings = cleanSettings(saved, { skins: SKIN_ORDER, backgrounds: BG_ORDER });
@@ -157,15 +187,15 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=30'),
-      import('./world3d-logic.js?v=30'),
-      import('./world3d-events.js?v=30'),
-      import('./world3d-touch.js?v=30'),
+      import('./world3d.js?v=31'),
+      import('./world3d-logic.js?v=31'),
+      import('./world3d-events.js?v=31'),
+      import('./world3d-touch.js?v=31'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=30').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=31').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -1208,8 +1238,10 @@ function renderCombatHud(c) {
   const status = $('w3d-status');
   if (status) {
     // Minecraft layout on every screen: hearts left and stamina right, just above the hotbar.
-    const home = $('w3d-hotbar-wrap')?.parentElement;
-    if (home && status.parentElement !== home) home.insertBefore(status, $('w3d-hotbar-wrap'));
+    // V_27: the rows live inside the hotbar block, so phones in portrait can pin the whole block to the bottom.
+    const home = $('w3d-hotbar-wrap');
+    if (home && status.parentElement !== home) home.prepend(status);
+    if (home) home.hidden = Boolean(c.blocked && !c.dead);
     status.hidden = Boolean(c.blocked && !c.dead);
     paintRow($('w3d-hearts'), 'heart', c.hearts, `${c.hp}/${c.maxHp}`, c.hp, c.maxHp);
     paintRow($('w3d-vests'), 'vest', c.vests, String(c.armor), c.armor, 100);
@@ -1220,7 +1252,8 @@ function renderCombatHud(c) {
   }
   const bar = $('w3d-hotbar');
   if (bar && c.hotbar) {
-    $('w3d-hotbar-wrap').hidden = Boolean(c.blocked);
+    bar.hidden = Boolean(c.blocked);
+    $('w3d-ammo-line').hidden = Boolean(c.blocked);
     if (bar.children.length !== c.hotbar.length) {
       bar.replaceChildren(...c.hotbar.map((h) => {
         const b = document.createElement('button');

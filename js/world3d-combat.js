@@ -4,13 +4,13 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 import { loadJSON, saveJSON } from './storage.js';
-import * as audio from './audio.js?v=30';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=30';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle } from './world3d-logic.js?v=30';
-import * as C from './world3d-combat-logic.js?v=30';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=30';
-import * as G from './world3d-gear-logic.js?v=30';
-import * as C_FX from './world3d-wreck-logic.js?v=30';
+import * as audio from './audio.js?v=31';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=31';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle } from './world3d-logic.js?v=31';
+import * as C from './world3d-combat-logic.js?v=31';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=31';
+import * as G from './world3d-gear-logic.js?v=31';
+import * as C_FX from './world3d-wreck-logic.js?v=31';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
@@ -355,7 +355,7 @@ export class Combat {
 
   heal(amount) { if (!this.dead) this.f = { ...this.f, hp: Math.min(this.f.maxHp, this.f.hp + amount), bleed: 0, burn: 0 }; }
 
-  _save() { saveJSON('w3d-loadout', { owned: this.lo.owned, slots: this.lo.slots, ammo: this.lo.ammo, active: this.lo.active }); }
+  _save() { saveJSON('w3d-loadout', { owned: this.lo.owned, slots: this.lo.slots, ammo: this.lo.ammo, active: this.lo.active, bare: Boolean(this.lo.bare) }); }
 
   // ---- input ----
 
@@ -465,6 +465,7 @@ export class Combat {
     }
     this.beam.visible = false;
     if (this.blocked) { this.holdT = 0; this.spin = 0; this.aimTarget = null; this.edge = false; return; }
+    if (C.handsEmpty(this.lo)) { this.holdT = 0; this.spin = 0; this.aimTarget = null; this.edge = false; return; } // V_27: nothing held
     const o = this._origin();
     const yaw = this._aimYaw();
     this.aimTarget = C.pickAimTarget(o, yaw, this._targets(), C.reachOf(wpn), this.scoped ? 0.06 : undefined);
@@ -1039,7 +1040,7 @@ export class Combat {
   // ---- visuals ----
 
   _poseArms() {
-    if (this.dead || this.blocked) return;
+    if (this.dead || this.blocked || C.handsEmpty(this.lo)) return;
     const m = this.w.playerMesh;
     if (!m?.armR) return;
     const wpn = C.activeWeapon(this.lo);
@@ -1116,7 +1117,7 @@ export class Combat {
   _syncGun() {
     const m = this.w.playerMesh;
     if (!m?.armR) return;
-    const id = this.blocked && !this.dead ? null : C.activeWeapon(this.lo).id;
+    const id = (this.blocked && !this.dead) || C.handsEmpty(this.lo) ? null : C.activeWeapon(this.lo).id;
     if (this.gunFor === id && this.gunMesh?.parent === m.armR) return;
     if (this.gunMesh) this.gunMesh.parent?.remove(this.gunMesh);
     this.gunMesh = null;
@@ -1258,8 +1259,8 @@ export class Combat {
       hp: Math.round(this.f.hp), maxHp: this.f.maxHp, armor: Math.round(this.f.armor), maxArmor: this.armorMax,
       hearts: G.heartRow(this.f.hp, this.f.maxHp), vests: G.vestRow(this.f.armor), bolts: G.boltRow(this.st),
       blocked: this.blocked, stamina: Math.round(this.st.v), staminaMax: this.st.max, exhausted: this.st.exhausted, worn: this.gear.worn,
-      weapon: wpn.id, weaponName: wpn.name, mode: wpn.mode, cat: wpn.cat,
-      mag: a ? a.mag : null, reserve: a ? a.reserve : null, reloading: this.reloadT > 0,
+      weapon: C.handsEmpty(this.lo) ? null : wpn.id, weaponName: C.handsEmpty(this.lo) ? 'Tay không' : wpn.name, mode: wpn.mode, cat: wpn.cat,
+      empty: C.handsEmpty(this.lo), mag: a && !C.handsEmpty(this.lo) ? a.mag : null, reserve: a && !C.handsEmpty(this.lo) ? a.reserve : null, reloading: this.reloadT > 0,
       charge: wpn.mode === 'charge' ? Math.min(1, this.holdT / (wpn.chargeS || 1)) : 0,
       adrenaline: C.isAdrenaline(this.f), bleeding: this.f.bleed > 0, hurt: this.hurtT > 0, dead: this.dead,
       slots: C.filledSlots(this.lo).map((c) => ({ cat: c, id: this.lo.slots[c], active: c === this.lo.active })),

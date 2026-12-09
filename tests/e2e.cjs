@@ -102,9 +102,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=30'),
-      import('./js/world3d-art.js?v=30'),
-      import('./js/audio.js?v=30'),
+      import('./js/world3d-logic.js?v=31'),
+      import('./js/world3d-art.js?v=31'),
+      import('./js/audio.js?v=31'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -299,7 +299,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=30');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=31');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -321,7 +321,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=30');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=31');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -465,8 +465,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.evaluate(() => window.__punchFace.getWorld3D().toggleVehicle());
 
   // V_10: Mouse-wheel zoom for third person; zooming all the way in enters first person.
-  // V_25: on foot the plain wheel picks the hotbar slot, so zoom is Alt + wheel (held through the V_11 checks).
-  await page.keyboard.down('Alt');
+  // V_27: the plain wheel zooms on foot too (it no longer cycles the hotbar).
+  const slot0 = await page.evaluate(() => window.__punchFace.getWorld3D().combat?.lo?.active ?? null);
   const box = await page.locator('#world3d-canvas').first().boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   const zoom0 = await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.cameraMode = 'normal'; w.cameraZoom = 1; return w.cameraZoom; });
@@ -506,7 +506,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.ok(fpLook.pitch < 0, 'mouse up looks up');
   assert.ok(fpLook.dirX > 0.4, 'camera really faces the new direction');
   await page.mouse.wheel(0, 120);
-  await page.keyboard.up('Alt');
+  const slot1 = await page.evaluate(() => window.__punchFace.getWorld3D().combat?.lo?.active ?? null);
+  assert.equal(slot1, slot0, 'the mouse wheel never changes the hotbar slot');
   await page.waitForFunction(() => !document.pointerLockElement, null, { timeout: 5000 });
   await page.evaluate(() => { window.__punchFace.getWorld3D().cameraZoom = 1; });
 
@@ -724,8 +725,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const v21 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const city = await import('/js/world3d-city-logic.js?v=30');
-    const act = await import('/js/world3d-activities-logic.js?v=30');
+    const city = await import('/js/world3d-city-logic.js?v=31');
+    const act = await import('/js/world3d-activities-logic.js?v=31');
     w._updateDetailCull?.(true);
     let driversHidden = 0; let drivers = 0; let laneOff = 0; let laneCars = 0;
     for (const c of w.cars) {
@@ -846,7 +847,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(await page.evaluate(() => window.__v23npc.mesh.root.visible), false, 'the dead NPC vanished in a puff');
   const shop23 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=30');
+    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=31');
     const post = BUILDING_INTERACTIONS.find((it) => it.specialAction === 'clearWanted');
     w.cash = 5000;
     const v = w.combat.vendor;
@@ -910,6 +911,33 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.lo.active === 'melee', null, { timeout: 20000 });
   await page.keyboard.press('2');
   await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.lo.active === 'backup', null, { timeout: 20000 });
+  // V_27: an empty slot means empty hands (no gun model, the mouse does not attack).
+  // With all 6 slots full (the armory runs above), picking the held weapon again puts it away.
+  const bareKey = await page.evaluate(() => (document.querySelector('#w3d-hotbar .hb-slot.empty') || document.querySelector('#w3d-hotbar .hb-slot.on')).dataset.key);
+  await page.click(`#w3d-hotbar .hb-slot[data-key="${bareKey}"]`);
+  await page.waitForFunction(() => { const c = window.__punchFace.getWorld3D().combat; return c.logic.handsEmpty(c.lo) && !c.gunMesh; }, null, { timeout: 20000 });
+  assert.equal(await page.evaluate(() => window.__punchFace.getWorld3D().combat.hud().weaponName), 'Tay không', 'empty hands show as Tay không');
+  await page.keyboard.press('2');
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.lo.active === 'backup', null, { timeout: 20000 });
+  // V_27: left held, then right pressed, then left released: the trigger lets go (it used to stay on and keep firing).
+  await page.mouse.move(640, 300);
+  await page.mouse.down();
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.trigger === true, null, { timeout: 5000 });
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.up();
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.trigger === false, null, { timeout: 5000 });
+  await page.mouse.up({ button: 'right' });
+  // V_27: holding the right button and dragging turns the view, without firing or scoping.
+  const yaw0 = await page.evaluate(() => window.__punchFace.getWorld3D().cameraYaw);
+  await page.mouse.move(600, 300);
+  await page.mouse.down({ button: 'right' });
+  for (let i = 1; i <= 8; i++) await page.mouse.move(600 + i * 20, 300);
+  const rdrag = await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); return { trigger: w.combat.trigger, scoped: w.combat.scoped }; });
+  await page.mouse.up({ button: 'right' });
+  const yaw1 = await page.evaluate(() => window.__punchFace.getWorld3D().cameraYaw);
+  assert.ok(Math.abs(yaw1 - yaw0) > 0.2, `right drag turns the view (${yaw0} -> ${yaw1})`);
+  assert.deepEqual(rdrag, { trigger: false, scoped: false }, 'right drag neither fires nor scopes');
+  assert.equal(await page.evaluate(() => window.__punchFace.getWorld3D().combat.scoped), false, 'releasing a right drag does not scope');
   await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.x = 0; w.player.z = 14; w.combat.st = { ...w.combat.st, v: w.combat.st.max, exhausted: false }; });
   await page.mouse.click(640, 300);
   await page.keyboard.down('w'); await page.keyboard.down('Shift');
@@ -1080,6 +1108,35 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   });
   assert.deepEqual(hits26.blocked, [], 'iphone landscape: nothing lies over a HUD button');
   assert.equal(hits26.scrollY, 0, 'iphone landscape: the page snaps back to scroll 0');
+  // V_27: while the left thumb runs on the joystick, a second finger can still pick a hotbar slot
+  // (browsers send no click for a second finger, so main.js fires touch taps on pointerup).
+  const mt27 = await (async () => {
+    const cdp = await land.newCDPSession(lpage);
+    const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+    const h = lpage.viewportSize().height;
+    const thumb = { x: 120, y: h - 90, id: 1 };
+    const out = [];
+    for (const key of ['3', '4']) { // punch, then the rod: neither is the pistol held at the start
+      const before = await lpage.evaluate(() => window.__punchFace.getWorld3D().combat.lo.active);
+      const slot = await lpage.evaluate((k) => { const r = document.querySelector(`#w3d-hotbar .hb-slot[data-key="${k}"]`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, key);
+      await touch('touchStart', [thumb]);
+      for (let i = 1; i <= 6; i++) await touch('touchMove', [{ ...thumb, x: thumb.x + i * 10 }]);
+      const held = { ...thumb, x: thumb.x + 60 };
+      await touch('touchStart', [held, { ...slot, id: 2 }]);
+      const sprinting = await lpage.evaluate(() => { const w = window.__punchFace.getWorld3D(); return w.touchSprint && w.touchDive; });
+      await touch('touchEnd', [{ ...slot, id: 2 }]); // CDP: touchEnd with one point lifts only that finger; the thumb stays down
+      // The switch lands on a later frame: wait on state, not a fixed sleep.
+      const switched = await lpage.waitForFunction((b) => window.__punchFace.getWorld3D().combat.lo.active !== b, before, { timeout: 8000, polling: 50 }).then(() => true, () => false);
+      out.push({ sprinting, switched, stillHeld: await lpage.evaluate(() => window.__punchFace.getWorld3D().touchSprint), active: await lpage.evaluate(() => window.__punchFace.getWorld3D().combat.lo.active) });
+      await touch('touchEnd', []);
+      await lpage.waitForTimeout(120);
+    }
+    return out;
+  })();
+  assert.deepEqual(mt27.map((r) => r.sprinting), [true, true], 'iphone landscape: a full joystick push sprints (and dives the parachute) during the tap');
+  assert.deepEqual(await lpage.evaluate(() => ['w3d-touch-sprint', 'w3d-touch-cam', 'w3d-touch-cam-foot'].filter((id) => document.getElementById(id))), [], 'iphone landscape: no sprint or camera-mode buttons on touch (V_27)');
+  assert.deepEqual(mt27.map((r) => r.stillHeld), [true, true], 'iphone landscape: the thumb was still running when the slot switched');
+  assert.deepEqual(mt27.map((r) => r.switched), [true, true], `iphone landscape: a second-finger tap switches the hotbar slot while running ${JSON.stringify(mt27)}`);
   // Hearts and stamina sit just above the hotbar on phones too (Minecraft layout), not under the minimap.
   await lpage.waitForFunction(() => document.getElementById('w3d-status')?.getBoundingClientRect().width > 0, null, { timeout: 20000 });
   const rows26 = await lpage.evaluate(() => {
@@ -1132,7 +1189,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v30 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors) + V_21 (lanes, balloon, seats, knees, floor 2, cat) + V_22 (no iPhone zoom, glyph thumb controls) + V_23 (combat, vendor, armor, respawn) + V_24 (60-gun armory, pier vendor, scope) + V_25 (status rows, hotbar, stamina, armor seller) + V_26 (car damage, wrecks, props, police fire), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v31 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors) + V_21 (lanes, balloon, seats, knees, floor 2, cat) + V_22 (no iPhone zoom, glyph thumb controls) + V_23 (combat, vendor, armor, respawn) + V_24 (60-gun armory, pier vendor, scope) + V_25 (status rows, hotbar, stamina, armor seller) + V_26 (car damage, wrecks, props, police fire) + V_27 (wheel zoom, two-finger taps, bottom hotbar, fewer draw calls), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

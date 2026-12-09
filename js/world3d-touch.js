@@ -18,6 +18,7 @@ export function createTouchController({
 
   function holdBtn(el, onStart, onEnd) {
     if (!el) return () => {};
+    el.dataset.hold = ''; // V_27: main.js leaves hold buttons out of its touch-tap handler
     let activePtr = null;
     const forceReset = () => {
       if (activePtr === null) return;
@@ -53,17 +54,15 @@ export function createTouchController({
   let joyPtrId = null;
   let originX = 0;
   let originY = 0;
-  let manualSprint = false;
   let autoSprint = false;
   const maxR = 44;
 
+  // V_27: no sprint button. A full push (outer ring) sprints on foot and dives the parachute.
   const syncSprint = () => {
-    const activeSprint = manualSprint || autoSprint;
     joy?.classList.toggle('sprinting', autoSprint);
     joyZone?.classList.toggle('sprinting', autoSprint);
-    getWorld3D()?.setTouchSprint?.(activeSprint);
-    // Only the ⚡ toggle dives the parachute: a hard joystick push (auto-sprint) just steers it.
-    getWorld3D()?.setTouchDive?.(manualSprint);
+    getWorld3D()?.setTouchSprint?.(autoSprint);
+    getWorld3D()?.setTouchDive?.(autoSprint);
   };
 
   const updateJoy = (e) => {
@@ -309,18 +308,8 @@ export function createTouchController({
   $('w3d-touch-pass')?.addEventListener('click', () => getWorld3D()?.togglePassenger?.());
   $('w3d-touch-honk')?.addEventListener('click', () => getWorld3D()?.honk?.());
   $('w3d-touch-confetti')?.addEventListener('click', () => getWorld3D()?.fireConfetti?.());
-  for (const camId of ['w3d-touch-cam', 'w3d-touch-cam-foot']) {
-    $(camId)?.addEventListener('click', () => {
-      getWorld3D()?.cycleCameraMode?.();
-      audio?.play?.('pop');
-    });
-  }
+  // V_27: no camera-mode buttons on touch; pinch zooms (all the way in = first person).
   $('w3d-touch-toy')?.addEventListener('click', () => getWorld3D()?.useActiveToy?.());
-  $('w3d-touch-sprint')?.addEventListener('click', () => {
-    manualSprint = !manualSprint;
-    $('w3d-touch-sprint')?.setAttribute('aria-pressed', String(manualSprint));
-    syncSprint();
-  });
   holdBtn($('w3d-touch-jump'), () => getWorld3D()?.setTouchJump?.(true), () => getWorld3D()?.setTouchJump?.(false));
   // V_23: hold to attack (automatic weapons keep firing, charge weapons fire on release); tap to reload.
   holdBtn($('w3d-touch-attack'), () => getWorld3D()?.setTrigger?.(true), () => getWorld3D()?.setTrigger?.(false));
@@ -361,7 +350,8 @@ export function createTouchController({
     w?.setTouchMove?.(0, 0);
     w?.setTouchDrive?.({ steer: 0, throttle: 0, climb: 0, nitro: false, drift: false });
     w?.setTouchJump?.(false);
-    w?.setTouchSprint?.(manualSprint);
+    w?.setTouchSprint?.(false);
+    w?.setTouchDive?.(false);
   }
 
   window.addEventListener('blur', resetTouchInputs);

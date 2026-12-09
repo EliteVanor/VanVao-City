@@ -2,7 +2,7 @@
 // Sự Kiện Đường Phố Động (Dynamic Street Events) và Bài Đăng MeoGram thuần túy.
 // Hoàn toàn không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { PLATFORMS, getGroundHeight, getDistrictAt, resolveBuildingCollisions, clampToWorld } from './world3d-logic.js?v=30';
+import { PLATFORMS, getGroundHeight, getDistrictAt, resolveBuildingCollisions, clampToWorld } from './world3d-logic.js?v=31';
 
 // === 1. BÁNH XE ĐỒ CHƠI BÚT SÁP (4 MÓN ĐỒ CHƠI THÂN THIỆN) ===
 

@@ -1,8 +1,8 @@
 // V_25: stamina, armor pieces and perks, the status rows. No food system.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from '../js/world3d-gear-logic.js?v=30';
-import * as C from '../js/world3d-combat-logic.js?v=30';
+import * as G from '../js/world3d-gear-logic.js?v=31';
+import * as C from '../js/world3d-combat-logic.js?v=31';
 
 const run = (st, s, opts) => { let r = { st, canSprint: true }; for (let t = 0; t < s; t += 0.05) r = G.stepStamina(r.st, { dt: 0.05, ...opts }); return r; };
 

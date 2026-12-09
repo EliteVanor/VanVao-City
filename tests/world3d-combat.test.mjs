@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as C from '../js/world3d-combat-logic.js?v=30';
+import * as C from '../js/world3d-combat-logic.js?v=31';
 
 test('weapons: 6 categories, every fire mode, starter set free', () => {
   for (const w of C.WEAPONS) {
@@ -79,7 +79,18 @@ test('loadout: slots, keys 1-6, buy, ammo, reload, clean restore', () => {
   assert.equal(C.activeWeapon(lo).id, 'pocket-pistol');
   assert.deepEqual(C.filledSlots(lo), ['backup', 'melee', 'special']);
   assert.equal(C.activeWeapon(C.selectSlotByKey(lo, 3)).id, 'punch');
-  assert.equal(C.selectSlotByKey(lo, 1), lo, 'empty slot keeps the weapon');
+  // V_27 (owner): an empty slot is selectable and means empty hands.
+  const bare = C.selectSlotByKey(lo, 1);
+  assert.equal(C.handsEmpty(bare), true, 'empty slot = empty hands');
+  assert.equal(C.handsEmpty(lo), false);
+  assert.equal(C.selectSlotByKey(lo, 9), lo, 'no such key keeps the weapon');
+  assert.equal(C.cleanLoadout(JSON.parse(JSON.stringify(bare))).active, bare.active, 'empty hands survive a reload');
+  const held = C.selectSlotByKey(lo, 2); // the pistol (backup) is already in hand
+  assert.equal(lo.active, 'backup');
+  assert.equal(C.handsEmpty(held), true, 'picking the held weapon again puts it away');
+  assert.equal(C.handsEmpty(C.selectSlotByKey(held, 2)), false, 'and picking it once more draws it');
+  assert.equal(C.handsEmpty(C.cleanLoadout(JSON.parse(JSON.stringify(held)))), true, 'put away survives a reload');
+  assert.equal(C.handsEmpty(C.cycleSlot(held, 1)), false, 'cycling draws a weapon');
   assert.equal(C.activeWeapon(C.cycleSlot(lo, 1)).id, 'punch');
   lo = C.buyWeapon(lo, 'thunder-burst');
   assert.equal(C.activeWeapon(lo).id, 'thunder-burst');
@@ -203,7 +214,7 @@ test('a punch reaches an NPC standing a step away (regression)', () => {
 });
 
 test('every police post sells the armor vest (regression: police-hq came from the shop branch and missed it)', async () => {
-  const { BUILDING_INTERACTIONS, getBuildingInteraction } = await import('../js/world3d-logic.js?v=30');
+  const { BUILDING_INTERACTIONS, getBuildingInteraction } = await import('../js/world3d-logic.js?v=31');
   const posts = BUILDING_INTERACTIONS.filter((it) => it.specialAction === 'clearWanted');
   assert.ok(posts.length >= 2);
   for (const it of posts) {

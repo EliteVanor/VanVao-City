@@ -1,8 +1,8 @@
 // V_26: vehicle damage and wrecks, smashable props, police cars that shoot, co-op combat effects.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as W from '../js/world3d-wreck-logic.js?v=30';
-import { VEHICLE_SPECS, PROP_COLLIDERS } from '../js/world3d-logic.js?v=30';
+import * as W from '../js/world3d-wreck-logic.js?v=31';
+import { VEHICLE_SPECS, PROP_COLLIDERS } from '../js/world3d-logic.js?v=31';
 
 const R = W.WRECK_RULES;
 

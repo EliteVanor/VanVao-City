@@ -8,12 +8,12 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes } from './world3d-batch.js?v=30';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=30';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=30';
-import { Combat } from './world3d-combat.js?v=30';
-import { Wrecks } from './world3d-wreck.js?v=30';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=30';
+import { batchStaticMeshes, compactMaterialGroups } from './world3d-batch.js?v=31';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=31';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=31';
+import { Combat } from './world3d-combat.js?v=31';
+import { Wrecks } from './world3d-wreck.js?v=31';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=31';
 import { SKINS } from './bodies.js';
 import { loadJSON, saveJSON } from './storage.js';
 import {
@@ -30,21 +30,21 @@ import {
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=30';
+} from './world3d-logic.js?v=31';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved,
-} from './world3d-city-logic.js?v=30';
+} from './world3d-city-logic.js?v=31';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=30';
+} from './world3d-tasks.js?v=31';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=30';
+} from './world3d-events.js?v=31';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -59,15 +59,15 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=30';
-import { WorldMultiplayer } from './world3d-mp.js?v=30';
-import * as audio from './audio.js?v=30';
-import { buildOutsideVista3D } from './world3d-outside.js?v=30';
+} from './world3d-art.js?v=31';
+import { WorldMultiplayer } from './world3d-mp.js?v=31';
+import * as audio from './audio.js?v=31';
+import { buildOutsideVista3D } from './world3d-outside.js?v=31';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=30';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=30';
+} from './world3d-weather-logic.js?v=31';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=31';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -76,14 +76,14 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=30';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=30';
-import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=30';
+} from './world3d-activities-logic.js?v=31';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=31';
+import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=31';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=30';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=30';
+} from './world3d-room-actions-logic.js?v=31';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=31';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -1054,9 +1054,10 @@ export class World3D {
       const mesh = buildBuilding3D(b, i, this.nightGlowList);
       // V_21: one draw per material instead of ~110 small meshes and outlines per building.
       const skip = new Set([mesh.userData?.detailGroup].filter(Boolean));
-      const st = batchStaticMeshes(mesh, { skip });
+      const st = batchStaticMeshes(mesh, { skip, transparent: true });
       this._batchStats.before += st.before;
       this._batchStats.after += st.after;
+      this._batchStats.groupsSaved = (this._batchStats.groupsSaved || 0) + compactMaterialGroups(mesh);
       ext.add(mesh);
       if (mesh.userData?.detailGroup) {
         this.buildingLodItems.push({
@@ -2841,11 +2842,28 @@ export class World3D {
       this.canvas.parentElement?.classList.toggle('w3d-locked', document.pointerLockElement === this.canvas);
     });
     this._coarsePointer = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    // V_27: mouse buttons follow the live button mask (e.buttons) on every event. A second button pressed
+    // or released while another is held sends pointermove, not pointerdown/up, so the old per-event
+    // checks left the trigger stuck on (left + right made the gun keep firing).
+    // Left attacks (hold for automatic weapons); right held and dragged turns the view; a right click
+    // without a drag still scopes in and out (V_24).
+    this._syncMouseButtons = (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const b = e.buttons || 0;
+      const fire = Boolean(b & 1) && this.running;
+      if (fire !== Boolean(this.combat?.trigger)) this.combat?.setTrigger(fire);
+      const right = Boolean(b & 2);
+      if (right && !this._rightPress) this._rightPress = { x: e.clientX, y: e.clientY, moved: false };
+      else if (!right && this._rightPress) {
+        const click = !this._rightPress.moved;
+        this._rightPress = null;
+        if (click && this.running) { this.combat?.toggleScope(); this._emitHud(); }
+      } else if (right && this._rightPress && !this._rightPress.moved
+        && Math.abs(e.clientX - this._rightPress.x) + Math.abs(e.clientY - this._rightPress.y) > 5) this._rightPress.moved = true;
+      if (b === 0 && this.dragging && this.dragPointerId === e.pointerId) { this.dragging = false; this.dragPointerId = null; }
+    };
     this.canvas.addEventListener('pointerdown', (e) => {
-      // V_23: the left mouse button attacks (hold for automatic weapons); dragging still turns the camera.
-      if (e.pointerType === 'mouse' && e.button === 0 && this.running) this.combat?.setTrigger(true);
-      // V_24: right click scopes in and out (scoped weapons only).
-      if (e.pointerType === 'mouse' && e.button === 2 && this.running) { this.combat?.toggleScope(); this._emitHud(); return; }
+      this._syncMouseButtons(e);
       if (e.pointerType === 'mouse') this._requestMouseLook();
       if (this.dragPointerId !== null) return;
       this.dragging = true;
@@ -2854,6 +2872,8 @@ export class World3D {
       audio.unlockAudio();
     });
     window.addEventListener('pointermove', (e) => {
+      this._syncMouseButtons(e);
+      if (this._rightPress && document.pointerLockElement === this.canvas) this._rightPress.moved = this._rightPress.moved || Math.abs(e.movementX) + Math.abs(e.movementY) > 2;
       if (document.pointerLockElement === this.canvas && this.running) {
         // Mouse-look: free mouse movement turns the first-person view (no button needed).
         if (this.cameraMode !== 'firstperson' || this.photoMode || this.activeRide) { this._releaseMouseLook(); return; }
@@ -2883,7 +2903,10 @@ export class World3D {
       this.cameraPitch = look.pitch;
     });
     const endDrag = (e) => {
-      if (e.pointerType === 'mouse' && e.button === 0) this.combat?.setTrigger(false);
+      if (e.pointerType === 'mouse') {
+        this._syncMouseButtons(e);
+        if (e.type === 'pointerup' && e.buttons) return; // another button is still held: keep dragging
+      }
       if (e.pointerId === this.dragPointerId) {
         this.dragging = false;
         this.dragPointerId = null;
@@ -2900,12 +2923,7 @@ export class World3D {
         return;
       }
       if (this.activeRide || !e.deltaY) return;
-      // V_25: on foot the wheel picks the hotbar slot (Minecraft style); Alt + wheel still zooms.
-      if (!e.altKey && this.combat && !this.combat.blocked) {
-        const now = e.timeStamp || performance.now();
-        if (now - (this._wheelSlotT || 0) > 140) { this._wheelSlotT = now; this.cycleWeapon(Math.sign(e.deltaY)); }
-        return;
-      }
+      // V_27: the wheel always moves the view (zoom, first person at the closest step); keys 1-6 pick slots.
       this.zoomCamera(Math.sign(e.deltaY), Math.min(2, Math.abs(e.deltaY) / 100 || 1));
     }, { passive: false });
 
@@ -4060,6 +4078,11 @@ export class World3D {
   start() {
     if (this.running) return;
     this.running = true;
+    // V_27: one pass over everything built so far (cars, props, landmarks); buildings were done as they were made.
+    if (!this._groupsCompacted) {
+      this._groupsCompacted = true;
+      this._batchStats.groupsSaved = (this._batchStats.groupsSaved || 0) + compactMaterialGroups(this.scene);
+    }
     this.resize();
     this.lastNow = performance.now();
     const tick = (now) => {
@@ -4097,6 +4120,7 @@ export class World3D {
     this.touchJump = false;
     this.dragging = false;
     this.dragPointerId = null;
+    this._rightPress = null;
     this.combat?.setTrigger(false);
   }
 

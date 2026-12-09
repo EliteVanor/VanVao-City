@@ -843,8 +843,6 @@ button, input, select { font: inherit; color: inherit; }
 .w3d-foot-arc .touch-btn { position: absolute; pointer-events: auto; }
 .arc-jump { right: 0; bottom: 0; width: 72px; height: 72px; font-size: 28px; background: var(--grain), rgba(255, 225, 77, 0.9); }
 .arc-toy { right: 82px; bottom: 6px; width: 54px; height: 54px; font-size: 23px; background: var(--grain), rgba(255, 198, 226, 0.88); }
-.arc-sprint { right: 12px; bottom: 82px; width: 54px; height: 54px; font-size: 22px; background: var(--grain), rgba(165, 243, 252, 0.88); }
-.arc-cam { right: 84px; bottom: 84px; width: 42px; height: 42px; font-size: 17px; }
 
 /* Vehicle Utility Row + Ergonomic Pedals + Drift + Nitro */
 .w3d-veh-util { justify-content: flex-end; gap: 6px; }
@@ -941,8 +939,6 @@ button, input, select { font: inherit; color: inherit; }
   .w3d-foot-arc { width: 128px; height: 128px; }
   .arc-jump { width: 62px; height: 62px; font-size: 24px; }
   .arc-toy { right: 70px; bottom: 4px; width: 46px; height: 46px; font-size: 19px; }
-  .arc-sprint { right: 10px; bottom: 70px; width: 46px; height: 46px; font-size: 18px; }
-  .arc-cam { right: 72px; bottom: 72px; width: 38px; height: 38px; font-size: 15px; }
   .ctx-btn { width: 38px; height: 38px; font-size: 17px; }
   .steer-btn { width: 54px; height: 54px; font-size: 20px; }
   .w3d-steer-wheel { width: 102px; height: 102px; }
@@ -987,8 +983,6 @@ button, input, select { font: inherit; color: inherit; }
   .w3d-foot-arc { width: 132px; height: 126px; }
   .arc-jump { width: 64px; height: 64px; font-size: 24px; }
   .arc-toy { right: 72px; bottom: 4px; width: 48px; height: 48px; font-size: 20px; }
-  .arc-sprint { right: 10px; bottom: 72px; width: 48px; height: 48px; font-size: 19px; }
-  .arc-cam { right: 74px; bottom: 74px; width: 38px; height: 38px; font-size: 15px; }
   .util-btn { width: 34px; height: 34px; font-size: 15px; }
   .w3d-veh-arc { gap: 8px; }
   .w3d-veh-col { gap: 5px; }
@@ -1062,8 +1056,6 @@ button, input, select { font: inherit; color: inherit; }
   .w3d-foot-arc { width: 172px; height: 166px; }
   .arc-jump { width: 84px; height: 84px; font-size: 32px; }
   .arc-toy { right: 94px; bottom: 6px; width: 62px; height: 62px; font-size: 25px; }
-  .arc-sprint { right: 14px; bottom: 94px; width: 62px; height: 62px; font-size: 25px; }
-  .arc-cam { right: 96px; bottom: 98px; width: 46px; height: 46px; font-size: 18px; }
   .ctx-btn { width: 50px; height: 50px; font-size: 21px; }
   .w3d-touch-ctx { min-height: 50px; }
   .steer-btn { width: 70px; height: 70px; font-size: 26px; }
@@ -1086,8 +1078,6 @@ button, input, select { font: inherit; color: inherit; }
   .w3d-foot-arc { width: 164px; height: 158px; }
   .arc-jump { width: 80px; height: 80px; font-size: 30px; }
   .arc-toy { right: 90px; width: 58px; height: 58px; font-size: 23px; }
-  .arc-sprint { bottom: 90px; width: 58px; height: 58px; font-size: 23px; }
-  .arc-cam { right: 92px; bottom: 94px; width: 44px; height: 44px; font-size: 17px; }
   .pedal-btn.gas { width: 64px; height: 88px; }
   .pedal-btn.brake { width: 58px; height: 64px; }
   .w3d-steer-wheel { width: 124px; height: 124px; }
@@ -1159,9 +1149,7 @@ button, input, select { font: inherit; color: inherit; }
 /* On foot: one big action button with an arc around it (V_23 adds attack, scope and reload to this arc). */
 .w3d-touch .w3d-foot-arc { width: calc(176px * var(--k)); height: calc(176px * var(--k)); }
 .w3d-touch .arc-jump { right: 0; bottom: 0; width: calc(84px * var(--k)); height: calc(84px * var(--k)); }
-.w3d-touch .arc-sprint { right: calc(96px * var(--k)); bottom: calc(4px * var(--k)); width: calc(60px * var(--k)); height: calc(60px * var(--k)); }
 .w3d-touch .arc-toy { right: calc(70px * var(--k)); bottom: calc(70px * var(--k)); width: calc(60px * var(--k)); height: calc(60px * var(--k)); }
-.w3d-touch .arc-cam { right: calc(6px * var(--k)); bottom: calc(100px * var(--k)); width: calc(46px * var(--k)); height: calc(46px * var(--k)); }
 .w3d-touch .arc-toy.cooling::before { border-radius: 50%; }
 
 /* Floating joystick: it appears where the left thumb lands on the left half of the screen. */
@@ -1223,6 +1211,14 @@ button, input, select { font: inherit; color: inherit; }
   .w3d-touch .w3d-joy-zone { height: min(52dvh, 220px); width: 42vw; }
 }
 @media (prefers-reduced-motion: reduce) { .w3d-touch .act-touch.bite { animation: none; } }
+/* V_27: the right thumb's buttons (on foot, context, driving) are 25% bigger than the left side's,
+   except on phones held upright, where the owner wants them at their old size. */
+.w3d-touch .w3d-touch-right { --k: 1.25; }
+@media (orientation: portrait) and (max-width: 600px) { .w3d-touch .w3d-touch-right { --k: 1; } }
+@media (orientation: portrait) and (max-width: 360px) { .w3d-touch .w3d-touch-right { --k: 0.84; } }
+@media (max-height: 500px) and (pointer: coarse), (max-height: 500px) and (max-width: 960px) {
+  .w3d-touch .w3d-touch-right { --k: 1; }
+}
 
 /* ===== V_23: combat HUD. Bars and the weapon chip sit under the square minimap (HUD keeps the crayon look). ===== */
 .w3d-fx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
@@ -1238,14 +1234,13 @@ button, input, select { font: inherit; color: inherit; }
 @keyframes w3dAdrenaline { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.65; } }
 @media (prefers-reduced-motion: reduce) { .w3d-hurt.adrenaline { animation: none; opacity: 0.45; } }
 
-/* Touch: attack is the big button; jump, sprint, reload, toy and camera arc around it. */
-.w3d-touch .w3d-foot-arc { width: calc(210px * var(--k)); height: calc(200px * var(--k)); }
+/* Touch: attack is the big button; jump, reload, scope and toy arc around it (V_27: no camera button).
+   V_27: no sprint button (a full joystick push sprints and dives the parachute); the toy takes its slot. */
+.w3d-touch .w3d-foot-arc { width: calc(170px * var(--k)); height: calc(200px * var(--k)); }
 .w3d-touch .arc-attack { right: 0; bottom: 0; width: calc(88px * var(--k)); height: calc(88px * var(--k)); }
 .w3d-touch .arc-jump { right: calc(100px * var(--k)); bottom: calc(2px * var(--k)); width: calc(62px * var(--k)); height: calc(62px * var(--k)); }
-.w3d-touch .arc-sprint { right: calc(96px * var(--k)); bottom: calc(78px * var(--k)); width: calc(54px * var(--k)); height: calc(54px * var(--k)); }
 .w3d-touch .arc-reload { right: calc(8px * var(--k)); bottom: calc(100px * var(--k)); width: calc(46px * var(--k)); height: calc(46px * var(--k)); }
-.w3d-touch .arc-toy { right: calc(160px * var(--k)); bottom: calc(70px * var(--k)); width: calc(50px * var(--k)); height: calc(50px * var(--k)); }
-.w3d-touch .arc-cam { right: calc(66px * var(--k)); bottom: calc(150px * var(--k)); width: calc(42px * var(--k)); height: calc(42px * var(--k)); }
+.w3d-touch .arc-toy { right: calc(96px * var(--k)); bottom: calc(78px * var(--k)); width: calc(54px * var(--k)); height: calc(54px * var(--k)); }
 .w3d-touch .arc-reload.busy .tglyph { animation: w3dSpin 0.8s linear infinite; }
 @keyframes w3dSpin { to { transform: rotate(360deg); } }
 .w3d-touch .arc-attack .tglyph { width: 46%; height: 46%; }
@@ -1423,7 +1418,11 @@ button, input, select { font: inherit; color: inherit; }
 }
 @media (max-width: 360px) { .w3d-hotbar { --slot: 31px; } .w3d-bottom-center .w3d-status { --ico: 8.6px; column-gap: 10px; } }
 @media (max-height: 500px) and (pointer: coarse), (max-height: 500px) and (max-width: 960px) { .w3d-hotbar { --slot: 32px; } .w3d-ammo-line { display: none; } .w3d-bottom-center .w3d-status { --ico: 8.6px; column-gap: 10px; } }
-/* Phone portrait: the bottom column ends ~50px above the thumb buttons; the hotbar drops into that gap, off the player. */
+/* V_27 phone portrait: the hotbar block (hearts, stamina, ammo line, slots) sits on the bottom edge,
+   Minecraft style, and the thumb controls stand on top of it (--hb-block is the block's height). */
 @media (pointer: coarse) and (orientation: portrait), (max-width: 760px) and (min-height: 501px) {
-  .w3d-hotbar-wrap { margin-bottom: -40px; }
+  #screen-3d { --hb-block: 96px; }
+  .w3d-hotbar-wrap { position: fixed; left: 0; right: 0; margin-inline: auto; width: fit-content; bottom: calc(env(safe-area-inset-bottom) + 4px); }
+  .w3d-touch { bottom: calc(env(safe-area-inset-bottom) + var(--hb-block)); }
+  .w3d-touch .w3d-joy-zone { bottom: calc(env(safe-area-inset-bottom) + var(--hb-block)); }
 }

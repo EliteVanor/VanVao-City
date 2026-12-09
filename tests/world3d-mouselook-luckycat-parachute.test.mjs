@@ -133,7 +133,7 @@ test('V_17: holding Shift (the ⚡ toggle on touch) under the parachute dives do
   const start = { x: 0, y: 60, z: 0, vy: -3, yaw: 0, parachute: true };
   const calm = fall(start, 30);
   const dive = fall(start, 30, { dive: true, sprint: true });
-  const steerHard = fall(start, 30, { sprint: true, forward: 1 }); // touch auto-sprint must not dive
+  const steerHard = fall(start, 30, { sprint: true, forward: 1 }); // sprint alone never dives (touch: a full joystick push sets dive too, V_27)
   assert.ok(Math.abs(steerHard[steerHard.length - 1].vy + PLAYER_RULES.parachuteFallSpeed) < 0.1);
   const calmVy = calm[calm.length - 1].vy;
   const diveVy = dive[dive.length - 1].vy;
