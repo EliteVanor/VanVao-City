@@ -302,3 +302,10 @@ test('V_39 a finger on a thumb button or the held joystick zone can become the l
   const touch = readFileSync(new URL('js/world3d-touch.js', ROOT), 'utf8');
   assert.ok((touch.match(/e\.stopPropagation\(\);/g) || []).length >= 4);
 });
+
+test('V_39: the perf overlay repaints even when every frame is over 1 s (stats skip them)', () => {
+  const src = readFileSync(new URL('../js/world3d-perf.js', import.meta.url), 'utf8');
+  const body = src.slice(src.indexOf('function afterFrame'), src.indexOf('text.innerHTML', src.indexOf('function afterFrame')));
+  assert.doesNotMatch(body, /frameMs > 1000\) return/);
+  assert.match(body, /if \(frameMs > 0 && frameMs <= 1000\) \{\s*pushFrame\(live/);
+});

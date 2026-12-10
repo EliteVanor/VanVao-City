@@ -133,13 +133,16 @@ export function createPerfHud(world, opts = {}) {
   }
 
   function afterFrame(frameMs, cpuMs) {
-    if (!(frameMs > 0) || frameMs > 1000) return; // first frame, or the tab was in the background
     const calls = info.render.calls;
     const tris = info.render.triangles;
-    pushFrame(live, frameMs, cpuMs, calls, tris);
-    if (bench) {
-      pushFrame(bench.all, frameMs, cpuMs, calls, tris);
-      pushFrame(bench.segs[bench.seg], frameMs, cpuMs, calls, tris);
+    // A first frame or a background tab (over 1 s) stays out of the stats, but the readout still
+    // repaints: a run of slow frames shows as slow, never as a blank overlay (CI e2e saw it blank).
+    if (frameMs > 0 && frameMs <= 1000) {
+      pushFrame(live, frameMs, cpuMs, calls, tris);
+      if (bench) {
+        pushFrame(bench.all, frameMs, cpuMs, calls, tris);
+        pushFrame(bench.segs[bench.seg], frameMs, cpuMs, calls, tris);
+      }
     }
     const now = performance.now();
     if (now - lastPaint < 250) return;
