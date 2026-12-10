@@ -1,0 +1,52 @@
+// Cloudflare Pages deploy (V_34): tools/cf-build.sh copies the served files
+// into dist/. Pages refuses any file over 25 MiB, and a file the game loads
+// from outside the copied folders would 404 on the live site.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+const ROOT = new URL('..', import.meta.url).pathname;
+const MAX_BYTES = 25 * 1024 * 1024;
+const build = readFileSync(join(ROOT, 'tools/cf-build.sh'), 'utf8');
+const copied = (build.match(/^cp -R (.+) dist\/$/m) || [])[1]?.split(/\s+/) || [];
+
+function walk(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]);
+}
+
+test('V_34: the build copies index.html, _headers and every folder the game loads', () => {
+  assert.match(build, /^cp index\.html _headers dist\/$/m);
+  assert.deepEqual([...copied].sort(), ['assets', 'css', 'js', 'vendor']);
+  const sources = [readFileSync(join(ROOT, 'index.html'), 'utf8'),
+    ...walk(join(ROOT, 'js')).filter((f) => f.endsWith('.js')).map((f) => readFileSync(f, 'utf8'))];
+  for (const src of sources) {
+    for (const [, dir] of src.matchAll(/["'`](?:\.\.\/|\.\/)?(docs|tools|tests|node_modules)\/[\w./-]+/g)) {
+      assert.fail(`the game loads a file from ${dir}/, which the deploy does not copy`);
+    }
+  }
+});
+
+test('V_34: no served file is over the Cloudflare Pages 25 MiB limit', () => {
+  const files = ['index.html', '_headers', ...copied.flatMap((d) => walk(join(ROOT, d)).map((f) => f.slice(ROOT.length)))];
+  const big = files.filter((f) => statSync(join(ROOT, f)).size > MAX_BYTES);
+  assert.deepEqual(big, [], `over 25 MiB: ${big.join(', ')}`);
+});
+
+test('V_34: _headers never caches index.html, and caches only versioned folders for good', () => {
+  const headers = readFileSync(join(ROOT, '_headers'), 'utf8');
+  const rules = {};
+  let path = null;
+  for (const line of headers.split('\n')) {
+    if (!line.trim() || line.startsWith('#')) continue;
+    if (!/^\s/.test(line)) { path = line.trim(); rules[path] = rules[path] || {}; continue; }
+    const [k, ...v] = line.trim().split(':');
+    rules[path][k.toLowerCase()] = v.join(':').trim();
+  }
+  assert.equal(rules['/']['cache-control'], 'no-cache');
+  assert.equal(rules['/index.html']['cache-control'], 'no-cache');
+  const forever = Object.entries(rules).filter(([, r]) => /immutable/.test(r['cache-control'] || '')).map(([p]) => p).sort();
+  assert.deepEqual(forever, ['/css/*', '/js/*', '/vendor/*']);
+  assert.doesNotMatch(rules['/assets/*']['cache-control'], /immutable/);
+});
