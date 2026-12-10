@@ -1,0 +1,25 @@
+<p align="center"><a href="https://elitevanor.github.io/VanVao-City/"><img src="img/readme-hero.jpg" width="100%" alt="VanVao City: Mèowami 3D Sandbox. Play now in the browser"></a></p>
+
+<p align="center"><a href="../README.md">🇻🇳 Tiếng Việt</a> · <a href="https://elitevanor.github.io/VanVao-City/"><b>▶ Play now</b></a></p>
+
+# VanVao City (English)
+
+**VanVao City** is a hand-drawn crayon browser game with two worlds. No install, no account, phone or desktop. The game UI is in Vietnamese.
+
+**The entrance has no words:** five dancing crayon animals wearing a friend's face, and two round buttons.
+
+**🥊 2D arena (yellow button).** Punch, kick, swing a tube light, bonk with a squeaky hammer, or grab and toss the ragdoll (`1`–`5`). Headshots score ×1.5, combos reach ×2, crits deal ×2 damage in slow motion. Cartoon bruises, no gore. A K.O. sends the soul to heaven and a fresh "văn ngu" drops in, score kept. Five outfits, day and night arenas. Prizes unlock at **300** and **600** points (picture cards) and **1000** points (a video that plays **full screen with sound**). Edit the prizes in game with ⚙️; any prize with a video plays full screen, and picture cards fit a landscape phone.
+
+**🌴 Mèowami City 3D (pink button).**
+- **City:** 12 districts and 180 buildings facing their streets; 168 open through their doors (plus 12 walk-in shops), furnished as one of 34 kinds (clinic, nail spa, phở shop, classroom, police post…). Sit, nap, play each room's timing game; 6 buildings have a second floor.
+- **32 vehicles:** cars, scooters, police cars, fire trucks, ambulances, taxi, bus, speedboats, yacht, swamp airboat, helicopter and plane, with nitro and drift. Traffic keeps right like in Vietnam, every moving car has a driver, and you can land on any roof.
+- **Getting around:** parachute out of anything that flies, swim in the sea, warp to 8 landmarks from the MeoOS phone (`P`).
+- **Chill:** 6 fishing spots (14 fish), 10 butterflies and fireflies, 5 pets that follow you, 4 scenic rides, 4 toys, fireworks, MeoGram photos with 4 filters, and 16 hidden lucky cats (+150💵 each, +3000💵 for all).
+- **Goals:** find 3 prizes (the third on the hotel roof plays a full-screen video) to unlock 5 endless mission types with streak bonuses.
+- **Combat:** Minecraft-style hearts, armor and stamina over a 6-slot hotbar; 60 pixel-art guns in 6 categories and 6 rarities from two vendors; wearable armor with perks; wanted stars and police; cars that dent, burn and explode; props that fly when rammed. You wake at the respawn point for a 10% fee (at most 💵 100). Rooms, cars and rides are safe.
+- **Music and weather:** 4 synthesized radio stations (the default Animal Crossing-style station follows day, sunset, night and rain), 5 weather modes, and a rainbow after the rain. All sound is generated in WebAudio: no audio files, no voices.
+- **P2P co-op:** up to 6 players with a 6-letter room code; invite links ask before joining. Friends see each other drive, ride along, glide, swim, shoot and fall. Prizes count for the whole room, and claims are checked against where the player stands.
+
+**Controls:** `WASD` move / drive / fly · `Shift` sprint, nitro, descend · `Space` jump, drift, climb · `F` interact · `G` passenger seat · `H` horn · left mouse attack · right drag look, right click scope · `1`–`6` hotbar · `R` reload · wheel zoom (all the way in = first person) · `C` camera · `Q`/`E` toys · `K` photo · `P` MeoOS · `Esc` close. Touch screens get a floating joystick (full push sprints), pinch zoom and context buttons.
+
+**Developers:** see the 🛠️ section of the [Vietnamese README](../README.md#dev). Deploys go to Cloudflare Pages with `sh tools/cf-build.sh` (output `dist`). `npm start`, `npm test`, `node tests/e2e.cjs`, `node tests/coop-p2p.cjs`. Add `?perf=bench` to the URL to run the 60-second frame-rate bench on a real phone. Built with Matter.js, three.js, PeerJS and the Pangolin font. MIT License.

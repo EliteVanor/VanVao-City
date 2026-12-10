@@ -188,7 +188,12 @@ Style spec, reverse-engineered from the owner's Pixel Gun 3D armory screenshot (
 - The reward card fits a landscape phone: under `max-height: 520px` it turns into a two-column grid (picture left, text and Okay right). e2e checks the card and its Okay button stay on screen on iPhone SE and 15 Pro Max landscape, and that the 1000 prize video plays unmuted on top.
 - README rewritten from the real counts (Vietnamese first, short English section). Cache bust `?v=37`.
 
-## Handoff: V_34 (B fixes, after the owner's iPhone numbers)
+## What V_34 shipped (Cloudflare Pages setup, README redesign)
+
+- Cloudflare Pages: `tools/cf-build.sh` (build), `_headers` (cache rules), `tests/deploy.test.mjs` (25 MiB limit, copied folders, cache rules). Prize video re-encoded 52 MB → 24.7 MB (1080p, 3 Mbps, SSIM 0.974). e2e passed against `dist/`. The owner connects the repo in the Cloudflare dashboard (project `vanvaocity`); links move from github.io once it is live.
+- README redesigned as a trailer page (sunset poster + rarity cards, owner's pick C), full Vietnamese, English moved to `docs/README.en.md`. Art is generated from `tools/readme/art.html`.
+
+## Handoff: V_35 (B fixes, after the owner's iPhone numbers)
 
 - Waiting on: the owner runs `?perf=bench` on the iPhone 15 Pro Max (Safari, landscape) and sends the card. Keep the first card as the baseline.
 - Then one candidate at a time, each re-measured with the bench on the phone: drop `backdrop-filter` on the touch buttons (PERF-09); freeze static matrices after `_mergeByArea` (`matrixAutoUpdate = false`, reuse `_moverSkip`) (PERF-02); cut per-frame allocations (palette 3× a frame, critter and toy copies, the `mp.tick` literal) (PERF-08); facade kit LRU + one build per tick (PERF-10); read the canvas size once per frame (PERF-07). If the card says JS ms is well under 33 while fps misses, the cost is on the GPU: look at pixel ratio, shadows and overdraw first, not JS.
