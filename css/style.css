@@ -34,7 +34,7 @@ body { position: fixed; inset: 0; width: 100%; }
 /* V_40: in the world every spot a finger can land on takes no browser gesture. With "manipulation"
    iOS could take two fingers (stick + look) as a pinch or a pan, which cancels every touch and, while
    it scrolls, sends no pointercancel at all (WebKit 240917). The dock list still scrolls. */
-html:has(#screen-3d.active), html:has(#screen-3d.active) body,
+html.in-world, html.in-world body,
 #world3d-canvas, #w3d-hotbar-wrap, #w3d-hotbar-wrap *, .w3d-bottom-center, .w3d-bottom-center *,
 .w3d-top-left, .w3d-top-left *, .w3d-corner, .w3d-corner *, .w3d-banners, .w3d-banners *,
 .w3d-minimap-wrap, .w3d-minimap-wrap * { touch-action: none; }

@@ -156,7 +156,9 @@ test('V_40 the joystick reads its finger on window and starts where the thumb la
 
 test('V_40 no browser gesture can start from the play HUD (iOS pinch/pan cancel every finger)', () => {
   const css = read('css/style.css');
-  assert.match(css, /html:has\(#screen-3d\.active\), html:has\(#screen-3d\.active\) body,/);
+  assert.match(css, /html\.in-world, html\.in-world body,/);
+  assert.doesNotMatch(css, /:has\(/, 'no :has() selectors: on the root they re-check style on every HUD change');
+  assert.match(read('js/main.js'), /document\.documentElement\.classList\.toggle\('in-world', name === '3d'\);/);
   for (const sel of ['#world3d-canvas', '#w3d-hotbar-wrap', '.w3d-bottom-center', '.w3d-top-left', '.w3d-corner']) {
     assert.ok(css.includes(`${sel}, ${sel} *`) || css.includes(`${sel},`), `${sel} takes no browser gesture`);
   }
