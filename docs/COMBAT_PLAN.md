@@ -272,6 +272,10 @@ Fix: a touch that lands on `#w3d-touch` or the hotbar and is not taken by a cont
 
 The new CI e2e job failed "iphone: 4 quick taps = 4 clicks (5)". Reproduced locally by making every frame take 1 s: the browser's own click for the first tap reached the page 1.26 s after pointerup ran, past the 700 ms window that drops it, so the button counted it as a second click. CPU throttling alone did not reproduce it. The click's `e.timeStamp` equals the pointerup's input time, so trusted clicks are now timed by input time (`tapWindow`, `inputUntil`); clicks sent from code (the zoom guard) still use handler time, since their timeStamp is "now". e2e repeats the 4 taps during 1 s frames. On a phone this only matters after a hitch over 700 ms.
 
+### V_39: the first CI e2e runs found four old waits that only held on fast machines
+
+CI is a 2-core runner with swiftshader, far slower than this session. Besides the tap clicks above: (1) the dock wait timed out at 5 s with the card already visible: all 5 s UI waits are now 20 s; (2) the parachute, lucky cat and pole checks slept fixed wall-clock times: they wait on game time (`w.elapsed`) now; (3) the `?perf=1` overlay stayed blank for 30 s: it dropped every frame over 1 s and painted only from kept frames, and the desktop world kept rendering beside the phone pages. The overlay now repaints on every frame (slow frames still stay out of the stats), and e2e stops the desktop world during the phone and iPad section. The exact starvation did not reproduce here (frames stayed under 1 s), so (3) is inferred from the code and the log.
+
 ## Handoff: V_40
 
 - Owner: play the PR preview on the phone (stick, steering, shooting, a crash, co-op if a friend is around) and run `?perf=bench` in landscape; compare with the V_37 landscape card (p95 23.0 ms, a 120+ ms spike at the start).

@@ -1251,6 +1251,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
 
   // V_22: on an iPhone a quick second tap never zooms the page (its default is cancelled, the button
   // still gets exactly one click), and the thumb controls are white glyph circles, not emoji.
+  // The desktop world stops while the phone and iPad pages run: two swiftshader worlds on a 2-core CI
+  // runner starved each other (the perf overlay saw only frames over 1 s). Started again at the end.
+  await page.evaluate(() => window.__punchFace.getWorld3D().stop());
   const phone = await browser.newContext({ ...devices['iPhone 13'] });
   const ppage = await phone.newPage();
   ppage.on('pageerror', (e) => errors.push(`iphone: ${e.message}`));
@@ -1566,6 +1569,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.ok(perfRun.fits, 'the results card fits the landscape phone screen');
   assert.equal(await perfPage.evaluate(() => Boolean(document.getElementById('perf-card'))), false, 'card closes');
   await perfCtx.close();
+  await page.evaluate(() => window.__punchFace.getWorld3D().start());
 
   assert.equal(await page.evaluate(() => window.__spoken), 0, 'no voice lines');
   assert.deepEqual(errors, [], 'no page errors');
