@@ -214,6 +214,19 @@ Style spec, reverse-engineered from the owner's Pixel Gun 3D armory screenshot (
 
 CPU p50 14 ms, p95 17 ms; 196k triangles. Frame p50 (20 ms) is about 6 ms above CPU p50 (14 ms), so part of each frame is spent outside JS (GPU or waiting on the display); that split is an inference, not measured. The park is the weakest segment and has the most draw calls. Headroom to the bar: p95 26.0 vs 33.3 ms.
 
+### Landscape card (owner, same day, live site, v37)
+
+`iPhone iOS 18.7 Safari · 430×932 @3x · ×1.5 1221×511 · v37 · 3225 frames` (landscape, by the canvas). **ĐẠT.** The address bar shows Brave (iOS browsers all run WebKit, so the card reads "Safari").
+
+| | fps | p95 ms | 1% low fps | CPU ms | draw calls |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Whole run | 55.6 | 23.0 | 38.5 | 12.0 | 1371 |
+| Standing, looking around | 52.6 | 24.0 | 35.7 | 12.0 | 1460 |
+| Main street | 58.8 | 23.0 | 40.0 | 11.0 | 1188 |
+| Park | 52.6 | 24.0 | 37.0 | 12.0 | 1647 |
+
+Landscape beats portrait (p95 23.0 vs 26.0 ms) even with more draw calls: the canvas has fewer pixels (1221×511 ≈ 0.62 MP vs 645×1102 ≈ 0.71 MP), which points at pixel cost more than draw calls (inference). One spike above 120 ms at the very start of the run (loading or shader compile, not measured).
+
 ## What V_38 shipped (fallback link, bench orientation)
 
 - GitHub Pages stays up as the fallback (owner): one labelled link under the README nav ("bản dự phòng") and in the English README. A deploy test allows github.io only on that labelled line.
@@ -229,7 +242,7 @@ Goal: the owner asked for one round on three things: optimize the code, gameplay
 4. Phone or desktop first.
 
 Facts for the plan:
-- Bench baseline (portrait) passes: p95 26.0 ms vs 33.3 ms; park is the weakest segment (43.5 fps, 1604 draw calls). Ask for one landscape card (the card now says `ngang`).
+- Bench baseline (portrait) passes: p95 26.0 ms vs 33.3 ms; park is the weakest segment (43.5 fps, 1604 draw calls). Landscape card received (above): p95 23.0 ms, passes. One 120+ ms spike at the start of the run is worth a look for smoothness (first-use hitch).
 - Perf candidates, one at a time with a bench card after each: drop `backdrop-filter` on touch buttons (PERF-09); freeze static matrices after `_mergeByArea` (`matrixAutoUpdate = false`, reuse `_moverSkip`) (PERF-02); cut per-frame allocations (palette 3× a frame, critter and toy copies, the `mp.tick` literal) (PERF-08); facade kit LRU + one build per tick (PERF-10); read the canvas size once per frame (PERF-07). Frame p50 is ~6 ms above CPU p50, so look at GPU cost (pixel ratio, shadows, overdraw) before JS.
 - Code health leads: `_step` in world3d.js is long (split it); CI runs only unit tests (add e2e to CI); a meta CSP (SEC-06).
 - Still open from earlier: the real-iPhone check of joystick + drag (V_30).
