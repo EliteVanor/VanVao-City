@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   renderProfile, isInkInRange, DETAIL_CULL, createAdaptiveRes, stepAdaptiveRes, ADAPTIVE_RES,
-} from '../js/world3d-logic.js?v=39';
+} from '../js/world3d-logic.js?v=40';
 
 test('V_19 render profile: phones get MSAA, a 1.0 pixel-ratio floor and at most 1.5x (V_21: smooth first)', () => {
   const phone = renderProfile(true, 3);

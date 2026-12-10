@@ -3,10 +3,10 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=39';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=40';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=39';
+} from './world3d-city-logic.js?v=40';
 
 export const WORLD = {
   minX: -320,
@@ -2635,8 +2635,6 @@ export const FOLLOW_PAUSE_TRAVEL_PX = 4;
  * within a second while running. `lastDragEndAt` is set only for drags that really moved.
  */
 export const FOLLOW_RESUME_S = 2;
-/** V_39: a finger that lands on a thumb button or the held joystick's zone becomes a look drag after this many px. */
-export const LOOK_ADOPT_PX = 10;
 export function cameraFollowPaused({ dragging, touch, lastDragMoveAt, now, holdS = 1.2, dragTravel = 0, travelPx = FOLLOW_PAUSE_TRAVEL_PX, lastDragEndAt = null, resumeS = FOLLOW_RESUME_S }) {
   if (!dragging) return Boolean(touch) && lastDragEndAt != null && now - lastDragEndAt >= 0 && now - lastDragEndAt < resumeS;
   if (!touch) return true;
@@ -2922,7 +2920,7 @@ export function earnCash(balance, amount) {
 }
 
 // V_32: room codes live with the other co-op trust rules (one source of truth).
-export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=39';
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=40';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [

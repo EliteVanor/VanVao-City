@@ -31,6 +31,14 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavi
    to land below a button). A fixed body cannot scroll; main.js also snaps any scroll back to 0. */
 body { position: fixed; inset: 0; width: 100%; }
 .w3d-touch, .w3d-touch * { touch-action: none; }
+/* V_40: in the world every spot a finger can land on takes no browser gesture. With "manipulation"
+   iOS could take two fingers (stick + look) as a pinch or a pan, which cancels every touch and, while
+   it scrolls, sends no pointercancel at all (WebKit 240917). The dock list still scrolls. */
+html:has(#screen-3d.active), html:has(#screen-3d.active) body,
+#world3d-canvas, #w3d-hotbar-wrap, #w3d-hotbar-wrap *, .w3d-bottom-center, .w3d-bottom-center *,
+.w3d-top-left, .w3d-top-left *, .w3d-corner, .w3d-corner *, .w3d-banners, .w3d-banners *,
+.w3d-minimap-wrap, .w3d-minimap-wrap * { touch-action: none; }
+.w3d-dock-body, .w3d-dock-body * { touch-action: pan-y; }
 /* No text selection anywhere in the game (drag, double-tap, Ctrl+A, iOS long-press). Text fields still work. */
 body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 input, textarea, [contenteditable="true"] { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
