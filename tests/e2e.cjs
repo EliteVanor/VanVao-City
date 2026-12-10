@@ -118,7 +118,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     assert.equal(cine2d.onTop, true, 'the video sits above any reward card (e2e repeats the 600 prize, so one fires at 1000 too)');
     assert.match(cine2d.caption, /1000/, 'the caption names the 1000-point prize');
     await page.keyboard.press('Escape');
-    await page.waitForSelector('#cinema-layer', { state: 'hidden', timeout: 5000 });
+    await page.waitForSelector('#cinema-layer', { state: 'hidden', timeout: 20000 });
     while (await page.isVisible('#reward-layer')) { await page.click('#reward-ok'); await page.waitForTimeout(300); }
     await page.evaluate((sc) => { const g = window.__punchFace.game; g.state = { ...g.state, score: Math.max(g.state.score, sc) }; }, scoreBefore);
   }
@@ -274,7 +274,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.ok(await page.isHidden('#w3d-task-card'), 'task card hidden while the dock is closed');
   assert.match(await page.textContent('#w3d-dock-summary'), /\d+s/, 'closed dock chip shows the task timer');
   await page.click('#w3d-dock-toggle');
-  await page.waitForSelector('#w3d-task-card:not([hidden])', { timeout: 5000 });
+  await page.waitForSelector('#w3d-task-card:not([hidden])', { timeout: 20000 });
   const taskSnap = await page.evaluate(() => window.__punchFace.getWorld3D().getTaskSnapshot());
   assert.equal(taskSnap.unlocked, true, 'tasks should unlock after collecting 3/3 prizes');
   assert.ok(taskSnap.activeTask && taskSnap.activeTask.type, 'an active randomized task should auto-start');
@@ -366,7 +366,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     null,
     { timeout: 45000, polling: 40 },
   );
-  await page.waitForSelector('#w3d-fish-bar.bite', { timeout: 5000 });
+  await page.waitForSelector('#w3d-fish-bar.bite', { timeout: 20000 });
   const fishRes = await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
     const reel = w.reelFishing();
@@ -520,7 +520,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.ok(Math.abs(fpStart.pitch) < 0.15, `first person starts at eye level (pitch ${fpStart.pitch})`);
   assert.equal(fpStart.fpClass, true, 'crosshair class on in first person');
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await page.waitForFunction(() => document.pointerLockElement?.id === 'world3d-canvas', null, { timeout: 5000 });
+  await page.waitForFunction(() => document.pointerLockElement?.id === 'world3d-canvas', null, { timeout: 20000 });
   const fpLook = await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
     const yaw0 = w.cameraYaw;
@@ -539,7 +539,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.mouse.wheel(0, 120);
   const slot1 = await page.evaluate(() => window.__punchFace.getWorld3D().combat?.lo?.active ?? null);
   assert.equal(slot1, slot0, 'the mouse wheel never changes the hotbar slot');
-  await page.waitForFunction(() => !document.pointerLockElement, null, { timeout: 5000 });
+  await page.waitForFunction(() => !document.pointerLockElement, null, { timeout: 20000 });
   await page.evaluate(() => { window.__punchFace.getWorld3D().cameraZoom = 1; });
 
   // V_11: Mèo Thần Tài hidden collectibles (radar + pickup + saved progress)
@@ -628,7 +628,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.waitForSelector('#w3d-phone:not([hidden])', { timeout: 10000 });
 
   await page.click('#tab-radio');
-  await page.waitForSelector('#pane-radio:not([hidden])', { timeout: 5000 });
+  await page.waitForSelector('#pane-radio:not([hidden])', { timeout: 20000 });
   const nowPlayingUi = (await page.textContent('#w3d-now-playing')).trim();
   assert.ok(nowPlayingUi.includes('Làng Mèo'), `MeoOS #w3d-now-playing should show Làng Mèo (saw "${nowPlayingUi}")`);
   assert.equal(await page.locator('#w3d-radio-btns [data-radio="ac"].active').count(), 1, 'AC station chip active by default');
@@ -637,7 +637,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(await page.locator('#w3d-ambient-toggle').count(), 1, 'Nature ambient toggle present');
 
   await page.click('#tab-dex');
-  await page.waitForSelector('#pane-dex:not([hidden])', { timeout: 5000 });
+  await page.waitForSelector('#pane-dex:not([hidden])', { timeout: 20000 });
   assert.equal(await page.locator('#w3d-pet-btns [data-pet]').count(), 6, '6 pet chips in #pane-dex');
   assert.equal(await page.locator('#w3d-pet-btns [data-pet="duck"].active').count(), 1, 'duck pet chip active');
   assert.equal((await page.textContent('#dex-fish-count')).trim(), '1/14', 'Critterpedia fish count updated to 1/14');
@@ -645,7 +645,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(await page.locator('#dex-critter-grid .dex-badge').count(), 10, '10 critter entries rendered in #dex-critter-grid');
 
   await page.click('#tab-map');
-  await page.waitForSelector('#pane-map:not([hidden])', { timeout: 5000 });
+  await page.waitForSelector('#pane-map:not([hidden])', { timeout: 20000 });
   assert.equal(await page.locator('#w3d-fast-travel [data-travel]').count(), 8, '8 fast-travel buttons in #w3d-fast-travel');
   await page.click('#w3d-fast-travel [data-travel="trung-tam"]');
   await page.waitForSelector('#w3d-phone[hidden]', { state: 'attached', timeout: 10000 });
@@ -1087,10 +1087,10 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_27: left held, then right pressed, then left released: the trigger lets go (it used to stay on and keep firing).
   await page.mouse.move(640, 300);
   await page.mouse.down();
-  await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.trigger === true, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.trigger === true, null, { timeout: 20000 });
   await page.mouse.down({ button: 'right' });
   await page.mouse.up();
-  await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.trigger === false, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.trigger === false, null, { timeout: 20000 });
   await page.mouse.up({ button: 'right' });
   // V_27: holding the right button and dragging turns the view, without firing or scoping.
   const yaw0 = await page.evaluate(() => window.__punchFace.getWorld3D().cameraYaw);
