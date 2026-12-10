@@ -1,9 +1,13 @@
-// Cloudflare Workers static site (no Worker script). Workers Builds runs
-// `sh tools/cf-build.sh` (build command) then `npx wrangler deploy` (deploy command).
-// dist/ holds only the files the browser loads, plus _headers for cache rules.
+// Cloudflare Workers static site (no Worker script). `build.command` makes every
+// `wrangler deploy` / `wrangler versions upload` copy the game into dist/ first, so the
+// dashboard build command can stay empty. dist/ holds only the files the browser
+// loads, plus _headers for cache rules.
 {
   "name": "vanvaocity",
   "compatibility_date": "2026-12-10",
+  "build": {
+    "command": "sh tools/cf-build.sh"
+  },
   "assets": {
     "directory": "./dist"
   }
