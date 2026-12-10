@@ -1032,8 +1032,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     const raf = () => new Promise((ok) => requestAnimationFrame(() => ok()));
     const home = { x: w.player.x, z: w.player.z };
     const before = w.renderer.info.programs.length;
-    for (let x = 0; x <= 300; x += 30) { w.player.x = x; w.player.z = 0; await raf(); }
-    for (let z = 0; z >= -300; z -= 30) { w.player.x = 0; w.player.z = z; await raf(); }
+    // The whole map on a grid, beach included (footprints there once linked a shader on first use).
+    for (let x = -300; x <= 300; x += 40) for (let z = -300; z <= 300; z += 60) { w.player.x = x; w.player.z = z; await raf(); }
     w.player.x = home.x; w.player.z = home.z;
     await raf(); await raf();
     const after = w.renderer.info.programs.length;

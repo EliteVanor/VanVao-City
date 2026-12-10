@@ -218,6 +218,9 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
   group.add(footprints);
   let trail = createFootprintTrail();
   const sand = new THREE.Color('#ffe28a');
+  // V_39: give the instances their colour buffer now. Its first setColorAt mid-play switched the
+  // shader to the instance-colour variant and linked a new program on the beach (a hitch).
+  footprints.setColorAt(0, sand);
   const wetSand = new THREE.Color('#d9a94f');
 
   for (const m of [scBody, scShield, stools]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
