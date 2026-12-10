@@ -1149,6 +1149,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     const npc = w.npcs.find((n) => !n.dead && n.cs && !n.seatedCarId);
     window.__npc26 = npc; npc.x = car.x + 2.5; npc.z = car.z; npc.y = 0;
     w.wrecks.damageCar(car, 999, { byPlayer: true });
+    // V_40: skip the 4 s fuse (80 frames at the 0.05 s clamp: over 90 s on CI runners), as wreckT does below.
+    car.wk = { ...car.wk, fuse: 0.05 };
   });
   await page.waitForFunction(() => window.__car26.wk.state === 'wreck', null, { timeout: 180000 });
   await page.waitForTimeout(300);
