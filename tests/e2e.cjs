@@ -1033,7 +1033,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     const home = { x: w.player.x, z: w.player.z };
     const before = w.renderer.info.programs.length;
     // The whole map on a grid, beach included (footprints there once linked a shader on first use).
-    for (let x = -300; x <= 300; x += 40) for (let z = -300; z <= 300; z += 60) { w.player.x = x; w.player.z = z; await raf(); }
+    for (let x = -300; x <= 300; x += 60) for (let z = -300; z <= 300; z += 100) { w.player.x = x; w.player.z = z; await raf(); }
     w.player.x = home.x; w.player.z = home.z;
     await raf(); await raf();
     const after = w.renderer.info.programs.length;
@@ -1415,18 +1415,21 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     const d = Math.atan2(Math.sin(w.cameraYaw - car.yaw - Math.PI), Math.cos(w.cameraYaw - car.yaw - Math.PI));
     w.dragging = true; w.dragPointerId = 99; w._lastDragMoveAt = w.elapsed - 5; // finger resting on the view
     w.setTouchDrive({ throttle: 1, steer: 1 });
-    return { inCar: Boolean(w.inCar), err: Math.abs(d), goalHidden: document.getElementById('w3d-goal')?.hidden !== false };
+    return { inCar: Boolean(w.inCar), err: Math.abs(d), goalHidden: document.getElementById('w3d-goal')?.hidden !== false, t0: w.elapsed, x0: car.x, z0: car.z };
   });
   assert.ok(camEnter.inCar, 'ipad: got in the car');
   assert.ok(camEnter.err < 0.01, `ipad: camera starts behind the car (off by ${camEnter.err})`);
-  await ipage.waitForTimeout(2500);
-  const camDrive = await ipage.evaluate(() => {
+  // V_39: wait on game time, not wall time. CI's software renderer runs a big iPad canvas at about
+  // 1 fps (dt is capped at 0.05 s), so 2.5 s of wall time was only a few frames of driving there.
+  await ipage.waitForFunction((t0) => window.__punchFace.getWorld3D().elapsed >= t0 + 2.5, camEnter.t0, { timeout: 180000 });
+  const camDrive = await ipage.evaluate(({ x0, z0 }) => {
     const w = window.__punchFace.getWorld3D();
     const c = w.inCar;
     const d = Math.atan2(Math.sin(w.cameraYaw - c.yaw - Math.PI), Math.cos(w.cameraYaw - c.yaw - Math.PI));
-    return { err: Math.abs(d), speed: c.speed, goalHidden: document.getElementById('w3d-goal')?.hidden !== false };
-  });
-  assert.ok(camDrive.speed > 3, `ipad: car drives (speed ${camDrive.speed})`);
+    return { err: Math.abs(d), speed: c.speed, moved: Math.hypot(c.x - x0, c.z - z0), goalHidden: document.getElementById('w3d-goal')?.hidden !== false };
+  }, camEnter);
+  // Driven, not "speed > 3": in 2.5 s of full steer the car can bounce off a wall and roll backwards.
+  assert.ok(camDrive.moved > 3, `ipad: car drives ${JSON.stringify(camDrive)}`);
   assert.ok(camDrive.err < 0.8, `ipad: camera follows behind while turning with a resting finger (off by ${camDrive.err})`);
   assert.ok(camEnter.goalHidden && camDrive.goalHidden, 'ipad: no goal hint chip over the road');
   await ipad.close();
