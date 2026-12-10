@@ -10,5 +10,7 @@
   },
   "assets": {
     "directory": "./dist"
-  }
+  },
+  // Workers Builds runs `npx wrangler preview` for PR branches; it needs this block (it can be empty).
+  "previews": {}
 }
