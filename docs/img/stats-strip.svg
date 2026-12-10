@@ -39,7 +39,7 @@
       <text x="110" y="108" text-anchor="middle" font-size="13.5" font-weight="700" fill="#59504a">12 Quận • 168 Vào Được</text>
     </g>
 
-    <!-- Card 3: 18 PHƯƠNG TIỆN -->
+    <!-- Card 3: 32 PHƯƠNG TIỆN -->
     <g transform="translate(600 75) rotate(-0.7) translate(-110 -66)">
       <rect x="5" y="6" width="220" height="132" rx="18" fill="#26221f"/>
       <rect x="0" y="0" width="220" height="132" rx="18" fill="#fbf7ec" stroke="#26221f" stroke-width="3.5"/>
@@ -51,8 +51,8 @@
       <circle cx="28" cy="26" r="2.6" fill="#26221f"/>
       <circle cx="39" cy="26" r="2.6" fill="#26221f"/>
       <text x="58" y="27" font-size="13" font-weight="900" fill="#26221f">BỘ • BIỂN • TRỜI</text>
-      <text x="110" y="79" text-anchor="middle" font-size="19.5" font-weight="900" fill="#26221f">18 PHƯƠNG TIỆN</text>
-      <text x="110" y="108" text-anchor="middle" font-size="13.5" font-weight="700" fill="#59504a">Xe • Ca Nô • Trực Thăng</text>
+      <text x="110" y="79" text-anchor="middle" font-size="19.5" font-weight="900" fill="#26221f">32 PHƯƠNG TIỆN</text>
+      <text x="110" y="108" text-anchor="middle" font-size="13.5" font-weight="700" fill="#59504a">Xe • Thuyền • Máy Bay</text>
     </g>
 
     <!-- Card 4: ĐÀI LÀNG MÈO -->

@@ -194,6 +194,22 @@ button, input, select { font: inherit; color: inherit; }
 .reward-card.night { background: var(--paper); }
 .reward-card.night::before { content: ''; position: absolute; right: 14px; top: 12px; width: 54px; height: 54px; border-radius: 50%; box-shadow: -12px 6px 0 0 #f4d03f; }
 .reward-card.night::after { content: '★ ☆ ★'; position: absolute; left: 14px; top: 10px; font-size: 22px; color: #d4a800; letter-spacing: 6px; }
+.reward-card { max-height: calc(100dvh - 32px); overflow-y: auto; }
+/* V_33: a landscape phone is about 375 px tall: put the picture beside the words so the card and its
+   Okay button fit on screen (it used to be 473 px tall and cut off at both edges). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .reward-layer { padding: 8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left)); }
+  .reward-card { width: min(620px, 100%); max-height: calc(100dvh - 16px); padding: 12px 18px 14px; display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr); grid-template-areas: 'media unlock' 'media title' 'media message' 'media ok';
+    align-content: center; column-gap: 18px; }
+  .reward-unlock { grid-area: unlock; font-size: 16px; }
+  .reward-media { grid-area: media; min-height: 0; margin: 0; font-size: 84px; align-self: center; }
+  .reward-media img, .reward-media video { max-height: min(240px, calc(100dvh - 60px)); max-width: min(260px, 40vw); }
+  .reward-title { grid-area: title; font-size: 30px; }
+  .reward-message { grid-area: message; margin: 0 0 10px; font-size: 17px; }
+  .reward-card .big-btn { grid-area: ok; }
+  .reward-card.night::after { left: auto; right: 84px; top: 8px; font-size: 18px; } /* off the picture */
+}
 
 /* ---------- 3D Crayon Mèowami Open World ---------- */
 #screen-3d { background: #9cd8ff; }

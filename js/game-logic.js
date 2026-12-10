@@ -105,6 +105,14 @@ export function crossedMilestones(prev, next, rewards) {
   return out.sort((a, b) => a.at - b.at);
 }
 
+/**
+ * V_33: a prize with a video (bundled `videoSrc` or an uploaded `videoKey`) plays full screen with
+ * sound in both worlds (js/cinema.js). Pictures and plain cards stay in the small reward card.
+ */
+export function rewardOpensCinema(reward) {
+  return Boolean(reward && (reward.videoSrc || reward.videoKey));
+}
+
 export const REWARD_STYLES = ['day', 'night'];
 
 /** Clean user-edited rewards so bad input never breaks the game. */
