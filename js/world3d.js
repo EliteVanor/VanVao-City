@@ -1971,8 +1971,8 @@ export class World3D {
     const el = t?.closest ? t : null;
     return classifyTouchTarget({
       canvas,
-      stick: canvas ? inStickArea({ x: e.clientX, zoneRight: this.cb.stickZoneRight?.() || 0 }) : Boolean(el?.closest('#w3d-joy-zone')),
-      owned: Boolean(el?.closest('.w3d-steer-wheel, .w3d-steer-stick')),
+      stick: canvas ? inStickArea({ x: e.clientX, zoneRight: this.cb.stickZoneRight?.() || 0, viewW: window.innerWidth }) : Boolean(el?.closest('#w3d-joy-zone')),
+      owned: Boolean(el?.closest('.w3d-steer-wheel, .w3d-steer-stick, [data-hold]:not([data-look])')),
       hold: Boolean(el?.closest('[data-hold]')),
       button: Boolean(el?.closest('button, input, select, [role="slider"]')),
       surface: Boolean(el?.closest(TOUCH_PLAY_SURFACE)) && !el.closest('.w3d-dock-body'),
