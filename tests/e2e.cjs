@@ -546,12 +546,13 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const catRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const c = w.luckyCats.cats.find((q) => q.id === 'cat-trung-tam-0') || w.luckyCats.cats[4];
+    const gameWait = async (sec) => { const t0 = w.elapsed; for (let i = 0; i < 600 && w.elapsed < t0 + sec; i++) await new Promise((r) => setTimeout(r, 50)); }; // game time, not wall time (slow CI frames)
     w.player.x = c.x + 15; w.player.z = c.z; w.player.y = c.y; w.player.vy = 0;
-    await new Promise((r) => setTimeout(r, 1200));
+    await gameWait(1.2);
     const radar = w._luckyRadar;
     const cash0 = w.cash;
     w.player.x = c.x + 0.4;
-    await new Promise((r) => setTimeout(r, 600));
+    await gameWait(0.6);
     return { total: w.luckyCats.total, radar, gained: w.cash - cash0, found: w.luckyCats.found.size, saved: JSON.parse(localStorage.getItem('punch-face:w3d-lucky-cats') || '[]').length };
   });
   assert.equal(catRes.total, 16, '16 lucky cats hidden in the city');
@@ -568,7 +569,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     w.toggleVehicle();
     heli.y = 30;
     w.toggleVehicle();
-    await new Promise((r) => setTimeout(r, 1500));
+    const gameWait = async (sec) => { const t0 = w.elapsed; for (let i = 0; i < 600 && w.elapsed < t0 + sec; i++) await new Promise((r) => setTimeout(r, 50)); }; // game time, not wall time (slow CI frames)
+    await gameWait(1.5);
     return { open: w.player.parachute, mesh: w.parachuteMesh.visible, vy: w.player.vy, y: w.player.y };
   });
   assert.equal(chuteRes.open && chuteRes.mesh, true, 'parachute opens with a canopy');
@@ -589,7 +591,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     const pole = w.streetLife.plan.poles[3];
     w.player.x = pole.x; w.player.z = pole.z + 3; w.player.y = 0; w.player.vy = 0; w.cameraYaw = 0;
     w.keys.add('w');
-    await new Promise((r) => setTimeout(r, 1200));
+    const gameWait = async (sec) => { const t0 = w.elapsed; for (let i = 0; i < 600 && w.elapsed < t0 + sec; i++) await new Promise((r) => setTimeout(r, 50)); }; // game time, not wall time (slow CI frames)
+    await gameWait(1.2);
     w.keys.delete('w');
     return {
       gap: Math.hypot(w.player.x - pole.x, w.player.z - pole.z),
