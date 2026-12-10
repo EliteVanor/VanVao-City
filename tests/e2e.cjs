@@ -364,7 +364,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.waitForFunction(
     () => window.__punchFace.getWorld3D()?.fishingState?.phase === 'bite',
     null,
-    { timeout: 45000, polling: 40 },
+    { timeout: 180000, polling: 40 },
   );
   await page.waitForSelector('#w3d-fish-bar.bite', { timeout: 20000 });
   const fishRes = await page.evaluate(() => {
@@ -452,7 +452,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     const boat = w.cars.find((c) => c.id === 'ocean-boat');
     w.cameraYaw = -Math.PI / 2;
     return w.player.swimming && Math.hypot(w.player.x - boat.x, w.player.z - boat.z) < 4.5;
-  }, null, { timeout: 45000, polling: 50 });
+  }, null, { timeout: 180000, polling: 50 });
   await page.keyboard.up('w');
   const swimRes = await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
@@ -491,7 +491,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(drvRes.tookCar, true, 'player takes over the AI car');
   assert.equal(drvRes.driverGone, true, 'the NPC driver leaves the seat');
   assert.ok(drvRes.ejected >= 1, 'the NPC driver is kicked out');
-  await page.waitForFunction(() => window.__punchFace.getWorld3D().ejectedDrivers.some((d) => d.state.phase === 'angry'), null, { timeout: 30000, polling: 50 });
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().ejectedDrivers.some((d) => d.state.phase === 'angry'), null, { timeout: 180000, polling: 50 });
   await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/v10_eject.png` : '/dev/null' }).catch(() => {});
   await page.evaluate(() => window.__punchFace.getWorld3D().toggleVehicle());
 
@@ -623,7 +623,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     w.player.x = 190; w.player.z = 100; w.player.y = 0; w.player.vy = 0; w.cameraYaw = Math.PI;
   });
   await page.keyboard.down('w');
-  await page.waitForFunction(() => window.__punchFace.getWorld3D().getStreetLifeStats().footprints >= 2, null, { timeout: 30000, polling: 50 });
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().getStreetLifeStats().footprints >= 2, null, { timeout: 180000, polling: 50 });
   await page.keyboard.up('w');
 
   // V_9: MeoOS Phone #pane-radio, #w3d-fast-travel (#pane-map), and #tab-dex (#pane-dex)
@@ -874,7 +874,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await placeNpc();
   await page.keyboard.press('Digit4'); // slot 4 = special (lightning rod)
   await page.evaluate(() => window.__punchFace.getWorld3D().setTrigger(true));
-  await page.waitForFunction(() => window.__v23npc.dead, null, { timeout: 90000 });
+  await page.waitForFunction(() => window.__v23npc.dead, null, { timeout: 180000 });
   await page.evaluate(() => window.__punchFace.getWorld3D().setTrigger(false));
   assert.equal(await page.evaluate(() => window.__punchFace.getWorld3D().combat.hud().weapon), 'rod', 'key 4 picks the lightning rod');
   await page.waitForFunction(() => window.__v23npc.cs.puffed, null, { timeout: 180000 });
@@ -901,7 +901,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // Regression (V_24): after the puff the dead player's ash stayed visible (re-shown every frame).
   await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.hidesPlayer, null, { timeout: 180000 });
   await page.waitForFunction(() => { const w = window.__punchFace.getWorld3D(); return !w.combat.dead || !w.playerMesh.root.visible; }, null, { timeout: 20000 });
-  await page.waitForFunction(() => !window.__punchFace.getWorld3D().combat.dead, null, { timeout: 90000 });
+  await page.waitForFunction(() => !window.__punchFace.getWorld3D().combat.dead, null, { timeout: 180000 });
   const respawn = await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); return { x: w.player.x, z: w.player.z, cash: w.cash, hp: w.combat.f.hp, stars: w.wanted.stars, visible: w.playerMesh.root.visible }; });
   assert.deepEqual(respawn, { x: 0, z: 14, cash: 540, hp: 100, stars: 0, visible: true }, 'respawn at the spawn point, 10% bill, no stars');
 
@@ -933,7 +933,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     return { id: sn.id, fov0, scoped: w.combat.scoped, weapon: w.combat.hud().weapon };
   });
   assert.ok(scope.scoped && scope.weapon === scope.id, 'the sniper is equipped and scoped');
-  await page.waitForFunction((f0) => window.__punchFace.getWorld3D().camera.fov < f0 / 2, scope.fov0, { timeout: 30000 });
+  await page.waitForFunction((f0) => window.__punchFace.getWorld3D().camera.fov < f0 / 2, scope.fov0, { timeout: 180000 });
   assert.ok(await page.evaluate(() => !document.getElementById('w3d-scope').hidden), 'the scope overlay shows');
   // V_30: a scope from third person looks through first person (free pitch both ways), and leaving
   // the scope brings the third-person view back.
@@ -966,10 +966,10 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     return { car: !!w.inCar, ride: room !== false };
   });
   assert.deepEqual(boardDead31, { car: false, ride: false }, 'V_31: a dead player cannot board a car or a ride');
-  await page.waitForFunction(() => !window.__punchFace.getWorld3D().combat.dead, null, { timeout: 90000 });
+  await page.waitForFunction(() => !window.__punchFace.getWorld3D().combat.dead, null, { timeout: 180000 });
   await nextToCar31();
   assert.ok(await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.toggleVehicle(); const ok = !!w.inCar; w.combat._playerDie(); return ok; }), 'V_31: boarded before dying');
-  await page.waitForFunction(() => !window.__punchFace.getWorld3D().combat.dead, null, { timeout: 90000 });
+  await page.waitForFunction(() => !window.__punchFace.getWorld3D().combat.dead, null, { timeout: 180000 });
   const resp31 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const { SPAWN_POINT } = await import('./js/world3d-combat-logic.js?v=40');
@@ -1142,7 +1142,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.ok(shot26.props > 50, `smashable props registered (${shot26.props})`);
   await page.waitForFunction(() => { const w = window.__punchFace.getWorld3D(); return Math.abs(w.combat._aimYaw() - window.__car26.yaw) < 0.2; }, null, { timeout: 20000 });
   await page.evaluate(() => window.__punchFace.getWorld3D().combat.setTrigger(true));
-  await page.waitForFunction(() => window.__car26.wk.hp < window.__car26.wk.max, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__car26.wk.hp < window.__car26.wk.max, null, { timeout: 180000 });
   await page.evaluate(() => window.__punchFace.getWorld3D().combat.setTrigger(false));
   await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D(); const car = window.__car26;
@@ -1150,7 +1150,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     window.__npc26 = npc; npc.x = car.x + 2.5; npc.z = car.z; npc.y = 0;
     w.wrecks.damageCar(car, 999, { byPlayer: true });
   });
-  await page.waitForFunction(() => window.__car26.wk.state === 'wreck', null, { timeout: 90000 });
+  await page.waitForFunction(() => window.__car26.wk.state === 'wreck', null, { timeout: 180000 });
   await page.waitForTimeout(300);
   const boom26 = await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D(); const car = window.__car26;
@@ -1161,7 +1161,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(boom26.npcDead, true, 'the blast killed the NPC beside it');
   assert.equal(boom26.charcoal, '2d2926', 'the wreck stays charcoal (the taillight code no longer repaints it)');
   await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); const car = window.__car26; car.wk = { ...car.wk, wreckT: 31 }; w.player.x = car.x + 60; w._snapCamera(); });
-  await page.waitForFunction(() => window.__car26.wk.state === 'ok' && !window.__car26.wkMats, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__car26.wk.state === 'ok' && !window.__car26.wkMats, null, { timeout: 180000 });
   const prop26 = await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
     const pr = w.wrecks.props.find((q) => q.kind === 'bench');
@@ -1174,7 +1174,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   });
   assert.equal(prop26.inCar, true, 'in a car for the prop check');
   await page.keyboard.down('w');
-  await page.waitForFunction(() => window.__prop26.st.down, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__prop26.st.down, null, { timeout: 180000 });
   await page.keyboard.up('w');
   const propHit26 = await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D(); const pr = window.__prop26;
@@ -1189,7 +1189,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   });
   assert.deepEqual(carHit26, { carLost: 16, playerLost: 0 }, 'shots at a player in a car hit the car');
   await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.toggleVehicle(); window.__prop26.st = { ...window.__prop26.st, t: 61 }; w.player.x += 80; w._snapCamera(); });
-  await page.waitForFunction(() => !window.__prop26.st.down && !window.__prop26.item.down, null, { timeout: 30000 });
+  await page.waitForFunction(() => !window.__prop26.st.down && !window.__prop26.item.down, null, { timeout: 180000 });
   await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
     const pc = w.cars.find((c) => c.police && c.ai && c.npcDriver);
@@ -1445,7 +1445,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     // V_39 fix: a sideways push held for 3 s of game time strafes; the follow camera used to spin the view the whole time.
     await touch('touchStart', [t0]); await touch('touchMove', [thumb]);
     const s0 = await lpage.evaluate(() => { const w = window.__punchFace.getWorld3D(); return { yaw: w.cameraYaw, t: w.elapsed }; });
-    await lpage.waitForFunction((t) => window.__punchFace.getWorld3D().elapsed > t + 3, s0.t, { timeout: 90000 });
+    await lpage.waitForFunction((t) => window.__punchFace.getWorld3D().elapsed > t + 3, s0.t, { timeout: 180000 });
     out.sideSpin = +((await yaw()) - s0.yaw).toFixed(3);
     await touch('touchEnd', []);
     return out;
@@ -1593,8 +1593,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   perfPage.on('pageerror', (e) => errors.push(`perf: ${e.message}`));
   await perfPage.goto(URL + (URL.includes('?') ? '&' : '?') + 'perf=1');
   await perfPage.click('#enter-3d-btn', { force: true });
-  await perfPage.waitForFunction(() => window.__punchFace?.getWorld3D?.()?.perfHud, null, { timeout: 90000 });
-  await perfPage.waitForFunction(() => /fps/.test(document.getElementById('perf-hud').textContent), null, { timeout: 30000 });
+  await perfPage.waitForFunction(() => window.__punchFace?.getWorld3D?.()?.perfHud, null, { timeout: 180000 });
+  await perfPage.waitForFunction(() => /fps/.test(document.getElementById('perf-hud').textContent), null, { timeout: 180000 });
   const perfLayout = await perfPage.evaluate(() => {
     const hud = document.getElementById('perf-hud').getBoundingClientRect();
     const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;

@@ -181,3 +181,10 @@ test('V_40 only the attack and jump holds pass a drag to the camera; pedals keep
   }
   assert.match(read('js/world3d.js'), /owned: Boolean\(el\?\.closest\('\.w3d-steer-wheel, \.w3d-steer-stick, \[data-hold\]:not\(\[data-look\]\)'\)\)/);
 });
+
+test('V_40 e2e waits: UI waits get at most 20 s, anything longer is game progress and gets 180 s', () => {
+  // CI e2e timed out at 90 s waiting for a car to burn out (runners drop below 1 fps); CLAUDE.md sets the budgets.
+  const src = read('tests/e2e.cjs');
+  const bad = [...src.matchAll(/timeout: (\d+)/g)].map((m) => Number(m[1])).filter((t) => t > 20000 && t !== 180000);
+  assert.deepEqual(bad, []);
+});
