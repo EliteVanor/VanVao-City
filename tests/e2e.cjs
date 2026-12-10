@@ -1283,6 +1283,22 @@ const URL = process.argv[2] || 'http://localhost:8080/';
       unlabeled: btns.filter((b) => !b.getAttribute('aria-label')).map((b) => b.id),
     };
   });
+  // V_39: the same 4 taps while every frame takes 1 s. The browser's own click then reaches the page over
+  // 700 ms after pointerup ran (CI counted 5); it must still be dropped as the tap's duplicate.
+  await ppage.evaluate(() => {
+    window.__probeClicks = 0; window.__busyOn = true;
+    const f = () => { if (!window.__busyOn) return; const t = performance.now(); while (performance.now() - t < 1000) {} requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  });
+  const sendsBusy = [];
+  for (let i = 0; i < 4; i++) {
+    sendsBusy.push(cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 180, y: 330 }] }));
+    sendsBusy.push(cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }));
+  }
+  await Promise.all(sendsBusy);
+  await ppage.waitForTimeout(2500);
+  const busyClicks = await ppage.evaluate(() => { window.__busyOn = false; return window.__probeClicks; });
+  assert.equal(busyClicks, 4, `iphone: 4 quick taps during 1 s frames = 4 clicks (${busyClicks})`);
   await ppage.evaluate(() => document.getElementById('tap-probe').remove());
   assert.equal(v22.clicks, 4, `iphone: 4 quick taps = 4 clicks (${v22.clicks})`);
   assert.equal(v22.cancelled, 3, `iphone: the 3 quick follow-up taps have their zoom cancelled (${v22.cancelled})`);
@@ -1383,6 +1399,50 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     return { pt, solo: await run(false), joy: await run(true) };
   })();
   assert.ok(drag30.pt && drag30.solo > 0.15 && Math.abs(drag30.joy - drag30.solo) < 0.06, `V_30 iphone landscape: a slow drag turns the view the same with the joystick held ${JSON.stringify(drag30)}`);
+  // V_39 (owner: "sometimes I can't drag the view while running"): with the joystick running sideways,
+  // a second finger that starts on a thumb button or inside the joystick's zone becomes a look drag
+  // (the button's tap does not fire), and after the finger lifts the follow camera waits before it
+  // turns the view back (it used to undo the drag at once, or spin the view when the drag was dropped).
+  const look39 = await (async () => {
+    const cdp = await land.newCDPSession(lpage);
+    const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+    const info = await lpage.evaluate(() => {
+      let canvas = null;
+      for (let y = innerHeight * 0.2; y < innerHeight * 0.7 && !canvas; y += 10) for (let x = innerWidth * 0.55; x < innerWidth * 0.8; x += 10) if (document.elementFromPoint(x, y)?.id === 'world3d-canvas') { canvas = { x, y }; break; }
+      const btn = [...document.querySelectorAll('#w3d-touch .w3d-touch-right button:not([data-hold])')].find((b) => b.getBoundingClientRect().width > 0);
+      const r = btn.getBoundingClientRect();
+      window.__btnClicks39 = 0;
+      btn.addEventListener('click', () => { window.__btnClicks39++; });
+      const z = document.getElementById('w3d-joy-zone').getBoundingClientRect();
+      return { h: innerHeight, canvas, btn: { x: r.left + r.width / 2, y: r.top + r.height / 2 }, zone: { x: z.right - 30, y: z.top + 30 } };
+    });
+    const yaw = () => lpage.evaluate(() => window.__punchFace.getWorld3D().cameraYaw);
+    const t0 = { x: 90, y: info.h - 80, id: 1 };
+    const thumb = { x: 130, y: info.h - 80, id: 1 };
+    const run = async (start) => {
+      await touch('touchStart', [t0]); await touch('touchMove', [thumb]);
+      await lpage.waitForTimeout(300);
+      const y0 = await yaw();
+      await touch('touchStart', [thumb, { ...start, id: 2 }]);
+      for (let i = 1; i <= 30; i++) { await touch('touchMove', [thumb, { x: start.x - i * 4, y: start.y, id: 2 }]); await lpage.waitForTimeout(10); }
+      const y1 = await yaw();
+      await touch('touchEnd', [{ x: start.x - 120, y: start.y, id: 2 }]);
+      const e0 = await lpage.evaluate(() => window.__punchFace.getWorld3D().elapsed);
+      await lpage.waitForFunction((e) => window.__punchFace.getWorld3D().elapsed > e + 0.6, e0, { timeout: 60000 });
+      const y2 = await yaw();
+      await touch('touchEnd', []);
+      await lpage.waitForTimeout(300);
+      return { drag: +(y1 - y0).toFixed(3), after: +(y2 - y1).toFixed(3) };
+    };
+    const out = { canvas: await run(info.canvas), btn: await run(info.btn), zone: await run(info.zone) };
+    out.btnClicks = await lpage.evaluate(() => window.__btnClicks39);
+    return out;
+  })();
+  for (const k of ['canvas', 'btn', 'zone']) {
+    assert.ok(look39[k].drag > 0.15, `V_39 iphone landscape: a look drag from the ${k} turns the view while running ${JSON.stringify(look39)}`);
+    assert.ok(Math.abs(look39[k].after) < 0.1, `V_39 iphone landscape: the follow camera waits after a ${k} drag lifts ${JSON.stringify(look39)}`);
+  }
+  assert.equal(look39.btnClicks, 0, `V_39: a finger that drags off a button does not tap it ${JSON.stringify(look39)}`);
   // Hearts and stamina sit just above the hotbar on phones too (Minecraft layout), not under the minimap.
   await lpage.waitForFunction(() => document.getElementById('w3d-status')?.getBoundingClientRect().width > 0, null, { timeout: 20000 });
   const rows26 = await lpage.evaluate(() => {

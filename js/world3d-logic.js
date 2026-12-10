@@ -2624,8 +2624,16 @@ export function vehicleCameraYaw(carYaw, mode) {
  * (V_30: slow aiming drags send moves of 1 px or less, and the foot follow spun the view under them).
  */
 export const FOLLOW_PAUSE_TRAVEL_PX = 4;
-export function cameraFollowPaused({ dragging, touch, lastDragMoveAt, now, holdS = 1.2, dragTravel = 0, travelPx = FOLLOW_PAUSE_TRAVEL_PX }) {
-  if (!dragging) return false;
+/**
+ * V_39: after a touch look drag lifts, the follow camera waits this long before it starts turning
+ * the view back behind the player. It used to resume the same frame and undid most of a drag
+ * within a second while running. `lastDragEndAt` is set only for drags that really moved.
+ */
+export const FOLLOW_RESUME_S = 2;
+/** V_39: a finger that lands on a thumb button or the held joystick's zone becomes a look drag after this many px. */
+export const LOOK_ADOPT_PX = 10;
+export function cameraFollowPaused({ dragging, touch, lastDragMoveAt, now, holdS = 1.2, dragTravel = 0, travelPx = FOLLOW_PAUSE_TRAVEL_PX, lastDragEndAt = null, resumeS = FOLLOW_RESUME_S }) {
+  if (!dragging) return Boolean(touch) && lastDragEndAt != null && now - lastDragEndAt >= 0 && now - lastDragEndAt < resumeS;
   if (!touch) return true;
   if (dragTravel >= travelPx) return true;
   return lastDragMoveAt != null && now - lastDragMoveAt < holdS;

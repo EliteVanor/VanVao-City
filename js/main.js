@@ -60,8 +60,13 @@ document.addEventListener('dblclick', (e) => { if (!isTextField(e.target)) e.pre
 // button fires on pointerup (any finger), and the browser's own click that may follow is dropped.
 // Hold buttons (attack, jump, pedals) carry data-hold and handle their own pointers.
 const tapStarts = new Map(); // pointerId -> button
-let tapDone = null; // { btn, until } : the button a touch tap just fired, and how long to drop its clicks
+let tapDone = null; // { btn, until, inputUntil } : the button a touch tap just fired, and how long to drop its clicks
 let tapSending = false;
+// The browser's click carries the input time of its touch in timeStamp, and after a long frame it can
+// reach the page over 700 ms after pointerup ran (CI e2e counted 5 clicks for 4 taps). So trusted clicks
+// are timed by input time; clicks sent from code (the zoom guard) by when the handler ran.
+const TAP_CLICK_DROP_MS = 700;
+const tapWindow = (btn, e) => ({ btn, until: performance.now() + TAP_CLICK_DROP_MS, inputUntil: e.timeStamp + TAP_CLICK_DROP_MS });
 const tapButton = (t) => t?.closest?.('#screen-3d button:not([data-hold])');
 document.addEventListener('pointerdown', (e) => {
   if (e.pointerType !== 'touch') return;
@@ -73,14 +78,18 @@ document.addEventListener('pointerup', (e) => {
   const b = tapStarts.get(e.pointerId);
   tapStarts.delete(e.pointerId);
   if (!b || b.disabled || !b.isConnected) return;
+  // V_39: this finger turned into a look drag (it moved off a button): no tap, and drop the browser's click.
+  if (world3d?.isLookPointer?.(e.pointerId)) { tapDone = tapWindow(b, e); return; }
   const r = b.getBoundingClientRect();
   if (e.clientX < r.left - 6 || e.clientX > r.right + 6 || e.clientY < r.top - 6 || e.clientY > r.bottom + 6) return; // slid off: no tap
-  tapDone = { btn: b, until: performance.now() + 700 };
+  tapDone = tapWindow(b, e);
   tapSending = true;
   try { b.click(); } finally { tapSending = false; }
 }, true);
 document.addEventListener('click', (e) => {
-  if (tapSending || !tapDone || performance.now() > tapDone.until) return;
+  if (tapSending || !tapDone) return;
+  const fresh = performance.now() <= tapDone.until || (e.isTrusted && e.timeStamp <= tapDone.inputUntil);
+  if (!fresh) return;
   if (e.target?.closest?.('button') !== tapDone.btn) return;
   e.preventDefault();
   e.stopImmediatePropagation();

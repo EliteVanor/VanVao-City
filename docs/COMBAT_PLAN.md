@@ -247,6 +247,31 @@ Owner's answers: gameplay = combat feel, driving, co-op; smoothness = input feel
 - CI: an `e2e` job runs `node tests/e2e.cjs` on every PR (Playwright 1.63.0, Chromium installed in the job).
 - Not verified: how any of this feels on the owner's phone (feel is taste: owner checks), the real-phone cost of the warm-up and of the blur removal (bench card on the preview link), co-op over a real link with two phones (the unit simulation and coop-p2p cover the code path only).
 
+### Bench card (owner, 2026-12-10, PR preview, v39, landscape)
+
+`iPhone iOS 18.7 Safari · 430×932 @3x · ×1.5 1221×555 · ngang`. **ĐẠT.**
+
+| | fps | p95 ms | draw calls |
+| :--- | ---: | ---: | ---: |
+| Whole run | 50.0 | 26.0 (p50 20.0, 1% low 33.3 fps) | 1390 (max 2003) |
+| Standing, looking around | 47.6 | 27.0 | 1462 |
+| Main street | 55.6 | 24.0 | 1186 |
+| Park | 45.5 | 27.0 | 1749 |
+
+CPU p50 13 ms, p95 17 ms; 201k triangles. Against the v37 landscape card: p95 26.0 vs 23.0 ms, fps 50.0 vs 55.6, CPU p50 13 vs 12 ms. The canvas was 1221×555 this time vs 1221×511 (about 9% more pixels, the Safari bar was smaller), and it is one run each, so the gap is not pinned on V_39 (inference). Still passes with 7 ms headroom. Worth a second card on the live site after the merge.
+
+### V_39 fix after the owner's play test: look drags while running
+
+Owner: "sometimes I can't drag to move the view when running with the joystick", suspecting the auto-correct. Reproduced in iPhone 15 Pro Max landscape emulation, joystick pushed sideways:
+- A second finger that started on a thumb button or inside the joystick's zone (left 42%, bottom half) was dropped: only the canvas started a look. The foot follow camera then spun the view (−4.5 rad during the drag).
+- A drag from the canvas worked, but the follow camera resumed the frame the finger lifted and undid most of it (−0.28 of +0.36 rad in 0.7 s).
+
+Fix: a touch that lands on `#w3d-touch` or the hotbar and is not taken by a control (the free joystick, hold buttons and the steering wheel stop its pointerdown) becomes the look drag after `LOOK_ADOPT_PX` (10 px); main.js then fires no tap for it (`isLookPointer`). After a touch drag that moved, the follow camera waits `FOLLOW_RESUME_S` (2 s) before turning the view back. Measured after: drags from the canvas, a button and the joystick zone turn 0.33–0.63 rad, drift after lift ≤ 0.03 rad. e2e checks all three and that the button's tap did not fire. Not verified on the real phone (owner).
+
+### V_39 fix: CI counted 5 clicks for 4 quick taps
+
+The new CI e2e job failed "iphone: 4 quick taps = 4 clicks (5)". Reproduced locally by making every frame take 1 s: the browser's own click for the first tap reached the page 1.26 s after pointerup ran, past the 700 ms window that drops it, so the button counted it as a second click. CPU throttling alone did not reproduce it. The click's `e.timeStamp` equals the pointerup's input time, so trusted clicks are now timed by input time (`tapWindow`, `inputUntil`); clicks sent from code (the zoom guard) still use handler time, since their timeStamp is "now". e2e repeats the 4 taps during 1 s frames. On a phone this only matters after a hitch over 700 ms.
+
 ## Handoff: V_40
 
 - Owner: play the PR preview on the phone (stick, steering, shooting, a crash, co-op if a friend is around) and run `?perf=bench` in landscape; compare with the V_37 landscape card (p95 23.0 ms, a 120+ ms spike at the start).
