@@ -62,11 +62,13 @@ test('V_35: wrangler.jsonc serves dist/ as static assets for the vanvaocity Work
   assert.match(build, /^mkdir dist$/m);
 });
 
-test('V_36: public links point at the live Cloudflare site, not GitHub Pages', () => {
+test('V_36/V_38: play links point at Cloudflare; GitHub Pages appears only as the labelled fallback', () => {
   const LIVE = 'https://vanvaocity.elitevanor.workers.dev/';
-  for (const f of ['README.md', 'docs/README.en.md', 'index.html']) {
-    const src = readFileSync(join(ROOT, f), 'utf8');
-    assert.doesNotMatch(src, /elitevanor\.github\.io/, `${f} still links to GitHub Pages`);
+  assert.doesNotMatch(readFileSync(join(ROOT, 'index.html'), 'utf8'), /elitevanor\.github\.io/);
+  for (const [f, word] of [['README.md', 'dự phòng'], ['docs/README.en.md', 'fallback']]) {
+    const lines = readFileSync(join(ROOT, f), 'utf8').split('\n').filter((l) => /elitevanor\.github\.io/.test(l));
+    assert.equal(lines.length, 1, `${f}: exactly one GitHub Pages link, the fallback`);
+    assert.ok(lines[0].includes(word), `${f}: the GitHub Pages link must be labelled as the fallback`);
   }
   assert.match(readFileSync(join(ROOT, 'index.html'), 'utf8'), new RegExp(`og:image" content="${LIVE.replace(/\./g, '\\.')}assets/social\\.png"`));
   assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), new RegExp(LIVE.replace(/\./g, '\\.')));

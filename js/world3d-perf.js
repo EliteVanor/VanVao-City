@@ -4,7 +4,7 @@
 import {
   createFrameStats, pushFrame, summarize, perfVerdict, benchPose, benchReportText,
   BENCH_ROUTE, BENCH_SECONDS, PERF_BAR,
-} from './perf-logic.js?v=37';
+} from './perf-logic.js?v=38';
 
 const VERSION = (() => {
   try { return `v${new URL(import.meta.url).searchParams.get('v') || '?'}`; } catch { return 'v?'; }
@@ -19,6 +19,14 @@ export function deviceLine(nav = navigator, scr = screen, dpr = devicePixelRatio
     : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'browser';
   const os = ios && (model === 'iPhone' || model === 'iPad') ? ` iOS ${ios[1]}.${ios[2]}` : '';
   return `${model}${os} ${browser} · ${scr.width}×${scr.height} @${+dpr.toFixed(2)}x`;
+}
+
+/** "ngang" (landscape) or "dọc" (portrait) from the canvas size "W×H". iPhones report
+ *  screen.width×height in portrait whatever the orientation, so the card needs this. */
+export function orientationLabel(canvas) {
+  const m = String(canvas || '').match(/(\d+)×(\d+)/);
+  if (!m) return '';
+  return +m[1] >= +m[2] ? 'ngang' : 'dọc';
 }
 
 const CSS = `
@@ -161,7 +169,7 @@ export function createPerfHud(world, opts = {}) {
     }
     const sum = summarize(b.all);
     const segs = BENCH_ROUTE.map((seg, i) => ({ id: seg.id, label: seg.label, sum: summarize(b.segs[i]) }));
-    const device = `${deviceLine()} · ×${b.ratio} ${b.canvas}`;
+    const device = `${deviceLine()} · ×${b.ratio} ${b.canvas} · ${orientationLabel(b.canvas)}`;
     const report = { sum, segs, device, version: VERSION, verdict: perfVerdict(sum), frames: Array.from(b.all.ms.subarray(0, Math.min(b.all.n, b.all.cap))) };
     report.text = benchReportText(report);
     ctl.lastReport = report;
