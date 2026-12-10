@@ -27,7 +27,7 @@ import {
   cameraPitchLimits, applyLookDelta, firstPersonLookDir, FIRST_PERSON_ENTRY_PITCH, scopeViewStep,
   vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, cameraClearFraction, isPointInsideBuilding, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
-  stepWanted, addWantedStar, smoothSteer, addShake, stepShake, shakeOffset, crashShake, lerpAngle, vehicleCameraYaw, cameraFollowPaused, stepAbandonedCar, getTimeOfDayPalette, spendCash, earnCash, cleanCash, hiddenNpcStep,
+  stepWanted, addWantedStar, LOOK_ADOPT_PX, FOLLOW_PAUSE_TRAVEL_PX, smoothSteer, addShake, stepShake, shakeOffset, crashShake, lerpAngle, vehicleCameraYaw, cameraFollowPaused, stepAbandonedCar, getTimeOfDayPalette, spendCash, earnCash, cleanCash, hiddenNpcStep,
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
@@ -1933,7 +1933,13 @@ export class World3D {
     return cameraFollowPaused({
       dragging: this.dragging, touch: Boolean(this.cb.isTouchLayout?.()),
       lastDragMoveAt: this._lastDragMoveAt, now: this.elapsed, dragTravel: this._dragTravel || 0,
+      lastDragEndAt: this._lastDragEndAt ?? null,
     });
+  }
+
+  /** V_39: true while touch pointer `id` is a look drag that started off the canvas (main.js then fires no tap). */
+  isLookPointer(id) {
+    return Boolean(this._lookPointers?.has(id));
   }
 
   _recentMouseLook() {
@@ -3031,6 +3037,32 @@ export class World3D {
       this._dragTravel = 0;
       audio.unlockAudio();
     });
+    // V_39: a look drag may start anywhere a finger is not already busy. A second finger that lands on
+    // a thumb button, the hotbar or the joystick's zone (while the joystick is held) used to be dropped,
+    // and the foot follow camera then spun the view under it. Once it moves LOOK_ADOPT_PX it becomes
+    // the look drag (its tap is cancelled). Controls that take a finger (the free joystick, hold
+    // buttons, the steering wheel) stop its pointerdown, so it never reaches this window listener.
+    // (Touch pointers are implicitly captured by their target, so hasPointerCapture cannot tell them apart.)
+    this._lookCandidates = new Map();
+    this._lookPointers = new Set();
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch' || e.target === this.canvas) return;
+      const t = e.target;
+      if (!t?.closest?.('#w3d-touch, #w3d-hotbar-wrap') || t.closest('[data-hold], .w3d-steer-wheel, .w3d-steer-stick')) return;
+      this._lookCandidates.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    });
+    window.addEventListener('pointermove', (e) => {
+      const c = this._lookCandidates.get(e.pointerId);
+      if (!c) return;
+      if (Math.abs(e.clientX - c.x) + Math.abs(e.clientY - c.y) < LOOK_ADOPT_PX) return;
+      this._lookCandidates.delete(e.pointerId);
+      if (!this.running || this.dragPointerId !== null) return;
+      this.dragging = true;
+      this.dragPointerId = e.pointerId;
+      this.lastPointer = { x: e.clientX, y: e.clientY };
+      this._dragTravel = 0;
+      this._lookPointers.add(e.pointerId);
+    });
     window.addEventListener('pointermove', (e) => {
       this._syncMouseButtons(e);
       if (this._rightPress && document.pointerLockElement === this.canvas) this._rightPress.moved = this._rightPress.moved || Math.abs(e.movementX) + Math.abs(e.movementY) > 2;
@@ -3069,7 +3101,11 @@ export class World3D {
         this._syncMouseButtons(e);
         if (e.type === 'pointerup' && e.buttons) return; // another button is still held: keep dragging
       }
+      this._lookCandidates?.delete(e.pointerId);
+      this._lookPointers?.delete(e.pointerId);
       if (e.pointerId === this.dragPointerId) {
+        // V_39: a touch drag that really turned the view holds the follow camera off for a moment.
+        if (e.pointerType === 'touch' && (this._dragTravel || 0) >= FOLLOW_PAUSE_TRAVEL_PX) this._lastDragEndAt = this.elapsed;
         this.dragging = false;
         this.dragPointerId = null;
       }
