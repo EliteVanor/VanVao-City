@@ -233,7 +233,28 @@ Landscape beats portrait (p95 23.0 vs 26.0 ms) even with more draw calls: the ca
 - The bench card ends its device line with `dọc` (portrait) or `ngang` (landscape), from the canvas size: iPhones report `screen` in portrait whatever the orientation, and the owner's second card was a portrait copy of the first.
 - Cache bust `?v=38`. CLAUDE.md now says any js/css change must bump it, because `_headers` caches js/css as immutable for a year.
 
-## Handoff: V_39 (owner: optimize code, gameplay, smoothness)
+## What V_39 shipped (feel: input, driving, combat, co-op; first-use hitches)
+
+Owner's answers: gameplay = combat feel, driving, co-op; smoothness = input feel first, then hitches, then frame rate; phone first (landscape, iPhone 15 Pro Max); code = CI e2e now, the `_step` split in V_40.
+
+- Input (touch stick): before, any push past 5% walked at full speed, so the stick was an on/off switch. Now `stickThrottle` (world3d-logic.js, `STICK_RESPONSE`): a 12% dead zone (a resting thumb stays still), then 30% walk speed rising to full at 60% push; the walk animation slows with it. Keys still give 1. The knob travel follows the drawn ring (41% of its width, read on each touch-down), not a fixed 44 px.
+- Driving: `smoothSteer` eases the wheel (full lock in about 0.15 s, back to centre faster), so a tap on an arrow or a key no longer snaps to full lock in one frame. `steerGrip` keeps full turning from 6 m/s to half the top speed, then eases to 70% at top speed (and on nitro); drifting still multiplies on top. Every car starts with the wheel centred.
+- Camera shake (`CAMERA_SHAKE`, `SHAKE_KICK`, trauma model, pure): shots by fire mode (sniper 0.34, shotgun 0.28, pistol 0.1, automatic 0.08, beam 0; half when scoped), melee hits, getting hurt, blasts by distance (`blastShake`, none past 22 m), crashes by the speed lost (`crashShake`, none under 3 m/s). The offset is laid on for the draw only (`_render` restores the camera), so the follow lerp never sees it. Reduced motion turns it off. Photo mode has none.
+- Hit feedback: a dry tick per frame with hits (`hitTick`, one per frame however many pellets landed) and a two-note ding on a knock-out (`killDing`), synthesized in audio.js. Every hit shoves the target (`flinchPush`: knockback 0.7 m with the hop, melee 0.35, heavy and shotgun 0.22, bullets 0.1) and rocks it back for 0.18 s (`flinchLean`).
+- Co-op: remote players and cars now move with their own velocity between states (`trackRemote`, `stepRemote` in world3d-mp-logic.js; cars use their sent speed and heading, people the last two states). A plain chase trailed a car at 30 m/s by about 2.5 m and moved in 18 Hz steps; the unit test now measures under 0.6 m. A jump over 15 m (respawn, fast travel) carries no velocity, and a friend who stops sending stops after 0.2 s of lead.
+- Hitches: `warmShaders` (world3d-batch.js) compiles every program once in `start()` with hidden objects shown for the call. Measured in iPhone 15 Pro Max landscape emulation: 6 programs used to link mid-play (driving east and north, first shot); now 36 are linked up front and 0 mid-play (driving, shooting, a car, night). Cost about 150 ms once at the open (swiftshader). Facade kits now stop at `BUILDING_LOD.*.buildBudgetMs` (3 ms phone, 4 ms desktop; one always builds) as well as 4 a frame. Measured kit builds: about 1.2 ms each, at most 2.1 ms (swiftshader CPU).
+- Frame rate (PERF-09): no backdrop blur on controls over the 3D view (touch buttons, joystick, steering wheel and stick); fills are a little denser instead. Only the open toy wheel keeps its blur. A test checks.
+- CI: an `e2e` job runs `node tests/e2e.cjs` on every PR (Playwright 1.63.0, Chromium installed in the job).
+- Not verified: how any of this feels on the owner's phone (feel is taste: owner checks), the real-phone cost of the warm-up and of the blur removal (bench card on the preview link), co-op over a real link with two phones (the unit simulation and coop-p2p cover the code path only).
+
+## Handoff: V_40
+
+- Owner: play the PR preview on the phone (stick, steering, shooting, a crash, co-op if a friend is around) and run `?perf=bench` in landscape; compare with the V_37 landscape card (p95 23.0 ms, a 120+ ms spike at the start).
+- Tuning knobs if something feels off: `STICK_RESPONSE`, `STEER_FEEL`, `CAMERA_SHAKE` / `SHAKE_KICK` (world3d-logic.js), `COMBAT_RULES.flinch*`, `REMOTE_SMOOTH` (world3d-mp-logic.js).
+- Next (agreed): split `World3D._step` (about 1,500 lines) into on-foot, vehicles, NPCs and pickups, following the `world.combat` pattern; pin it first with the e2e that now runs in CI.
+- Still open: PERF-02 (freeze static matrices), PERF-08 (per-frame allocations), PERF-10 (facade kit LRU), PERF-07, a meta CSP (SEC-06), the real-iPhone check of joystick + drag (V_30).
+
+## Older handoff: V_39 (kept for reference)
 
 Goal: the owner asked for one round on three things: optimize the code, gameplay, and smoothness. Plan it with `product-rounds`; ask the owner first (how-i-work section 2), in one numbered list:
 1. Gameplay: what feels missing or annoying when they play (missions, combat feel, driving, progression, co-op)? Ask for 2 to 5 games or moments they like.
