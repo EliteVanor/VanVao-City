@@ -1,3 +1,4 @@
+import { rewardOpensCinema } from './game-logic.js?v=37';
 // Mèowami city layout rules (V_16): which way each building faces, where its door is,
 // its collision walls, civic stations and NPC jobs. Pure data and math: no DOM, no THREE.
 //
@@ -345,7 +346,7 @@ export function stepPatrol(state, route, speed, dt) {
 
 /** True when collecting this prize should open the full-screen cinema (it has a video). */
 export function prizeOpensCinema(prize) {
-  return Boolean(prize && prize.index === 2 && (prize.reward?.videoSrc || prize.reward?.videoKey));
+  return rewardOpensCinema(prize?.reward); // V_33: any video prize, the same rule as the 2D arena
 }
 
 // ---------------------------------------------------------------------------------------------

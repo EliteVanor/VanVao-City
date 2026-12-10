@@ -73,6 +73,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   let popups = 0;
   for (let i = 0; i < 150 && (await state()).phase !== 'ko'; i++) {
     if (await page.isVisible('#reward-layer')) { popups++; await page.click('#reward-ok'); await page.waitForTimeout(300); continue; }
+    if (await page.isVisible('#cinema-layer')) { popups++; await page.keyboard.press('Escape'); await page.waitForTimeout(300); continue; }
     const p = await head();
     await page.mouse.click(p.x, p.y);
     await page.waitForTimeout(110);
@@ -92,6 +93,36 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(await page.textContent('#hud-life'), 'văn ngu 2', 'second life is labeled văn ngu 2');
   assert.equal(await page.evaluate(() => window.__punchFace.game.bruises.length), 0, 'bruises heal on respawn');
 
+  // V_33: the 1000-point prize is a video: it plays full screen with sound, not in the small card.
+  // Set the score just under 1000 (lower if the run already passed it) so the crossing always happens here.
+  const scoreBefore = (await state()).score;
+  await page.evaluate(() => { const g = window.__punchFace.game; g.state = { ...g.state, score: 990 }; });
+  {
+    for (let i = 0; i < 20 && !(await page.isVisible('#cinema-layer')); i++) {
+      if (await page.isVisible('#reward-layer')) { await page.click('#reward-ok'); continue; }
+      const p = await head();
+      await page.mouse.click(p.x, p.y);
+      await page.waitForTimeout(150);
+    }
+    await page.waitForSelector('#cinema-layer:not([hidden])', { timeout: 10000 });
+    await page.waitForFunction(() => document.getElementById('cinema-video').currentTime > 0.3, null, { timeout: 20000 });
+    const cine2d = await page.evaluate(() => {
+      const v = document.getElementById('cinema-video');
+      const r = document.getElementById('cinema-layer').getBoundingClientRect();
+      const top = document.elementFromPoint(innerWidth / 2, innerHeight * 0.75);
+      return { muted: v.muted, paused: v.paused, w: r.width, h: r.height, onTop: Boolean(top?.closest('#cinema-layer')), caption: document.getElementById('cinema-caption').textContent };
+    });
+    assert.equal(cine2d.paused, false, '2D 1000-point video plays');
+    assert.equal(cine2d.muted, false, '2D 1000-point video plays with sound');
+    assert.ok(cine2d.w === 1280 && cine2d.h === 720, `2D video covers the window (${cine2d.w}x${cine2d.h})`);
+    assert.equal(cine2d.onTop, true, 'the video sits above any reward card (e2e repeats the 600 prize, so one fires at 1000 too)');
+    assert.match(cine2d.caption, /1000/, 'the caption names the 1000-point prize');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#cinema-layer', { state: 'hidden', timeout: 5000 });
+    while (await page.isVisible('#reward-layer')) { await page.click('#reward-ok'); await page.waitForTimeout(300); }
+    await page.evaluate((sc) => { const g = window.__punchFace.game; g.state = { ...g.state, score: Math.max(g.state.score, sc) }; }, scoreBefore);
+  }
+
   // 3D Mèowami City v17 world check: return home, enter 3D world, verify 180 buildings, >= 85 NPCs, 28 cars, toys, photo mode, mobile controls, 3/3 prizes + tasks, and V_9 features
   await page.click('#btn-home');
   await page.waitForSelector('#screen-entrance.active');
@@ -102,9 +133,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=36'),
-      import('./js/world3d-art.js?v=36'),
-      import('./js/audio.js?v=36'),
+      import('./js/world3d-logic.js?v=37'),
+      import('./js/world3d-art.js?v=37'),
+      import('./js/audio.js?v=37'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -299,7 +330,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=36');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=37');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -321,7 +352,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=36');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=37');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -725,8 +756,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const v21 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const city = await import('/js/world3d-city-logic.js?v=36');
-    const act = await import('/js/world3d-activities-logic.js?v=36');
+    const city = await import('/js/world3d-city-logic.js?v=37');
+    const act = await import('/js/world3d-activities-logic.js?v=37');
     w._updateDetailCull?.(true);
     let driversHidden = 0; let drivers = 0; let laneOff = 0; let laneCars = 0;
     for (const c of w.cars) {
@@ -847,7 +878,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(await page.evaluate(() => window.__v23npc.mesh.root.visible), false, 'the dead NPC vanished in a puff');
   const shop23 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=36');
+    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=37');
     const post = BUILDING_INTERACTIONS.find((it) => it.specialAction === 'clearWanted');
     w.cash = 5000;
     const v = w.combat.vendor;
@@ -938,7 +969,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.waitForFunction(() => !window.__punchFace.getWorld3D().combat.dead, null, { timeout: 90000 });
   const resp31 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { SPAWN_POINT } = await import('./js/world3d-combat-logic.js?v=36');
+    const { SPAWN_POINT } = await import('./js/world3d-combat-logic.js?v=37');
     return { inCar: !!w.inCar, d: Math.hypot(w.player.x - SPAWN_POINT.x, w.player.z - SPAWN_POINT.z) };
   });
   assert.ok(!resp31.inCar && resp31.d < 3, `V_31: respawn leaves the car and lands at the spawn point ${JSON.stringify(resp31)}`);
@@ -1163,7 +1194,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     const w = window.__punchFace.getWorld3D();
     const car = w.cars.find((c) => c.kind === 'car' && !c.spec?.police && c.mesh.paintTargets?.length);
     const ud = car.mesh.userData;
-    const art = await import('/js/world3d-art.js?v=36');
+    const art = await import('/js/world3d-art.js?v=37');
     const before = car.mesh.paintTargets[0].material;
     art.repaintVehicle3D(car.mesh, '#33cc66');
     const repainted = car.mesh.paintTargets[0].material !== before;
@@ -1363,6 +1394,31 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.ok(camEnter.goalHidden && camDrive.goalHidden, 'ipad: no goal hint chip over the road');
   await ipad.close();
 
+  // V_33: on a landscape phone (about 375 px tall) the whole prize card, Okay button included, fits on screen.
+  for (const devName of ['iPhone SE (3rd gen) landscape', 'iPhone 15 Pro Max landscape']) {
+    const dev = devices[devName] || devices['iPhone 13 landscape'];
+    const cardCtx = await browser.newContext({ ...dev });
+    const cardPage = await cardCtx.newPage();
+    cardPage.on('pageerror', (e) => errors.push(`card: ${e.message}`));
+    await cardPage.goto(URL);
+    await cardPage.click('#enter-btn', { force: true });
+    await cardPage.waitForSelector('#screen-game.active');
+    for (const i of [0, 1]) {
+      await cardPage.evaluate((k) => { const { game, popup } = window.__punchFace; popup.push({ reward: game.rewards[k], at: game.rewards[k].score }); }, i);
+      await cardPage.waitForSelector('#reward-layer:not([hidden])');
+      await cardPage.waitForTimeout(700); // the card pops in
+      const fit = await cardPage.evaluate(() => {
+        const c = document.getElementById('reward-card').getBoundingClientRect();
+        const ok = document.getElementById('reward-ok').getBoundingClientRect();
+        return { top: c.top, bottom: c.bottom, okBottom: ok.bottom, h: innerHeight, scroll: document.getElementById('reward-card').scrollHeight - document.getElementById('reward-card').clientHeight };
+      });
+      assert.ok(fit.top >= 0 && fit.bottom <= fit.h && fit.okBottom <= fit.h && fit.scroll <= 1, `${devName}: prize card ${i + 1} fits (${JSON.stringify(fit)})`);
+      await cardPage.click('#reward-ok');
+      await cardPage.waitForSelector('#reward-layer', { state: 'hidden' });
+    }
+    await cardCtx.close();
+  }
+
   // V_32: the perf overlay is off unless the URL asks; no invite question on a plain visit.
   const plain = await page.evaluate(() => ({
     perf: window.__punchFace.getWorld3D().perf ?? null,
@@ -1412,7 +1468,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v36 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors) + V_21 (lanes, balloon, seats, knees, floor 2, cat) + V_22 (no iPhone zoom, glyph thumb controls) + V_23 (combat, vendor, armor, respawn) + V_24 (60-gun armory, pier vendor, scope) + V_25 (status rows, hotbar, stamina, armor seller) + V_26 (car damage, wrecks, props, police fire) + V_27 (wheel zoom, two-finger taps, bottom hotbar, fewer draw calls) + V_28 (empty-hands HUD) + V_29 (merge by area, shadow stand-ins) + V_30 (first-person scope, two-finger look) + V_31 (review fixes: respawn, safe places, video pause, frame guard, pools) + V_32 (perf overlay, bench card), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v37 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors) + V_21 (lanes, balloon, seats, knees, floor 2, cat) + V_22 (no iPhone zoom, glyph thumb controls) + V_23 (combat, vendor, armor, respawn) + V_24 (60-gun armory, pier vendor, scope) + V_25 (status rows, hotbar, stamina, armor seller) + V_26 (car damage, wrecks, props, police fire) + V_27 (wheel zoom, two-finger taps, bottom hotbar, fewer draw calls) + V_28 (empty-hands HUD) + V_29 (merge by area, shadow stand-ins) + V_30 (first-person scope, two-finger look) + V_31 (review fixes: respawn, safe places, video pause, frame guard, pools) + V_32 (perf overlay, bench card) + V_33 (2D video prize full screen, prize card fits landscape phones), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

@@ -182,7 +182,13 @@ Style spec, reverse-engineered from the owner's Pixel Gun 3D armory screenshot (
 - The lucky-cat radar no longer plays its "ting" (`luckyChime` removed; owner request). The HUD still shows the distance.
 - Test notes: coop-p2p pauses both worlds during a join (two swiftshader tabs starved the WebRTC handshake past the 9 s join timer, on main too: 51 ms when paused) and cuts the car fuse short (game time runs at 0.1× wall time at 2 fps).
 
-## Handoff: V_33 (B fixes, after the owner's iPhone numbers)
+## What V_33 shipped (video prize full screen, prize card on phones, README)
+
+- Any prize with a video (`videoSrc` or `videoKey`) plays in the full-window cinema, in 2D and 3D: `rewardOpensCinema` in `game-logic.js` decides it, and `prizeOpensCinema` uses it. Picture prizes (300, 600) keep their card (owner).
+- The reward card fits a landscape phone: under `max-height: 520px` it turns into a two-column grid (picture left, text and Okay right). e2e checks the card and its Okay button stay on screen on iPhone SE and 15 Pro Max landscape, and that the 1000 prize video plays unmuted on top.
+- README rewritten from the real counts (Vietnamese first, short English section). Cache bust `?v=37`.
+
+## Handoff: V_34 (B fixes, after the owner's iPhone numbers)
 
 - Waiting on: the owner runs `?perf=bench` on the iPhone 15 Pro Max (Safari, landscape) and sends the card. Keep the first card as the baseline.
 - Then one candidate at a time, each re-measured with the bench on the phone: drop `backdrop-filter` on the touch buttons (PERF-09); freeze static matrices after `_mergeByArea` (`matrixAutoUpdate = false`, reuse `_moverSkip`) (PERF-02); cut per-frame allocations (palette 3× a frame, critter and toy copies, the `mp.tick` literal) (PERF-08); facade kit LRU + one build per tick (PERF-10); read the canvas size once per frame (PERF-07). If the card says JS ms is well under 33 while fps misses, the cost is on the GPU: look at pixel ratio, shadows and overdraw first, not JS.

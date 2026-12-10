@@ -1,20 +1,20 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS } from './game-logic.js?v=36';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=36';
-import { loadJSON, saveJSON } from './storage.js?v=36';
-import { loadFriendFace } from './face.js?v=36';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=36';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=36';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=36';
-import { Entrance } from './entrance.js?v=36';
-import { setBoil } from './crayon.js?v=36';
-import { loadRewards, RewardPopup } from './rewards.js?v=36';
-import { PrizeCinema } from './cinema.js?v=36';
-import { getBlob } from './storage.js?v=36';
-import * as audio from './audio.js?v=36';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=36';
-import { createArmory } from './world3d-armory.js?v=36';
+import { TOOLS, rewardOpensCinema } from './game-logic.js?v=37';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=37';
+import { loadJSON, saveJSON } from './storage.js?v=37';
+import { loadFriendFace } from './face.js?v=37';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=37';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=37';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=37';
+import { Entrance } from './entrance.js?v=37';
+import { setBoil } from './crayon.js?v=37';
+import { loadRewards, RewardPopup } from './rewards.js?v=37';
+import { PrizeCinema } from './cinema.js?v=37';
+import { getBlob } from './storage.js?v=37';
+import * as audio from './audio.js?v=37';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=37';
+import { createArmory } from './world3d-armory.js?v=37';
 
 const $ = (id) => document.getElementById(id);
 
@@ -187,15 +187,15 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=36'),
-      import('./world3d-logic.js?v=36'),
-      import('./world3d-events.js?v=36'),
-      import('./world3d-touch.js?v=36'),
+      import('./world3d.js?v=37'),
+      import('./world3d-logic.js?v=37'),
+      import('./world3d-events.js?v=37'),
+      import('./world3d-touch.js?v=37'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=36').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=37').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -271,7 +271,7 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=36')
+      import('./world3d-perf.js?v=37')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
@@ -362,7 +362,7 @@ const cinema = new PrizeCinema({
   onClose: () => world3d?.setCinemaOpen?.(false),
 });
 let cinemaUrl = null;
-// Third 3D prize (V_16): its video plays full screen with sound for everyone in the room.
+// Video prizes play full screen with sound: 3D prize 3 for everyone in the room (V_16), and the 2D arena's (V_33).
 async function playPrizeCinema(m) {
   const r = m.reward || {};
   let src = r.videoSrc || '';
@@ -382,7 +382,8 @@ let comboTimer;
 
 const game = new Game($('arena'), {
   onState: (s) => updateHud(s),
-  onMilestone: (m) => popup.push(m),
+  // V_33: a video prize (the 1000-point one by default) plays full screen with sound, like 3D prize 3.
+  onMilestone: (m) => (rewardOpensCinema(m.reward) ? playPrizeCinema({ ...m, label: m.label || `⭐ ${m.at} điểm` }) : popup.push(m)),
   onEvent: (type, n) => {
     if (type === 'combo') {
       const el = $('hud-combo');

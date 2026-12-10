@@ -5,9 +5,9 @@ import { readFileSync } from 'node:fs';
 import {
   ROOM_RULES, RATE_RULES, ROOM_CHARS, normalizeRoomCode, generateRoomCode, hostRoomCode,
   bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName, remotePrizeAllowed,
-} from '../js/world3d-mp-logic.js?v=36';
-import { WorldMultiplayer } from '../js/world3d-mp.js?v=36';
-import { PRIZE_SPOTS } from '../js/world3d-logic.js?v=36';
+} from '../js/world3d-mp-logic.js?v=37';
+import { WorldMultiplayer } from '../js/world3d-mp.js?v=37';
+import { PRIZE_SPOTS } from '../js/world3d-logic.js?v=37';
 
 const bytes = (vals) => (n) => Uint8Array.from({ length: n }, (_, i) => vals[i % vals.length]);
 
@@ -249,8 +249,8 @@ test('mp: a claim sent just before the state that proves it waits for that state
 import {
   PERF_BAR, createFrameStats, pushFrame, summarize, perfVerdict, quantile, benchPose,
   BENCH_ROUTE, BENCH_SECONDS, benchReportText,
-} from '../js/perf-logic.js?v=36';
-import { getGroundHeight, PLATFORMS, resolveBuildingCollisions, isWaterPoint } from '../js/world3d-logic.js?v=36';
+} from '../js/perf-logic.js?v=37';
+import { getGroundHeight, PLATFORMS, resolveBuildingCollisions, isWaterPoint } from '../js/world3d-logic.js?v=37';
 
 test('perf: quantiles, fps from the median, and the steady-30 bar', () => {
   assert.equal(quantile([1, 2, 3, 4], 0.5), 2);
@@ -320,4 +320,25 @@ test('the lucky-cat radar makes no sound (owner: no "ting ting" near a cat)', ()
   const audio = readFileSync(new URL('../js/audio.js', import.meta.url), 'utf8');
   assert.ok(!/luckyChime/.test(world) && !/luckyChime/.test(audio));
   assert.match(world, /if \(!ev \|\| ev\.type === 'radar'\) return;/);
+});
+
+// === V_33: every video prize plays full screen, in 2D and 3D ===
+import { rewardOpensCinema } from '../js/game-logic.js?v=37';
+import { prizeOpensCinema } from '../js/world3d-city-logic.js?v=37';
+import { DEFAULT_REWARDS } from '../js/defaults.js?v=37';
+
+test('a prize with a video opens the full-screen player, a picture prize keeps the card', () => {
+  assert.deepEqual(DEFAULT_REWARDS.map(rewardOpensCinema), [false, false, true]); // the 1000-point prize
+  assert.equal(DEFAULT_REWARDS[2].score, 1000);
+  assert.equal(rewardOpensCinema({ videoKey: 'upload-1' }), true); // a video the player uploaded
+  assert.equal(rewardOpensCinema({ imageSrc: 'a.png' }), false);
+  assert.equal(rewardOpensCinema(null), false);
+  // 3D follows the same rule for any prize, not only the third.
+  assert.equal(prizeOpensCinema({ index: 0, reward: { videoSrc: 'x.mp4' } }), true);
+  assert.equal(prizeOpensCinema({ index: 2, reward: { title: 'no video' } }), false);
+});
+
+test('the 2D arena routes video milestones to the cinema', () => {
+  const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  assert.match(main, /onMilestone: \(m\) => \(rewardOpensCinema\(m\.reward\) \? playPrizeCinema/);
 });

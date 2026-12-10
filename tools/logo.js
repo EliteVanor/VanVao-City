@@ -2,8 +2,8 @@
 // Drawn with the game's own helpers, so it matches the game. Render the PNGs with
 // `node tools/logo.cjs` while `npm start` is running.
 
-import { crayon, blob, wobRect, starPath, scribbleLine, setBoil, INK, PAPER } from '../js/crayon.js?v=36';
-import { FACE_W, FACE_H, OUTSIDE_PAD, loadFriendFace } from '../js/face.js?v=36';
+import { crayon, blob, wobRect, starPath, scribbleLine, setBoil, INK, PAPER } from '../js/crayon.js?v=37';
+import { FACE_W, FACE_H, OUTSIDE_PAD, loadFriendFace } from '../js/face.js?v=37';
 
 const RED = '#e53935', YELLOW = '#ffe14d', SUN = '#ffd84a';
 
