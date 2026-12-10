@@ -99,3 +99,57 @@ export function remotePrizeAllowed({ peer, prize, nowS, lastAt = -Infinity, pick
   if (Math.abs((prize.y || 0) - y) > RATE_RULES.prize.heightM) return false;
   return Math.hypot(prize.x - x, prize.z - z) <= reach;
 }
+
+/**
+ * V_39: smooth remote players and the cars they drive. States arrive about 18 times a second, so
+ * chasing the last one left a fast car metres behind and moving in steps. Each state now carries a
+ * velocity (from the last two states, or the car's own speed and heading), the drawn body aims at
+ * where that velocity says the friend is now (at most `maxLead` s ahead), and eases there at `rate`.
+ * A jump over `snapDist` (respawn, fast travel) carries no velocity, so it never shoots past.
+ * Times are the receiving world's seconds.
+ */
+export const REMOTE_SMOOTH = { rate: 12, maxLead: 0.2, snapDist: 15, maxSpeed: 60 };
+
+export function trackRemote(prev, next, nowS, rules = REMOTE_SMOOTH) {
+  const out = { x: next.x || 0, y: next.y || 0, z: next.z || 0, vx: 0, vz: 0, at: nowS };
+  if (Number.isFinite(next.speed) && Number.isFinite(next.yaw)) {
+    out.vx = Math.sin(next.yaw) * next.speed;
+    out.vz = Math.cos(next.yaw) * next.speed;
+  } else if (prev && nowS - prev.at > 0.005 && nowS - prev.at < 1) {
+    const dt = nowS - prev.at;
+    const dx = out.x - prev.x;
+    const dz = out.z - prev.z;
+    if (Math.hypot(dx, dz) <= rules.snapDist) {
+      // Half the new reading, half the old one: one late packet must not double the speed.
+      out.vx = (dx / dt + (prev.vx || 0)) * 0.5;
+      out.vz = (dz / dt + (prev.vz || 0)) * 0.5;
+    }
+  }
+  const v = Math.hypot(out.vx, out.vz);
+  if (v > rules.maxSpeed) { out.vx *= rules.maxSpeed / v; out.vz *= rules.maxSpeed / v; }
+  return out;
+}
+
+/** Where a tracked remote should be drawn now: its last state moved on by its velocity. */
+export function predictRemote(track, nowS, rules = REMOTE_SMOOTH) {
+  if (!track) return null;
+  const lead = Math.max(0, Math.min(rules.maxLead, nowS - track.at));
+  return { x: track.x + track.vx * lead, y: track.y, z: track.z + track.vz * lead };
+}
+
+/**
+ * One frame of a remote body: carried along by the tracked velocity, then eased toward the
+ * prediction. A plain chase trails a steady mover by speed / rate (2.5 m for a car at 30 m/s);
+ * moving with the velocity first leaves no trail. Once the last state is older than `maxLead`
+ * the velocity is stale and only the ease runs, so a friend who stopped sending never drifts off.
+ */
+export function stepRemote(cur, track, nowS, dt, rules = REMOTE_SMOOTH) {
+  if (!track) return { x: cur.x, z: cur.z };
+  const step = Math.max(0, dt || 0);
+  const fresh = nowS - track.at < rules.maxLead;
+  const x = cur.x + (fresh ? track.vx * step : 0);
+  const z = cur.z + (fresh ? track.vz * step : 0);
+  const aim = predictRemote(track, nowS, rules);
+  const k = Math.min(1, step * rules.rate);
+  return { x: x + (aim.x - x) * k, z: z + (aim.z - z) * k };
+}

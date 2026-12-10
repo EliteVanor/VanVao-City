@@ -55,7 +55,9 @@ export function createTouchController({
   let originX = 0;
   let originY = 0;
   let autoSprint = false;
-  const maxR = 44;
+  // V_39: the knob's travel follows the drawn ring (108 px, 92 px on small phones, scaled by --k),
+  // so a full push is the same thumb move on every screen. Read on each touch-down.
+  let maxR = 44;
 
   // V_27: no sprint button. A full push (outer ring) sprints on foot and dives the parachute.
   const syncSprint = () => {
@@ -100,6 +102,7 @@ export function createTouchController({
     joyPtrId = e.pointerId;
     try { joyZone.setPointerCapture?.(joyPtrId); } catch {}
     joyZone.classList.add('held');
+    maxR = Math.max(32, (joy?.getBoundingClientRect().width || 104) * 0.41);
     const zr = joyZone.getBoundingClientRect();
     const halfJoy = (joy?.offsetWidth || 104) * 0.5;
     const pad = Math.min(halfJoy * 0.72, Math.min(zr.width, zr.height) * 0.45);

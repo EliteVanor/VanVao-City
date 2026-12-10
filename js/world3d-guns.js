@@ -4,7 +4,7 @@
 // shading baked into vertex colours (Pixel Gun 3D look). Glowing pixels go in an unlit mesh.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { gunSprite, shade } from './world3d-gun-sprite.js?v=38';
+import { gunSprite, shade } from './world3d-gun-sprite.js?v=39';
 
 const SPRITES = new Map();
 const ICONS = new Map();

@@ -3,9 +3,9 @@
 // The rules are pure in world3d-wreck-logic.js; world3d.js and world3d-combat.js call the hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=38';
-import * as W from './world3d-wreck-logic.js?v=38';
-import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver } from './world3d-logic.js?v=38';
+import * as audio from './audio.js?v=39';
+import * as W from './world3d-wreck-logic.js?v=39';
+import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=39';
 
 const WR = W.WRECK_RULES;
 const CHAR_MAT = new THREE.MeshLambertMaterial({ color: '#2d2926' });
@@ -179,6 +179,10 @@ export class Wrecks {
   /** Blast visuals only (also used for rockets and co-op). */
   blastFx(c, r = WR.blastR, { sound = true } = {}) {
     if (sound) audio.play('blast');
+    if (!this.w.activeDoorBuilding) {
+      const a = this.w.inCar || this.w.player;
+      this.w.shake?.(blastShake(Math.hypot(a.x - c.x, a.z - c.z))); // V_39
+    }
     const mk = (geo, color, op) => {
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false }));
       m.position.set(c.x, c.y, c.z);

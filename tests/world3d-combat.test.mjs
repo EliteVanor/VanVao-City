@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as C from '../js/world3d-combat-logic.js?v=38';
+import * as C from '../js/world3d-combat-logic.js?v=39';
 
 test('weapons: 6 categories, every fire mode, starter set free', () => {
   for (const w of C.WEAPONS) {
@@ -217,7 +217,7 @@ test('a punch reaches an NPC standing a step away (regression)', () => {
 });
 
 test('every police post sells the armor vest (regression: police-hq came from the shop branch and missed it)', async () => {
-  const { BUILDING_INTERACTIONS, getBuildingInteraction } = await import('../js/world3d-logic.js?v=38');
+  const { BUILDING_INTERACTIONS, getBuildingInteraction } = await import('../js/world3d-logic.js?v=39');
   const posts = BUILDING_INTERACTIONS.filter((it) => it.specialAction === 'clearWanted');
   assert.ok(posts.length >= 2);
   for (const it of posts) {

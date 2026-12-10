@@ -15,3 +15,21 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+
+  # V_39: the end-to-end run (2D game, 3D city, phones, combat) on every PR, so a refactor that
+  # breaks the real game fails here and not on the owner's phone. Headless Chromium on swiftshader.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - name: Serve the game
+        run: |
+          python3 -m http.server 8080 > /tmp/server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:8080/ > /dev/null && break; sleep 1; done
+      - run: node tests/e2e.cjs
