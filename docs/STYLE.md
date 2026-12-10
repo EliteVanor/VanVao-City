@@ -49,6 +49,6 @@ The README is a game trailer page, not the game's crayon look. It is reverse-eng
 
 - **Source:** `tools/readme/art.html`, rendered to `docs/img/readme-*.jpg` by `node tools/readme-art.cjs` (no server needed). Edit the HTML, never the JPGs.
 - **Layout:** hero poster first (title, "MÈOWAMI 3D SANDBOX", ▶ CHƠI NGAY), then the rarity-card collection, then one poster banner per section (city, combat, co-op, 2D arena, controls) and a closing ▶ CHƠI NGAY banner.
-- **Type:** Anton (condensed caps) for titles, Be Vietnam Pro 700/900 for labels. Both support Vietnamese and are SIL OFL 1.1 (`tools/readme/fonts/OFL.txt`). Gradient titles need top padding or `background-clip: text` cuts the accents.
+- **Type:** Anton (condensed caps) for titles, Be Vietnam Pro 700/900 for labels. Both support Vietnamese and are SIL OFL 1.1 (`tools/readme/fonts/OFL-*.txt`). Gradient titles need top padding or `background-clip: text` cuts the accents.
 - **Color:** sunset `#2b1055` → `#7b2f8f` → `#ff4f9a` → `#ff9d5c` → `#ffd36e`, sea `#2ec5c9` / `#128a9e`, band `#1a0b2e`. Title gradient `#ffe66d` → `#ff8a3d` → `#ff3d8b` → `#b06bff`. Rarity: common `#9aa3b5`, rare `#4fb3ff`, epic `#b57bff`, legendary `#ffc93c`.
 - **Words:** all Vietnamese. The English README lives at `docs/README.en.md`. Each image stays under about 350 KB.
