@@ -141,7 +141,7 @@ node tools/logo.cjs    # vẽ lại logo, favicon và ảnh chia sẻ
 node tools/readme-art.cjs   # vẽ lại ảnh trong README từ tools/readme/art.html
 ```
 
-**Triển khai (Cloudflare Pages):** lệnh build `sh tools/cf-build.sh`, thư mục xuất `dist`. Script chỉ chép những file trình duyệt cần (index.html, `_headers`, css, js, assets, vendor). Mỗi PR có link xem trước riêng. Mỗi file tối đa 25 MiB (`tests/deploy.test.mjs` kiểm tra).
+**Triển khai (Cloudflare Workers):** lệnh build `sh tools/cf-build.sh`, lệnh deploy `npx wrangler deploy` (cấu hình trong [`wrangler.jsonc`](wrangler.jsonc)). Script chỉ chép những file trình duyệt cần (index.html, `_headers`, css, js, assets, vendor) vào `dist/`. Mỗi file tối đa 25 MiB (`tests/deploy.test.mjs` kiểm tra).
 
 **Đo khung hình trên điện thoại thật:** thêm `?perf=1` để xem fps, hoặc `?perf=bench` để chạy bài đo cố định 60 giây. Thẻ kết quả báo **ĐẠT / CHƯA ĐẠT** so với mốc 30 fps ổn định (95% khung hình ≤ 33,3 ms).
 

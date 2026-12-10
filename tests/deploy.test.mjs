@@ -1,5 +1,5 @@
-// Cloudflare Pages deploy (V_34): tools/cf-build.sh copies the served files
-// into dist/. Pages refuses any file over 25 MiB, and a file the game loads
+// Cloudflare deploy (V_34, Workers static assets since V_35): tools/cf-build.sh copies the served files
+// into dist/. Cloudflare refuses any file over 25 MiB, and a file the game loads
 // from outside the copied folders would 404 on the live site.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -49,4 +49,13 @@ test('V_34: _headers never caches index.html, and caches only versioned folders 
   const forever = Object.entries(rules).filter(([, r]) => /immutable/.test(r['cache-control'] || '')).map(([p]) => p).sort();
   assert.deepEqual(forever, ['/css/*', '/js/*', '/vendor/*']);
   assert.doesNotMatch(rules['/assets/*']['cache-control'], /immutable/);
+});
+
+test('V_35: wrangler.jsonc serves dist/ as static assets for the vanvaocity Worker', () => {
+  const raw = readFileSync(join(ROOT, 'wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+  const cfg = JSON.parse(raw);
+  assert.equal(cfg.name, 'vanvaocity');
+  assert.equal(cfg.assets?.directory, './dist');
+  assert.equal(cfg.main, undefined, 'static site: no Worker script');
+  assert.match(build, /^mkdir dist$/m);
 });
