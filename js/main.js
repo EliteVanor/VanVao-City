@@ -1,20 +1,20 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS } from './game-logic.js?v=35';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=35';
-import { loadJSON, saveJSON } from './storage.js?v=35';
-import { loadFriendFace } from './face.js?v=35';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=35';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=35';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=35';
-import { Entrance } from './entrance.js?v=35';
-import { setBoil } from './crayon.js?v=35';
-import { loadRewards, RewardPopup } from './rewards.js?v=35';
-import { PrizeCinema } from './cinema.js?v=35';
-import { getBlob } from './storage.js?v=35';
-import * as audio from './audio.js?v=35';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=35';
-import { createArmory } from './world3d-armory.js?v=35';
+import { TOOLS } from './game-logic.js?v=36';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=36';
+import { loadJSON, saveJSON } from './storage.js?v=36';
+import { loadFriendFace } from './face.js?v=36';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=36';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=36';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=36';
+import { Entrance } from './entrance.js?v=36';
+import { setBoil } from './crayon.js?v=36';
+import { loadRewards, RewardPopup } from './rewards.js?v=36';
+import { PrizeCinema } from './cinema.js?v=36';
+import { getBlob } from './storage.js?v=36';
+import * as audio from './audio.js?v=36';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=36';
+import { createArmory } from './world3d-armory.js?v=36';
 
 const $ = (id) => document.getElementById(id);
 
@@ -187,15 +187,15 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=35'),
-      import('./world3d-logic.js?v=35'),
-      import('./world3d-events.js?v=35'),
-      import('./world3d-touch.js?v=35'),
+      import('./world3d.js?v=36'),
+      import('./world3d-logic.js?v=36'),
+      import('./world3d-events.js?v=36'),
+      import('./world3d-touch.js?v=36'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=35').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=36').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -268,16 +268,17 @@ async function launch3dWorld(autoRoom = '') {
       world3d.setSkin(SKINS[settings.skin]);
     }
     world3d.start();
+    // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
+    const perfParam = new URLSearchParams(window.location.search).get('perf');
+    if (perfParam && !world3d.perfHud) {
+      import('./world3d-perf.js?v=36')
+        .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
+        .catch((e) => console.error('perf overlay', e));
+    }
     audio.play('boing');
     audio.startBgm();
     if (autoRoom) {
-      $('mp-code-input').value = autoRoom;
-      openPhoneTab('coop');
-      world3d.mp.joinRoom(autoRoom).then(() => {
-        $('mp-copy').hidden = false;
-        $('mp-leave').hidden = false;
-        toast(`🔗 Đã vào phòng Co-Op ${autoRoom}!`);
-      }).catch(() => toast(`Không tìm thấy phòng ${autoRoom} 😵`));
+      confirmInvite(autoRoom);
     } else {
       toast('🌴 Chào mừng đến Thành Phố Mèowami! Bấm 📱 mở MeoOS hoặc tìm 3 phần thưởng!');
     }
@@ -289,6 +290,40 @@ async function launch3dWorld(autoRoom = '') {
     launching3d = false;
     btn.removeAttribute('aria-busy');
   }
+}
+// V_32: an invite link (?room=CODE) asks first: joining shows your name and character to everyone
+// in that room, and a link can come from anyone. Esc or "Chơi một mình" stays solo.
+function confirmInvite(rawCode) {
+  const code = logic3dMod?.normalizeRoomCode?.(rawCode) || '';
+  const url = new URL(window.location.href);
+  if (url.searchParams.has('room')) {
+    url.searchParams.delete('room');
+    history.replaceState(null, '', url); // a reload does not ask again
+  }
+  const dlg = $('w3d-invite');
+  if (!code || !dlg) return;
+  $('invite-code').textContent = code;
+  const done = (join) => {
+    $('invite-yes').onclick = null;
+    $('invite-no').onclick = null;
+    dlg.oncancel = null;
+    if (dlg.open) dlg.close();
+    if (!join || !world3d) {
+      toast('🌴 Chào mừng đến Thành Phố Mèowami! Bấm 📱 mở MeoOS hoặc tìm 3 phần thưởng!');
+      return;
+    }
+    $('mp-code-input').value = code;
+    openPhoneTab('coop');
+    world3d.mp.joinRoom(code).then(() => {
+      $('mp-copy').hidden = false;
+      $('mp-leave').hidden = false;
+      toast(`🔗 Đã vào phòng Co-Op ${code}!`);
+    }).catch(() => toast(`Không tìm thấy phòng ${code} 😵`));
+  };
+  $('invite-yes').onclick = () => done(true);
+  $('invite-no').onclick = () => done(false);
+  dlg.oncancel = (e) => { e.preventDefault(); done(false); };
+  if (!dlg.open) dlg.showModal();
 }
 $('enter-3d-btn').addEventListener('click', () => launch3dWorld());
 $('w3d-btn-home').addEventListener('click', () => {
@@ -304,6 +339,8 @@ $('w3d-btn-home').addEventListener('click', () => {
   world3d?.setFullMapCanvas?.(null);
   const shopDlg = $('w3d-shop');
   if (shopDlg?.open) shopDlg.close();
+  const inviteDlg = $('w3d-invite');
+  if (inviteDlg?.open) inviteDlg.close();
   $('w3d-door-fade')?.classList.remove('active');
   show('entrance');
 });
@@ -1654,7 +1691,7 @@ function wire3dPhone() {
   });
   $('mp-join').addEventListener('click', async () => {
     const code = $('mp-code-input').value.trim();
-    if (!code) { toast('Nhập mã phòng 4 chữ trước nhé!'); return; }
+    if (!code) { toast('Nhập mã phòng trước nhé!'); return; }
     try {
       const joined = await world3d.mp.joinRoom(code);
       syncMpBtns(true);

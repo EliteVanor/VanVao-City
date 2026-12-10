@@ -17,11 +17,11 @@ import {
   stepWanted, addWantedStar, getTimeOfDayPalette,
   normalizeRoomCode, generateRoomCode, isWaterPoint, spendCash, earnCash,
   NPC_FACE_VARIANTS, pickNpcFaceVariant,
-} from '../js/world3d-logic.js?v=35';
-import { doorPoint } from '../js/world3d-city-logic.js?v=35';
-import { TASK_TYPES, generateRandomTask } from '../js/world3d-tasks.js?v=35';
-import { TOY_ITEMS, STREET_EVENT_TYPES, STREET_EVENT_SPOTS, spawnStreetEvent } from '../js/world3d-events.js?v=35';
-import { DEFAULT_REWARDS } from '../js/defaults.js?v=35';
+} from '../js/world3d-logic.js?v=36';
+import { doorPoint } from '../js/world3d-city-logic.js?v=36';
+import { TASK_TYPES, generateRandomTask } from '../js/world3d-tasks.js?v=36';
+import { TOY_ITEMS, STREET_EVENT_TYPES, STREET_EVENT_SPOTS, spawnStreetEvent } from '../js/world3d-events.js?v=36';
+import { DEFAULT_REWARDS } from '../js/defaults.js?v=36';
 
 // === 1. MAP EXPANSION & 12 DISTRICTS ===
 
@@ -445,9 +445,9 @@ test('Day / Sunset / Night palette transitions cleanly across phase', () => {
   assert.equal(getTimeOfDayPalette(0.85).nightFactor, 1);
 });
 
-test('room code helpers generate and normalize clean 4-char codes', () => {
-  const code = generateRoomCode(() => 0.25);
-  assert.equal(code.length, 4);
+test('room code helpers generate 6-char codes and normalize typed ones', () => {
+  const code = generateRoomCode((n) => new Uint8Array(n).fill(8));
+  assert.equal(code, 'JJJJJJ');
   assert.equal(normalizeRoomCode(' meo-4! '), 'MEO4');
 });
 
