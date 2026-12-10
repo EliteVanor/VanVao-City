@@ -1,6 +1,6 @@
-<p align="center"><a href="https://elitevanor.github.io/VanVao-City/"><img src="img/readme-hero.jpg" width="100%" alt="VanVao City: Mèowami 3D Sandbox. Play now in the browser"></a></p>
+<p align="center"><a href="https://vanvaocity.elitevanor.workers.dev/"><img src="img/readme-hero.jpg" width="100%" alt="VanVao City: Mèowami 3D Sandbox. Play now in the browser"></a></p>
 
-<p align="center"><a href="../README.md">🇻🇳 Tiếng Việt</a> · <a href="https://elitevanor.github.io/VanVao-City/"><b>▶ Play now</b></a></p>
+<p align="center"><a href="../README.md">🇻🇳 Tiếng Việt</a> · <a href="https://vanvaocity.elitevanor.workers.dev/"><b>▶ Play now</b></a></p>
 
 # VanVao City (English)
 

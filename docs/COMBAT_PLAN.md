@@ -197,7 +197,11 @@ Style spec, reverse-engineered from the owner's Pixel Gun 3D armory screenshot (
 
 - The owner's dashboard created a Worker, not a Pages project, so `wrangler.jsonc` now serves `dist/` as static assets (`vanvaocity`). `npx wrangler deploy --dry-run` read the 81 files fine. Live URL: vanvaocity.elitevanor.workers.dev (blocked from cloud sessions; the owner checks it).
 
-## Handoff: V_36 (B fixes, after the owner's iPhone numbers)
+## What V_36 shipped (live links)
+
+- The owner confirmed vanvaocity.elitevanor.workers.dev plays (entrance, 3D city, 1000 prize video with sound). README play links, the English README and `og:image` moved there; a deploy test keeps github.io links out. GitHub Pages still runs until the owner turns it off.
+
+## Handoff: V_37 (B fixes, after the owner's iPhone numbers)
 
 - Waiting on: the owner runs `?perf=bench` on the iPhone 15 Pro Max (Safari, landscape) and sends the card. Keep the first card as the baseline.
 - Then one candidate at a time, each re-measured with the bench on the phone: drop `backdrop-filter` on the touch buttons (PERF-09); freeze static matrices after `_mergeByArea` (`matrixAutoUpdate = false`, reuse `_moverSkip`) (PERF-02); cut per-frame allocations (palette 3× a frame, critter and toy copies, the `mp.tick` literal) (PERF-08); facade kit LRU + one build per tick (PERF-10); read the canvas size once per frame (PERF-07). If the card says JS ms is well under 33 while fps misses, the cost is on the GPU: look at pixel ratio, shadows and overdraw first, not JS.

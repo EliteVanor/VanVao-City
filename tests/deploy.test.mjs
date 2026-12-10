@@ -61,3 +61,13 @@ test('V_35: wrangler.jsonc serves dist/ as static assets for the vanvaocity Work
   assert.equal(cfg.build?.command, 'sh tools/cf-build.sh', 'wrangler builds dist/ itself');
   assert.match(build, /^mkdir dist$/m);
 });
+
+test('V_36: public links point at the live Cloudflare site, not GitHub Pages', () => {
+  const LIVE = 'https://vanvaocity.elitevanor.workers.dev/';
+  for (const f of ['README.md', 'docs/README.en.md', 'index.html']) {
+    const src = readFileSync(join(ROOT, f), 'utf8');
+    assert.doesNotMatch(src, /elitevanor\.github\.io/, `${f} still links to GitHub Pages`);
+  }
+  assert.match(readFileSync(join(ROOT, 'index.html'), 'utf8'), new RegExp(`og:image" content="${LIVE.replace(/\./g, '\\.')}assets/social\\.png"`));
+  assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), new RegExp(LIVE.replace(/\./g, '\\.')));
+});
