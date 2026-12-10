@@ -201,8 +201,21 @@ Style spec, reverse-engineered from the owner's Pixel Gun 3D armory screenshot (
 
 - The owner confirmed vanvaocity.elitevanor.workers.dev plays (entrance, 3D city, 1000 prize video with sound). README play links, the English README and `og:image` moved there; a deploy test keeps github.io links out. GitHub Pages still runs until the owner turns it off.
 
+## Baseline bench card (owner, 2026-12-10, live site, v37)
+
+`VanVao bench v37 · iPhone iOS 18.7 Safari · 430×932 @3x · ×1.5 645×1102` (portrait). **ĐẠT.**
+
+| | fps | p95 ms | draw calls |
+| :--- | ---: | ---: | ---: |
+| Whole run | 50.0 | 26.0 (p50 20.0, 1% low 29.4 fps) | 1259 (max 1902) |
+| Standing, looking around | 50.0 | 28.0 | 1012 |
+| Main street | 52.6 | 25.0 | 1174 |
+| Park | 43.5 | 28.0 | 1604 |
+
+CPU p50 14 ms, p95 17 ms; 196k triangles. Frame p50 (20 ms) is about 6 ms above CPU p50 (14 ms), so part of each frame is spent outside JS (GPU or waiting on the display); that split is an inference, not measured. The park is the weakest segment and has the most draw calls. Headroom to the bar: p95 26.0 vs 33.3 ms.
+
 ## Handoff: V_37 (B fixes, after the owner's iPhone numbers)
 
-- Waiting on: the owner runs `?perf=bench` on the iPhone 15 Pro Max (Safari, landscape) and sends the card. Keep the first card as the baseline.
+- The first card (above) passes in portrait. Still wanted: a landscape card, since the game is played that way and a wider view shows more of the city. Perf work is optional while cards pass; if a card fails, start with the park (most draw calls).
 - Then one candidate at a time, each re-measured with the bench on the phone: drop `backdrop-filter` on the touch buttons (PERF-09); freeze static matrices after `_mergeByArea` (`matrixAutoUpdate = false`, reuse `_moverSkip`) (PERF-02); cut per-frame allocations (palette 3× a frame, critter and toy copies, the `mp.tick` literal) (PERF-08); facade kit LRU + one build per tick (PERF-10); read the canvas size once per frame (PERF-07). If the card says JS ms is well under 33 while fps misses, the cost is on the GPU: look at pixel ratio, shadows and overdraw first, not JS.
 - Still open: the real-iPhone check of the joystick + drag (V_30). A meta CSP (SEC-06). The V_31 handoff's A items (CI e2e, `_step` split).
