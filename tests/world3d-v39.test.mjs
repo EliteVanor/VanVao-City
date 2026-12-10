@@ -8,10 +8,10 @@ import {
   steerGrip, smoothSteer, STEER_FEEL, stepVehicle,
   addShake, stepShake, shakeOffset, blastShake, crashShake, CAMERA_SHAKE, SHAKE_KICK,
   BUILDING_LOD,
-} from '../js/world3d-logic.js?v=39';
-import { WEAPONS, shotKick, flinchPush, flinchLean, COMBAT_RULES, WEAPON_BY_ID } from '../js/world3d-combat-logic.js?v=39';
-import { trackRemote, predictRemote, stepRemote, REMOTE_SMOOTH } from '../js/world3d-mp-logic.js?v=39';
-import { warmShaders } from '../js/world3d-batch.js?v=39';
+} from '../js/world3d-logic.js?v=40';
+import { WEAPONS, shotKick, flinchPush, flinchLean, COMBAT_RULES, WEAPON_BY_ID } from '../js/world3d-combat-logic.js?v=40';
+import { trackRemote, predictRemote, stepRemote, REMOTE_SMOOTH } from '../js/world3d-mp-logic.js?v=40';
+import { warmShaders } from '../js/world3d-batch.js?v=40';
 
 const ROOT = new URL('../', import.meta.url);
 
@@ -278,7 +278,7 @@ test('V_39 every InstancedMesh that takes instance colours gets its colour buffe
 });
 
 test('V_39 the follow camera waits FOLLOW_RESUME_S after a touch look drag lifts', async () => {
-  const { cameraFollowPaused, FOLLOW_RESUME_S } = await import('../js/world3d-logic.js?v=39');
+  const { cameraFollowPaused, FOLLOW_RESUME_S } = await import('../js/world3d-logic.js?v=40');
   const base = { dragging: false, touch: true, lastDragMoveAt: 9, now: 10 };
   assert.equal(cameraFollowPaused(base), false, 'no drag ended: follows');
   assert.equal(cameraFollowPaused({ ...base, lastDragEndAt: 9.5 }), true, 'just lifted: waits');
@@ -287,18 +287,14 @@ test('V_39 the follow camera waits FOLLOW_RESUME_S after a touch look drag lifts
   assert.equal(cameraFollowPaused({ ...base, lastDragEndAt: 11 }), false, 'a clock that went back never freezes it');
 });
 
-test('V_39 a finger on a thumb button or the held joystick zone can become the look drag', () => {
-  const src = readFileSync(new URL('js/world3d.js', ROOT), 'utf8');
-  assert.match(src, /window\.addEventListener\('pointerdown', \(e\) => \{\n      if \(e\.pointerType !== 'touch' \|\| e\.target === this\.canvas\) return;/);
-  assert.match(src, /closest\?\.\('#w3d-touch, #w3d-hotbar-wrap'\) \|\| t\.closest\('\[data-hold\], \.w3d-steer-wheel, \.w3d-steer-stick'\)/);
-  assert.match(src, /< LOOK_ADOPT_PX\) return;/);
-  assert.match(src, /this\._lastDragEndAt = this\.elapsed;/);
+// V_40 replaced "a finger on a thumb button or the held joystick zone can become the look drag" (a source
+// check of the single-slot adoption) with the finger router tests in world3d-v40.test.mjs. The click
+// timing checks it also held stay here.
+test('V_39 a browser click after a long frame still counts as the touch tap\'s click', () => {
   const main = readFileSync(new URL('js/main.js', ROOT), 'utf8');
-  assert.match(main, /if \(world3d\?\.isLookPointer\?\.\(e\.pointerId\)\) \{ tapDone = tapWindow\(b, e\); return; \}/);
-  // A browser click that reaches the page after a long frame still counts as the tap's click (CI e2e flake).
   assert.match(main, /inputUntil: e\.timeStamp \+ TAP_CLICK_DROP_MS/);
   assert.match(main, /e\.isTrusted && e\.timeStamp <= tapDone\.inputUntil/);
-  // The controls that own a finger stop its pointerdown, which is what keeps them out of the look drag.
+  // The controls that own a finger stop its pointerdown (the router still sees it in the capture phase).
   const touch = readFileSync(new URL('js/world3d-touch.js', ROOT), 'utf8');
   assert.ok((touch.match(/e\.stopPropagation\(\);/g) || []).length >= 4);
 });

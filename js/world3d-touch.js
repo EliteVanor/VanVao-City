@@ -1,3 +1,5 @@
+import { inStickArea } from './world3d-touch-logic.js?v=40';
+
 // Mobile & Pointer Touch Controls for Mèowami City 3D.
 // Includes floating auto-sprint joystick, multi-style vehicle steering (arrows | wheel | stick)
 // with keyboard slider accessibility, dual-hold pedals/altitude, and automatic stick-release cleanup.
@@ -95,12 +97,11 @@ export function createTouchController({
     getWorld3D()?.setTouchMove?.(0, 0);
   };
 
-  joyZone?.addEventListener('pointerdown', (e) => {
-    if (joyPtrId !== null) return;
-    e.preventDefault();
-    e.stopPropagation();
+  // V_40: the stick starts where the thumb lands (origin = the finger, so landing near the zone's edge
+  // no longer pushes at once), and its moves and lift are read on window: a thumb that landed on the 3D
+  // view left of the zone (stickArea) is captured by the canvas, not the zone.
+  const startJoy = (e) => {
     joyPtrId = e.pointerId;
-    try { joyZone.setPointerCapture?.(joyPtrId); } catch {}
     joyZone.classList.add('held');
     maxR = Math.max(32, (joy?.getBoundingClientRect().width || 104) * 0.41);
     const zr = joyZone.getBoundingClientRect();
@@ -112,11 +113,29 @@ export function createTouchController({
       joy.style.left = `${cx}px`;
       joy.style.top = `${cy}px`;
     }
-    originX = zr.left + cx;
-    originY = zr.top + cy;
+    originX = e.clientX;
+    originY = e.clientY;
     updateJoy(e);
+  };
+  /** Right edge of the joystick zone while it is on screen, else 0 (no stick area). */
+  const stickZoneRight = () => {
+    if (!joyZone?.offsetParent) return 0;
+    const r = joyZone.getBoundingClientRect();
+    return r.width > 0 ? r.right : 0;
+  };
+  joyZone?.addEventListener('pointerdown', (e) => {
+    if (joyPtrId !== null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    try { joyZone.setPointerCapture?.(e.pointerId); } catch {}
+    startJoy(e);
   });
-  joyZone?.addEventListener('pointermove', (e) => {
+  window.addEventListener('pointerdown', (e) => {
+    if (!joyZone || joyPtrId !== null || e.pointerType !== 'touch' || e.target?.id !== 'world3d-canvas') return;
+    if (!inStickArea({ x: e.clientX, zoneRight: stickZoneRight() })) return;
+    startJoy(e);
+  }, true);
+  window.addEventListener('pointermove', (e) => {
     if (joyPtrId !== null && e.pointerId === joyPtrId) updateJoy(e);
   });
   const onJoyUp = (e) => {
@@ -124,8 +143,8 @@ export function createTouchController({
     if (e && e.pointerId !== undefined && e.pointerId !== joyPtrId) return;
     clearJoy();
   };
-  joyZone?.addEventListener('pointerup', onJoyUp);
-  joyZone?.addEventListener('pointercancel', onJoyUp);
+  window.addEventListener('pointerup', onJoyUp);
+  window.addEventListener('pointercancel', onJoyUp);
   joyZone?.addEventListener('lostpointercapture', onJoyUp);
 
   // 2. Multi-Style Driving Steering Switcher (arrows | wheel | stick)
@@ -357,6 +376,13 @@ export function createTouchController({
     w?.setTouchDive?.(false);
   }
 
+  // V_40: iOS can end a finger with no pointerup (a gesture it took over). When no finger is left on the
+  // glass, nothing can still be held: a stuck stick or button would otherwise keep running.
+  const noFingersLeft = (e) => {
+    if (e.touches && e.touches.length === 0) resetTouchInputs();
+  };
+  window.addEventListener('touchend', noFingersLeft, { capture: true, passive: true });
+  window.addEventListener('touchcancel', noFingersLeft, { capture: true, passive: true });
   window.addEventListener('blur', resetTouchInputs);
   window.addEventListener('orientationchange', resetTouchInputs);
   document.addEventListener('visibilitychange', () => {
@@ -365,6 +391,8 @@ export function createTouchController({
 
   return {
     resetTouchInputs,
+    stickZoneRight,
+    stickHeld: () => joyPtrId !== null,
     onModeChange() {
       resetTouchInputs();
     },

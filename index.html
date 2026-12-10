@@ -12,9 +12,9 @@
   <meta property="og:image" content="https://vanvaocity.elitevanor.workers.dev/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=39">
+  <link rel="stylesheet" href="css/style.css?v=40">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=39"></script>
+  <script type="module" src="js/main.js?v=40"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -356,6 +356,14 @@
             <button class="chip-sm active" data-steer-choice="arrows" aria-pressed="true" type="button">◀▶ Nút bấm</button>
             <button class="chip-sm" data-steer-choice="wheel" aria-pressed="false" type="button"><svg class="steer-wheel-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.8" stroke="#26221f" stroke-width="2.4"/><path d="M3.8 12 H9 M15 12 H20.2 M12 15 V20.4" stroke="#26221f" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="3" fill="#ffe14d" stroke="#26221f" stroke-width="2"/></svg> Vô lăng</button>
             <button class="chip-sm" data-steer-choice="stick" aria-pressed="false" type="button">🕹️ Cần gạt</button>
+          </div>
+          <div class="mp-emote-title">👆 Vuốt xoay camera</div>
+          <div class="mp-row w3d-bgm-row">
+            <label class="w3d-vol-wrap" for="w3d-look-sens">
+              <span>Độ nhạy</span>
+              <input id="w3d-look-sens" type="range" min="40" max="250" step="5" value="100" aria-label="Độ nhạy vuốt xoay camera">
+            </label>
+            <button id="w3d-foot-follow" class="chip-sm" aria-pressed="false" type="button">🏃 Camera tự quay theo khi chạy</button>
           </div>
         </div>
 

@@ -133,9 +133,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=39'),
-      import('./js/world3d-art.js?v=39'),
-      import('./js/audio.js?v=39'),
+      import('./js/world3d-logic.js?v=40'),
+      import('./js/world3d-art.js?v=40'),
+      import('./js/audio.js?v=40'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -330,7 +330,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=39');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=40');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -352,7 +352,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=39');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=40');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -759,8 +759,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const v21 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const city = await import('/js/world3d-city-logic.js?v=39');
-    const act = await import('/js/world3d-activities-logic.js?v=39');
+    const city = await import('/js/world3d-city-logic.js?v=40');
+    const act = await import('/js/world3d-activities-logic.js?v=40');
     w._updateDetailCull?.(true);
     let driversHidden = 0; let drivers = 0; let laneOff = 0; let laneCars = 0;
     for (const c of w.cars) {
@@ -881,7 +881,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(await page.evaluate(() => window.__v23npc.mesh.root.visible), false, 'the dead NPC vanished in a puff');
   const shop23 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=39');
+    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=40');
     const post = BUILDING_INTERACTIONS.find((it) => it.specialAction === 'clearWanted');
     w.cash = 5000;
     const v = w.combat.vendor;
@@ -972,7 +972,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.waitForFunction(() => !window.__punchFace.getWorld3D().combat.dead, null, { timeout: 90000 });
   const resp31 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { SPAWN_POINT } = await import('./js/world3d-combat-logic.js?v=39');
+    const { SPAWN_POINT } = await import('./js/world3d-combat-logic.js?v=40');
     return { inCar: !!w.inCar, d: Math.hypot(w.player.x - SPAWN_POINT.x, w.player.z - SPAWN_POINT.z) };
   });
   assert.ok(!resp31.inCar && resp31.d < 3, `V_31: respawn leaves the car and lands at the spawn point ${JSON.stringify(resp31)}`);
@@ -1041,7 +1041,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     await raf(); await raf();
     const after = w.renderer.info.programs.length;
     w._trauma = 0;
-    const { WEAPON_BY_ID } = await import('/js/world3d-combat-logic.js?v=39');
+    const { WEAPON_BY_ID } = await import('/js/world3d-combat-logic.js?v=40');
     w.combat._shoot(WEAPON_BY_ID['pocket-pistol'], 1);
     const trauma = w._trauma;
     const camBefore = w.camera.position.clone();
@@ -1234,7 +1234,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     const w = window.__punchFace.getWorld3D();
     const car = w.cars.find((c) => c.kind === 'car' && !c.spec?.police && c.mesh.paintTargets?.length);
     const ud = car.mesh.userData;
-    const art = await import('/js/world3d-art.js?v=39');
+    const art = await import('/js/world3d-art.js?v=40');
     const before = car.mesh.paintTargets[0].material;
     art.repaintVehicle3D(car.mesh, '#33cc66');
     const repainted = car.mesh.paintTargets[0].material !== before;
@@ -1456,6 +1456,53 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   }
   assert.ok(Math.abs(look39.sideSpin) < 0.05, `V_39: running sideways does not spin the view ${JSON.stringify(look39)}`);
   assert.equal(look39.btnClicks, 0, `V_39: a finger that drags off a button does not tap it ${JSON.stringify(look39)}`);
+  // V_40 (owner: "it does not feel my finger" with the joystick held): a drag that starts on the attack
+  // button turns the view and keeps firing; a left thumb that lands on the view just above the joystick
+  // zone runs the stick (it used to take the look and make the right thumb a pinch); when every finger
+  // lifts, the router holds none.
+  const look40 = await (async () => {
+    const cdp = await land.newCDPSession(lpage);
+    const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+    const info = await lpage.evaluate(() => {
+      const a = document.getElementById('w3d-touch-attack').getBoundingClientRect();
+      const z = document.getElementById('w3d-joy-zone').getBoundingClientRect();
+      let canvas = null;
+      for (let y = innerHeight * 0.2; y < innerHeight * 0.6 && !canvas; y += 10) for (let x = innerWidth * 0.55; x < innerWidth * 0.8; x += 10) if (document.elementFromPoint(x, y)?.id === 'world3d-canvas') { canvas = { x, y }; break; }
+      const above = { x: (z.left + z.right) / 2, y: z.top - 24 };
+      return { attack: { x: a.left + a.width / 2, y: a.top + a.height / 2 }, zone: z.toJSON(), canvas, above, aboveIsCanvas: document.elementFromPoint(above.x, above.y)?.id === 'world3d-canvas' };
+    });
+    const state = () => lpage.evaluate(() => { const w = window.__punchFace.getWorld3D(); return { yaw: w.cameraYaw, move: Math.hypot(w.touchMove?.x || 0, w.touchMove?.y || 0), trigger: document.getElementById('w3d-touch-attack').classList.contains('active'), fingers: w._fingers.fingers.size }; });
+    const out = {};
+    // 1. Joystick held, right thumb drags from the attack button.
+    const t0 = { x: 90, y: info.zone.bottom - 60, id: 1 };
+    const thumb = { ...t0, x: t0.x + 40 };
+    await touch('touchStart', [t0]); await touch('touchMove', [thumb]);
+    const a0 = await state();
+    await touch('touchStart', [thumb, { ...info.attack, id: 2 }]);
+    for (let i = 1; i <= 20; i++) await touch('touchMove', [thumb, { x: info.attack.x - i * 5, y: info.attack.y, id: 2 }]);
+    const a1 = await state();
+    await touch('touchEnd', [{ x: info.attack.x - 100, y: info.attack.y, id: 2 }]);
+    await touch('touchEnd', []);
+    out.attack = { turn: +(a1.yaw - a0.yaw).toFixed(3), trigger: a1.trigger };
+    // 2. Left thumb lands on the view above the zone, right thumb drags the view.
+    await touch('touchStart', [{ ...info.above, id: 1 }]);
+    await touch('touchMove', [{ ...info.above, x: info.above.x + 40, id: 1 }]);
+    const left = { ...info.above, x: info.above.x + 40, id: 1 };
+    const b0 = await state();
+    await touch('touchStart', [left, { ...info.canvas, id: 2 }]);
+    for (let i = 1; i <= 20; i++) await touch('touchMove', [left, { x: info.canvas.x - i * 5, y: info.canvas.y, id: 2 }]);
+    const b1 = await state();
+    await touch('touchEnd', [{ x: info.canvas.x - 100, y: info.canvas.y, id: 2 }]);
+    await touch('touchEnd', []);
+    out.above = { isCanvas: info.aboveIsCanvas, move: +b1.move.toFixed(2), turn: +(b1.yaw - b0.yaw).toFixed(3) };
+    await lpage.waitForTimeout(100);
+    out.after = await state();
+    return out;
+  })();
+  assert.ok(look40.attack.turn > 0.15 && look40.attack.trigger, `V_40 iphone landscape: a drag from the attack button turns the view and keeps firing ${JSON.stringify(look40)}`);
+  assert.ok(look40.above.isCanvas && look40.above.move > 0.3, `V_40 iphone landscape: a thumb just above the joystick zone runs the stick ${JSON.stringify(look40)}`);
+  assert.ok(look40.above.turn > 0.15, `V_40 iphone landscape: ...and the right thumb still turns the view ${JSON.stringify(look40)}`);
+  assert.equal(look40.after.fingers, 0, `V_40: no finger is left in the router after every finger lifts ${JSON.stringify(look40)}`);
   // Hearts and stamina sit just above the hotbar on phones too (Minecraft layout), not under the minimap.
   await lpage.waitForFunction(() => document.getElementById('w3d-status')?.getBoundingClientRect().width > 0, null, { timeout: 20000 });
   const rows26 = await lpage.evaluate(() => {

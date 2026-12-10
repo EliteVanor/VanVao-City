@@ -8,15 +8,16 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=39';
-import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=39';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=39';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=39';
-import { Combat } from './world3d-combat.js?v=39';
-import { Wrecks } from './world3d-wreck.js?v=39';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=39';
-import { SKINS } from './bodies.js?v=39';
-import { loadJSON, saveJSON } from './storage.js?v=39';
+import { warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=40';
+import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=40';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=40';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=40';
+import { Combat } from './world3d-combat.js?v=40';
+import { Wrecks } from './world3d-wreck.js?v=40';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=40';
+import { SKINS } from './bodies.js?v=40';
+import { loadJSON, saveJSON } from './storage.js?v=40';
+import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=40';
 import {
   WORLD, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
   INTERIOR_THEMES, STREET_NPC_NAMES,
@@ -27,25 +28,25 @@ import {
   cameraPitchLimits, applyLookDelta, firstPersonLookDir, FIRST_PERSON_ENTRY_PITCH, scopeViewStep,
   vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, cameraClearFraction, isPointInsideBuilding, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
-  stepWanted, addWantedStar, LOOK_ADOPT_PX, FOLLOW_PAUSE_TRAVEL_PX, smoothSteer, addShake, stepShake, shakeOffset, crashShake, lerpAngle, vehicleCameraYaw, cameraFollowPaused, stepAbandonedCar, getTimeOfDayPalette, spendCash, earnCash, cleanCash, hiddenNpcStep,
+  stepWanted, addWantedStar, FOLLOW_PAUSE_TRAVEL_PX, smoothSteer, addShake, stepShake, shakeOffset, crashShake, lerpAngle, vehicleCameraYaw, cameraFollowPaused, stepAbandonedCar, getTimeOfDayPalette, spendCash, earnCash, cleanCash, hiddenNpcStep,
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=39';
+} from './world3d-logic.js?v=40';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved,
-} from './world3d-city-logic.js?v=39';
+} from './world3d-city-logic.js?v=40';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=39';
+} from './world3d-tasks.js?v=40';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=39';
+} from './world3d-events.js?v=40';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -60,16 +61,16 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=39';
-import { WorldMultiplayer } from './world3d-mp.js?v=39';
-import { trackRemote, stepRemote, REMOTE_SMOOTH } from './world3d-mp-logic.js?v=39';
-import * as audio from './audio.js?v=39';
-import { buildOutsideVista3D } from './world3d-outside.js?v=39';
+} from './world3d-art.js?v=40';
+import { WorldMultiplayer } from './world3d-mp.js?v=40';
+import { trackRemote, stepRemote, REMOTE_SMOOTH } from './world3d-mp-logic.js?v=40';
+import * as audio from './audio.js?v=40';
+import { buildOutsideVista3D } from './world3d-outside.js?v=40';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=39';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=39';
+} from './world3d-weather-logic.js?v=40';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=40';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -78,14 +79,14 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=39';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=39';
-import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=39';
+} from './world3d-activities-logic.js?v=40';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=40';
+import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=40';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=39';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=39';
+} from './world3d-room-actions-logic.js?v=40';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=40';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -359,12 +360,18 @@ export class World3D {
     this.cameraPitch = 0.34;
     const savedZoom = Number(loadJSON('w3d-cam-zoom', 1));
     this.cameraZoom = Number.isFinite(savedZoom) ? Math.max(CAMERA_ZOOM.min, Math.min(CAMERA_ZOOM.max, savedZoom)) : 1;
-    this._pinch = null;
     this.photoMode = false;
     this.photoOrbitDist = 9.5;
     this.dragging = false;
     this.dragPointerId = null;
     this.lastPointer = { x: 0, y: 0 };
+    // V_40: every touch finger is tracked by id (world3d-touch-logic.js); the mouse keeps dragPointerId.
+    this._fingers = createFingerRouter();
+    this._liftedLook = new Set();
+    this.lookSens = cleanLookSens(loadJSON('w3d-look-sens', 1));
+    // V_40: on touch the camera stays where the finger left it on foot (PUBG, Free Fire, CoD); the
+    // GTA-style turn behind the runner is a setting, off by default.
+    this.footFollow = loadJSON('w3d-foot-follow', false) === true;
 
     const savedSteer = loadJSON('w3d-steer-mode', 'arrows');
     this.steerMode = STEER_MODES.includes(savedSteer) ? savedSteer : 'arrows';
@@ -1930,8 +1937,6 @@ export class World3D {
   /** True for a moment after a mouse-look move, so driving does not snap the camera back behind the car. */
   /** True while the player is turning the view by hand (see cameraFollowPaused). */
   _followPaused() {
-    // V_39 fix: a second finger that just landed off the canvas (not yet a look drag) holds it too.
-    if (this._lookCandidates?.size && this.cb.isTouchLayout?.()) return true;
     return cameraFollowPaused({
       dragging: this.dragging, touch: Boolean(this.cb.isTouchLayout?.()),
       lastDragMoveAt: this._lastDragMoveAt, now: this.elapsed, dragTravel: this._dragTravel || 0,
@@ -1939,9 +1944,67 @@ export class World3D {
     });
   }
 
-  /** V_39: true while touch pointer `id` is a look drag that started off the canvas (main.js then fires no tap). */
+  /** V_39/V_40: true while (or just as) touch pointer `id` is a look finger: main.js then fires no tap for it. */
   isLookPointer(id) {
-    return Boolean(this._lookPointers?.has(id));
+    return isLookFinger(this._fingers, id) || this._liftedLook.has(id);
+  }
+
+  /** V_40: touch look sensitivity (settings slider), saved. */
+  setLookSens(v) {
+    this.lookSens = cleanLookSens(v);
+    saveJSON('w3d-look-sens', this.lookSens);
+    return this.lookSens;
+  }
+
+  /** V_40: the GTA-style foot follow camera on touch, off by default, saved. */
+  setFootFollow(on) {
+    this.footFollow = Boolean(on);
+    saveJSON('w3d-foot-follow', this.footFollow);
+    return this.footFollow;
+  }
+
+  /** V_40: what a touch finger landed on (see classifyTouchTarget). */
+  _touchRole(e) {
+    if (!this.running) return 'ignore';
+    const t = e.target;
+    const canvas = t === this.canvas;
+    const el = t?.closest ? t : null;
+    return classifyTouchTarget({
+      canvas,
+      stick: canvas ? inStickArea({ x: e.clientX, zoneRight: this.cb.stickZoneRight?.() || 0 }) : Boolean(el?.closest('#w3d-joy-zone')),
+      owned: Boolean(el?.closest('.w3d-steer-wheel, .w3d-steer-stick')),
+      hold: Boolean(el?.closest('[data-hold]')),
+      button: Boolean(el?.closest('button, input, select, [role="slider"]')),
+      surface: Boolean(el?.closest(TOUCH_PLAY_SURFACE)) && !el.closest('.w3d-dock-body'),
+    });
+  }
+
+  /** One drag look step (mouse drag, or the owning touch finger with sensitivity applied). */
+  _dragLook(dx, dy) {
+    // V_30: any move counts (slow aim on 120 Hz screens sends 1 px steps), and so does the travel so far.
+    if (dx || dy) this._lastDragMoveAt = this.elapsed;
+    this._dragTravel = (this._dragTravel || 0) + Math.abs(dx) + Math.abs(dy);
+    if (this.activeRide && !this.photoMode) {
+      this.activeRide.viewYaw -= dx * 0.0065;
+      this.activeRide.viewPitch = Math.max(-0.85, Math.min(0.85, this.activeRide.viewPitch - dy * 0.0045));
+      return;
+    }
+    const look = applyLookDelta({ yaw: this.cameraYaw, pitch: this.cameraPitch, dx, dy, mode: this.cameraMode, photoMode: this.photoMode });
+    this.cameraYaw = look.yaw;
+    this.cameraPitch = look.pitch;
+  }
+
+  /** V_40: pinch (two fingers on the view, no stick finger) mirrors the mouse wheel. */
+  _touchZoom(step) {
+    if (this.photoMode) this.photoOrbitDist = Math.max(3.5, Math.min(34, this.photoOrbitDist + step * 1.1));
+    else if (!this.activeRide) this.zoomCamera(step, 1);
+  }
+
+  /** V_40: `dragging` on touch means at least one look finger is down. */
+  _syncTouchDrag() {
+    const wasDragging = this.dragging;
+    this.dragging = lookFingerCount(this._fingers) > 0;
+    if (this.dragging && !wasDragging) this._dragTravel = 0;
   }
 
   _recentMouseLook() {
@@ -3030,6 +3093,7 @@ export class World3D {
       if (b === 0 && this.dragging && this.dragPointerId === e.pointerId) { this.dragging = false; this.dragPointerId = null; }
     };
     this.canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') return; // V_40: touch fingers go through the finger router below
       this._syncMouseButtons(e);
       if (e.pointerType === 'mouse') this._requestMouseLook();
       if (this.dragPointerId !== null) return;
@@ -3039,32 +3103,52 @@ export class World3D {
       this._dragTravel = 0;
       audio.unlockAudio();
     });
-    // V_39: a look drag may start anywhere a finger is not already busy. A second finger that lands on
-    // a thumb button, the hotbar or the joystick's zone (while the joystick is held) used to be dropped,
-    // and the foot follow camera then spun the view under it. Once it moves LOOK_ADOPT_PX it becomes
-    // the look drag (its tap is cancelled). Controls that take a finger (the free joystick, hold
-    // buttons, the steering wheel) stop its pointerdown, so it never reaches this window listener.
-    // (Touch pointers are implicitly captured by their target, so hasPointerCapture cannot tell them apart.)
-    this._lookCandidates = new Map();
-    this._lookPointers = new Set();
+    // V_40: the touch finger router. Window, capture phase: controls that stop a finger's pointerdown
+    // (the joystick, hold buttons) still report it here, and every finger keeps its own role until it
+    // lifts. A finger on the view looks; a finger on a button or the HUD looks once it slides (a hold
+    // button keeps holding: fire while you aim); the newest look finger owns the camera, so a stale one
+    // never blocks it. iOS can end a finger with no pointerup (a scroll or pinch it took over, iOS 27's
+    // pointercancel without touchend), so when no finger is left on the glass every finger is dropped.
     window.addEventListener('pointerdown', (e) => {
-      if (e.pointerType !== 'touch' || e.target === this.canvas) return;
-      const t = e.target;
-      if (!t?.closest?.('#w3d-touch, #w3d-hotbar-wrap') || t.closest('[data-hold], .w3d-steer-wheel, .w3d-steer-stick')) return;
-      this._lookCandidates.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    });
+      if (e.pointerType !== 'touch') return;
+      const role = this._touchRole(e);
+      if (role === 'ignore') return;
+      fingerLand(this._fingers, { id: e.pointerId, x: e.clientX, y: e.clientY, role, fallback: e.target === this.canvas ? 'canvas' : 'surface', stickFree: !this.cb.stickHeld?.() });
+      this._syncTouchDrag();
+      audio.unlockAudio();
+    }, true);
     window.addEventListener('pointermove', (e) => {
-      const c = this._lookCandidates.get(e.pointerId);
-      if (!c) return;
-      if (Math.abs(e.clientX - c.x) + Math.abs(e.clientY - c.y) < LOOK_ADOPT_PX) return;
-      this._lookCandidates.delete(e.pointerId);
-      if (!this.running || this.dragPointerId !== null) return;
-      this.dragging = true;
-      this.dragPointerId = e.pointerId;
-      this.lastPointer = { x: e.clientX, y: e.clientY };
-      this._dragTravel = 0;
-      this._lookPointers.add(e.pointerId);
-    });
+      if (e.pointerType !== 'touch' || !this.running) return;
+      const r = fingerMove(this._fingers, { id: e.pointerId, x: e.clientX, y: e.clientY });
+      if (r.adopted) this._syncTouchDrag();
+      if (r.zoom) this._touchZoom(r.zoom);
+      if (r.dx || r.dy) this._dragLook(r.dx * this.lookSens, r.dy * this.lookSens);
+    }, true);
+    const liftFinger = (e) => {
+      if (e.pointerType !== 'touch') return;
+      const { wasLook } = fingerLift(this._fingers, e.pointerId);
+      if (!wasLook) return;
+      // main.js reads isLookPointer in its own pointerup listener, which runs after this one.
+      this._liftedLook.add(e.pointerId);
+      setTimeout(() => this._liftedLook.delete(e.pointerId), 0);
+      const was = this.dragging;
+      this._syncTouchDrag();
+      // V_39: a touch drag that really turned the view holds the follow camera off for a moment.
+      if (was && !this.dragging && (this._dragTravel || 0) >= FOLLOW_PAUSE_TRAVEL_PX) this._lastDragEndAt = this.elapsed;
+    };
+    window.addEventListener('pointerup', liftFinger, true);
+    window.addEventListener('pointercancel', liftFinger, true);
+    const noFingersLeft = (e) => {
+      if (e.touches && e.touches.length === 0 && this._fingers.fingers.size) { fingerClear(this._fingers); this._syncTouchDrag(); }
+    };
+    // Backup for touch-action on iOS: no scroll or pinch may start from the play HUD or the view.
+    window.addEventListener('touchmove', (e) => {
+      if (!this.running || !e.cancelable) return;
+      const t = e.target;
+      if (t === this.canvas || (t?.closest?.(TOUCH_PLAY_SURFACE) && !t.closest('.w3d-dock-body'))) e.preventDefault();
+    }, { capture: true, passive: false });
+    window.addEventListener('touchend', noFingersLeft, { capture: true, passive: true });
+    window.addEventListener('touchcancel', noFingersLeft, { capture: true, passive: true });
     window.addEventListener('pointermove', (e) => {
       this._syncMouseButtons(e);
       if (this._rightPress && document.pointerLockElement === this.canvas) this._rightPress.moved = this._rightPress.moved || Math.abs(e.movementX) + Math.abs(e.movementY) > 2;
@@ -3079,35 +3163,19 @@ export class World3D {
         this._lastMouseLookAt = this.elapsed;
         return;
       }
-      if (!this.dragging || e.pointerId !== this.dragPointerId || !this.running) return;
-      if (this._pinch) { this.lastPointer = { x: e.clientX, y: e.clientY }; return; } // pinch zooms, it doesn't spin
+      if (e.pointerType === 'touch' || !this.dragging || e.pointerId !== this.dragPointerId || !this.running) return;
       const dx = e.clientX - this.lastPointer.x;
       const dy = e.clientY - this.lastPointer.y;
       this.lastPointer = { x: e.clientX, y: e.clientY };
-      // V_30: any move counts (slow aim on 120 Hz screens sends 1 px steps), and so does the travel so far.
-      if (dx || dy) this._lastDragMoveAt = this.elapsed;
-      this._dragTravel = (this._dragTravel || 0) + Math.abs(dx) + Math.abs(dy);
-      if (this.activeRide && !this.photoMode) {
-        this.activeRide.viewYaw -= dx * 0.0065;
-        this.activeRide.viewPitch = Math.max(-0.85, Math.min(0.85, this.activeRide.viewPitch - dy * 0.0045));
-        return;
-      }
-      const look = applyLookDelta({
-        yaw: this.cameraYaw, pitch: this.cameraPitch, dx, dy, mode: this.cameraMode, photoMode: this.photoMode,
-      });
-      this.cameraYaw = look.yaw;
-      this.cameraPitch = look.pitch;
+      this._dragLook(dx, dy);
     });
     const endDrag = (e) => {
       if (e.pointerType === 'mouse') {
         this._syncMouseButtons(e);
         if (e.type === 'pointerup' && e.buttons) return; // another button is still held: keep dragging
       }
-      this._lookCandidates?.delete(e.pointerId);
-      this._lookPointers?.delete(e.pointerId);
+      if (e.pointerType === 'touch') return; // V_40: the finger router lifts touch fingers
       if (e.pointerId === this.dragPointerId) {
-        // V_39: a touch drag that really turned the view holds the follow camera off for a moment.
-        if (e.pointerType === 'touch' && (this._dragTravel || 0) >= FOLLOW_PAUSE_TRAVEL_PX) this._lastDragEndAt = this.elapsed;
         this.dragging = false;
         this.dragPointerId = null;
       }
@@ -3126,29 +3194,6 @@ export class World3D {
       // V_27: the wheel always moves the view (zoom, first person at the closest step); keys 1-6 pick slots.
       this.zoomCamera(Math.sign(e.deltaY), Math.min(2, Math.abs(e.deltaY) / 100 || 1));
     }, { passive: false });
-
-    // Pinch-zoom (two fingers on the 3D canvas) mirrors the mouse wheel on touch screens.
-    const touchDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-    // Count only fingers ON the canvas (targetTouches): a thumb on the joystick plus one finger
-    // dragging the view is a look, not a pinch.
-    this.canvas.addEventListener('touchstart', (e) => {
-      if (e.targetTouches.length === 2) this._pinch = { d: touchDist(e.targetTouches) };
-    }, { passive: true });
-    this.canvas.addEventListener('touchmove', (e) => {
-      if (!this._pinch || e.targetTouches.length !== 2 || !this.running) return;
-      const d = touchDist(e.targetTouches);
-      const delta = d - this._pinch.d;
-      if (Math.abs(delta) < 24) return;
-      this._pinch.d = d;
-      if (this.photoMode) {
-        this.photoOrbitDist = Math.max(3.5, Math.min(34, this.photoOrbitDist - Math.sign(delta) * 1.1));
-      } else if (!this.activeRide) {
-        this.zoomCamera(-Math.sign(delta), 1);
-      }
-    }, { passive: true });
-    const endPinch = (e) => { if (e.targetTouches.length < 2) this._pinch = null; };
-    this.canvas.addEventListener('touchend', endPinch, { passive: true });
-    this.canvas.addEventListener('touchcancel', endPinch, { passive: true });
 
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(this.canvas);
@@ -4352,6 +4397,7 @@ export class World3D {
     this.touchJump = false;
     this.dragging = false;
     this.dragPointerId = null;
+    fingerClear(this._fingers);
     this._rightPress = null;
     this.combat?.setTrigger(false);
   }
@@ -4757,7 +4803,7 @@ export class World3D {
         next.x = propHit.x;
         next.z = propHit.z;
       }
-      if (next.moving && !this._followPaused() && !this._recentMouseLook() && this.cameraMode !== 'firstperson'
+      if (next.moving && this.footFollow && !this._followPaused() && !this._recentMouseLook() && this.cameraMode !== 'firstperson'
         && this.cameraMode !== 'lookback' && this.cb.isTouchLayout?.()) {
         this.cameraYaw = stepFootCameraFollow(this.cameraYaw, next.yaw, dt);
       }
