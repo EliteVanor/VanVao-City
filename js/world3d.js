@@ -132,6 +132,21 @@ function bendKnees(m) {
   m.kneeR.rotation.x = kneeBend(m.legR.rotation.x);
 }
 
+/** V_40: builders the world calls mid-play; one hidden copy of each is warmed at start (_addWarmStandIns). */
+const WARM_STAND_INS = [
+  () => buildConfettiBurst3D(),
+  () => buildSplashBurst3D(),
+  () => buildCheckpointRing3D('#4df5ff'),
+  () => buildBriefcase3D(),
+  () => buildWaterBalloon3D('#4df5ff'),
+  (glow) => buildBoombox3D(glow),
+  (glow) => buildHoverSkate3D(glow),
+  (glow) => buildFoodTruck3D(glow),
+  () => buildGoldenCat3D(),
+  (glow) => buildDanceRing3D(glow),
+  () => buildPetCompanion3D('cat'),
+];
+
 function disposeTransientGroup(obj) {
   if (!obj) return;
   obj.traverse((child) => {
@@ -1932,6 +1947,24 @@ export class World3D {
       const r = this.canvas.requestPointerLock?.();
       if (r && typeof r.catch === 'function') r.catch(() => {});
     } catch { /* not allowed without a user gesture: the next click on the canvas asks again */ }
+  }
+
+  /**
+   * V_40: one hidden copy of everything the world builds on demand (toys, street events, task props,
+   * bursts), so warmShaders links their shaders at start. Confetti from a task finished mid-drive
+   * linked a program mid-play (e2e caught it 2 runs in 8). The group stays hidden in the scene: its
+   * materials keep the programs alive. Glow parts go to a throwaway list so night lighting never
+   * shows them. The V_40 unit test fails on a runtime builder missing from this list.
+   */
+  _addWarmStandIns() {
+    const group = new THREE.Group();
+    group.name = 'warm-stand-ins';
+    group.visible = false;
+    const glow = [];
+    for (const build of WARM_STAND_INS) {
+      try { group.add(build(glow)); } catch (err) { console.error('warm stand-in', err); }
+    }
+    this.scene.add(group);
   }
 
   /** True for a moment after a mouse-look move, so driving does not snap the camera back behind the car. */
@@ -4349,6 +4382,7 @@ export class World3D {
     // V_39: link every shader now, behind the open, instead of mid-play on first sight.
     if (!this._shadersWarmed) {
       this._shadersWarmed = true;
+      this._addWarmStandIns();
       try { warmShaders(this.renderer, this.scene, this.camera); } catch (err) { console.error('shader warm-up', err); }
     }
     this.lastNow = performance.now();
