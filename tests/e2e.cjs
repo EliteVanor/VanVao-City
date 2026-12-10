@@ -1048,11 +1048,23 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     const raf = () => new Promise((ok) => requestAnimationFrame(() => ok()));
     const home = { x: w.player.x, z: w.player.z };
     const before = w.renderer.info.programs.length;
-    // The whole map on a grid, beach included (footprints there once linked a shader on first use).
+    // V_40: name whatever links a program mid-play, so a failure says which object and material to
+    // warm, not just a count: diff the program list, then find the materials now using a new program.
+    const keys0 = new Set(w.renderer.info.programs.map((q) => q.cacheKey));
     for (let x = -300; x <= 300; x += 60) for (let z = -300; z <= 300; z += 100) { w.player.x = x; w.player.z = z; await raf(); }
     w.player.x = home.x; w.player.z = home.z;
     await raf(); await raf();
     const after = w.renderer.info.programs.length;
+    const added = new Set(w.renderer.info.programs.filter((q) => !keys0.has(q.cacheKey)).map((q) => q.cacheKey));
+    const built = [];
+    if (added.size) w.scene.traverse((o) => {
+      for (const m of [o.material].flat()) {
+        if (!m || !added.has(w.renderer.properties.get(m)?.currentProgram?.cacheKey)) continue;
+        const path = [];
+        for (let q = o; q && path.length < 5; q = q.parent) path.push(q.name || q.type);
+        built.push(`${m.type}${m.name ? ` "${m.name}"` : ''} on ${path.join(' < ')}${o.isInstancedMesh ? ` (instanced, colors ${Boolean(o.instanceColor)})` : ''}`);
+      }
+    });
     w._trauma = 0;
     const { WEAPON_BY_ID } = await import('/js/world3d-combat-logic.js?v=40');
     w.combat._shoot(WEAPON_BY_ID['pocket-pistol'], 1);
@@ -1072,7 +1084,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     const steer20 = w._steer;
     w.keys.delete('a');
     w.toggleVehicle();
-    return { warmed: w._shadersWarmed, before, after, trauma, camMoved, inCar, steer1, steer20 };
+    return { warmed: w._shadersWarmed, before, after, built: built.slice(0, 6), trauma, camMoved, inCar, steer1, steer20 };
   });
   assert.ok(feel39.warmed && feel39.after === feel39.before, `V_39: no shader links mid-play ${JSON.stringify(feel39)}`);
   assert.ok(feel39.trauma > 0 && feel39.camMoved < 1e-9, `V_39: a shot shakes the view for the draw only ${JSON.stringify(feel39)}`);
