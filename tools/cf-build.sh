@@ -1,7 +1,7 @@
 #!/bin/sh
-# Cloudflare Pages build. The game has no build step: this only copies the
+# Cloudflare build. The game has no build step: this only copies the
 # files the browser loads into dist/, so tests, tools and docs stay unserved.
-# Pages settings: build command `sh tools/cf-build.sh`, output directory `dist`.
+# Workers Builds: build command `sh tools/cf-build.sh`, deploy command `npx wrangler deploy` (wrangler.jsonc serves dist/).
 set -e
 cd "$(dirname "$0")/.."
 rm -rf dist
