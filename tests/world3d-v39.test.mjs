@@ -271,3 +271,8 @@ test('V_39 a flinch ends when combat lets the NPC go (calm or dead), so no body 
   assert.match(src, /cs\.fleeT = 0;\n    this\._endFlinch\(npc\);/);
   assert.match(src, /_endFlinch\(npc\) \{\n    npc\.cs\.flinchT = 0;\n    if \(npc\.mesh\.root\.rotation\.x\) npc\.mesh\.root\.rotation\.x = 0;/);
 });
+
+test('V_39 every InstancedMesh that takes instance colours gets its colour buffer at build', () => {
+  const src = readFileSync(new URL('js/world3d-streetlife.js', ROOT), 'utf8');
+  assert.match(src, /footprints\.count = 0;[\s\S]{0,400}footprints\.setColorAt\(0, sand\);/);
+});
