@@ -2,8 +2,11 @@
 // Star topology: Host opens peer ID `vanngu-3d-<CODE>`, friends join via code or ?room=<CODE> link.
 // Syncs players, outfits, accessories, interiors, multi-seat vehicles, nitro/drift states, parachute and swim poses, toys, confetti, tasks, emotes, time-of-day, and shared 3-prize unlocks!
 
-import { normalizeRoomCode, generateRoomCode } from './world3d-logic.js?v=35';
-import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=35';
+import {
+  normalizeRoomCode, hostRoomCode, bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName,
+  remotePrizeAllowed, RATE_RULES,
+} from './world3d-mp-logic.js?v=36';
+import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=36';
 
 const PEER_PREFIX = 'vanngu-3d-';
 const ALLOWED_TOYS = new Set(['confetti', 'balloon', 'boombox', 'skate']);
@@ -12,7 +15,7 @@ const ALLOWED_ACCESSORIES = new Set([
   'butterfly_crown', 'star_wings',
 ]);
 const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
-const PEER_EVENT_COOLDOWN_MS = 300;
+const PEER_EVENT_COOLDOWN_S = 0.3;
 let peerJsPromise = null;
 
 function clampNum(v, min, max, fallback = 0) {
@@ -53,9 +56,11 @@ function loadPeerJS() {
 }
 
 export class WorldMultiplayer {
-  constructor(hooks = {}) {
-    // { onStatus, onRoster, onRemoteState, onPeerLeft, onPrizeUnlock, onEmote, onWorldSync, onConfetti, onToy, onRemoteTask, getLocalSnapshot }
+  constructor(hooks = {}, opts = {}) {
+    // { onStatus, onRoster, onRemoteState, onPeerLeft, onPrizeUnlock, onEmote, onWorldSync, onConfetti, onToy, onRemoteTask, getLocalSnapshot, getPrizeSpot }
     this.hooks = hooks;
+    // V_32: one clock (seconds) for every rate rule, injectable so tests need no real time.
+    this.now = opts.now || (() => Date.now() / 1000);
     this.peer = null;
     this.isHost = false;
     this.roomCode = '';
@@ -65,6 +70,11 @@ export class WorldMultiplayer {
     this.peers = new Map(); // peerId -> { id, name, skin, ... }
     this._peerRate = new Map();
     this._fxBuckets = new Map();
+    this._stateBuckets = new Map(); // V_32: peerId -> token bucket (about 30 states a second)
+    this._names = new Map();        // V_32: peerId -> { name, at } (name changes throttled)
+    this._seen = new Map();         // V_32: guest side, peerId -> last packet time (peer cap)
+    this._prizeAt = new Map();      // V_32: peerId -> time of their last accepted prize claim
+    this._prizeHeld = new Map();    // V_32: peerId -> { index, at }: a claim waiting for their next spot
     this.sendTimer = 0;
     this.worldTimer = 0;
     this.connected = false;
@@ -93,7 +103,7 @@ export class WorldMultiplayer {
   async createRoom(customCode = '') {
     this.leave();
     const Peer = await loadPeerJS();
-    const code = normalizeRoomCode(customCode) || generateRoomCode();
+    const code = hostRoomCode(customCode);
     this.isHost = true;
     this.roomCode = code;
     this._status(`⏳ Đang tạo phòng ${code}…`);
@@ -167,6 +177,7 @@ export class WorldMultiplayer {
 
         conn.on('data', (msg) => this._handleMessage('host', msg));
         conn.on('close', () => {
+          if (this.peer !== peer) return; // we already left (e.g. a full room): keep our message
           if (!settled) {
             failJoin(`🔴 Mất kết nối với phòng ${code}. Thử vào lại nhé.`, new Error('closed'));
             return;
@@ -187,6 +198,12 @@ export class WorldMultiplayer {
 
   _attachHostConn(conn) {
     conn.on('open', () => {
+      // V_32: a full room says so and hangs up; that guest never gets a seat or a relay.
+      if (!this.conns.has(conn.peer) && !hostHasRoom(this.conns.size)) {
+        try { conn.send({ t: 'full' }); } catch { /* ignore */ }
+        setTimeout(() => { try { conn.close(); } catch { /* ignore */ } }, 400);
+        return;
+      }
       this.conns.set(conn.peer, conn);
       // Gửi gói chào mừng kèm tiến độ quà & thời gian hiện tại!
       const snap = this.hooks.getLocalSnapshot?.();
@@ -201,11 +218,14 @@ export class WorldMultiplayer {
       this.hooks.onRoster?.(this.getPlayerList());
     });
 
-    conn.on('data', (msg) => this._handleMessage(conn.peer, msg));
+    conn.on('data', (msg) => {
+      if (this.conns.get(conn.peer) === conn) this._handleMessage(conn.peer, msg);
+    });
     const cleanupConn = () => {
+      if (this.conns.get(conn.peer) !== conn) return; // a turned-away guest was never in the room
       this.conns.delete(conn.peer);
       this.peers.delete(conn.peer);
-      this._peerRate.delete(conn.peer);
+      this._forgetPeer(conn.peer);
       this.hooks.onPeerLeft?.(conn.peer);
       this._broadcast({ t: 'left', id: conn.peer }, conn.peer);
       this.hooks.onRoster?.(this.getPlayerList());
@@ -214,11 +234,21 @@ export class WorldMultiplayer {
     conn.on('error', cleanupConn);
   }
 
+  _forgetPeer(pid) {
+    for (const k of this._peerRate.keys()) if (k.startsWith(`${pid}:`)) this._peerRate.delete(k);
+    this._fxBuckets.delete(pid);
+    this._stateBuckets.delete(pid);
+    this._names.delete(pid);
+    this._seen.delete(pid);
+    this._prizeAt.delete(pid);
+    this._prizeHeld.delete(pid);
+  }
+
   _allowPeerEvent(pid, type) {
     const key = `${pid}:${type}`;
-    const now = Date.now();
-    const prev = this._peerRate.get(key) || 0;
-    if (now - prev < PEER_EVENT_COOLDOWN_MS) return false;
+    const now = this.now();
+    const prev = this._peerRate.get(key) ?? -Infinity;
+    if (now - prev < PEER_EVENT_COOLDOWN_S) return false;
     this._peerRate.set(key, now);
     if (this._peerRate.size > 256) {
       const oldestKey = this._peerRate.keys().next().value;
@@ -229,6 +259,13 @@ export class WorldMultiplayer {
 
   _handleMessage(fromId, msg) {
     if (!msg || typeof msg !== 'object') return;
+    if (msg.t === 'full') {
+      if (this.isHost) return;
+      const code = this.roomCode;
+      this.leave(true);
+      this._status(`🔴 Phòng ${code} đã đủ người. Thử phòng khác nhé.`);
+      return;
+    }
     if (msg.t === 'welcome') {
       if (this.isHost) return;
       if (Array.isArray(msg.prizes)) {
@@ -247,7 +284,21 @@ export class WorldMultiplayer {
     if (msg.t === 'state') {
       const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
       if (pid === this.myId) return;
+      const now = this.now();
+      // V_32: about 30 states a second per player; a flood past that is dropped, not drawn.
+      const rate = bucketAllow(this._stateBuckets.get(pid), now, RATE_RULES.state);
+      this._stateBuckets.set(pid, rate.bucket);
+      if (!rate.ok) return;
+      if (!this.isHost) {
+        // V_32: a guest draws at most maxPlayers - 1 others; a long-silent one makes room.
+        const admit = guestAdmitPeer(this._seen, pid, now);
+        if (!admit.ok) return;
+        if (admit.evict) this._dropRemote(admit.evict);
+        this._seen.set(pid, now);
+      }
       const prev = this.peers.get(pid);
+      const named = nextPeerName(this._names.get(pid), cleanStr(msg.name, 16, 'Bạn chơi'), now);
+      this._names.set(pid, named);
       const seatRaw = msg.seatIndex;
       const seatIndex = Number.isInteger(seatRaw) && seatRaw >= 0 && seatRaw <= 5 ? seatRaw : null;
       const hasCarPos = typeof msg.carX === 'number' && Number.isFinite(msg.carX) &&
@@ -256,7 +307,7 @@ export class WorldMultiplayer {
       const cleanState = {
         t: 'state',
         id: pid,
-        name: cleanStr(msg.name, 16, 'Bạn chơi'),
+        name: named.name,
         isHost: this.isHost ? false : Boolean(msg.isHost),
         x: clampNum(msg.x, -420, 440, 0),
         y: clampNum(msg.y, -5, 120, 0),
@@ -289,6 +340,12 @@ export class WorldMultiplayer {
       this.hooks.onRemoteState?.(pid, cleanState);
       if (!prev || prev.name !== cleanState.name) this.hooks.onRoster?.(this.getPlayerList());
       if (this.isHost) this._broadcast(cleanState, fromId);
+      const held = this._prizeHeld.get(pid);
+      if (held) {
+        // The game sends a pickup before that frame's state, so the spot that proves it comes next.
+        if (now - held.at > RATE_RULES.prize.holdS) this._prizeHeld.delete(pid);
+        else this._tryPrize(pid, held.index, fromId);
+      }
       return;
     }
 
@@ -296,10 +353,7 @@ export class WorldMultiplayer {
       if (this.isHost) return;
       const pid = cleanStr(msg.id, 64, '');
       if (!pid) return;
-      this.peers.delete(pid);
-      this._peerRate.delete(pid);
-      this.hooks.onPeerLeft?.(pid);
-      this.hooks.onRoster?.(this.getPlayerList());
+      this._dropRemote(pid);
       return;
     }
 
@@ -307,10 +361,8 @@ export class WorldMultiplayer {
       const idx = msg.index;
       if (!Number.isInteger(idx) || idx < 0 || idx > 2) return;
       const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
-      const byName = cleanStr(msg.by, 16, 'Bạn chơi');
-      const packet = { t: 'prize', id: pid, index: idx, by: byName };
-      this.hooks.onPrizeUnlock?.(idx, byName, false);
-      if (this.isHost) this._broadcast(packet, fromId);
+      if (pid === this.myId) return;
+      if (!this._tryPrize(pid, idx, fromId)) this._prizeHeld.set(pid, { index: idx, at: this.now() });
       return;
     }
 
@@ -381,7 +433,7 @@ export class WorldMultiplayer {
       if (pid === this.myId) return;
       const fx = cleanFx(msg);
       if (!fx) return;
-      const r = fxAllow(this._fxBuckets.get(pid), Date.now() / 1000);
+      const r = fxAllow(this._fxBuckets.get(pid), this.now());
       this._fxBuckets.set(pid, r.bucket);
       if (!r.ok) return;
       const packet = { ...fx, id: pid };
@@ -486,6 +538,11 @@ export class WorldMultiplayer {
     this.peers.clear();
     this._peerRate.clear();
     this._fxBuckets.clear();
+    this._stateBuckets.clear();
+    this._names.clear();
+    this._seen.clear();
+    this._prizeAt.clear();
+    this._prizeHeld.clear();
     if (this.peer) {
       try { this.peer.destroy(); } catch { /* ignore */ }
       this.peer = null;
@@ -497,6 +554,35 @@ export class WorldMultiplayer {
     if (!silentStatus) {
       this._status('⚪ Chơi một mình (Chưa vào phòng)');
     }
+  }
+
+  /**
+   * V_32: a prize claim counts only if it could be true: that player stands at the prize, and
+   * claims at most one every 2 s. The host relays only what it accepted. Returns whether it counted.
+   */
+  _tryPrize(pid, idx, fromId) {
+    const now = this.now();
+    const ok = remotePrizeAllowed({
+      peer: this.peers.get(pid),
+      prize: this.hooks.getPrizeSpot?.(idx),
+      nowS: now,
+      lastAt: this._prizeAt.get(pid),
+    });
+    if (!ok) return false;
+    this._prizeAt.set(pid, now);
+    this._prizeHeld.delete(pid);
+    const byName = this.peers.get(pid)?.name || 'Bạn chơi';
+    this.hooks.onPrizeUnlock?.(idx, byName, false);
+    if (this.isHost) this._broadcast({ t: 'prize', id: pid, index: idx, by: byName }, fromId);
+    return true;
+  }
+
+  /** Guest side: forget a remote player (they left, or a long-silent one made room). */
+  _dropRemote(pid) {
+    const had = this.peers.delete(pid);
+    this._forgetPeer(pid);
+    this.hooks.onPeerLeft?.(pid);
+    if (had) this.hooks.onRoster?.(this.getPlayerList());
   }
 
   _status(msg) {

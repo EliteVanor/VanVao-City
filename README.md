@@ -426,6 +426,8 @@ The opening meadow has **zero text** — just 5 dancing crayon animals wearing y
 ### 🛠️ Developers
 Zero-build static ES modules (`npm start` → `http://localhost:8080`, `npm test` → unit tests, `node tests/e2e.cjs` → E2E (Playwright), `node tests/coop-p2p.cjs` → co-op over local PeerJS (`npm i --no-save peer@1` first), `node tools/logo.cjs` → redraw crayon brand assets). Powered by MIT-licensed [Matter.js](https://github.com/liabru/matter-js), [three.js](https://threejs.org), [PeerJS](https://peerjs.com), and the SIL OFL 1.1 [Pangolin](https://fonts.google.com/specimen/Pangolin) font. Released under the [MIT License](LICENSE).
 
+**Frame rate on a real phone:** open the game with `?perf=1` for a live readout, or `?perf=bench` to run the fixed 60-second bench (spawn, street at car speed, park). The results card shows pass/fail against a steady 30 fps (95% of frames ≤ 33.3 ms), per-part numbers and a frame-time line. Screenshot it or tap Copy.
+
 <br>
 
 <div align="center">

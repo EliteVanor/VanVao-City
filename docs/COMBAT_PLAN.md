@@ -165,3 +165,25 @@ Style spec, reverse-engineered from the owner's Pixel Gun 3D armory screenshot (
 ## Handoff: V_32 (from the V_31 review)
 
 - Not built, ranked: CI runs only unit tests (add an e2e smoke job); `World3D._step` is about 1,470 lines (split into on-foot, vehicles, NPCs, pickups, following the `world.combat` pattern); freeze static matrices after `_mergeByArea` (reuse `_moverSkip`); per-frame allocations (palette 3× a frame, critter and toy state copies); `backdrop-filter` on the touch buttons (measure on a real iPhone first); facade kit LRU; co-op trust items above.
+
+## What V_32 shipped (co-op trust + a phone frame-rate meter)
+
+- Co-op trust, rules pure in `js/world3d-mp-logic.js`, run by `js/world3d-mp.js` on one injectable clock (`new WorldMultiplayer(hooks, { now })`, seconds):
+  - Prizes: a remote claim counts only if that player's last state (the car's spot when driving) is within pickup reach + 7.5 m of the prize, outdoors (no `interiorId`), at most one every 2 s. The game sends a pickup before that frame's state, so a claim that fails waits up to 1 s for the next state (`_prizeHeld`). The host relays only claims it accepted, under the name from the claimer's state. The world gives the spots through `getPrizeSpot`; no hook means every claim is refused. Decision: 2 s, not 10 s, because a rejected real claim never comes back (no retry), and no player reaches two prizes in 2 s.
+  - Room codes: 6 letters from `crypto.getRandomValues` (32 letters, low 5 bits of a byte: no bias). Typed codes still normalise to 6 or fewer, so old 4-letter rooms can be joined; a custom host code counts only at 6.
+  - Room size: 6 players with the host. The host answers a 6th guest `{ t: 'full' }` and hangs up, and ignores its packets; the guest leaves with "Phòng … đã đủ người". A guest draws at most 5 others; one silent for 6 s makes room.
+  - States: about 30 a second per player (token bucket, burst 15; players send 18). Names change at most once every 2 s; the roster redraws only on a real change.
+  - Invite links ask first (`#w3d-invite`, Vietnamese, in the world: the entrance stays wordless). Esc or "Chơi một mình" stays solo. `?room=` is removed from the URL so a reload does not ask again.
+  - Not built: a meta CSP (SEC-06). Little gain for a static game with no user HTML, real risk to PeerJS and the video.
+- Phone frame rate (B), measurement only: `?perf=1` adds a readout (fps from the median frame, p50/p95 ms, JS ms per frame, draw calls, triangles, pixel ratio, JS heap, which is n/a on Safari) and a "▶ Đo 60s" button. `?perf=bench` starts the bench at once. Pure numbers and the route in `js/perf-logic.js`, overlay in `js/world3d-perf.js` (plain HTML, a developer tool, exempt from the crayon rule). The world calls `perf.beforeStep(dt, frameMs)` and `perf.afterFrame(frameMs, cpuMs)` only when `world.perf` is set.
+  - The bench: the same 60 s every run, on wall-clock time (not the clamped dt): 12 s at the spawn turning the camera a full circle, 30 s at car speed round the hotel loop roads, 18 s walking past the park fountain. It locks the pixel ratio at the profile's top for the run so runs compare, and unlocks after. A test keeps every route point on dry, flat ground outside buildings.
+  - The bar (owner): a steady 30 fps on an iPhone 15 Pro Max = 95% of frames take 33.3 ms or less (`PERF_BAR`). The card shows the verdict, each part's fps / p95 / 1% low / JS ms / draw calls, a frame-time line with the 33 ms bar, the device line, and a Copy button for the same text. It fits one landscape screenshot.
+  - Swiftshader in iPhone 15 Pro Max emulation reads 2.5 fps, 1,210 draw calls on average (1,054 on the street, 1,447 in the park), 194k triangles, JS 24 ms per frame. Only the draw calls, triangles and JS ms carry over to a phone; the fps does not.
+- The lucky-cat radar no longer plays its "ting" (`luckyChime` removed; owner request). The HUD still shows the distance.
+- Test notes: coop-p2p pauses both worlds during a join (two swiftshader tabs starved the WebRTC handshake past the 9 s join timer, on main too: 51 ms when paused) and cuts the car fuse short (game time runs at 0.1× wall time at 2 fps).
+
+## Handoff: V_33 (B fixes, after the owner's iPhone numbers)
+
+- Waiting on: the owner runs `?perf=bench` on the iPhone 15 Pro Max (Safari, landscape) and sends the card. Keep the first card as the baseline.
+- Then one candidate at a time, each re-measured with the bench on the phone: drop `backdrop-filter` on the touch buttons (PERF-09); freeze static matrices after `_mergeByArea` (`matrixAutoUpdate = false`, reuse `_moverSkip`) (PERF-02); cut per-frame allocations (palette 3× a frame, critter and toy copies, the `mp.tick` literal) (PERF-08); facade kit LRU + one build per tick (PERF-10); read the canvas size once per frame (PERF-07). If the card says JS ms is well under 33 while fps misses, the cost is on the GPU: look at pixel ratio, shadows and overdraw first, not JS.
+- Still open: the real-iPhone check of the joystick + drag (V_30). A meta CSP (SEC-06). The V_31 handoff's A items (CI e2e, `_step` split).

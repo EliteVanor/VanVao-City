@@ -12,9 +12,9 @@
   <meta property="og:image" content="https://elitevanor.github.io/VanVao-City/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=35">
+  <link rel="stylesheet" href="css/style.css?v=36">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=35"></script>
+  <script type="module" src="js/main.js?v=36"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -262,7 +262,7 @@
             <button id="mp-leave" class="btn danger" type="button" hidden>🚪 Rời</button>
           </div>
           <div class="mp-row">
-            <input id="mp-code-input" type="text" maxlength="6" placeholder="Mã phòng (vd: MEO4)">
+            <input id="mp-code-input" type="text" maxlength="6" placeholder="Mã phòng (vd: MEO4K2)">
             <button id="mp-join" class="btn" type="button">🔗 Vào</button>
           </div>
           <ul id="mp-roster" class="mp-roster"></ul>
@@ -512,6 +512,20 @@
       <div id="shop-items" class="shop-items"></div>
       <button id="shop-special-btn" class="big-btn shop-special-btn" type="button" hidden></button>
       <button id="shop-help-btn" class="big-btn primary" type="button"></button>
+    </div>
+  </dialog>
+
+  <!-- V_32: an invite link asks before joining; strangers with the link see your name and character -->
+  <dialog id="w3d-invite" class="sheet small" aria-labelledby="invite-title" aria-describedby="invite-text">
+    <header class="bar">
+      <h2 id="invite-title">🔗 Lời mời Co-Op</h2>
+    </header>
+    <div class="sheet-body invite-body">
+      <p id="invite-text">Vào phòng <b id="invite-code" class="invite-code"></b>? Mọi người trong phòng sẽ thấy tên và nhân vật của bạn.</p>
+      <div class="invite-actions">
+        <button id="invite-yes" class="big-btn primary" type="button" autofocus>Vào phòng</button>
+        <button id="invite-no" class="big-btn" type="button">Chơi một mình</button>
+      </div>
     </div>
   </dialog>
 

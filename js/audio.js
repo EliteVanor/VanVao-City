@@ -7,8 +7,8 @@ import {
   formatNowPlaying,
   createAcBgmEngine,
   createAmbientSoundscape,
-} from './bgm-ac.js?v=35';
-import { loadJSON, saveJSON } from './storage.js?v=35';
+} from './bgm-ac.js?v=36';
+import { loadJSON, saveJSON } from './storage.js?v=36';
 
 let ctx = null;
 let master = null;
@@ -410,7 +410,6 @@ const SFX = {
     });
   },
   // V_11: lucky-cat radar tink and lucky-cat jingle
-  luckyChime() { tone({ type: 'sine', f0: 2093, dur: 0.12, vol: 0.12, attack: 0.003 }); },
   luckyCat() {
     [1046.5, 1318.5, 1568, 2093].forEach((f, i) => {
       tone({ type: 'triangle', f0: f, dur: 0.3, vol: 0.18, t: i * 0.07, attack: 0.004 });

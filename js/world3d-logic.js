@@ -3,10 +3,10 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=35';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=36';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=35';
+} from './world3d-city-logic.js?v=36';
 
 export const WORLD = {
   minX: -320,
@@ -2828,17 +2828,8 @@ export function earnCash(balance, amount) {
   return Math.max(0, balance + Math.max(0, Number(amount) || 0));
 }
 
-const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-
-export function normalizeRoomCode(raw) {
-  return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-}
-
-export function generateRoomCode(rand = Math.random) {
-  let code = '';
-  for (let i = 0; i < 4; i++) code += ROOM_CHARS[Math.floor(rand() * ROOM_CHARS.length)];
-  return code;
-}
+// V_32: room codes live with the other co-op trust rules (one source of truth).
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=36';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [
