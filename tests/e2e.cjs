@@ -1062,9 +1062,17 @@ const URL = process.argv[2] || 'http://localhost:8080/';
         if (!m || !added.has(w.renderer.properties.get(m)?.currentProgram?.cacheKey)) continue;
         const path = [];
         for (let q = o; q && path.length < 5; q = q.parent) path.push(q.name || q.type);
-        built.push(`${m.type}${m.name ? ` "${m.name}"` : ''} on ${path.join(' < ')}${o.isInstancedMesh ? ` (instanced, colors ${Boolean(o.instanceColor)})` : ''}`);
+        built.push(`${m.type}${m.name ? ` "${m.name}"` : ''} on ${path.join(' < ')}${o.isInstancedMesh ? ` (instanced, colors ${Boolean(o.instanceColor)})` : ''}`
+          + ` [map ${Boolean(m.map)}, transparent ${m.transparent}, vertexColors ${m.vertexColors}, side ${m.side}, fog ${m.fog}, alphaTest ${m.alphaTest}, color ${m.color?.getHexString?.()}, geo ${o.geometry?.type} ${o.geometry?.attributes?.position?.count}, root ${path.at(-2)} ${Object.keys(o.parent?.parent?.userData || {}).slice(0, 6).join('/')}]`);
       }
     });
+    // Which shader parameters set the new program apart from the closest program warmed at start.
+    for (const k of [...added].slice(0, 1)) {
+      const a = k.split(',');
+      let best = null;
+      for (const old of keys0) { const b = old.split(','); if (b.length !== a.length) continue; const d = a.map((v, i) => (v === b[i] ? null : `${i}:${b[i]}->${v}`)).filter(Boolean); if (!best || d.length < best.length) best = d; }
+      built.push(`differs from closest warmed program at ${JSON.stringify(best)}`);
+    }
     w._trauma = 0;
     const { WEAPON_BY_ID } = await import('/js/world3d-combat-logic.js?v=40');
     w.combat._shoot(WEAPON_BY_ID['pocket-pistol'], 1);
@@ -1084,7 +1092,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     const steer20 = w._steer;
     w.keys.delete('a');
     w.toggleVehicle();
-    return { warmed: w._shadersWarmed, before, after, built: built.slice(0, 6), trauma, camMoved, inCar, steer1, steer20 };
+    return { warmed: w._shadersWarmed, before, after, built: [...new Set(built)].slice(0, 6), trauma, camMoved, inCar, steer1, steer20 };
   });
   assert.ok(feel39.warmed && feel39.after === feel39.before, `V_39: no shader links mid-play ${JSON.stringify(feel39)}`);
   assert.ok(feel39.trauma > 0 && feel39.camMoved < 1e-9, `V_39: a shot shakes the view for the draw only ${JSON.stringify(feel39)}`);
