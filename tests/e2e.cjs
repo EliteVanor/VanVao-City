@@ -1442,12 +1442,19 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     };
     const out = { canvas: await run(info.canvas), btn: await run(info.btn), zone: await run(info.zone) };
     out.btnClicks = await lpage.evaluate(() => window.__btnClicks39);
+    // V_39 fix: a sideways push held for 3 s of game time strafes; the follow camera used to spin the view the whole time.
+    await touch('touchStart', [t0]); await touch('touchMove', [thumb]);
+    const s0 = await lpage.evaluate(() => { const w = window.__punchFace.getWorld3D(); return { yaw: w.cameraYaw, t: w.elapsed }; });
+    await lpage.waitForFunction((t) => window.__punchFace.getWorld3D().elapsed > t + 3, s0.t, { timeout: 90000 });
+    out.sideSpin = +((await yaw()) - s0.yaw).toFixed(3);
+    await touch('touchEnd', []);
     return out;
   })();
   for (const k of ['canvas', 'btn', 'zone']) {
     assert.ok(look39[k].drag > 0.15, `V_39 iphone landscape: a look drag from the ${k} turns the view while running ${JSON.stringify(look39)}`);
     assert.ok(Math.abs(look39[k].after) < 0.1, `V_39 iphone landscape: the follow camera waits after a ${k} drag lifts ${JSON.stringify(look39)}`);
   }
+  assert.ok(Math.abs(look39.sideSpin) < 0.05, `V_39: running sideways does not spin the view ${JSON.stringify(look39)}`);
   assert.equal(look39.btnClicks, 0, `V_39: a finger that drags off a button does not tap it ${JSON.stringify(look39)}`);
   // Hearts and stamina sit just above the hotbar on phones too (Minecraft layout), not under the minimap.
   await lpage.waitForFunction(() => document.getElementById('w3d-status')?.getBoundingClientRect().width > 0, null, { timeout: 20000 });

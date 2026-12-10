@@ -1950,10 +1950,6 @@ export function resolvePropCollisions(x, z, r, grid, y = 0) {
   return { x, z, hit, kind };
 }
 
-/**
- * Touch screens (V_13): while running, the camera swings gently behind the player, so a thumb on
- * the joystick alone can steer. Running toward the camera (more than `maxOffset` off) never flips it.
- */
 /** Landing feedback: falls faster than this puff dust; the squash is full at `fullSquashSpeed`. */
 export const LANDING_FX = { minFallSpeed: 11, fullSquashSpeed: 22 };
 
@@ -2007,15 +2003,24 @@ export function crashShake(speedLost, rules = SHAKE_KICK) {
   return lost < 3 ? 0 : Math.min(0.8, lost * rules.crashPerMs);
 }
 
-export const FOOT_CAMERA_FOLLOW = { rate: 1.4, maxOffset: 2.0 };
+/**
+ * Touch screens (V_13): while running, the camera swings gently behind the player, so a thumb on
+ * the joystick alone can steer. V_39 fix: the stick moves the player relative to the camera, so a
+ * stick held off forward keeps the gap open and the old fixed-rate follow (anything under 2 rad)
+ * spun the view for as long as the stick was held, fighting look drags. Now it follows only within
+ * `cone` of straight ahead, at `gain` times the gap (capped at `rate`): a slight tilt steers, a
+ * sideways push strafes, running toward the camera never flips it.
+ */
+export const FOOT_CAMERA_FOLLOW = { rate: 1.4, gain: 2.0, cone: 0.6 };
 
 export function stepFootCameraFollow(cameraYaw, playerYaw, dt, rules = FOOT_CAMERA_FOLLOW) {
   const target = playerYaw + Math.PI;
   let d = ((target - cameraYaw + Math.PI) % (Math.PI * 2)) - Math.PI;
   if (d < -Math.PI) d += Math.PI * 2;
-  if (Math.abs(d) > rules.maxOffset) return cameraYaw;
-  const maxStep = rules.rate * Math.max(0, dt);
-  return cameraYaw + Math.max(-maxStep, Math.min(maxStep, d));
+  if (Math.abs(d) > rules.cone) return cameraYaw;
+  const t = Math.max(0, dt);
+  const maxStep = rules.rate * t;
+  return cameraYaw + Math.max(-maxStep, Math.min(maxStep, d * Math.min(1, rules.gain * t)));
 }
 
 /**
