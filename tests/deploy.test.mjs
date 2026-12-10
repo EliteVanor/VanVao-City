@@ -57,5 +57,6 @@ test('V_35: wrangler.jsonc serves dist/ as static assets for the vanvaocity Work
   assert.equal(cfg.name, 'vanvaocity');
   assert.equal(cfg.assets?.directory, './dist');
   assert.equal(cfg.main, undefined, 'static site: no Worker script');
+  assert.equal(cfg.build?.command, 'sh tools/cf-build.sh', 'wrangler builds dist/ itself');
   assert.match(build, /^mkdir dist$/m);
 });
