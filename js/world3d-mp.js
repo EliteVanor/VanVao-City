@@ -5,8 +5,8 @@
 import {
   normalizeRoomCode, hostRoomCode, bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName,
   remotePrizeAllowed, RATE_RULES,
-} from './world3d-mp-logic.js?v=37';
-import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=37';
+} from './world3d-mp-logic.js?v=38';
+import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=38';
 
 const PEER_PREFIX = 'vanngu-3d-';
 const ALLOWED_TOYS = new Set(['confetti', 'balloon', 'boombox', 'skate']);

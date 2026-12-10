@@ -16,6 +16,8 @@
   <a href="docs/README.en.md">🇬🇧 English</a>
 </b>
 
+<sub>Không vào được? Dùng <a href="https://elitevanor.github.io/VanVao-City/">bản dự phòng trên GitHub Pages</a>.</sub>
+
 </div>
 
 <br>

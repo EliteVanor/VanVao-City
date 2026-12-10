@@ -214,7 +214,28 @@ Style spec, reverse-engineered from the owner's Pixel Gun 3D armory screenshot (
 
 CPU p50 14 ms, p95 17 ms; 196k triangles. Frame p50 (20 ms) is about 6 ms above CPU p50 (14 ms), so part of each frame is spent outside JS (GPU or waiting on the display); that split is an inference, not measured. The park is the weakest segment and has the most draw calls. Headroom to the bar: p95 26.0 vs 33.3 ms.
 
-## Handoff: V_37 (B fixes, after the owner's iPhone numbers)
+## What V_38 shipped (fallback link, bench orientation)
+
+- GitHub Pages stays up as the fallback (owner): one labelled link under the README nav ("bản dự phòng") and in the English README. A deploy test allows github.io only on that labelled line.
+- The bench card ends its device line with `dọc` (portrait) or `ngang` (landscape), from the canvas size: iPhones report `screen` in portrait whatever the orientation, and the owner's second card was a portrait copy of the first.
+- Cache bust `?v=38`. CLAUDE.md now says any js/css change must bump it, because `_headers` caches js/css as immutable for a year.
+
+## Handoff: V_39 (owner: optimize code, gameplay, smoothness)
+
+Goal: the owner asked for one round on three things: optimize the code, gameplay, and smoothness. Plan it with `product-rounds`; ask the owner first (how-i-work section 2), in one numbered list:
+1. Gameplay: what feels missing or annoying when they play (missions, combat feel, driving, progression, co-op)? Ask for 2 to 5 games or moments they like.
+2. "Optimize code": cleaner code for future rounds (an `improve` audit, then fixes), or only code that makes the game faster? Mark the audit as the bigger cost.
+3. Smoothness: frame rate (the bench already passes), or feel (input lag, camera, stutter on loads, hitches when entering buildings or cars)? Ask where they notice it.
+4. Phone or desktop first.
+
+Facts for the plan:
+- Bench baseline (portrait) passes: p95 26.0 ms vs 33.3 ms; park is the weakest segment (43.5 fps, 1604 draw calls). Ask for one landscape card (the card now says `ngang`).
+- Perf candidates, one at a time with a bench card after each: drop `backdrop-filter` on touch buttons (PERF-09); freeze static matrices after `_mergeByArea` (`matrixAutoUpdate = false`, reuse `_moverSkip`) (PERF-02); cut per-frame allocations (palette 3× a frame, critter and toy copies, the `mp.tick` literal) (PERF-08); facade kit LRU + one build per tick (PERF-10); read the canvas size once per frame (PERF-07). Frame p50 is ~6 ms above CPU p50, so look at GPU cost (pixel ratio, shadows, overdraw) before JS.
+- Code health leads: `_step` in world3d.js is long (split it); CI runs only unit tests (add e2e to CI); a meta CSP (SEC-06).
+- Still open from earlier: the real-iPhone check of joystick + drag (V_30).
+- Every PR gets a Cloudflare preview link (bot comment): the owner can bench a PR before merge.
+
+## Older handoff: V_37 (kept for reference)
 
 - The first card (above) passes in portrait. Still wanted: a landscape card, since the game is played that way and a wider view shows more of the city. Perf work is optional while cards pass; if a card fails, start with the park (most draw calls).
 - Then one candidate at a time, each re-measured with the bench on the phone: drop `backdrop-filter` on the touch buttons (PERF-09); freeze static matrices after `_mergeByArea` (`matrixAutoUpdate = false`, reuse `_moverSkip`) (PERF-02); cut per-frame allocations (palette 3× a frame, critter and toy copies, the `mp.tick` literal) (PERF-08); facade kit LRU + one build per tick (PERF-10); read the canvas size once per frame (PERF-07). If the card says JS ms is well under 33 while fps misses, the cost is on the GPU: look at pixel ratio, shadows and overdraw first, not JS.
