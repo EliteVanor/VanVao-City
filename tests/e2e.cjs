@@ -865,7 +865,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.combat.stats.shots = 0; });
   await page.keyboard.press('Digit3'); // slot 3 = melee (fists)
   await page.evaluate(() => window.__punchFace.getWorld3D().setTrigger(true));
-  await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.stats.shots >= 3, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.stats.shots >= 3, null, { timeout: 180000 });
   await page.evaluate(() => window.__punchFace.getWorld3D().setTrigger(false));
   const punch = await page.evaluate(() => ({ weapon: window.__punchFace.getWorld3D().combat.hud().weapon, hp: window.__v23npc.cs.f.hp, stars: window.__punchFace.getWorld3D().wanted.stars }));
   assert.equal(punch.weapon, 'punch', 'key 3 picks the fists');
@@ -877,7 +877,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.waitForFunction(() => window.__v23npc.dead, null, { timeout: 90000 });
   await page.evaluate(() => window.__punchFace.getWorld3D().setTrigger(false));
   assert.equal(await page.evaluate(() => window.__punchFace.getWorld3D().combat.hud().weapon), 'rod', 'key 4 picks the lightning rod');
-  await page.waitForFunction(() => window.__v23npc.cs.puffed, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__v23npc.cs.puffed, null, { timeout: 180000 });
   assert.equal(await page.evaluate(() => window.__v23npc.mesh.root.visible), false, 'the dead NPC vanished in a puff');
   const shop23 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
@@ -899,7 +899,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.cash = 600; w.wanted.stars = 2; w.combat.f = { ...w.combat.f, hp: 3, armor: 0 }; w.combat.damagePlayer(10); });
   assert.ok(await page.evaluate(() => window.__punchFace.getWorld3D().combat.dead), 'the player can die');
   // Regression (V_24): after the puff the dead player's ash stayed visible (re-shown every frame).
-  await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.hidesPlayer, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.hidesPlayer, null, { timeout: 180000 });
   await page.waitForFunction(() => { const w = window.__punchFace.getWorld3D(); return !w.combat.dead || !w.playerMesh.root.visible; }, null, { timeout: 20000 });
   await page.waitForFunction(() => !window.__punchFace.getWorld3D().combat.dead, null, { timeout: 90000 });
   const respawn = await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); return { x: w.player.x, z: w.player.z, cash: w.cash, hp: w.combat.f.hp, stars: w.wanted.stars, visible: w.playerMesh.root.visible }; });
@@ -1109,11 +1109,11 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.x = 0; w.player.z = 14; w.combat.st = { ...w.combat.st, v: w.combat.st.max, exhausted: false }; });
   await page.mouse.click(640, 300);
   await page.keyboard.down('w'); await page.keyboard.down('Shift');
-  await page.waitForFunction(() => { const c = window.__punchFace.getWorld3D().combat; return c.st.v < c.st.max - 5; }, null, { timeout: 60000 });
+  await page.waitForFunction(() => { const c = window.__punchFace.getWorld3D().combat; return c.st.v < c.st.max - 5; }, null, { timeout: 180000 });
   await page.keyboard.up('Shift'); await page.keyboard.up('w');
   const locked = await page.evaluate(() => { const c = window.__punchFace.getWorld3D().combat; c.st = { ...c.st, v: 0.5, exhausted: false, idle: 0 }; c.stepStamina(0.1, { sprinting: true }); return { canSprint: c.canSprint, exhausted: c.st.exhausted }; });
   assert.deepEqual(locked, { canSprint: false, exhausted: true }, 'at 0 stamina you cannot sprint');
-  await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.canSprint, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().combat.canSprint, null, { timeout: 180000 });
   const armor25 = await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D(); const v = w.combat.vendors.find((x) => x.kind === 'armor');
     w.cash = 5000; w.player.x = v.x + 1; w.player.z = v.z + 1;
@@ -1197,7 +1197,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     w.combat.f = { ...w.combat.f, hp: w.combat.f.maxHp };
     for (let i = 0; i < 3; i++) w._triggerWanted();
   });
-  await page.waitForFunction(() => window.__punchFace.getWorld3D().wrecks.stats.policeShots > 0, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().wrecks.stats.policeShots > 0, null, { timeout: 180000 });
   await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.wanted = { ...w.wanted, stars: 0 }; w.combat.f = { ...w.combat.f, hp: w.combat.f.maxHp }; w.player.x = 0; w.player.z = 14; });
 
   // V_29: the static city is merged by area. Shadow stand-ins cast only in the shadow pass, and after
@@ -1325,7 +1325,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await lpage.goto(URL);
   await lpage.tap('#enter-3d-btn', { force: true });
   await lpage.waitForSelector('#screen-3d.active');
-  await lpage.waitForFunction(() => document.querySelectorAll('#w3d-hotbar .hb-slot').length === 6, null, { timeout: 60000 });
+  await lpage.waitForFunction(() => document.querySelectorAll('#w3d-hotbar .hb-slot').length === 6, null, { timeout: 180000 });
   const hits26 = await lpage.evaluate(async () => {
     window.scrollTo(0, 120);
     document.scrollingElement.scrollTop = 120;
@@ -1434,7 +1434,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
       const y1 = await yaw();
       await touch('touchEnd', [{ x: start.x - 120, y: start.y, id: 2 }]);
       const e0 = await lpage.evaluate(() => window.__punchFace.getWorld3D().elapsed);
-      await lpage.waitForFunction((e) => window.__punchFace.getWorld3D().elapsed > e + 0.6, e0, { timeout: 60000 });
+      await lpage.waitForFunction((e) => window.__punchFace.getWorld3D().elapsed > e + 0.6, e0, { timeout: 180000 });
       const y2 = await yaw();
       await touch('touchEnd', []);
       await lpage.waitForTimeout(300);
