@@ -10,6 +10,19 @@ const URL = process.argv[2] || 'http://localhost:8080/';
 (async () => {
   const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  // V_40: CI prints nothing until the end, so a job that hits its time limit left no clue where.
+  // Every wait over 20 s (and every wait that times out) logs its time and what it waited for.
+  const T0 = Date.now();
+  const pageProto = Object.getPrototypeOf(page);
+  const waitFn = pageProto.waitForFunction;
+  pageProto.waitForFunction = async function (fn, ...rest) {
+    const s = Date.now();
+    let ok = false;
+    try { const r = await waitFn.call(this, fn, ...rest); ok = true; return r; } finally {
+      const d = Date.now() - s;
+      if (d > 20000 || !ok) console.log(`[e2e ${Math.round((Date.now() - T0) / 1000)} s] ${ok ? 'slow' : 'failed'} wait ${Math.round(d / 1000)} s: ${String(fn).replace(/\s+/g, ' ').slice(0, 140)}`);
+    }
+  };
   const errors = [];
   const consoleErrors = [];
   page.on('pageerror', (e) => errors.push(e.message));
