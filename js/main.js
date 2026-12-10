@@ -115,6 +115,8 @@ function show(name) {
     s.classList.toggle('active', on);
     s.inert = !on;
   });
+  // V_40: html/body take no browser gestures in the world (a class, not :has(), which re-checks style on every HUD change).
+  document.documentElement.classList.toggle('in-world', name === '3d');
   if (name !== '3d') touchCtrl?.resetTouchInputs?.();
   if (name === 'game') {
     entrance.stop();
