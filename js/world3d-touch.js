@@ -119,7 +119,8 @@ export function createTouchController({
   };
   /** Right edge of the joystick zone while it is on screen, else 0 (no stick area). */
   const stickZoneRight = () => {
-    if (!joyZone?.offsetParent) return 0;
+    // (offsetParent is always null: the zone is position: fixed. A hidden zone, in cars, has a 0 box.)
+    if (!joyZone) return 0;
     const r = joyZone.getBoundingClientRect();
     return r.width > 0 ? r.right : 0;
   };
@@ -132,7 +133,7 @@ export function createTouchController({
   });
   window.addEventListener('pointerdown', (e) => {
     if (!joyZone || joyPtrId !== null || e.pointerType !== 'touch' || e.target?.id !== 'world3d-canvas') return;
-    if (!inStickArea({ x: e.clientX, zoneRight: stickZoneRight() })) return;
+    if (!inStickArea({ x: e.clientX, zoneRight: stickZoneRight(), viewW: window.innerWidth })) return;
     startJoy(e);
   }, true);
   window.addEventListener('pointermove', (e) => {

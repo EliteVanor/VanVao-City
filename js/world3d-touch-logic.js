@@ -1,9 +1,11 @@
 // V_40: the touch finger router, pure (no DOM). Every finger is tracked by its own id from the moment
 // it lands until it lifts, the way mobile shooters and Apple's game-controls guidance do it:
 //   - a finger on the 3D view looks at once;
-//   - a finger on a HUD button or panel (tap buttons, hold buttons such as attack and jump, the
+//   - a finger on a HUD button or panel (tap buttons, the attack and jump holds marked data-look, the
 //     hotbar, the status rows) becomes a look finger once it slides TOUCH_RULES.adoptPx. A hold
-//     button keeps holding (fire while you aim), a tap button loses its tap;
+//     button keeps holding (fire while you aim, as CoD's "fire button allows rotation"), a tap button
+//     loses its tap. Car pedals, nitro, drift and climb keep their finger: a thumb rolling on the gas
+//     must not swing the camera;
 //   - the newest look finger owns the camera. An older one takes over again when it lifts, from where
 //     it is now (no jump). So a stale or forgotten finger can never block the view;
 //   - two fingers that both landed on the view, with no stick finger down, pinch to zoom.
@@ -130,8 +132,8 @@ function pinchDist(router) {
 
 /**
  * What a finger landed on, from a few facts about the element (so tests need no DOM):
- * `canvas` the 3D view, `stick` the joystick zone or the stick area of the view (inStickArea), `owned` a control that steers by itself (wheel,
- * steering stick), `hold` a hold button, `tap` any other button, `surface` the rest of the play HUD,
+ * `canvas` the 3D view, `stick` the joystick zone or the stick area of the view (inStickArea), `owned` a control that keeps its finger
+ * (wheel, steering stick, pedals and other holds without data-look), `hold` a hold button that also aims (attack, jump), `tap` any other button, `surface` the rest of the play HUD,
  * and `ignore` menus, the phone and dialogs (they scroll and take taps as usual).
  */
 export function classifyTouchTarget({ canvas = false, stick = false, owned = false, hold = false, button = false, surface = false } = {}) {
@@ -152,11 +154,11 @@ export function cleanLookSens(v) {
 }
 
 /**
- * The stick area (Apple's guidance, PUBG, CoD: the whole left side moves you): a finger that lands on
- * the 3D view left of the joystick zone's right edge runs the joystick, so a thumb that misses the
- * drawn zone still moves the player and never steals the look. `zoneRight` is 0 when there is no
- * joystick (cars, rooms).
+ * The stick area (Apple's WWDC26 guidance, PUBG, CoD: the whole left half moves you): a finger that
+ * lands on the 3D view in the left half of the screen, or left of the joystick zone's right edge if
+ * that is wider, runs the joystick. A thumb that misses the drawn zone still moves the player and
+ * never steals the look. `zoneRight` is 0 when there is no joystick (cars).
  */
-export function inStickArea({ x, zoneRight = 0 }) {
-  return zoneRight > 0 && Number.isFinite(x) && x <= zoneRight;
+export function inStickArea({ x, zoneRight = 0, viewW = 0 }) {
+  return zoneRight > 0 && Number.isFinite(x) && x < Math.max(zoneRight, viewW * 0.5);
 }

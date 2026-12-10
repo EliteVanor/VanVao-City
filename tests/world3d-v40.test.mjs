@@ -100,7 +100,10 @@ test('V_40 a thumb that lands on the view left of the joystick zone runs the sti
   // Repro (V_39): a thumb just above or right of the drawn zone took the look slot and made the right
   // thumb a "pinch": the right thumb turned nothing.
   assert.equal(inStickArea({ x: 330, zoneRight: 342 }), true);
+  assert.equal(inStickArea({ x: 407, zoneRight: 342, viewW: 814 }), false, 'the centre line belongs to the look side');
   assert.equal(inStickArea({ x: 360, zoneRight: 342 }), false);
+  assert.equal(inStickArea({ x: 362, zoneRight: 342, viewW: 814 }), true, 'the whole left half (repro: thumb right of the zone)');
+  assert.equal(inStickArea({ x: 420, zoneRight: 342, viewW: 814 }), false);
   assert.equal(inStickArea({ x: 10, zoneRight: 0 }), false, 'no joystick on screen: no stick area');
   assert.equal(classifyTouchTarget({ canvas: true, stick: true }), 'stick');
   assert.equal(classifyTouchTarget({ canvas: true }), 'canvas');
@@ -148,7 +151,7 @@ test('V_40 the joystick reads its finger on window and starts where the thumb la
   const src = read('js/world3d-touch.js');
   assert.match(src, /window\.addEventListener\('pointermove', \(e\) => \{\n    if \(joyPtrId !== null && e\.pointerId === joyPtrId\) updateJoy\(e\);/);
   assert.match(src, /originX = e\.clientX;\n    originY = e\.clientY;/);
-  assert.match(src, /inStickArea\(\{ x: e\.clientX, zoneRight: stickZoneRight\(\) \}\)/);
+  assert.match(src, /inStickArea\(\{ x: e\.clientX, zoneRight: stickZoneRight\(\), viewW: window\.innerWidth \}\)/);
 });
 
 test('V_40 no browser gesture can start from the play HUD (iOS pinch/pan cancel every finger)', () => {
@@ -166,4 +169,15 @@ test('V_40 the foot follow camera on touch is a setting, off by default', () => 
   assert.match(src, /this\.footFollow = loadJSON\('w3d-foot-follow', false\) === true;/);
   assert.match(src, /if \(next\.moving && this\.footFollow && !this\._followPaused\(\)/);
   assert.match(read('index.html'), /id="w3d-foot-follow"/);
+});
+
+test('V_40 only the attack and jump holds pass a drag to the camera; pedals keep their finger', () => {
+  const html = read('index.html');
+  assert.match(html, /id="w3d-touch-attack"[^>]*data-look/);
+  assert.match(html, /id="w3d-touch-jump"[^>]*data-look/);
+  for (const id of ['w3d-touch-gas', 'w3d-touch-brake', 'w3d-touch-nitro', 'w3d-touch-drift', 'w3d-touch-up', 'w3d-touch-down']) {
+    const tag = html.match(new RegExp(`<button id="${id}"[^>]*>`));
+    if (tag) assert.doesNotMatch(tag[0], /data-look/, `${id} keeps its finger`);
+  }
+  assert.match(read('js/world3d.js'), /owned: Boolean\(el\?\.closest\('\.w3d-steer-wheel, \.w3d-steer-stick, \[data-hold\]:not\(\[data-look\]\)'\)\)/);
 });
