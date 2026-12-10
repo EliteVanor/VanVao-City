@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<a href="https://elitevanor.github.io/VanVao-City/" target="_blank" rel="noopener noreferrer">
+<a href="https://vanvaocity.elitevanor.workers.dev/" target="_blank" rel="noopener noreferrer">
   <img src="docs/img/readme-hero.jpg" width="100%" alt="VanVao City: Mèowami 3D Sandbox. Bấm để chơi ngay trên trình duyệt">
 </a>
 
@@ -168,7 +168,7 @@ node tools/readme-art.cjs   # vẽ lại ảnh trong README từ tools/readme/ar
 
 <div align="center">
 
-<a href="https://elitevanor.github.io/VanVao-City/" target="_blank" rel="noopener noreferrer">
+<a href="https://vanvaocity.elitevanor.workers.dev/" target="_blank" rel="noopener noreferrer">
   <img src="docs/img/readme-end.jpg" width="100%" alt="Sẵn sàng chưa? Bấm để chơi ngay, miễn phí, không cần tài khoản">
 </a>
 
