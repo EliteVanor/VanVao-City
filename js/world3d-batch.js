@@ -255,6 +255,20 @@ export function compactMaterialGroups(root) {
   return saved;
 }
 
+/**
+ * V_39: compile every shader program the scene can use once, before the first frame. three
+ * compiles a program the first time a material comes into view, and on phones that link costs a
+ * visible hitch (the bench showed one 120+ ms frame at its start). `compile` only walks visible
+ * objects, so hidden ones (fx pools, far kits, night glows) are shown for the call and hidden again.
+ * Returns how many objects were shown for it.
+ */
+export function warmShaders(renderer, scene, camera) {
+  const hidden = [];
+  scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+  try { renderer.compile(scene, camera); } finally { for (const o of hidden) o.visible = false; }
+  return hidden.length;
+}
+
 // ---------------------------------------------------------------------------------------------
 // V_29: shadow stand-ins and merging by area.
 

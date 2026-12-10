@@ -3,14 +3,14 @@
 // and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadJSON, saveJSON } from './storage.js?v=38';
-import * as audio from './audio.js?v=38';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=38';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle } from './world3d-logic.js?v=38';
-import * as C from './world3d-combat-logic.js?v=38';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=38';
-import * as G from './world3d-gear-logic.js?v=38';
-import * as C_FX from './world3d-wreck-logic.js?v=38';
+import { loadJSON, saveJSON } from './storage.js?v=39';
+import * as audio from './audio.js?v=39';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=39';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake } from './world3d-logic.js?v=39';
+import * as C from './world3d-combat-logic.js?v=39';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=39';
+import * as G from './world3d-gear-logic.js?v=39';
+import * as C_FX from './world3d-wreck-logic.js?v=39';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
@@ -521,6 +521,7 @@ export class Combat {
     this.w.player.yaw = yaw;
     this.w.playerMesh.root.rotation.y = yaw;
     this.aimT = 0.9;
+    this.w.shake?.(C.shotKick(wpn, SHAKE_KICK) * (this.scoped ? 0.5 : 1)); // V_39: every shot knocks the view a little
     const muzzle = { x: o.x + Math.sin(yaw) * 0.9, y: o.y, z: o.z + Math.cos(yaw) * 0.9 };
     this._alarmNear(o, wpn.mode === 'melee' ? 6 : 18);
 
@@ -653,6 +654,7 @@ export class Combat {
     }
     const p = this.w.player;
     const d = Math.hypot(p.x - c.x, p.z - c.z);
+    this.w.shake?.(blastShake(d)); // V_39
     if (d < wpn.radius) this.damagePlayer(dmg * 0.35 * (1 - d / wpn.radius), [], null);
   }
 
@@ -669,15 +671,23 @@ export class Combat {
     if (cs.temper === 'flee') cs.fleeT = R.npcFleeS;
     this.stats.hits++;
     this.hitMarkT = 0.18;
+    // V_39: hit confirm. One tick per frame however many pellets landed; a knock-out gets the ding.
+    if (r.killed) audio.play('killDing');
+    else if (this._tickAt !== this.w.elapsed) audio.play('hitTick');
+    this._tickAt = this.w.elapsed;
+    if (wpn.mode === 'melee') this.w.shake?.(SHAKE_KICK.meleeHit);
     this._floater(npc.x, (npc.y || 0) + 2.4, npc.z, amount, r.killed);
     this._sendFx({ k: 'hit', x: npc.x, y: (npc.y || 0) + 1.3, z: npc.z, n: amount });
     const heal = C.lifestealHeal(wpn, r.lost);
     if (heal > 0 && !this.dead) this.f = { ...this.f, hp: Math.min(this.f.maxHp, this.f.hp + heal) };
     this._drawBar(npc);
-    if (wpn.attrs.includes('knockback') && !r.killed) {
-      npc.vy = Math.max(npc.vy || 0, 3.5);
-      const col = resolveBuildingCollisions(npc.x + Math.sin(yaw) * 0.7, npc.z + Math.cos(yaw) * 0.7, 0.6, BUILDINGS, 0, { solidEnterable: true });
+    const push = r.killed ? 0 : C.flinchPush(wpn);
+    if (push > 0) {
+      // V_39: every hit pushes the target back a little (knockback guns far more, with a hop).
+      if (wpn.attrs.includes('knockback')) npc.vy = Math.max(npc.vy || 0, 3.5);
+      const col = resolveBuildingCollisions(npc.x + Math.sin(yaw) * push, npc.z + Math.cos(yaw) * push, 0.6, BUILDINGS, 0, { solidEnterable: true });
       npc.x = col.x; npc.z = col.z;
+      cs.flinchT = C.COMBAT_RULES.flinchS;
     }
     if (wpn.attrs.includes('bleeding') || Math.random() < 0.5) this._bloodDrop(npc.x, (npc.y || 0) + 1.3, npc.z);
     const stars = C.wantedStarsFor({ police: npc.job === 'police', killed: r.killed, firstHit: !cs.hitByPlayer });
@@ -703,6 +713,7 @@ export class Combat {
     this.f = r.f;
     this.stats.playerHits++;
     this.hurtT = 0.35;
+    this.w.shake?.(SHAKE_KICK.hurt);
     audio.play('hurt');
     if (r.killed) this._playerDie();
   }
@@ -782,7 +793,7 @@ export class Combat {
     const playerHere = !this.dead && !w.activeDoorBuilding && !w.inCar && !w.ridingCar;
     let intent = C.npcCombatIntent({ temperament: cs.temper, aggro: cs.aggro, dist, stars: w.wanted?.stars || 0, fleeT: cs.fleeT });
     if (!playerHere && intent !== 'flee') intent = 'calm';
-    if (intent === 'calm' && cs.f.stun <= 0) return false;
+    if (intent === 'calm' && cs.f.stun <= 0) { this._endFlinch(npc); return false; }
     const mul = C.moveMul(cs.f);
     const face = Math.atan2(p.x - npc.x, p.z - npc.z);
     let speed = 0;
@@ -829,6 +840,9 @@ export class Combat {
     const m = npc.mesh;
     m.root.position.set(npc.x, npc.y, npc.z);
     m.root.rotation.y = npc.yaw;
+    // V_39: a hit rocks the body back for a moment (flinchT counts down from flinchS).
+    cs.flinchT = Math.max(0, (cs.flinchT || 0) - dt);
+    m.root.rotation.x = -C.flinchLean(cs.flinchT);
     const swing = speed > 0 ? Math.sin(npc.walkPhase) * 0.8 : 0;
     m.legL.rotation.x = swing;
     m.legR.rotation.x = -swing;
@@ -847,6 +861,12 @@ export class Combat {
     }
     if (cs.temper === 'flee' && intent === 'flee' && Math.random() < dt * 0.4) w._showNpcBubble?.(npc, 'Á á á!');
     return true;
+  }
+
+  /** V_39: a flinch must not outlive combat's hold on the NPC (the world loop never resets the lean). */
+  _endFlinch(npc) {
+    npc.cs.flinchT = 0;
+    if (npc.mesh.root.rotation.x) npc.mesh.root.rotation.x = 0;
   }
 
   _npcGun(npc) {
@@ -905,6 +925,7 @@ export class Combat {
     cs.respawnT = R.npcRespawnS;
     cs.aggro = 0;
     cs.fleeT = 0;
+    this._endFlinch(npc);
     if (cs.bar) cs.bar.visible = false;
     this.stats.kills++;
     audio.play('thud');

@@ -3,10 +3,10 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=38';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=39';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=38';
+} from './world3d-city-logic.js?v=39';
 
 export const WORLD = {
   minX: -320,
@@ -1794,8 +1794,8 @@ export const DETAIL_CULL = {
 
 /** V_21: the 3D facade kits are built within `near` metres and freed past `drop`. */
 export const BUILDING_LOD = {
-  desktop: { near: 150, drop: 230 },
-  mobile: { near: 85, drop: 140 },
+  desktop: { near: 150, drop: 230, buildBudgetMs: 4 },
+  mobile: { near: 85, drop: 140, buildBudgetMs: 3 }, // V_39: kit build time a frame may spend (one always runs)
 };
 
 /** V_21: how far a phone sees. The sky dome (radius 960) is scaled to sit inside the far clip. */
@@ -1965,6 +1965,46 @@ export function skidScale(age, rules = SKID_RULES) {
   if (!(age >= 0) || age >= rules.life) return 0;
   const left = rules.life - age;
   return left >= rules.fade ? 1 : left / rules.fade;
+}
+
+/**
+ * V_39: camera shake as "trauma" (0..1). Events add to it, it drains at `decay` per second, and the
+ * camera moves by trauma squared (small knocks stay subtle, big ones read). The offset is a sum of
+ * sines at unrelated rates, so it is smooth, never repeats in a visible way and needs no random
+ * state. Reduced motion turns it off. Amounts per event live in SHAKE_KICK.
+ */
+export const CAMERA_SHAKE = { decay: 1.8, pos: 0.16, roll: 0.035, pitch: 0.024 };
+export const SHAKE_KICK = {
+  shot: 0.1, burst: 0.08, shotgun: 0.28, sniper: 0.34, rocket: 0.3, bolt: 0.14, melee: 0.05,
+  meleeHit: 0.16, hurt: 0.32, blast: 0.75, blastRange: 22, crashPerMs: 1 / 22,
+};
+export function addShake(trauma, amount) {
+  const t = Number.isFinite(trauma) ? trauma : 0;
+  return Math.max(0, Math.min(1, t + (Number.isFinite(amount) ? Math.max(0, amount) : 0)));
+}
+export function stepShake(trauma, dt, rules = CAMERA_SHAKE) {
+  return Math.max(0, (Number.isFinite(trauma) ? trauma : 0) - rules.decay * Math.max(0, dt || 0));
+}
+export function shakeOffset(trauma, t, { reducedMotion = false } = {}, rules = CAMERA_SHAKE) {
+  const k = reducedMotion ? 0 : Math.min(1, Math.max(0, trauma || 0)) ** 2;
+  if (k === 0) return { x: 0, y: 0, z: 0, roll: 0, pitch: 0 };
+  const n = (a, b, c) => (Math.sin(t * a) + Math.sin(t * b + 1.7) * 0.6 + Math.sin(t * c + 4.1) * 0.3) / 1.9;
+  return {
+    x: n(47, 71, 113) * rules.pos * k,
+    y: n(53, 83, 127) * rules.pos * k,
+    z: n(59, 89, 131) * rules.pos * k,
+    roll: n(41, 67, 97) * rules.roll * k,
+    pitch: n(43, 73, 109) * rules.pitch * k,
+  };
+}
+/** Shake from a blast at distance `d`: full at the centre, nothing past `blastRange`. */
+export function blastShake(d, rules = SHAKE_KICK) {
+  return d >= rules.blastRange ? 0 : rules.blast * (1 - Math.max(0, d) / rules.blastRange);
+}
+/** Shake from a crash: the speed (m/s) the hit took away. Light scrapes stay under 3 m/s and give none. */
+export function crashShake(speedLost, rules = SHAKE_KICK) {
+  const lost = Math.max(0, speedLost || 0);
+  return lost < 3 ? 0 : Math.min(0.8, lost * rules.crashPerMs);
 }
 
 export const FOOT_CAMERA_FOLLOW = { rate: 1.4, maxOffset: 2.0 };
@@ -2334,6 +2374,18 @@ export function findNearestDoorBuilding(px, pz, py = 0, buildings = BUILDINGS) {
 }
 
 /** Cập nhật chuyển động đi bộ XZ + nhảy Y (hỗ trợ buff tốc độ/nhảy, cầu thang và nội thất). */
+/**
+ * V_39: how hard a move input pushes, 0..1, from its length (keys give 1, the touch stick 0..1).
+ * Below `dead` nothing moves (a resting thumb), then a gentle walk from `min` up to full speed at
+ * `full`. Before V_39 any push past 5% walked at full speed, so the stick felt like an on/off switch.
+ */
+export const STICK_RESPONSE = { dead: 0.12, full: 0.6, min: 0.3 };
+export function stickThrottle(mag, rules = STICK_RESPONSE) {
+  if (!(mag > rules.dead)) return 0;
+  const t = Math.min(1, (mag - rules.dead) / (rules.full - rules.dead));
+  return rules.min + (1 - rules.min) * t;
+}
+
 export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms = PLATFORMS) {
   const step = Math.min(dt, 0.05);
   const speedMul = input.speedMul || 1;
@@ -2358,9 +2410,10 @@ export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms =
 
   let moving = false;
   let yaw = player.yaw;
-  if (mag > 0.05) {
-    mx /= mag;
-    mz /= mag;
+  const throttle = stickThrottle(mag);
+  if (throttle > 0) {
+    mx = (mx / mag) * throttle;
+    mz = (mz / mag) * throttle;
     moving = true;
     yaw = lerpAngle(yaw, Math.atan2(mx, mz), Math.min(1, step * 12));
   } else {
@@ -2402,7 +2455,7 @@ export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms =
     vy,
     yaw,
     moving,
-    speed: moving ? speed : 0,
+    speed: moving ? speed * throttle : 0,
     jumped,
     swimming,
     parachute,
@@ -2413,6 +2466,33 @@ export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms =
  * Vật lý phương tiện Mèowami: ô tô, xe buýt, mô tô, ca nô/du thuyền/thuyền quạt, trực thăng và máy bay.
  * Hỗ trợ đầy đủ Nitro (`input.nitro`) và Drift (`input.drift`), tương thích ngược hoàn toàn khi bỏ qua.
  */
+/**
+ * V_39 driving feel. A ground car turns harder as it gets going (full by 6 m/s) and then a bit less
+ * near top speed (down to `highMul` at its max speed and past it on nitro), so the motorway is not
+ * twitchy while corners in town stay tight. A drift still multiplies on top.
+ */
+export const STEER_FEEL = { fullAt: 6, easeFrom: 0.5, highMul: 0.7, rise: 7, fall: 11 };
+export function steerGrip(speedAbs, maxSpeed = 26, rules = STEER_FEEL) {
+  const low = Math.min(1, speedAbs / rules.fullAt);
+  const from = maxSpeed * rules.easeFrom;
+  const t = Math.max(0, Math.min(1, (speedAbs - from) / Math.max(1, maxSpeed - from)));
+  return low * (1 - (1 - rules.highMul) * t);
+}
+
+/**
+ * V_39: the steering the car sees eases toward the input (`rise` per second toward a wider lock,
+ * `fall` per second back to centre or across). Keys and the touch arrows are all-or-nothing, so
+ * without this a tap snapped the wheel to full lock in one frame.
+ */
+export function smoothSteer(current, target, dt, rules = STEER_FEEL) {
+  const c = Number.isFinite(current) ? current : 0;
+  const t = Math.max(-1, Math.min(1, Number.isFinite(target) ? target : 0));
+  const widening = Math.abs(t) > Math.abs(c) && Math.sign(t) !== -Math.sign(c);
+  const rate = (widening ? rules.rise : rules.fall) * Math.max(0, dt);
+  const d = t - c;
+  return Math.abs(d) <= rate ? t : c + Math.sign(d) * rate;
+}
+
 export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) {
   const step = Math.min(dt, 0.05);
   const kind = car.kind || 'car';
@@ -2481,7 +2561,7 @@ export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) 
     }
   } else if (Math.abs(speed) > 0.4) {
     const dir = speed >= 0 ? 1 : -1;
-    const speedFactor = Math.min(1, Math.abs(speed) / 6);
+    const speedFactor = steerGrip(Math.abs(speed), car.maxSpeed || 26);
     const driftBoost = drifting ? 1.65 : (input.handbrake ? 1.35 : 1);
     yaw += (input.steer || 0) * (car.turnSpeed || 2.4) * speedFactor * driftBoost * dir * step;
   }
@@ -2829,7 +2909,7 @@ export function earnCash(balance, amount) {
 }
 
 // V_32: room codes live with the other co-op trust rules (one source of truth).
-export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=38';
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=39';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [

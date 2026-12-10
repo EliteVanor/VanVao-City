@@ -8,15 +8,15 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=38';
-import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=38';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=38';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=38';
-import { Combat } from './world3d-combat.js?v=38';
-import { Wrecks } from './world3d-wreck.js?v=38';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=38';
-import { SKINS } from './bodies.js?v=38';
-import { loadJSON, saveJSON } from './storage.js?v=38';
+import { warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=39';
+import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=39';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=39';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=39';
+import { Combat } from './world3d-combat.js?v=39';
+import { Wrecks } from './world3d-wreck.js?v=39';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=39';
+import { SKINS } from './bodies.js?v=39';
+import { loadJSON, saveJSON } from './storage.js?v=39';
 import {
   WORLD, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
   INTERIOR_THEMES, STREET_NPC_NAMES,
@@ -27,25 +27,25 @@ import {
   cameraPitchLimits, applyLookDelta, firstPersonLookDir, FIRST_PERSON_ENTRY_PITCH, scopeViewStep,
   vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, cameraClearFraction, isPointInsideBuilding, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
-  stepWanted, addWantedStar, lerpAngle, vehicleCameraYaw, cameraFollowPaused, stepAbandonedCar, getTimeOfDayPalette, spendCash, earnCash, cleanCash, hiddenNpcStep,
+  stepWanted, addWantedStar, smoothSteer, addShake, stepShake, shakeOffset, crashShake, lerpAngle, vehicleCameraYaw, cameraFollowPaused, stepAbandonedCar, getTimeOfDayPalette, spendCash, earnCash, cleanCash, hiddenNpcStep,
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=38';
+} from './world3d-logic.js?v=39';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved,
-} from './world3d-city-logic.js?v=38';
+} from './world3d-city-logic.js?v=39';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=38';
+} from './world3d-tasks.js?v=39';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=38';
+} from './world3d-events.js?v=39';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -60,15 +60,16 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=38';
-import { WorldMultiplayer } from './world3d-mp.js?v=38';
-import * as audio from './audio.js?v=38';
-import { buildOutsideVista3D } from './world3d-outside.js?v=38';
+} from './world3d-art.js?v=39';
+import { WorldMultiplayer } from './world3d-mp.js?v=39';
+import { trackRemote, stepRemote, REMOTE_SMOOTH } from './world3d-mp-logic.js?v=39';
+import * as audio from './audio.js?v=39';
+import { buildOutsideVista3D } from './world3d-outside.js?v=39';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=38';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=38';
+} from './world3d-weather-logic.js?v=39';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=39';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -77,14 +78,14 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=38';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=38';
-import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=38';
+} from './world3d-activities-logic.js?v=39';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=39';
+import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=39';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=38';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=38';
+} from './world3d-room-actions-logic.js?v=39';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=39';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -3254,15 +3255,19 @@ export class World3D {
     const lodSq = lod.near * lod.near;
     const dropSq = lod.drop * lod.drop;
     // Facade kits (V_16) are built lazily near the camera, a few per frame, and freed far away.
+    // V_39: at most 4 a frame, and stop once the frame has spent `lod.buildBudgetMs` on them, so
+    // driving into a new block spreads its kits over a few frames instead of one long one.
     let builds = 0;
     const maxBuilds = force ? 64 : 4;
+    const t0 = force ? 0 : performance.now();
     for (const item of this.buildingLodItems) {
       const dx = item.x - cx;
       const dz = item.z - cz;
       const dsq = dx * dx + dz * dz;
       const visible = dsq < lodSq;
       item.detailGroup.visible = visible;
-      if (visible && !item.kit && item.kitFactory && builds < maxBuilds) {
+      if (visible && !item.kit && item.kitFactory && builds < maxBuilds
+        && (force || builds === 0 || performance.now() - t0 < lod.buildBudgetMs)) {
         item.kit = item.kitFactory(this._isMobile) || false;
         if (item.kit) item.detailGroup.add(item.kit);
         builds++;
@@ -3591,6 +3596,7 @@ export class World3D {
   }
 
   toggleVehicle() {
+    this._steer = 0; // V_39: every car starts with the wheel centred
     if (this.activeDoorBuilding || this.activeRide) return;
 
     if (this.ridingCar || this.ridingPeerId) {
@@ -4069,6 +4075,7 @@ export class World3D {
     rp.ty = st.y ?? rp.ty;
     rp.tz = st.z ?? rp.tz;
     rp.tyaw = st.yaw ?? rp.tyaw;
+    rp.track = trackRemote(rp.track, { x: rp.tx, y: rp.ty, z: rp.tz }, this.elapsed); // V_39
     rp.moving = !!st.moving;
     rp.inCarId = nextCarId;
     rp.seatIndex = nextSeatIndex;
@@ -4106,6 +4113,8 @@ export class World3D {
             x: tx, y: ty, z: tz, yaw: tyaw, speed: tspeed,
             boosting: !!st.boosting,
             drifting: !!st.drifting,
+            // V_39: the car's own speed and heading say where it is between states.
+            track: trackRemote(null, { x: tx, y: ty, z: tz, yaw: tyaw, speed: tspeed }, this.elapsed),
           };
           car.boosting = !!st.boosting;
           car.drifting = !!st.drifting;
@@ -4254,6 +4263,11 @@ export class World3D {
       this._batchStats.groupsSaved = (this._batchStats.groupsSaved || 0) + compactMaterialGroups(this.scene);
     }
     this.resize();
+    // V_39: link every shader now, behind the open, instead of mid-play on first sight.
+    if (!this._shadersWarmed) {
+      this._shadersWarmed = true;
+      try { warmShaders(this.renderer, this.scene, this.camera); } catch (err) { console.error('shader warm-up', err); }
+    }
     this.lastNow = performance.now();
     const tick = (now) => {
       if (!this.running) return;
@@ -4404,6 +4418,7 @@ export class World3D {
 
   _step(dt) {
     this.elapsed += dt;
+    if (this._trauma > 0) this._trauma = stepShake(this._trauma, dt);
     const inp = this._readInput();
     if (this.combat?.blocksMove()) { inp.forward = 0; inp.right = 0; inp.jump = false; inp.sprint = false; }
 
@@ -4547,9 +4562,10 @@ export class World3D {
       const car = this.inCar;
       const isGroundCar = car.kind !== 'heli' && car.kind !== 'plane' && car.kind !== 'boat';
       const speedBefore = car.speed || 0;
+      this._steer = smoothSteer(this._steer || 0, -inp.right, dt);
       const next = stepVehicle(car, {
         throttle: inp.forward,
-        steer: -inp.right,
+        steer: this._steer,
         nitro: inp.nitro,
         drift: inp.drift,
         handbrake: false,
@@ -4563,9 +4579,11 @@ export class World3D {
         // V_26: small street props fly away (they stop blocking) and the car loses a little speed.
         car.speed *= this.wrecks.carHitsProps(car);
       }
+      let crashed = Boolean(next.hitWall);
       if (isGroundCar) {
         // Poles, lamps, palms and power lines stop a car like a small wall.
         const bump = resolvePropCollisions(car.x, car.z, VEHICLE_PROP_RADIUS, this.propGrid, car.y || 0);
+        crashed ||= bump.hit;
         if (bump.hit) {
           car.x = bump.x;
           car.z = bump.z;
@@ -4579,6 +4597,7 @@ export class World3D {
       if (this._propThudCd > 0) this._propThudCd -= dt;
       // V_26: hitting a wall or a post hard dents the engine (only the speed lost in the hit counts).
       if (next.hitWall || isGroundCar) this.wrecks?.crash(car, speedBefore, car.speed);
+      if (crashed) this.shake(crashShake(Math.abs(speedBefore) - Math.abs(car.speed)));
 
       // Smooth ramp climbing & airborne arc physics for ground vehicles on STUNT_RAMPS!
       if (isGroundCar) {
@@ -4828,10 +4847,11 @@ export class World3D {
     const headlightsBright = this.nightFactor > 0.18;
     for (const car of this.cars) {
       if (car.remoteDriverId && car.remoteTarget) {
-        const t = Math.min(1, dt * 12);
-        car.x += (car.remoteTarget.x - car.x) * t;
+        const t = Math.min(1, dt * REMOTE_SMOOTH.rate);
+        const at = stepRemote(car, car.remoteTarget.track, this.elapsed, dt);
+        car.x = at.x;
         car.y += ((car.remoteTarget.y || 0) - (car.y || 0)) * t;
-        car.z += (car.remoteTarget.z - car.z) * t;
+        car.z = at.z;
         car.yaw = lerpAngle(car.yaw, car.remoteTarget.yaw, t);
         car.speed = car.remoteTarget.speed || 0;
         car.boosting = !!car.remoteTarget.boosting;
@@ -5150,9 +5170,11 @@ export class World3D {
     // 4. Interpolate Remote Co-Op Friends (seated neatly inside any seat 0..5!)
     const localInteriorId = this._roomId();
     for (const rp of this.remotePlayers.values()) {
-      rp.x += (rp.tx - rp.x) * Math.min(1, dt * 12);
-      rp.y += (rp.ty - rp.y) * Math.min(1, dt * 12);
-      rp.z += (rp.tz - rp.z) * Math.min(1, dt * 12);
+      const k = Math.min(1, dt * REMOTE_SMOOTH.rate);
+      const at = stepRemote(rp, rp.track || { x: rp.tx, z: rp.tz, vx: 0, vz: 0, at: this.elapsed }, this.elapsed, dt);
+      rp.x = at.x;
+      rp.y += (rp.ty - rp.y) * k;
+      rp.z = at.z;
       rp.yaw = lerpAngle(rp.yaw, rp.tyaw, Math.min(1, dt * 12));
 
       // V_26: a friend who is down vanishes (their death puff showed) until they respawn.
@@ -6278,9 +6300,33 @@ export class World3D {
     g.restore();
   }
 
+  /** V_39: knock the camera (see CAMERA_SHAKE). Shots, hits, blasts and crashes call this. */
+  shake(amount) {
+    this._trauma = addShake(this._trauma, amount);
+  }
+
   _render() {
     bendKnees(this.playerMesh);
     for (const rp of this.remotePlayers.values()) bendKnees(rp.mesh);
-    this.renderer.render(this.scene, this.camera);
+    // V_39: the shake is laid on for the draw only, so the follow camera's lerp never sees it.
+    const cam = this.camera;
+    const sh = this._trauma > 0 && !this.photoMode
+      ? shakeOffset(this._trauma, this.elapsed, { reducedMotion: this._reducedMotion })
+      : null;
+    if (sh && (sh.x || sh.roll)) {
+      this._shakePos ||= new THREE.Vector3();
+      this._shakeQuat ||= new THREE.Quaternion();
+      this._shakePos.copy(cam.position);
+      this._shakeQuat.copy(cam.quaternion);
+      cam.position.x += sh.x; cam.position.y += sh.y; cam.position.z += sh.z;
+      cam.rotateZ(sh.roll);
+      cam.rotateX(sh.pitch);
+      this.renderer.render(this.scene, cam);
+      cam.position.copy(this._shakePos);
+      cam.quaternion.copy(this._shakeQuat);
+      cam.updateMatrixWorld();
+      return;
+    }
+    this.renderer.render(this.scene, cam);
   }
 }

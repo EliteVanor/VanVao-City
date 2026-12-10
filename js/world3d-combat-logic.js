@@ -2,9 +2,9 @@
 // Weapons follow Pixel Gun 3D's mechanics (categories, fire modes, magazines, attributes) with our own
 // names, models and sounds.
 
-import { ARSENAL, vendorFor, RARITIES } from './world3d-arsenal-logic.js?v=38';
+import { ARSENAL, vendorFor, RARITIES } from './world3d-arsenal-logic.js?v=39';
 
-export { RARITIES, RARITY_NAMES, RARITY_COLORS, ATTRIBUTES, ATTRIBUTE_NAMES, vendorFor } from './world3d-arsenal-logic.js?v=38';
+export { RARITIES, RARITY_NAMES, RARITY_COLORS, ATTRIBUTES, ATTRIBUTE_NAMES, vendorFor } from './world3d-arsenal-logic.js?v=39';
 
 export const CATEGORIES = ['primary', 'backup', 'melee', 'special', 'sniper', 'heavy'];
 export const CATEGORY_NAMES = {
@@ -62,6 +62,8 @@ export const COMBAT_RULES = {
   starsPerAttack: 1,
   starsPerKill: 1,
   starsPerPoliceHit: 2,
+  flinchS: 0.18,       // V_39: how long a hit rocks the target back
+  flinchLean: 0.32,    // rad at the moment of the hit
 };
 
 // Where the player comes back after dying: the plaza in front of the starting spot.
@@ -311,6 +313,34 @@ export function chargeDamage(w, heldS) {
 // ---- Aim ----
 
 /** How far the lock-on looks: a punch lunges a step past the fist's reach. */
+/** V_39: how far a hit shoves its target (m): punches and swings far more than bullets, knockback most. */
+export function flinchPush(w) {
+  if (!w) return 0;
+  if (w.attrs?.includes('knockback')) return 0.7;
+  if (w.mode === 'melee') return 0.35;
+  if (w.mode === 'shotgun' || w.cat === 'sniper' || w.cat === 'heavy') return 0.22;
+  return 0.1;
+}
+
+/** V_39: the body's backward lean (rad) while a flinch runs out. */
+export function flinchLean(t, rules = COMBAT_RULES) {
+  const k = Math.max(0, Math.min(1, (t || 0) / rules.flinchS));
+  return rules.flinchLean * k;
+}
+
+/** V_39: camera knock for one trigger pull, by fire mode (kick table from world3d-logic SHAKE_KICK). */
+export function shotKick(w, kick) {
+  if (!w || !kick) return 0;
+  if (w.mode === 'melee') return kick.melee;
+  if (w.mode === 'rocket') return kick.rocket;
+  if (w.mode === 'shotgun') return kick.shotgun;
+  if (w.mode === 'bolt') return kick.bolt;
+  if (w.cat === 'sniper') return kick.sniper;
+  if (w.mode === 'burst' || w.mode === 'automatic') return kick.burst;
+  if (w.mode === 'beam') return 0;
+  return kick.shot;
+}
+
 export function reachOf(w) {
   return w.mode === 'melee' ? w.range + 0.9 : w.range;
 }

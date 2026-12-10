@@ -7,8 +7,8 @@ import {
   formatNowPlaying,
   createAcBgmEngine,
   createAmbientSoundscape,
-} from './bgm-ac.js?v=38';
-import { loadJSON, saveJSON } from './storage.js?v=38';
+} from './bgm-ac.js?v=39';
+import { loadJSON, saveJSON } from './storage.js?v=39';
 
 let ctx = null;
 let master = null;
@@ -135,6 +135,9 @@ const SFX = {
   rocket() { hiss({ dur: 0.45, vol: 0.45, type: 'lowpass', freq: 900, freq1: 2400 }); tone({ type: 'sawtooth', f0: 90, f1: 140, dur: 0.4, vol: 0.12 }); },
   reload() { tone({ type: 'square', f0: 900, f1: 700, dur: 0.04, vol: 0.12 }); tone({ type: 'square', f0: 600, f1: 500, dur: 0.05, vol: 0.12, t: 0.12 }); },
   hurt() { tone({ type: 'triangle', f0: 260, f1: 140, dur: 0.14, vol: 0.35 }); hiss({ dur: 0.06, vol: 0.3, type: 'lowpass', freq: 900 }); },
+  // V_39: hit confirm (a dry tick) and a two-note ding when the hit knocks someone out.
+  hitTick() { tone({ type: 'square', f0: 1500, f1: 1100, dur: 0.035, vol: 0.12 }); },
+  killDing() { tone({ type: 'triangle', f0: 880, f1: 880, dur: 0.09, vol: 0.22 }); tone({ type: 'triangle', f0: 1320, f1: 1320, dur: 0.14, vol: 0.2, t: 0.07 }); },
   whoosh() { hiss({ dur: 0.16, vol: 0.25, freq: 400, freq1: 2400, q: 2 }); },
   punch() {
     hiss({ dur: 0.1, vol: 0.9, type: 'lowpass', freq: 1800, freq1: 300 });

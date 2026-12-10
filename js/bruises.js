@@ -1,7 +1,7 @@
 // Realistic-ish hit damage on the face photo: the hit spot swells up (a real pixel bulge)
 // and bruises, going from red to purple to blue. No blood. Everything heals on respawn.
 
-import { FACE_W, FACE_H } from './face.js?v=38';
+import { FACE_W, FACE_H } from './face.js?v=39';
 
 const MAX_BRUISES = 10;
 const MERGE_DIST = 0.16; // hits this close (in face widths) stack onto one bruise
