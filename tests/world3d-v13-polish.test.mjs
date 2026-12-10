@@ -153,16 +153,27 @@ test('dead-center overlap and junk entries do not produce NaN', () => {
 
 import { stepFootCameraFollow, FOOT_CAMERA_FOLLOW } from '../js/world3d-logic.js?v=39';
 
-test('running sideways swings the camera behind the player, at a capped rate', () => {
-  // Player faces +x (yaw pi/2); camera starts behind the old heading (yaw pi -> looking at -z side).
-  const next = stepFootCameraFollow(Math.PI, Math.PI / 2, 0.1);
+test('a slight stick tilt swings the camera behind the player, at a capped rate (V_39: inside the cone)', () => {
+  // Player 0.4 rad off the camera's forward: the camera turns toward behind them, never past the cap.
+  const next = stepFootCameraFollow(Math.PI, -0.4, 0.1);
   const step = Math.abs(next - Math.PI);
   assert.ok(step > 0, 'camera moved');
   assert.ok(step <= FOOT_CAMERA_FOLLOW.rate * 0.1 + 1e-9, 'capped');
   let yaw = Math.PI;
-  for (let i = 0; i < 200; i++) yaw = stepFootCameraFollow(yaw, Math.PI / 2, 0.05);
-  const behind = Math.PI / 2 + Math.PI;
-  assert.ok(Math.abs(Math.atan2(Math.sin(yaw - behind), Math.cos(yaw - behind))) < 1e-6, 'settles behind');
+  for (let i = 0; i < 200; i++) yaw = stepFootCameraFollow(yaw, -0.4, 0.05);
+  const behind = -0.4 + Math.PI;
+  assert.ok(Math.abs(Math.atan2(Math.sin(yaw - behind), Math.cos(yaw - behind))) < 1e-3, 'settles behind');
+});
+
+test('V_39: a sideways push strafes; the camera does not chase it (it used to spin while held)', () => {
+  // Stick 90 deg right: the heading is camera-relative, so a chase would never close the gap.
+  let cam = 0;
+  for (let i = 0; i < 60; i++) { const playerYaw = cam + Math.PI - Math.PI / 2; cam = stepFootCameraFollow(cam, playerYaw, 1 / 30); }
+  assert.equal(cam, 0, 'no spin from a sideways push');
+  // A slight tilt still steers slowly (one thumb can turn), well under the old 1.4 rad/s.
+  let cam2 = 0;
+  for (let i = 0; i < 30; i++) { const playerYaw = cam2 + Math.PI - 0.2; cam2 = stepFootCameraFollow(cam2, playerYaw, 1 / 30); }
+  assert.ok(Math.abs(cam2) > 0.2 && Math.abs(cam2) < 0.6, `slight tilt steers gently (${cam2.toFixed(2)} rad in 1 s)`);
 });
 
 test('running toward the camera never flips the view around', () => {

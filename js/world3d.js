@@ -1930,6 +1930,8 @@ export class World3D {
   /** True for a moment after a mouse-look move, so driving does not snap the camera back behind the car. */
   /** True while the player is turning the view by hand (see cameraFollowPaused). */
   _followPaused() {
+    // V_39 fix: a second finger that just landed off the canvas (not yet a look drag) holds it too.
+    if (this._lookCandidates?.size && this.cb.isTouchLayout?.()) return true;
     return cameraFollowPaused({
       dragging: this.dragging, touch: Boolean(this.cb.isTouchLayout?.()),
       lastDragMoveAt: this._lastDragMoveAt, now: this.elapsed, dragTravel: this._dragTravel || 0,
