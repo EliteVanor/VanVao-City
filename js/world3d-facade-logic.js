@@ -9,7 +9,7 @@
 //   'cx' cylinder lying along local x (water tanks, pipes)
 // `glow` pieces are drawn with the night-glow material (lit windows, lamps, signs).
 
-import { localDims } from './world3d-city-logic.js?v=40';
+import { localDims } from './world3d-city-logic.js?v=41';
 
 /** Small stable hash → 0..1, so every player sees the same details. */
 export function hash01(...n) {
