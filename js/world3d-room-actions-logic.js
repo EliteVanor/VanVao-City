@@ -8,7 +8,7 @@
 //   counter     : the worker. Opens the shop panel, whose "help" button starts the timing game.
 // The timing game is one game for every kind: a marker sweeps a bar, press when it is in the
 // green zone, three rounds. Each kind gives it its own verb and emoji.
-import { ROOM, PLAYER_RADIUS, resolveInteriorMove } from './world3d-interior-logic.js?v=41';
+import { ROOM, PLAYER_RADIUS, resolveInteriorMove } from './world3d-interior-logic.js?v=40';
 
 export const ROOM_ACTION_RULES = {
   reach: 1.4,          // how close to a spot the prompt shows (m)

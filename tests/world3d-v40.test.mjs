@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
   createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, lookOwner, isLookFinger, lookFingerCount,
   classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_RULES, TOUCH_PLAY_SURFACE,
-} from '../js/world3d-touch-logic.js?v=41';
+} from '../js/world3d-touch-logic.js?v=40';
 
 const ROOT = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
@@ -39,19 +39,17 @@ test('V_40 a tap button finger that slides becomes a look and loses its tap; an 
   assert.deepEqual(fingerLift(r, 2), { wasLook: true, wasTap: false });
 });
 
-// V_41: a finger that adopts off a button claims the camera (sliding adoptPx is a claim); the older
-// finger no longer fights it while it rests (under claimPx), and sliding it back is covered in v41.
-test('V_40 an adopted finger owns the camera; an older one takes over on lift without a jump', () => {
+test('V_40 the newest look finger owns the camera; an older one takes over on lift without a jump', () => {
   const r = createFingerRouter();
   fingerLand(r, { id: 1, x: 500, y: 100, role: 'canvas' });
   fingerLand(r, { id: 2, x: 600, y: 200, role: 'surface' });
-  fingerMove(r, { id: 2, x: 580, y: 200 }); // adopted: it slid, so it claims the camera
+  fingerMove(r, { id: 2, x: 580, y: 200 }); // adopted: now the newest look finger
   assert.equal(lookOwner(r).id, 2);
-  assert.equal(fingerMove(r, { id: 1, x: 495, y: 100 }).dx, 0, 'the older finger does not fight the owner');
+  assert.equal(fingerMove(r, { id: 1, x: 450, y: 100 }).dx, 0, 'the older finger does not fight the owner');
   assert.equal(fingerMove(r, { id: 2, x: 570, y: 200 }).dx, -10);
   fingerLift(r, 2);
   assert.equal(lookOwner(r).id, 1);
-  assert.equal(fingerMove(r, { id: 1, x: 490, y: 100 }).dx, -5, 'resumes from where it is now, not from its old point');
+  assert.equal(fingerMove(r, { id: 1, x: 445, y: 100 }).dx, -5, 'resumes from where it is now, not from its old point');
 });
 
 test('V_40 a stale finger (its lift never arrived) can never block the look', () => {

@@ -146,9 +146,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=41'),
-      import('./js/world3d-art.js?v=41'),
-      import('./js/audio.js?v=41'),
+      import('./js/world3d-logic.js?v=40'),
+      import('./js/world3d-art.js?v=40'),
+      import('./js/audio.js?v=40'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -343,7 +343,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=41');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=40');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -365,7 +365,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=41');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=40');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -772,8 +772,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const v21 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const city = await import('/js/world3d-city-logic.js?v=41');
-    const act = await import('/js/world3d-activities-logic.js?v=41');
+    const city = await import('/js/world3d-city-logic.js?v=40');
+    const act = await import('/js/world3d-activities-logic.js?v=40');
     w._updateDetailCull?.(true);
     let driversHidden = 0; let drivers = 0; let laneOff = 0; let laneCars = 0;
     for (const c of w.cars) {
@@ -894,7 +894,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(await page.evaluate(() => window.__v23npc.mesh.root.visible), false, 'the dead NPC vanished in a puff');
   const shop23 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=41');
+    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=40');
     const post = BUILDING_INTERACTIONS.find((it) => it.specialAction === 'clearWanted');
     w.cash = 5000;
     const v = w.combat.vendor;
@@ -985,7 +985,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.waitForFunction(() => !window.__punchFace.getWorld3D().combat.dead, null, { timeout: 180000 });
   const resp31 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { SPAWN_POINT } = await import('./js/world3d-combat-logic.js?v=41');
+    const { SPAWN_POINT } = await import('./js/world3d-combat-logic.js?v=40');
     return { inCar: !!w.inCar, d: Math.hypot(w.player.x - SPAWN_POINT.x, w.player.z - SPAWN_POINT.z) };
   });
   assert.ok(!resp31.inCar && resp31.d < 3, `V_31: respawn leaves the car and lands at the spawn point ${JSON.stringify(resp31)}`);
@@ -1074,7 +1074,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
       built.push(`differs from closest warmed program at ${JSON.stringify(best)}`);
     }
     w._trauma = 0;
-    const { WEAPON_BY_ID } = await import('/js/world3d-combat-logic.js?v=41');
+    const { WEAPON_BY_ID } = await import('/js/world3d-combat-logic.js?v=40');
     w.combat._shoot(WEAPON_BY_ID['pocket-pistol'], 1);
     const trauma = w._trauma;
     const camBefore = w.camera.position.clone();
@@ -1269,7 +1269,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     const w = window.__punchFace.getWorld3D();
     const car = w.cars.find((c) => c.kind === 'car' && !c.spec?.police && c.mesh.paintTargets?.length);
     const ud = car.mesh.userData;
-    const art = await import('/js/world3d-art.js?v=41');
+    const art = await import('/js/world3d-art.js?v=40');
     const before = car.mesh.paintTargets[0].material;
     art.repaintVehicle3D(car.mesh, '#33cc66');
     const repainted = car.mesh.paintTargets[0].material !== before;
@@ -1530,21 +1530,6 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     await touch('touchEnd', [{ x: info.canvas.x - 100, y: info.canvas.y, id: 2 }]);
     await touch('touchEnd', []);
     out.above = { isCanvas: info.aboveIsCanvas, move: +b1.move.toFixed(2), turn: +(b1.yaw - b0.yaw).toFixed(3) };
-    // 3. V_41 (owner: the drag froze while the stick swung hard, until the right finger landed again):
-    // thumb swinging, right finger dragging, then a third touch (the thumb's base or palm) lands in the
-    // stick area and rests. The right finger keeps turning the view.
-    const swing = (i) => ({ x: t0.x + 40 + Math.cos(i * 2.2) * 80, y: t0.y - 30 + Math.sin(i * 2.2) * 60, id: 1 });
-    let si = 0;
-    await touch('touchStart', [t0]);
-    await touch('touchStart', [swing(si), { ...info.canvas, id: 2 }]);
-    for (let k = 1; k <= 6; k++) await touch('touchMove', [swing(++si), { x: info.canvas.x - k * 5, y: info.canvas.y, id: 2 }]);
-    const palm = { x: 14, y: Math.max(10, info.zone.top - 40), id: 3 };
-    await touch('touchStart', [swing(si), { x: info.canvas.x - 30, y: info.canvas.y, id: 2 }, palm]);
-    const c0 = await state();
-    for (let k = 7; k <= 26; k++) await touch('touchMove', [swing(++si), { x: info.canvas.x - k * 5, y: info.canvas.y, id: 2 }, { ...palm, x: palm.x + (k % 2) }]);
-    const c1 = await state();
-    await touch('touchEnd', []);
-    out.palm = { turn: +(c1.yaw - c0.yaw).toFixed(3), fingers: c1.fingers };
     await lpage.waitForTimeout(100);
     out.after = await state();
     return out;
@@ -1552,7 +1537,6 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.ok(look40.attack.turn > 0.15 && look40.attack.trigger, `V_40 iphone landscape: a drag from the attack button turns the view and keeps firing ${JSON.stringify(look40)}`);
   assert.ok(look40.above.isCanvas && look40.above.move > 0.3, `V_40 iphone landscape: a thumb just above the joystick zone runs the stick ${JSON.stringify(look40)}`);
   assert.ok(look40.above.turn > 0.15, `V_40 iphone landscape: ...and the right thumb still turns the view ${JSON.stringify(look40)}`);
-  assert.ok(look40.palm.fingers === 3 && look40.palm.turn > 0.15, `V_41 iphone landscape: a touch that lands and rests in the stick area does not freeze the right drag ${JSON.stringify(look40)}`);
   assert.equal(look40.after.fingers, 0, `V_40: no finger is left in the router after every finger lifts ${JSON.stringify(look40)}`);
   // Hearts and stamina sit just above the hotbar on phones too (Minecraft layout), not under the minimap.
   await lpage.waitForFunction(() => document.getElementById('w3d-status')?.getBoundingClientRect().width > 0, null, { timeout: 20000 });
@@ -1680,7 +1664,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v41 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors) + V_21 (lanes, balloon, seats, knees, floor 2, cat) + V_22 (no iPhone zoom, glyph thumb controls) + V_23 (combat, vendor, armor, respawn) + V_24 (60-gun armory, pier vendor, scope) + V_25 (status rows, hotbar, stamina, armor seller) + V_26 (car damage, wrecks, props, police fire) + V_27 (wheel zoom, two-finger taps, bottom hotbar, fewer draw calls) + V_28 (empty-hands HUD) + V_29 (merge by area, shadow stand-ins) + V_30 (first-person scope, two-finger look) + V_31 (review fixes: respawn, safe places, video pause, frame guard, pools) + V_32 (perf overlay, bench card) + V_33 (2D video prize full screen, prize card fits landscape phones) + V_38 (bench orientation) + V_39 (analog stick, steering ease, shake, hit feel, co-op smoothing, shader warm-up) + V_40 (touch finger router, attack drag-to-aim, left-half stick) + V_41 (camera taken by sliding, touch log), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v40 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors) + V_21 (lanes, balloon, seats, knees, floor 2, cat) + V_22 (no iPhone zoom, glyph thumb controls) + V_23 (combat, vendor, armor, respawn) + V_24 (60-gun armory, pier vendor, scope) + V_25 (status rows, hotbar, stamina, armor seller) + V_26 (car damage, wrecks, props, police fire) + V_27 (wheel zoom, two-finger taps, bottom hotbar, fewer draw calls) + V_28 (empty-hands HUD) + V_29 (merge by area, shadow stand-ins) + V_30 (first-person scope, two-finger look) + V_31 (review fixes: respawn, safe places, video pause, frame guard, pools) + V_32 (perf overlay, bench card) + V_33 (2D video prize full screen, prize card fits landscape phones) + V_38 (bench orientation) + V_39 (analog stick, steering ease, shake, hit feel, co-op smoothing, shader warm-up) + V_40 (touch finger router, attack drag-to-aim, left-half stick), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

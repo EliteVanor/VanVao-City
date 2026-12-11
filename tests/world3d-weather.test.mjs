@@ -11,8 +11,8 @@ import {
   setWeatherMode,
   stepWeatherState,
   getWeatherAtmosphere,
-} from '../js/world3d-weather-logic.js?v=41';
-import { buildWeatherSystem3D } from '../js/world3d-weather.js?v=41';
+} from '../js/world3d-weather-logic.js?v=40';
+import { buildWeatherSystem3D } from '../js/world3d-weather.js?v=40';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -349,5 +349,5 @@ test('weather modules contain zero forbidden branding leaks and pure logic has z
   assert.equal(leakPattern.test(logicSrc), false, 'world3d-weather-logic.js has forbidden substring');
   assert.equal(leakPattern.test(weather3dSrc), false, 'world3d-weather.js has forbidden substring');
   assert.equal(/\b(document|window|THREE)\b/.test(logicSrc), false, 'world3d-weather-logic.js must stay pure (no DOM/Three)');
-  assert.match(weather3dSrc, /\.\/world3d-weather-logic\.js\?v=41/, 'must use ?v=41 on relative import');
+  assert.match(weather3dSrc, /\.\/world3d-weather-logic\.js\?v=40/, 'must use ?v=40 on relative import');
 });

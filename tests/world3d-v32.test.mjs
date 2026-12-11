@@ -5,9 +5,9 @@ import { readFileSync } from 'node:fs';
 import {
   ROOM_RULES, RATE_RULES, ROOM_CHARS, normalizeRoomCode, generateRoomCode, hostRoomCode,
   bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName, remotePrizeAllowed,
-} from '../js/world3d-mp-logic.js?v=41';
-import { WorldMultiplayer } from '../js/world3d-mp.js?v=41';
-import { PRIZE_SPOTS } from '../js/world3d-logic.js?v=41';
+} from '../js/world3d-mp-logic.js?v=40';
+import { WorldMultiplayer } from '../js/world3d-mp.js?v=40';
+import { PRIZE_SPOTS } from '../js/world3d-logic.js?v=40';
 
 const bytes = (vals) => (n) => Uint8Array.from({ length: n }, (_, i) => vals[i % vals.length]);
 
@@ -249,8 +249,8 @@ test('mp: a claim sent just before the state that proves it waits for that state
 import {
   PERF_BAR, createFrameStats, pushFrame, summarize, perfVerdict, quantile, benchPose,
   BENCH_ROUTE, BENCH_SECONDS, benchReportText,
-} from '../js/perf-logic.js?v=41';
-import { getGroundHeight, PLATFORMS, resolveBuildingCollisions, isWaterPoint } from '../js/world3d-logic.js?v=41';
+} from '../js/perf-logic.js?v=40';
+import { getGroundHeight, PLATFORMS, resolveBuildingCollisions, isWaterPoint } from '../js/world3d-logic.js?v=40';
 
 test('perf: quantiles, fps from the median, and the steady-30 bar', () => {
   assert.equal(quantile([1, 2, 3, 4], 0.5), 2);
@@ -323,9 +323,9 @@ test('the lucky-cat radar makes no sound (owner: no "ting ting" near a cat)', ()
 });
 
 // === V_33: every video prize plays full screen, in 2D and 3D ===
-import { rewardOpensCinema } from '../js/game-logic.js?v=41';
-import { prizeOpensCinema } from '../js/world3d-city-logic.js?v=41';
-import { DEFAULT_REWARDS } from '../js/defaults.js?v=41';
+import { rewardOpensCinema } from '../js/game-logic.js?v=40';
+import { prizeOpensCinema } from '../js/world3d-city-logic.js?v=40';
+import { DEFAULT_REWARDS } from '../js/defaults.js?v=40';
 
 test('a prize with a video opens the full-screen player, a picture prize keeps the card', () => {
   assert.deepEqual(DEFAULT_REWARDS.map(rewardOpensCinema), [false, false, true]); // the 1000-point prize
@@ -344,7 +344,7 @@ test('the 2D arena routes video milestones to the cinema', () => {
 });
 
 test('V_38: the bench card says portrait or landscape from the canvas size', async () => {
-  const { orientationLabel } = await import('../js/world3d-perf.js?v=41');
+  const { orientationLabel } = await import('../js/world3d-perf.js?v=40');
   assert.equal(orientationLabel('645×1102'), 'dọc');
   assert.equal(orientationLabel('1652×759'), 'ngang');
   assert.equal(orientationLabel(''), '');
