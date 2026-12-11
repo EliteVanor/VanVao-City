@@ -20,7 +20,7 @@ jobs:
   # breaks the real game fails here and not on the owner's phone. Headless Chromium on swiftshader.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 45 # swiftshader in CI took about 22 min for the whole run (V_39)
+    timeout-minutes: 60 # swiftshader in CI took about 22 min (V_39), 36 min on main (V_40); a slow runner passed 43 min (V_41)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
