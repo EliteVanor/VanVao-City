@@ -6,14 +6,19 @@
 //     button keeps holding (fire while you aim, as CoD's "fire button allows rotation"), a tap button
 //     loses its tap. Car pedals, nitro, drift and climb keep their finger: a thumb rolling on the gas
 //     must not swing the camera;
-//   - the newest look finger owns the camera. An older one takes over again when it lifts, from where
-//     it is now (no jump). So a stale or forgotten finger can never block the view;
+//   - a finger takes the camera by sliding (V_41): the first look finger owns it, and another look
+//     finger takes it over once it slides TOUCH_RULES.claimPx from where it landed or last lost it.
+//     A touch that lands and rests (the thumb's base or the palm brushing the glass in a hard stick
+//     swing, a finger iOS never lifted) never freezes the look, and a stale one never blocks it.
+//     When the owner lifts, the remaining look finger that claimed it last (else the newest) takes
+//     over from where it is (no jump);
 //   - two fingers that both landed on the view, with no stick finger down, pinch to zoom.
 // The runtime (world3d.js) feeds it window pointer events in the capture phase, so controls that stop
 // propagation still report their fingers here.
 
 export const TOUCH_RULES = {
   adoptPx: 10, // slide distance that turns a button finger into a look finger (Android touch slop is about 8 dp)
+  claimPx: 8, // V_41: slide distance that gives the camera to a look finger that does not own it
   pinchStepPx: 24, // change in finger spread for one zoom step
   sensMin: 0.4,
   sensMax: 2.5,
@@ -39,8 +44,8 @@ export function createFingerRouter() {
 export function fingerLand(router, { id, x, y, role, fallback = 'surface', stickFree = true }) {
   let r = LAND_ROLES.includes(role) ? role : 'ignore';
   if (r === 'stick' && !stickFree) r = fallback === 'canvas' ? 'canvas' : 'surface';
-  const f = { id, role: r, sx: x, sy: y, x, y, look: r === 'canvas', seq: ++router.order, lookSeq: 0 };
-  if (f.look) f.lookSeq = f.seq;
+  const f = { id, role: r, sx: x, sy: y, x, y, ax: x, ay: y, look: r === 'canvas', seq: ++router.order, lookSeq: 0 };
+  if (f.look && !lookOwner(router)) f.lookSeq = f.seq; // the camera is free: take it; else claim it by sliding
   router.fingers.set(id, f);
   router.pinch = pinchPair(router);
   return { look: f.look };
@@ -63,7 +68,7 @@ export function fingerMove(router, { id, x, y }) {
     if (f.role === 'stick' || f.role === 'ignore') return out;
     if (Math.abs(x - f.sx) + Math.abs(y - f.sy) < TOUCH_RULES.adoptPx) return out;
     f.look = true;
-    f.lookSeq = ++router.order;
+    claim(router, f); // sliding adoptPx off a button is a claim too
     out.adopted = true;
     return out; // the adopting move itself does not turn the view (no jump by the slop distance)
   }
@@ -76,7 +81,10 @@ export function fingerMove(router, { id, x, y }) {
     }
     return out;
   }
-  if (lookOwner(router) !== f) return out;
+  if (lookOwner(router) !== f) {
+    if (Math.abs(x - f.ax) + Math.abs(y - f.ay) < TOUCH_RULES.claimPx) return out;
+    claim(router, f);
+  }
   out.dx = x - px;
   out.dy = y - py;
   return out;
@@ -97,11 +105,21 @@ export function fingerClear(router) {
   router.pinch = null;
 }
 
-/** The look finger that turns the camera: the one that became a look finger last. */
+/** The look finger that turns the camera: the last one to claim it (by landing on a free camera or by
+ * sliding); with no claim left (the owner lifted), the newest look finger. */
 export function lookOwner(router) {
   let best = null;
-  for (const f of router.fingers.values()) if (f.look && (!best || f.lookSeq > best.lookSeq)) best = f;
+  for (const f of router.fingers.values()) {
+    if (f.look && (!best || f.lookSeq > best.lookSeq || (f.lookSeq === best.lookSeq && f.seq > best.seq))) best = f;
+  }
   return best;
+}
+
+/** `f` takes the camera. The finger that loses it must slide claimPx from where it is now to take it back. */
+function claim(router, f) {
+  const prev = lookOwner(router);
+  if (prev && prev !== f) { prev.ax = prev.x; prev.ay = prev.y; }
+  f.lookSeq = ++router.order;
 }
 
 export function isLookFinger(router, id) {
