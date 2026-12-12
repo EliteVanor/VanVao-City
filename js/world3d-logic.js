@@ -3,10 +3,10 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=48';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=49';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=48';
+} from './world3d-city-logic.js?v=49';
 
 export const WORLD = {
   minX: -320,
@@ -2920,7 +2920,7 @@ export function earnCash(balance, amount) {
 }
 
 // V_32: room codes live with the other co-op trust rules (one source of truth).
-export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=48';
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=49';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [
@@ -3370,4 +3370,49 @@ export function claimDailyGift(saved, today) {
   // gap 1: the streak goes on. Any other gap (missed days, a clock moved back, no save): restart.
   const streak = gap === 1 ? prevStreak + 1 : 1;
   return { state: { day: today, streak }, reward: dailyGiftReward(streak), streak };
+}
+
+/**
+ * V_49 drift combo. A ground car scores while it drifts AND turns (holding drift down a straight
+ * road scores nothing). The multiplier climbs every `stepS` of unbroken drift, up to `maxMul`.
+ * A short gap (`graceS`) chains two drifts; after that the combo banks as cash, if it lasted
+ * `minS`. A crash mid-slide loses it; a crash in the gap after a slide banks it.
+ */
+export const DRIFT_COMBO = { minSteer: 0.25, minS: 0.8, graceS: 0.7, stepS: 1.5, maxMul: 4, cashPer: 0.4, maxCash: 400 };
+
+export function driftComboStart() {
+  return { active: false, time: 0, points: 0, mul: 1, gap: 0 };
+}
+
+/**
+ * @param {{active:boolean,time:number,points:number,mul:number,gap:number}} st
+ * @param {{drifting?:boolean, speed?:number, steer?:number, crashed?:boolean}} car
+ * @returns {{st:object, banked?:{points:number,cash:number,time:number,mul:number}, lost?:{points:number}}}
+ */
+export function stepDriftCombo(st, car = {}, dt = 0) {
+  const R = DRIFT_COMBO;
+  const step = Math.max(0, Math.min(Number(dt) || 0, 0.1));
+  const s = { ...(st || driftComboStart()) };
+  // A crash mid-slide loses the combo; a crash in the gap after the slide just ends it (banks).
+  if (s.active && car.crashed && s.gap <= 0) {
+    return { st: driftComboStart(), lost: { points: Math.round(s.points) } };
+  }
+  const sliding = Boolean(car.drifting) && Math.abs(Number(car.steer) || 0) >= R.minSteer;
+  if (sliding) {
+    s.active = true;
+    s.gap = 0;
+    s.time += step;
+    s.mul = Math.min(R.maxMul, 1 + Math.floor(s.time / R.stepS));
+    s.points += Math.abs(Number(car.speed) || 0) * Math.abs(Number(car.steer) || 0) * step * s.mul;
+    return { st: s };
+  }
+  if (!s.active) return { st: s };
+  s.gap += step;
+  if (s.gap < R.graceS && !car.crashed) return { st: s };
+  const done = driftComboStart();
+  if (s.time < R.minS) return { st: done };
+  const points = Math.round(s.points);
+  const cash = Math.min(R.maxCash, Math.round(points * R.cashPer));
+  if (cash <= 0) return { st: done };
+  return { st: done, banked: { points, cash, time: Math.round(s.time * 10) / 10, mul: s.mul } };
 }

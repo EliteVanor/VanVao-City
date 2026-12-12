@@ -316,6 +316,11 @@ Research: GTA-style sandbox players lean on a custom waypoint plus a GPS line; p
 
 - Tasks run on a timer, but only the pin had a route. Now the radar always routes to the current goal: the pin, else the active task's target (cyan, like its beam), else the nearest open prize (gold). It replans when the goal changes or the player moves 6 m. e2e checks the route falls back to a task or prize once the pin is cleared.
 
+## What V_49 shipped (drift combo)
+
+- Drift already refilled nitro, but it paid nothing you could see. Now a drift that also turns scores speed x steer x multiplier; the multiplier climbs every 1.5 s (max x4), drifts within 0.7 s chain, and the combo banks as cash (0.4 per point, max 400) on the stunt banner. A crash mid-slide loses it; a crash in the 0.7 s gap after it banks it (coasting into a wall after a good drift felt unfair in the playtest). A live chip shows the multiplier and points. Rejected: scoring the drift angle from the car's slide (the car has no slip model, only a turn boost) and a separate leaderboard (no server).
+- Owner tuning knobs: `DRIFT_COMBO` in world3d-logic.js.
+
 ## Handoff: V_40
 
 - Owner: play the PR preview on the phone (stick, steering, shooting, a crash, co-op if a friend is around) and run `?perf=bench` in landscape; compare with the V_37 landscape card (p95 23.0 ms, a 120+ ms spike at the start).
