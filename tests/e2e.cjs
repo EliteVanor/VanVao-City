@@ -1263,6 +1263,10 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(v29.n.view, 0, 'v29: stand-ins never draw in the view');
   assert.equal(v29.camLayer, false, 'v29: the view camera keeps only layer 0 between frames');
   assert.deepEqual(v29.audit, [], 'v29: nothing merged changed after the merge');
+  // V_44: building shells and facade kits are frozen (no per-frame matrix work); none of them moved.
+  const v44 = await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); let frozen = 0; for (const r of w._frozenRoots) r.traverse((o) => { if (!o.matrixAutoUpdate) frozen++; }); return { frozen, roots: w._frozenRoots.length, audit: w.frozenAudit() }; });
+  assert.ok(v44.roots === 180 && v44.frozen > 5000, `v44: buildings frozen (${JSON.stringify({ roots: v44.roots, frozen: v44.frozen })})`);
+  assert.deepEqual(v44.audit, [], 'v44: no frozen building part moved');
   // V_30: each car's paint panels draw as one mesh and each light pair as one; repaint and the
   // per-frame light colour still reach them.
   const v30car = await page.evaluate(async () => {
