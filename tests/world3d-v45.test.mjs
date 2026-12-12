@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { warpSpotNear, WARP_RULES } from '../js/world3d-mp-logic.js?v=47';
+import { warpSpotNear, WARP_RULES } from '../js/world3d-mp-logic.js?v=48';
 
 test('V_45 warp lands beside the friend, on the ground', () => {
   const s = warpSpotNear({ x: 10, y: 60, z: 20, yaw: 0 }, { ground: () => 0.5 });

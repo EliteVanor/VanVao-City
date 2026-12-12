@@ -1,10 +1,10 @@
 // V_24: the arsenal (60 guns), their pixel sprites and the new combat helpers.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as A from '../js/world3d-arsenal-logic.js?v=47';
-import * as S from '../js/world3d-gun-sprite.js?v=47';
-import * as C from '../js/world3d-combat-logic.js?v=47';
-import { getCoasterTrackPoint, isSpotWalkableOnLand } from '../js/world3d-activities-logic.js?v=47';
+import * as A from '../js/world3d-arsenal-logic.js?v=48';
+import * as S from '../js/world3d-gun-sprite.js?v=48';
+import * as C from '../js/world3d-combat-logic.js?v=48';
+import { getCoasterTrackPoint, isSpotWalkableOnLand } from '../js/world3d-activities-logic.js?v=48';
 
 test('arsenal: unique ids and names, valid rarity, every attribute used, prices by rarity', () => {
   const ids = new Set(A.ARSENAL.map((w) => w.id));

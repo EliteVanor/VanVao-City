@@ -1,7 +1,7 @@
 // V_40: ?touch=1 shows every finger the touch router tracks, so a missed drag on a real phone can be seen:
 // a ring per finger (its role: look, stick, tap, hold, surface), the camera owner filled, and counters
 // for browser cancels. Plain HTML like the perf overlay (exempt from the crayon rule); it takes no touches.
-import { lookOwner } from './world3d-touch-logic.js?v=47';
+import { lookOwner } from './world3d-touch-logic.js?v=48';
 
 const ROLE_COLOR = { look: '#36d17a', canvas: '#36d17a', stick: '#4aa8ff', tap: '#ffb020', hold: '#ff5a5a', surface: '#c08cff', ignore: '#999' };
 

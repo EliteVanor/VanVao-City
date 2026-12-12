@@ -312,6 +312,10 @@ Research: GTA-style sandbox players lean on a custom waypoint plus a GPS line; p
 - `World3D._step` was one 1,500-line method. It is now its 39-line preamble plus 16 calls, one method per numbered part, in the same order. A script did the move (no hand edits inside the parts): the parts share only `inp` and `curPal` (player) and the two light colours (traffic), and `_step` had no early returns, so behaviour is the same. Checks: ESLint `no-undef` clean, unit tests, the same driving trace as before the split (speed and FOV at every sample), full e2e.
 - Still long: `_stepPlayer` (341 lines) and `_stepTraffic` (196). Split those next only when a change needs it.
 
+## What V_48 shipped (GPS to any goal)
+
+- Tasks run on a timer, but only the pin had a route. Now the radar always routes to the current goal: the pin, else the active task's target (cyan, like its beam), else the nearest open prize (gold). It replans when the goal changes or the player moves 6 m. e2e checks the route falls back to a task or prize once the pin is cleared.
+
 ## Handoff: V_40
 
 - Owner: play the PR preview on the phone (stick, steering, shooting, a crash, co-op if a friend is around) and run `?perf=bench` in landscape; compare with the V_37 landscape card (p95 23.0 ms, a 120+ ms spike at the start).
