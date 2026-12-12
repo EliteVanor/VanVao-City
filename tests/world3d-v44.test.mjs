@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { speedFeel, SPEED_FEEL } from '../js/world3d-logic.js?v=44';
+import { speedFeel, SPEED_FEEL } from '../js/world3d-logic.js?v=45';
 
 test('V_44 speed feel stays flat at city speeds and peaks at top speed', () => {
   assert.deepEqual(speedFeel(0, 30), { fov: 0, dist: 0, t: 0 });

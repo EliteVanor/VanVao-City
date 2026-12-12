@@ -1,20 +1,20 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, rewardOpensCinema } from './game-logic.js?v=44';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=44';
-import { loadJSON, saveJSON } from './storage.js?v=44';
-import { loadFriendFace } from './face.js?v=44';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=44';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=44';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=44';
-import { Entrance } from './entrance.js?v=44';
-import { setBoil } from './crayon.js?v=44';
-import { loadRewards, RewardPopup } from './rewards.js?v=44';
-import { PrizeCinema } from './cinema.js?v=44';
-import { getBlob } from './storage.js?v=44';
-import * as audio from './audio.js?v=44';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=44';
-import { createArmory } from './world3d-armory.js?v=44';
+import { TOOLS, rewardOpensCinema } from './game-logic.js?v=45';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=45';
+import { loadJSON, saveJSON } from './storage.js?v=45';
+import { loadFriendFace } from './face.js?v=45';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=45';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=45';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=45';
+import { Entrance } from './entrance.js?v=45';
+import { setBoil } from './crayon.js?v=45';
+import { loadRewards, RewardPopup } from './rewards.js?v=45';
+import { PrizeCinema } from './cinema.js?v=45';
+import { getBlob } from './storage.js?v=45';
+import * as audio from './audio.js?v=45';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=45';
+import { createArmory } from './world3d-armory.js?v=45';
 
 const $ = (id) => document.getElementById(id);
 
@@ -198,15 +198,15 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=44'),
-      import('./world3d-logic.js?v=44'),
-      import('./world3d-events.js?v=44'),
-      import('./world3d-touch.js?v=44'),
+      import('./world3d.js?v=45'),
+      import('./world3d-logic.js?v=45'),
+      import('./world3d-events.js?v=45'),
+      import('./world3d-touch.js?v=45'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=44').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=45').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -284,14 +284,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=44')
+      import('./world3d-perf.js?v=45')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=44')
+      import('./world3d-touch-debug.js?v=45')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -567,6 +567,27 @@ const SHOP_SPECIAL_LABELS = {
   accessory: '🎭 Thử phụ kiện ngẫu nhiên (Miễn phí)',
 };
 
+// V_45: one "go to" chip per co-op friend (rebuilt only when the list of friends changes).
+let warpKey = '';
+function syncWarpChips(peers = []) {
+  const key = peers.map((p) => `${p.id}:${p.name}`).join('|');
+  if (key === warpKey) return;
+  warpKey = key;
+  const wrap = $('mp-warp-wrap');
+  const box = $('mp-warp');
+  if (!wrap || !box) return;
+  wrap.hidden = peers.length === 0;
+  box.replaceChildren(...peers.map((p) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip-sm';
+    b.dataset.warp = p.id;
+    b.textContent = `🚀 ${p.name}`;
+    b.setAttribute('aria-label', `Dịch chuyển tới chỗ ${p.name}`);
+    return b;
+  }));
+}
+
 function renderMpRoster(list) {
   const ul = $('mp-roster');
   ul.replaceChildren(...list.map((p) => {
@@ -827,6 +848,7 @@ function applySteerMode(mode, notifyWorld = true) {
 
 function update3dHud(h) {
   lastHudSnap = h;
+  syncWarpChips(h.peers);
   currentNearShop = h.nearShop || null;
   currentNearDoor = h.nearDoor || null;
   currentNearKiosk = h.nearKiosk || null;
@@ -1909,6 +1931,14 @@ function wire3dPhone() {
     if (!spotId) return;
     world3d?.teleportToLandmark?.(spotId);
     setPhoneOpenFn(false);
+    audio.play('pop');
+  });
+
+  // V_45: warp to a co-op friend
+  $('mp-warp')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-warp]');
+    if (!btn) return;
+    if (world3d?.warpToPeer?.(btn.dataset.warp)) setPhoneOpenFn(false);
     audio.play('pop');
   });
 

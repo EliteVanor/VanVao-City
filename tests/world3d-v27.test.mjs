@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.min.js';
-import { compactGeometry, compactMaterialGroups, materialPattern } from '../js/world3d-batch.js?v=44';
+import { compactGeometry, compactMaterialGroups, materialPattern } from '../js/world3d-batch.js?v=45';
 
 const triMaterials = (geo, mats) => {
   const out = [];
