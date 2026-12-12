@@ -24,7 +24,7 @@ import {
   getDistrictAt, getGroundHeight, isWaterPoint, isOceanSwimPoint, resolveBuildingCollisions,
   stepPlayer, stepVehicle, findNearestCar, findInteriorBuilding,
   findNearestShop, findNearestDoorBuilding, getBuildingInteraction,
-  getVehicleSeats, assignVehicleSeat, computeCameraRig, stepCameraZoom, CAMERA_ZOOM,
+  getVehicleSeats, assignVehicleSeat, computeCameraRig, stepCameraZoom, CAMERA_ZOOM, speedFeel,
   cameraPitchLimits, applyLookDelta, firstPersonLookDir, FIRST_PERSON_ENTRY_PITCH, scopeViewStep,
   vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, cameraClearFraction, isPointInsideBuilding, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
@@ -5988,7 +5988,13 @@ export class World3D {
         zoom: this.cameraZoom, focusY: orbitFocus.y || 0,
         swimming: orbitFocus === this.player && Boolean(this.player.swimming),
       });
-      const camDist = rig.dist;
+      // V_44: speed feel: a driven land car or boat widens the view and pulls back near top speed.
+      const feelVeh = this.inCar && this.inCar.kind !== 'heli' && this.inCar.kind !== 'plane'
+        && !this.photoMode && this.cameraMode !== 'firstperson' && !this.combat?.scoped ? this.inCar : null;
+      this._speedFeel = feelVeh
+        ? speedFeel(feelVeh.speed, feelVeh.maxSpeed, { boosting: Boolean(feelVeh.boosting), reducedMotion: this._reducedMotion })
+        : null;
+      const camDist = rig.dist + (this._speedFeel?.dist || 0);
       const camTargetY = rig.targetY;
       const pitch = rig.pitch;
 
@@ -6030,6 +6036,8 @@ export class World3D {
       const narrowRoom = indoors && this.camera.aspect < 0.78 && this.cameraMode !== 'firstperson';
       const targetFov = this.combat?.scoped
         ? this.baseFov / this.combat.scopeZoom
+        : this._speedFeel
+        ? this.baseFov + (this.cameraMode === 'wide' || this.cameraMode === 'scenic' ? 4 : 0) + this._speedFeel.fov
         : this.inCar?.boosting
         ? this.baseFov + 8
         : narrowRoom
