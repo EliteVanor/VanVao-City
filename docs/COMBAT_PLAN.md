@@ -295,6 +295,12 @@ Research: GTA-style sandbox players lean on a custom waypoint plus a GPS line; p
 - Smoothness (PERF-02, done for buildings): the scene holds 16,456 objects; `updateMatrixWorld` took about 3.3 ms a frame in iPhone emulation, about half composing local matrices. Over 14 s of play none of the 7,929 objects inside the 180 building groups moved, so they are frozen (`freezeStatic`; facade kits too when built). Same session A/B: 3.27 ms before, 2.42 ms after. e2e checks with `frozenAudit()` after driving the whole map. The other ~8,000 objects (cars, NPCs, props, rides) still update: they move or can be knocked.
 - Not verified: feel on the phone (taste), the bench gain on the iPhone (expected well under 1 ms).
 
+## What V_45 shipped (warp to a co-op friend)
+
+- Co-op in a 720 m city: a friend who joined spawned far away and had to travel. MeoOS → Co-Op now lists a 🚀 chip per friend; one tap lands you 2.5 m beside them (outside the door if they are in a room, on the ground under them if they fly; never inside a building), with a car you drive coming along unless they are on a roof. The landmark teleport and the warp share `_teleportTo`; both refuse while dead (V_31 rule; the landmark one did not check before).
+- Tests: `tests/world3d-v45.test.mjs`; coop-p2p moves the host 85 m away, the guest taps the chip and lands within 4 m.
+- Not verified: a real two-phone session.
+
 ## Handoff: V_40
 
 - Owner: play the PR preview on the phone (stick, steering, shooting, a crash, co-op if a friend is around) and run `?perf=bench` in landscape; compare with the V_37 landscape card (p95 23.0 ms, a 120+ ms spike at the start).

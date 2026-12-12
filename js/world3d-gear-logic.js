@@ -1,7 +1,7 @@
 // V_25 (pure): stamina, the armor pieces sold at the gym kiosk, their perks, and the
 // Minecraft-style status rows (hearts, vests, bolts). No food, no hunger: see docs/COMBAT_PLAN.md.
 
-import { RARITIES, RARITY_NAMES } from './world3d-arsenal-logic.js?v=44';
+import { RARITIES, RARITY_NAMES } from './world3d-arsenal-logic.js?v=45';
 
 export const STAMINA_RULES = {
   max: 100,            // 10 bolts

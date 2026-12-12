@@ -3,14 +3,14 @@
 // and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadJSON, saveJSON } from './storage.js?v=44';
-import * as audio from './audio.js?v=44';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=44';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake } from './world3d-logic.js?v=44';
-import * as C from './world3d-combat-logic.js?v=44';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=44';
-import * as G from './world3d-gear-logic.js?v=44';
-import * as C_FX from './world3d-wreck-logic.js?v=44';
+import { loadJSON, saveJSON } from './storage.js?v=45';
+import * as audio from './audio.js?v=45';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=45';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake } from './world3d-logic.js?v=45';
+import * as C from './world3d-combat-logic.js?v=45';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=45';
+import * as G from './world3d-gear-logic.js?v=45';
+import * as C_FX from './world3d-wreck-logic.js?v=45';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();

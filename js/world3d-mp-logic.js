@@ -153,3 +153,23 @@ export function stepRemote(cur, track, nowS, dt, rules = REMOTE_SMOOTH) {
   const k = Math.min(1, step * rules.rate);
   return { x: x + (aim.x - x) * k, z: z + (aim.z - z) * k };
 }
+
+/**
+ * V_45: where to land when warping to a co-op friend. Indoors: outside their building's door
+ * (`exit`, from exitPose). Otherwise 2.5 m beside them on the ground, trying four sides and
+ * skipping any inside a building (`isBlocked(x, z)`). `ground(x, z)` gives the floor height, so a
+ * friend in a plane or under a parachute puts you on the ground below them.
+ */
+export const WARP_RULES = { gapM: 2.5, cooldownS: 4 };
+export function warpSpotNear(peer, { exit = null, isBlocked = () => false, ground = () => 0 } = {}) {
+  if (!peer || !Number.isFinite(peer.x) || !Number.isFinite(peer.z)) return null;
+  if (exit) return { x: exit.x, y: 0, z: exit.z, yaw: exit.yaw ?? 0 };
+  const yaw = Number.isFinite(peer.yaw) ? peer.yaw : 0;
+  for (const turn of [Math.PI, Math.PI / 2, -Math.PI / 2, 0]) {
+    const a = yaw + turn;
+    const x = peer.x - Math.sin(a) * WARP_RULES.gapM;
+    const z = peer.z - Math.cos(a) * WARP_RULES.gapM;
+    if (!isBlocked(x, z)) return { x, y: ground(x, z), z, yaw };
+  }
+  return { x: peer.x, y: ground(peer.x, peer.z), z: peer.z, yaw };
+}

@@ -65,7 +65,7 @@ const init = () => {
 
   // Guest walks into the sea, so the game itself switches to swimming.
   const sea = await guest.evaluate(async () => {
-    const L = await import('./js/world3d-logic.js?v=44');
+    const L = await import('./js/world3d-logic.js?v=45');
     const w = window.__punchFace.getWorld3D();
     let s = null;
     for (let x = 200; x < 260 && !s; x += 2) if (L.isWaterPoint(x, 40) && L.isWaterPoint(x + 8, 40)) s = { x: x + 4, z: 40 };
@@ -117,6 +117,17 @@ const init = () => {
   const pin43 = await host.evaluate(() => window.__punchFace.getWorld3D().pin);
   await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.mapTap(((w.pin.x + 325) * 260) / 720, ((w.pin.z + 315) * 260) / 720, 260); });
   await host.waitForFunction(() => !window.__punchFace.getWorld3D().pin, null, { timeout: 15000 });
+
+  // V_45: the guest's Co-Op pane lists the host with a warp chip; warping lands beside the host.
+  await host.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.x = -60; w.player.z = 60; w.player.y = 0; });
+  await guest.waitForFunction(() => { const rp = [...window.__punchFace.getWorld3D().remotePlayers.values()][0]; return rp && Math.hypot(rp.tx + 60, rp.tz - 60) < 1; }, null, { timeout: 15000 });
+  const warp45 = await guest.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const rp = [...w.remotePlayers.values()][0];
+    const chips = document.querySelectorAll('#mp-warp button[data-warp]').length;
+    document.querySelector('#mp-warp button[data-warp]')?.click();
+    return { chips, d: Math.hypot(w.player.x - rp.tx, w.player.z - rp.tz) };
+  });
 
   // V_32: trust. A guest who claims a prize from far away (a forged packet) unlocks nothing on the
   // host, and a flood of state packets is clipped to about 30 a second.
@@ -203,6 +214,8 @@ const init = () => {
   }
   assert.ok(fx26.shot > 0 && fx26.carboom > 0 && fx26.die > 0, `host saw the guest's shot, car blast and death (${JSON.stringify(fx26)})`);
   assert.ok(Math.abs(pin43.x + 40) < 2 && Math.abs(pin43.z - 60) < 2, `host got the guest's pin (${JSON.stringify(pin43)})`);
+  assert.ok(warp45.chips >= 1, 'guest sees a warp chip for the host');
+  assert.ok(warp45.d < 4, `warp lands beside the host (${warp45.d.toFixed(1)} m)`);
   assert.equal(fx26.hidden, true, "the guest's body is hidden while they are down");
   assert.equal(spoof, false, 'a prize claimed from far away unlocks nothing on the host');
   assert.ok(floodSeen.n <= 40, `a 600-packet state flood is clipped (host drew ${floodSeen.n} in ${flood.toFixed(0)} ms)`);
@@ -210,7 +223,7 @@ const init = () => {
   assert.deepEqual(askState, { code, connected: false, url: '' }, 'the invite asks first, connects nothing, and drops ?room=');
   assert.equal(inviteJoined, code, 'Vào phòng joins the invited room');
   assert.deepEqual(errors, [], 'no page errors');
-  console.log(`co-op p2p ok: room ${code}, host saw the guest glide (y=${glide.y}) and swim (y=${swim.rootY}), their gun, shot, car blast and death (${JSON.stringify(fx26)}), both played the prize-3 video with sound (host t=${hostCinema.t.toFixed(1)}s), then leave; V_32: far prize refused, flood clipped to ${floodSeen.n}, invite asked then joined; V_43: pin shared and cleared`);
+  console.log(`co-op p2p ok: room ${code}, host saw the guest glide (y=${glide.y}) and swim (y=${swim.rootY}), their gun, shot, car blast and death (${JSON.stringify(fx26)}), both played the prize-3 video with sound (host t=${hostCinema.t.toFixed(1)}s), then leave; V_32: far prize refused, flood clipped to ${floodSeen.n}, invite asked then joined; V_43: pin shared and cleared; V_45: warp to friend`);
   await browser.close();
   // The signaling server keeps websockets open, so close() alone would leave the process running.
   signal.close();
