@@ -280,6 +280,15 @@ Root cause: the stick moves the player relative to the camera, and the foot foll
 
 CI is a 2-core runner with swiftshader, far slower than this session. Besides the tap clicks above: (1) the dock wait timed out at 5 s with the card already visible: all 5 s UI waits are now 20 s; (2) the parachute, lucky cat and pole checks slept fixed wall-clock times: they wait on game time (`w.elapsed`) now; (3) the `?perf=1` overlay stayed blank for 30 s: it dropped every frame over 1 s and painted only from kept frames, and the desktop world kept rendering beside the phone pages. The overlay now repaints on every frame (slow frames still stay out of the stats), and e2e stops the desktop world during the phone and iPad section. (4) Stamina recovery (about 2.8 s of game time) missed a 60 s wall-clock cap: the runner fell below 1 fps. Every wait on game progress now has a 180 s cap. The exact starvation did not reproduce here (frames stayed under 1 s), so (3) is inferred from the code and the log.
 
+## What V_43 shipped (map pin, GPS route, radar minimap)
+
+Research: GTA-style sandbox players lean on a custom waypoint plus a GPS line; phones hide the goal chip (V_17), and the phone minimap (68-82 px) drew the whole 720 m city, so the player's arrow and any goal were a few pixels.
+- Tap the MeoOS map to pin a destination (tap the pin to remove it; it clears itself within 12 m). A purple route follows the road centre lines (Dijkstra over crossings from `roadSegments`), straight for short hops, boats, aircraft and the parachute. A purple beam and ring stand at the pin. The pin is the HUD goal (desktop chip) ahead of tasks and prizes.
+- The minimap is now a radar: 2.6x zoom (about 280 m across), centred on the player, north up; prizes, tasks, street events, friends and the pin stay on the rim when they are off it. The full map is 520 px (was 260) so it is sharp on phones.
+- Co-op: a pin is shared with the room (`t: 'pin'`, numbers cleaned and clamped, rate-limited, relayed by the host).
+- Tests: `tests/world3d-v43.test.mjs` (frame round-trip, tap/clear, graph connected, route on roads and shortest, radar centre and rim, packet cleaning); e2e taps the map in iPhone landscape; coop-p2p shares and clears a pin.
+- Not verified: feel on the owner's phone (radar zoom level is taste: `RADAR.zoom`), the bench cost of the larger map canvases (small: one cached base image, 15 Hz).
+
 ## Handoff: V_40
 
 - Owner: play the PR preview on the phone (stick, steering, shooting, a crash, co-op if a friend is around) and run `?perf=bench` in landscape; compare with the V_37 landscape card (p95 23.0 ms, a 120+ ms spike at the start).

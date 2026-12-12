@@ -5,8 +5,9 @@
 import {
   normalizeRoomCode, hostRoomCode, bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName,
   remotePrizeAllowed, RATE_RULES,
-} from './world3d-mp-logic.js?v=40';
-import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=40';
+} from './world3d-mp-logic.js?v=43';
+import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=43';
+import { cleanPin } from './world3d-gps-logic.js?v=43';
 
 const PEER_PREFIX = 'vanngu-3d-';
 const ALLOWED_TOYS = new Set(['confetti', 'balloon', 'boombox', 'skate']);
@@ -377,6 +378,17 @@ export class WorldMultiplayer {
       return;
     }
 
+    // V_43: a map pin set (or cleared) by a friend is shared with the whole room.
+    if (msg.t === 'pin') {
+      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
+      if (pid === this.myId || !this._allowPeerEvent(pid, 'pin')) return;
+      const pin = cleanPin(msg);
+      if (pin === undefined) return;
+      this.hooks.onPin?.(pid, pin);
+      if (this.isHost) this._broadcast(pin ? { t: 'pin', id: pid, x: pin.x, z: pin.z } : { t: 'pin', id: pid, clear: true }, fromId);
+      return;
+    }
+
     if (msg.t === 'confetti') {
       const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
       if (pid === this.myId || !this._allowPeerEvent(pid, 'confetti')) return;
@@ -504,6 +516,12 @@ export class WorldMultiplayer {
   sendEmote(text) {
     if (!this.connected) return;
     this._broadcast({ t: 'emote', id: this.myId, text });
+  }
+
+  /** V_43: share a map pin with the room (null clears it). */
+  sendPin(pin) {
+    if (!this.connected) return;
+    this._broadcast(pin ? { t: 'pin', id: this.myId, x: pin.x, z: pin.z } : { t: 'pin', id: this.myId, clear: true });
   }
 
   sendConfetti(pos = {}) {

@@ -8,16 +8,16 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=40';
-import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=40';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=40';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=40';
-import { Combat } from './world3d-combat.js?v=40';
-import { Wrecks } from './world3d-wreck.js?v=40';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=40';
-import { SKINS } from './bodies.js?v=40';
-import { loadJSON, saveJSON } from './storage.js?v=40';
-import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=40';
+import { warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=43';
+import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=43';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=43';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=43';
+import { Combat } from './world3d-combat.js?v=43';
+import { Wrecks } from './world3d-wreck.js?v=43';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=43';
+import { SKINS } from './bodies.js?v=43';
+import { loadJSON, saveJSON } from './storage.js?v=43';
+import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=43';
 import {
   WORLD, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
   INTERIOR_THEMES, STREET_NPC_NAMES,
@@ -32,21 +32,21 @@ import {
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=40';
+} from './world3d-logic.js?v=43';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved,
-} from './world3d-city-logic.js?v=40';
+} from './world3d-city-logic.js?v=43';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=40';
+} from './world3d-tasks.js?v=43';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=40';
+} from './world3d-events.js?v=43';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -61,16 +61,17 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=40';
-import { WorldMultiplayer } from './world3d-mp.js?v=40';
-import { trackRemote, stepRemote, REMOTE_SMOOTH } from './world3d-mp-logic.js?v=40';
-import * as audio from './audio.js?v=40';
-import { buildOutsideVista3D } from './world3d-outside.js?v=40';
+} from './world3d-art.js?v=43';
+import { WorldMultiplayer } from './world3d-mp.js?v=43';
+import { mapToWorld, pinTap, pinReached, planRoute, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME } from './world3d-gps-logic.js?v=43';
+import { trackRemote, stepRemote, REMOTE_SMOOTH } from './world3d-mp-logic.js?v=43';
+import * as audio from './audio.js?v=43';
+import { buildOutsideVista3D } from './world3d-outside.js?v=43';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=40';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=40';
+} from './world3d-weather-logic.js?v=43';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=43';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -79,14 +80,14 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=40';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=40';
-import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=40';
+} from './world3d-activities-logic.js?v=43';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=43';
+import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=43';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=40';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=40';
+} from './world3d-room-actions-logic.js?v=43';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=43';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -491,6 +492,13 @@ export class World3D {
     this.taskVisualGroup = new THREE.Group();
     this.exteriorGroup.add(this.taskVisualGroup);
 
+    // V_43: map pin (waypoint). Built once, hidden, so its shaders are linked by warmShaders at start.
+    this.pin = null;
+    this._pinRoute = null;
+    this._pinPlan = null;
+    this.pinGroup = this._buildPinMarker();
+    this.exteriorGroup.add(this.pinGroup);
+
     this.streetEventGroup = new THREE.Group();
     this.exteriorGroup.add(this.streetEventGroup);
 
@@ -731,6 +739,11 @@ export class World3D {
       onPeerLeft: (id) => this._removeRemotePlayer(id),
       onPrizeUnlock: (idx, by, silent) => this.unlockPrizeFromRemote(idx, by, silent),
       onEmote: (id, text) => this._showRemoteEmote(id, text),
+      onPin: (id, pin) => {
+        this.setPin(pin);
+        const who = this.remotePlayers.get(id)?.name || 'Bạn chơi';
+        this.cb.onToast?.(pin ? `📍 ${who} vừa ghim điểm đến cho cả phòng` : `📍 ${who} đã gỡ ghim`);
+      },
       onConfetti: (pkt) => {
         const pos = {
           x: pkt?.x ?? this.player.x,
@@ -2362,6 +2375,82 @@ export class World3D {
     this.cb.onToast?.(`🚪 Đã rời ${ride.name}`);
     this._emitHud();
     return true;
+  }
+
+  _buildPinMarker() {
+    const color = '#b45cff';
+    const group = new THREE.Group();
+    group.name = 'map-pin';
+    group.visible = false;
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.5, 1.3, 60, 10, 1, true),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }),
+    );
+    beam.position.y = 30;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(3.2, 4.2, 28),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, side: THREE.DoubleSide }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.12;
+    const label = badgeSprite('📍', { bg: '#e9d4ff', size: 1.9, fontSize: 40 });
+    label.position.y = 6;
+    group.add(beam, ring, label);
+    group.userData = { beam, ring, label };
+    return group;
+  }
+
+  /** V_43: set the pin at a world point, or clear it with null. */
+  setPin(point) {
+    this.pin = point ? { x: point.x, z: point.z } : null;
+    this._pinPlan = null;
+    this._pinRoute = null;
+    if (this.pin) {
+      const y = getGroundHeight(this.pin.x, 200, this.pin.z, PLATFORMS);
+      this.pinGroup.position.set(this.pin.x, Number.isFinite(y) ? y : 0, this.pin.z);
+    }
+    this.pinGroup.visible = Boolean(this.pin);
+    this._stepPin(true);
+    this._emitHud();
+  }
+
+  /** V_43: a tap on a map canvas `W` pixels wide at (px, py): set the pin there, or clear it. */
+  mapTap(px, py, W) {
+    const p = mapToWorld(px, py, W);
+    const next = pinTap(this.pin, p.x, p.z);
+    this.setPin(next);
+    audio.play(next ? 'pop' : 'door');
+    this.cb.onToast?.(next ? '📍 Đã ghim điểm đến: đi theo đường tím trên bản đồ' : '📍 Đã gỡ ghim');
+    this.mp?.sendPin?.(next);
+    return next;
+  }
+
+  _pinRef() {
+    return this.activeDoorBuilding && this.exteriorReturnPos ? this.exteriorReturnPos : this.player;
+  }
+
+  _stepPin(force = false) {
+    if (!this.pin) return;
+    const ref = this._pinRef();
+    const veh = this.inCar || this.ridingCar;
+    if (!this.activeDoorBuilding && pinReached(this.pin, ref.x, ref.z)) {
+      this.pin = null;
+      this._pinRoute = null;
+      this.pinGroup.visible = false;
+      audio.play('ding');
+      this.cb.onToast?.('📍 Đã tới điểm ghim!');
+      this._emitHud();
+      return;
+    }
+    if (force || needsReplan(this._pinPlan, ref.x, ref.z, this.elapsed)) {
+      const direct = Boolean(veh && (veh.kind === 'boat' || veh.kind === 'heli' || veh.kind === 'plane')) || Boolean(this.player.parachute);
+      this._pinRoute = planRoute(ref.x, ref.z, this.pin.x, this.pin.z, { direct });
+      this._pinPlan = { fx: ref.x, fz: ref.z, at: this.elapsed };
+    }
+    const { ring, label } = this.pinGroup.userData;
+    const pulse = 1 + Math.sin(this.elapsed * 4) * 0.08;
+    ring.scale.set(pulse, pulse, pulse);
+    label.position.y = 6 + Math.sin(this.elapsed * 2.5) * 0.4;
   }
 
   setFullMapCanvas(canvas) {
@@ -5502,6 +5591,7 @@ export class World3D {
     for (const anim of this._taskAnimators) {
       anim.update?.(this.elapsed);
     }
+    this._stepPin();
     if (this._taxiVipNpc) {
       this._taxiVipNpc.armR.rotation.x = -2.4 + Math.sin(this.elapsed * 6) * 0.4;
       this._taxiVipNpc.armL.rotation.x = -2.4 - Math.sin(this.elapsed * 6) * 0.4;
@@ -6212,7 +6302,9 @@ export class World3D {
 
   _goalForHud(refPos) {
     if (this.activeDoorBuilding || this.activeRide || this.photoMode) return null;
-    const goal = pickGoal(this.prizes, this.taskState.activeTask, refPos.x, refPos.z);
+    const goal = this.pin
+      ? { kind: 'pin', emoji: '📍', x: this.pin.x, z: this.pin.z }
+      : pickGoal(this.prizes, this.taskState.activeTask, refPos.x, refPos.z);
     if (!goal) return null;
     const dx = goal.x - refPos.x;
     const dz = goal.z - refPos.z;
@@ -6326,12 +6418,20 @@ export class World3D {
     if (!g) return;
     const W = targetCanvas.width;
     const H = targetCanvas.height;
-    const scale = W / 720;
-    const mx = (wx) => (wx + 325) * scale;
-    const mz = (wz) => (wz + 315) * scale;
+    // V_43: the minimap is a radar centred on the player; the full map shows the whole world.
+    const pos = this.activeDoorBuilding && this.exteriorReturnPos ? this.exteriorReturnPos : this.player;
+    const radar = targetCanvas === this.minimap;
+    const view = mapView(W, H, radar ? RADAR.zoom : 1, pos.x, pos.z);
+    const mx = (wx) => (wx + MAP_FRAME.ox) * view.k + view.offX;
+    const mz = (wz) => (wz + MAP_FRAME.oz) * view.k + view.offY;
+    // Blips for goals and friends stay on the radar's rim when they are off it.
+    const blip = (wx, wz) => (radar ? clampBlip(mx(wx), mz(wz), W, H) : { x: mx(wx), y: mz(wz), clamped: false });
+    const dot = radar ? 1.35 : 1;
 
     g.clearRect(0, 0, W, H);
-    g.drawImage(this._getStaticMapBase(W, H), 0, 0);
+    g.fillStyle = '#56ccf2';
+    g.fillRect(0, 0, W, H);
+    g.drawImage(this._getStaticMapBase(Math.round(W * view.zoom), Math.round(H * view.zoom)), view.offX, view.offY);
 
     // 18 Vehicles
     g.strokeStyle = '#26221f';
@@ -6339,7 +6439,7 @@ export class World3D {
     for (const c of this.cars) {
       g.fillStyle = c.kind === 'plane' || c.kind === 'heli' ? '#ffe14d' : c.kind === 'boat' ? '#ff5d73' : c.police ? '#2288ff' : '#ffffff';
       g.beginPath();
-      g.arc(mx(c.x), mz(c.z), 2.1, 0, Math.PI * 2);
+      g.arc(mx(c.x), mz(c.z), 2.1 * dot, 0, Math.PI * 2);
       g.fill();
       g.stroke();
     }
@@ -6351,7 +6451,8 @@ export class World3D {
       const rz = b ? b.z : rp.z;
       g.fillStyle = '#4df5ff';
       g.beginPath();
-      g.arc(mx(rx), mz(rz), 3.6, 0, Math.PI * 2);
+      const fb = blip(rx, rz);
+      g.arc(fb.x, fb.y, 3.6 * dot, 0, Math.PI * 2);
       g.fill();
       g.stroke();
     }
@@ -6363,7 +6464,8 @@ export class World3D {
       const unlocked = isPrizeUnlocked(p, this.prizes);
       g.fillStyle = unlocked ? p.beaconColor : '#b5b0a8';
       g.beginPath();
-      g.arc(mx(p.x), mz(p.z), unlocked ? pulse : 3.2, 0, Math.PI * 2);
+      const pb = blip(p.x, p.z);
+      g.arc(pb.x, pb.y, (unlocked ? pulse : 3.2) * dot, 0, Math.PI * 2);
       g.fill();
       g.strokeStyle = '#26221f';
       g.lineWidth = 1.4;
@@ -6376,12 +6478,13 @@ export class World3D {
       const ePulse = 5.0 + Math.sin(this.elapsed * 9) * 1.8;
       g.strokeStyle = '#ff4fd8';
       g.lineWidth = 2.0;
+      const eb = blip(activeEvt.x, activeEvt.z);
       g.beginPath();
-      g.arc(mx(activeEvt.x), mz(activeEvt.z), ePulse, 0, Math.PI * 2);
+      g.arc(eb.x, eb.y, ePulse * dot, 0, Math.PI * 2);
       g.stroke();
       g.fillStyle = '#ffe14d';
       g.beginPath();
-      g.arc(mx(activeEvt.x), mz(activeEvt.z), 2.6, 0, Math.PI * 2);
+      g.arc(eb.x, eb.y, 2.6 * dot, 0, Math.PI * 2);
       g.fill();
     }
 
@@ -6391,20 +6494,57 @@ export class World3D {
       const tPulse = 4.6 + Math.sin(this.elapsed * 8) * 1.6;
       g.strokeStyle = '#00f5ff';
       g.lineWidth = 2.0;
+      const tb = blip(activeTarget.x, activeTarget.z);
       g.beginPath();
-      g.arc(mx(activeTarget.x), mz(activeTarget.z), tPulse, 0, Math.PI * 2);
+      g.arc(tb.x, tb.y, tPulse * dot, 0, Math.PI * 2);
       g.stroke();
       g.fillStyle = '#00f5ff';
       g.beginPath();
-      g.arc(mx(activeTarget.x), mz(activeTarget.z), 2.3, 0, Math.PI * 2);
+      g.arc(tb.x, tb.y, 2.3 * dot, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // V_43: GPS route to the map pin, then the pin itself.
+    if (this.pin) {
+      const route = this._pinRoute?.points;
+      if (route && route.length > 1) {
+        g.save();
+        g.lineCap = 'round';
+        g.lineJoin = 'round';
+        const lw = Math.max(2.6, W / 60);
+        for (const [col, wdt] of [['#26221f', lw + 2.4], ['#c77dff', lw]]) {
+          g.strokeStyle = col;
+          g.lineWidth = wdt;
+          g.beginPath();
+          route.forEach((p, i) => (i ? g.lineTo(mx(p.x), mz(p.z)) : g.moveTo(mx(p.x), mz(p.z))));
+          g.stroke();
+        }
+        g.restore();
+      }
+      const r = Math.max(3.5, W / 40) * (radar ? 1.3 : 1);
+      // The pin's head sits above its point: keep the whole teardrop inside the radar.
+      const pp = radar ? clampBlip(mx(this.pin.x), mz(this.pin.z) + r * 1.6, W, H, r * 1.6 + 4) : { x: mx(this.pin.x), y: mz(this.pin.z) + r * 1.6 };
+      pp.y -= r * 1.6;
+      g.fillStyle = '#b45cff';
+      g.strokeStyle = '#26221f';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(pp.x, pp.y);
+      g.arc(pp.x, pp.y - r * 1.6, r, Math.PI * 0.8, Math.PI * 0.2);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#ffffff';
+      g.beginPath();
+      g.arc(pp.x, pp.y - r * 1.6, r * 0.4, 0, Math.PI * 2);
       g.fill();
     }
 
     // Local Player Arrow
-    const pos = this.activeDoorBuilding && this.exteriorReturnPos ? this.exteriorReturnPos : this.player;
     g.save();
     g.translate(mx(pos.x), mz(pos.z));
     g.rotate(-pos.yaw);
+    if (radar) g.scale(1.6, 1.6);
     g.fillStyle = '#e5322d';
     g.strokeStyle = '#26221f';
     g.lineWidth = 1.5;

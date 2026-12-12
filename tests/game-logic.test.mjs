@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {
   createState, applyHit, respawn, impactDamage, crossedMilestones,
   comboMultiplier, normalizeRewards, RULES, TOOLS,
-} from '../js/game-logic.js?v=40';
-import { cleanSettings, fromV2Settings, DEFAULT_SETTINGS, DEFAULT_REWARDS } from '../js/defaults.js?v=40';
+} from '../js/game-logic.js?v=43';
+import { cleanSettings, fromV2Settings, DEFAULT_SETTINGS, DEFAULT_REWARDS } from '../js/defaults.js?v=43';
 
 const noCrit = () => 0.99;
 const alwaysCrit = () => 0;
@@ -180,7 +180,7 @@ test('ballet is the default outfit, also for players who saved v2 settings', () 
 });
 
 test('bruises: hits close together stack and darken, far hits make new ones, list is capped', async () => {
-  const { addBruise, bruiseColor } = await import('../js/bruises.js?v=40');
+  const { addBruise, bruiseColor } = await import('../js/bruises.js?v=43');
   let list = addBruise([], { x: 0, y: 0, power: 0.8, now: 0 });
   assert.equal(list.length, 1);
   const first = list[0].level;
@@ -200,7 +200,7 @@ test('bruises: hits close together stack and darken, far hits make new ones, lis
 });
 
 test('red backdrop key: removes the cloth at the edge, keeps skin, keeps red lips in the middle', async () => {
-  const { keyRedBackdrop } = await import('../js/face.js?v=40');
+  const { keyRedBackdrop } = await import('../js/face.js?v=43');
   const w = 20, h = 20;
   const px = (x, y, rgb) => { const d = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < w * h; i++) d.set([...rgb, 255], i * 4); keyRedBackdrop(d, w, h); return d[(y * w + x) * 4 + 3]; };
   assert.equal(px(0, 10, [225, 30, 35]), 0, 'red cloth at the edge is removed');
@@ -211,7 +211,7 @@ test('red backdrop key: removes the cloth at the edge, keeps skin, keeps red lip
 });
 
 test('morph: delaunay covers a square with two triangles, fit puts the face oval on the ellipse', async () => {
-  const { delaunay, meshPoints, fitToEllipse, FACE_OVAL } = await import('../js/morph.js?v=40');
+  const { delaunay, meshPoints, fitToEllipse, FACE_OVAL } = await import('../js/morph.js?v=43');
   const tris = delaunay([[0, 0], [10, 0], [10, 10], [0, 10]]);
   assert.equal(tris.length, 2);
   // fake landmarks: 478 points on a circle, so every FACE_OVAL index lies on it
@@ -230,7 +230,7 @@ test('morph: delaunay covers a square with two triangles, fit puts the face oval
 });
 
 test('morph: the ear stretch keeps the face outline and the hair, and pushes the ears out', async () => {
-  const { meshPoints, fitToEllipse, FACE_OVAL } = await import('../js/morph.js?v=40');
+  const { meshPoints, fitToEllipse, FACE_OVAL } = await import('../js/morph.js?v=43');
   const lm = Array.from({ length: 478 }, (_, i) => {
     const a = (i / 478) * Math.PI * 2;
     return [0.5 + Math.cos(a) * 0.2, 0.5 + Math.sin(a) * 0.25];
@@ -249,7 +249,7 @@ test('morph: the ear stretch keeps the face outline and the hair, and pushes the
 });
 
 test('morph: the forehead option pulls only the top of the face in, so the hairline meets the head', async () => {
-  const { meshPoints, fitToEllipse, FACE_OVAL } = await import('../js/morph.js?v=40');
+  const { meshPoints, fitToEllipse, FACE_OVAL } = await import('../js/morph.js?v=43');
   const lm = Array.from({ length: 478 }, (_, i) => {
     const a = (i / 478) * Math.PI * 2;
     return [0.5 + Math.cos(a) * 0.2, 0.5 + Math.sin(a) * 0.25];
