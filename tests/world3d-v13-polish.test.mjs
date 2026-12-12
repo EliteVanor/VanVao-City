@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import {
   PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange,
   ADAPTIVE_RES, createAdaptiveRes, stepAdaptiveRes, INDOOR_CAMERA, computeCameraRig,
-} from '../js/world3d-logic.js?v=43';
-import { stepPetFollow, PET_CARRY_OFFSET } from '../js/world3d-activities-logic.js?v=43';
+} from '../js/world3d-logic.js?v=44';
+import { stepPetFollow, PET_CARRY_OFFSET } from '../js/world3d-activities-logic.js?v=44';
 
 // ---------- parachute (bug: a gap between the canopy and the strings) ----------
 
@@ -119,7 +119,7 @@ test('no world toast names a keyboard key unless it also gives the touch wording
 
 // ---------- street props (bug: the player walked through scooters, poles and stools) ----------
 
-import { PROP_COLLIDERS, buildPropGrid, resolvePropCollisions } from '../js/world3d-logic.js?v=43';
+import { PROP_COLLIDERS, buildPropGrid, resolvePropCollisions } from '../js/world3d-logic.js?v=44';
 
 test('walking into a pole slides around it instead of passing through', () => {
   const grid = buildPropGrid([{ kind: 'pole', x: 10, z: 10 }]);
@@ -151,7 +151,7 @@ test('dead-center overlap and junk entries do not produce NaN', () => {
 
 // ---------- touch camera follow (bug: on phones the view never turned while running) ----------
 
-import { stepFootCameraFollow, FOOT_CAMERA_FOLLOW } from '../js/world3d-logic.js?v=43';
+import { stepFootCameraFollow, FOOT_CAMERA_FOLLOW } from '../js/world3d-logic.js?v=44';
 
 test('a slight stick tilt swings the camera behind the player, at a capped rate (V_39: inside the cone)', () => {
   // Player 0.4 rad off the camera's forward: the camera turns toward behind them, never past the cap.
@@ -183,7 +183,7 @@ test('running toward the camera never flips the view around', () => {
 
 // ---------- skid marks ----------
 
-import { SKID_RULES, skidScale } from '../js/world3d-logic.js?v=43';
+import { SKID_RULES, skidScale } from '../js/world3d-logic.js?v=44';
 
 test('skid marks stay full, then shrink away before they are recycled', () => {
   assert.equal(skidScale(0), 1);
@@ -196,7 +196,7 @@ test('skid marks stay full, then shrink away before they are recycled', () => {
 
 // ---------- goal pointer ----------
 
-import { pickGoal, goalBearingDeg } from '../js/world3d-logic.js?v=43';
+import { pickGoal, goalBearingDeg } from '../js/world3d-logic.js?v=44';
 
 test('the goal pointer prefers the active task, else the nearest unlocked prize still to find', () => {
   const prizes = [
@@ -221,7 +221,7 @@ test('goal bearing is camera-relative: ahead is 0°, right is +90°, behind is �
 });
 
 // V_15: the goal chip's screen-reader label says which way to go, not only how far.
-import { goalDirectionWord, goalAriaLabel } from '../js/world3d-logic.js?v=43';
+import { goalDirectionWord, goalAriaLabel } from '../js/world3d-logic.js?v=44';
 
 test('goalDirectionWord: 8 camera-relative directions in Vietnamese', () => {
   assert.equal(goalDirectionWord(0), 'phía trước');
