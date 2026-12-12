@@ -38,7 +38,7 @@ Một hòn đảo ven biển: **12 quận**, **180 tòa nhà**, biển, núi, đ
 - 🚁 **32 phương tiện.** Ô tô, xe máy, xe cảnh sát, cứu hỏa, cấp cứu, taxi, buýt, ca nô, du thuyền, thuyền quạt, **trực thăng**, **máy bay**. Có Nitro và Drift. Xe trên phố có tài xế và **đi bên phải** như ở Việt Nam.
 - 🪂 **Dù, bơi, mái nhà.** Nhảy khỏi bất cứ thứ gì đang bay là dù tự bung. Ra biển là bơi. Đáp được lên **mọi mái nhà**.
 - 🎣 **Đời sống chill.** 14 loài cá, 10 loài bướm và đom đóm, 5 thú cưng đi theo, 4 trò ngắm cảnh, pháo hoa, chụp ảnh MeoGram, **16 Mèo Thần Tài** ẩn khắp phố.
-- 📦 **Mục tiêu.** Tìm 3 món quà (quà 3 trên sân thượng Khách Sạn Meo phát video toàn màn hình) để mở 5 loại nhiệm vụ bất tận. Điện thoại **MeoOS** (`P`) đổi đài, đổi thời tiết, dịch chuyển tới 8 địa danh.
+- 📦 **Mục tiêu.** Tìm 3 món quà (quà 3 trên sân thượng Khách Sạn Meo phát video toàn màn hình) để mở 5 loại nhiệm vụ bất tận. Điện thoại **MeoOS** (`P`) đổi đài, đổi thời tiết, dịch chuyển tới 8 địa danh. Chạm bản đồ để **ghim điểm đến**: đường tím chỉ lối theo phố trên bản đồ nhỏ (giờ là radar quanh bạn), cột sáng tím đứng ở chỗ ghim, và cả phòng co-op cùng thấy.
 - 🍃 **Nhạc và thời tiết.** 4 đài nhạc tổng hợp 100% bằng WebAudio, đổi bản phối theo ngày, hoàng hôn, đêm, mưa. 5 kiểu thời tiết, mưa tạnh là cầu vồng.
 
 <table>

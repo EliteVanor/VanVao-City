@@ -4,8 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.min.js';
-import { mergeShadowCasters, mergeArea, snapshotSources, auditBatched, enableShadowLayer } from '../js/world3d-batch.js?v=40';
-import { AREA_CELL, SHADOW_LAYER, cellKey, areaSkipReason, shadowSkipReason, groupByCell } from '../js/world3d-batch-logic.js?v=40';
+import { mergeShadowCasters, mergeArea, snapshotSources, auditBatched, enableShadowLayer } from '../js/world3d-batch.js?v=43';
+import { AREA_CELL, SHADOW_LAYER, cellKey, areaSkipReason, shadowSkipReason, groupByCell } from '../js/world3d-batch-logic.js?v=43';
 
 const worldTris = (mesh) => {
   mesh.updateMatrixWorld(true);

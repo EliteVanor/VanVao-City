@@ -1,20 +1,20 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, rewardOpensCinema } from './game-logic.js?v=40';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=40';
-import { loadJSON, saveJSON } from './storage.js?v=40';
-import { loadFriendFace } from './face.js?v=40';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=40';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=40';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=40';
-import { Entrance } from './entrance.js?v=40';
-import { setBoil } from './crayon.js?v=40';
-import { loadRewards, RewardPopup } from './rewards.js?v=40';
-import { PrizeCinema } from './cinema.js?v=40';
-import { getBlob } from './storage.js?v=40';
-import * as audio from './audio.js?v=40';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=40';
-import { createArmory } from './world3d-armory.js?v=40';
+import { TOOLS, rewardOpensCinema } from './game-logic.js?v=43';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=43';
+import { loadJSON, saveJSON } from './storage.js?v=43';
+import { loadFriendFace } from './face.js?v=43';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=43';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=43';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=43';
+import { Entrance } from './entrance.js?v=43';
+import { setBoil } from './crayon.js?v=43';
+import { loadRewards, RewardPopup } from './rewards.js?v=43';
+import { PrizeCinema } from './cinema.js?v=43';
+import { getBlob } from './storage.js?v=43';
+import * as audio from './audio.js?v=43';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=43';
+import { createArmory } from './world3d-armory.js?v=43';
 
 const $ = (id) => document.getElementById(id);
 
@@ -198,15 +198,15 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=40'),
-      import('./world3d-logic.js?v=40'),
-      import('./world3d-events.js?v=40'),
-      import('./world3d-touch.js?v=40'),
+      import('./world3d.js?v=43'),
+      import('./world3d-logic.js?v=43'),
+      import('./world3d-events.js?v=43'),
+      import('./world3d-touch.js?v=43'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=40').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=43').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -284,14 +284,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=40')
+      import('./world3d-perf.js?v=43')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=40')
+      import('./world3d-touch-debug.js?v=43')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -1658,6 +1658,16 @@ function wire3dPhone() {
       openPhoneTab('map');
     }
   };
+  // V_43: tap the full map to pin a destination (tap the pin again to remove it).
+  const fullMap = $('w3d-full-map');
+  fullMap?.addEventListener('click', (e) => {
+    const r = fullMap.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const px = ((e.clientX - r.left) * fullMap.width) / r.width;
+    const py = ((e.clientY - r.top) * fullMap.height) / r.height;
+    world3d?.mapTap?.(px, py, fullMap.width);
+  });
+
   const minimapEl = $('world3d-minimap');
   minimapEl?.addEventListener('click', (e) => {
     e.stopPropagation();

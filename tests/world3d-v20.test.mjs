@@ -1,12 +1,12 @@
 // V_20: every building has an interior furnished for what it is.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDINGS } from '../js/world3d-logic.js?v=40';
-import { NPC_JOBS } from '../js/world3d-city-logic.js?v=40';
+import { BUILDINGS } from '../js/world3d-logic.js?v=43';
+import { NPC_JOBS } from '../js/world3d-city-logic.js?v=43';
 import {
   INTERIOR_KINDS, INTERIOR_KIND_IDS, interiorKindFor, interiorLayout, buildingInteriorLayout, seedFromId,
   resolveInteriorMove, ROOM, AISLE_HALF, COUNTER_FRONT, BANNER_BOTTOM, PLAYER_RADIUS,
-} from '../js/world3d-interior-logic.js?v=40';
+} from '../js/world3d-interior-logic.js?v=43';
 
 const DOOR = BUILDINGS.filter((b) => b.doorEnterable);
 const byLabel = (label) => BUILDINGS.find((b) => b.label === label);
