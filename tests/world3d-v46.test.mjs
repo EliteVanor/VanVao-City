@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DAILY_GIFT, localDayKey, dayGap, dailyGiftReward, claimDailyGift } from '../js/world3d-logic.js?v=48';
+import { DAILY_GIFT, localDayKey, dayGap, dailyGiftReward, claimDailyGift } from '../js/world3d-logic.js?v=49';
 
 test('V_46 day keys use the local calendar and count calendar days', () => {
   assert.equal(localDayKey(new Date(2026, 0, 5, 23, 59)), '2026-01-05');

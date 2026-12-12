@@ -152,9 +152,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=48'),
-      import('./js/world3d-art.js?v=48'),
-      import('./js/audio.js?v=48'),
+      import('./js/world3d-logic.js?v=49'),
+      import('./js/world3d-art.js?v=49'),
+      import('./js/audio.js?v=49'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -349,7 +349,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=48');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=49');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -371,7 +371,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=48');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=49');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -778,8 +778,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const v21 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const city = await import('/js/world3d-city-logic.js?v=48');
-    const act = await import('/js/world3d-activities-logic.js?v=48');
+    const city = await import('/js/world3d-city-logic.js?v=49');
+    const act = await import('/js/world3d-activities-logic.js?v=49');
     w._updateDetailCull?.(true);
     let driversHidden = 0; let drivers = 0; let laneOff = 0; let laneCars = 0;
     for (const c of w.cars) {
@@ -900,7 +900,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(await page.evaluate(() => window.__v23npc.mesh.root.visible), false, 'the dead NPC vanished in a puff');
   const shop23 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=48');
+    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=49');
     const post = BUILDING_INTERACTIONS.find((it) => it.specialAction === 'clearWanted');
     w.cash = 5000;
     const v = w.combat.vendor;
@@ -991,7 +991,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.waitForFunction(() => !window.__punchFace.getWorld3D().combat.dead, null, { timeout: 180000 });
   const resp31 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { SPAWN_POINT } = await import('./js/world3d-combat-logic.js?v=48');
+    const { SPAWN_POINT } = await import('./js/world3d-combat-logic.js?v=49');
     return { inCar: !!w.inCar, d: Math.hypot(w.player.x - SPAWN_POINT.x, w.player.z - SPAWN_POINT.z) };
   });
   assert.ok(!resp31.inCar && resp31.d < 3, `V_31: respawn leaves the car and lands at the spawn point ${JSON.stringify(resp31)}`);
@@ -1080,7 +1080,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
       built.push(`differs from closest warmed program at ${JSON.stringify(best)}`);
     }
     w._trauma = 0;
-    const { WEAPON_BY_ID } = await import('/js/world3d-combat-logic.js?v=48');
+    const { WEAPON_BY_ID } = await import('/js/world3d-combat-logic.js?v=49');
     w.combat._shoot(WEAPON_BY_ID['pocket-pistol'], 1);
     const trauma = w._trauma;
     const camBefore = w.camera.position.clone();
@@ -1273,13 +1273,30 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const v44 = await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); let frozen = 0; for (const r of w._frozenRoots) r.traverse((o) => { if (!o.matrixAutoUpdate) frozen++; }); return { frozen, roots: w._frozenRoots.length, audit: w.frozenAudit() }; });
   assert.ok(v44.roots === 180 && v44.frozen > 5000, `v44: buildings frozen (${JSON.stringify({ roots: v44.roots, frozen: v44.frozen })})`);
   assert.deepEqual(v44.audit, [], 'v44: no frozen building part moved');
+  // V_49: a turning drift shows the live combo chip, then banks cash and the DRIFT banner.
+  const v49 = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const car = { drifting: true, speed: 20 };
+    const cash0 = w.cash;
+    w._steer = 1;
+    for (let i = 0; i < 60; i++) w._stepDriftCombo(0.05, car, false);
+    const chip = !document.getElementById('w3d-drift-chip').hidden;
+    const mul = document.getElementById('w3d-drift-mul').textContent;
+    car.drifting = false;
+    for (let i = 0; i < 20; i++) w._stepDriftCombo(0.05, car, false);
+    w._steer = 0;
+    return { chip, mul, gained: w.cash - cash0, chipAfter: !document.getElementById('w3d-drift-chip').hidden,
+      title: document.getElementById('w3d-stunt-title').textContent, active: w.driftCombo.active };
+  });
+  assert.ok(v49.chip && v49.mul === 'x2', `v49: live drift chip shows (${JSON.stringify(v49)})`);
+  assert.ok(v49.gained > 0 && !v49.chipAfter && v49.title.includes('DRIFT') && !v49.active, `v49: the drift banked (${JSON.stringify(v49)})`);
   // V_30: each car's paint panels draw as one mesh and each light pair as one; repaint and the
   // per-frame light colour still reach them.
   const v30car = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const car = w.cars.find((c) => c.kind === 'car' && !c.spec?.police && c.mesh.paintTargets?.length);
     const ud = car.mesh.userData;
-    const art = await import('/js/world3d-art.js?v=48');
+    const art = await import('/js/world3d-art.js?v=49');
     const before = car.mesh.paintTargets[0].material;
     art.repaintVehicle3D(car.mesh, '#33cc66');
     const repainted = car.mesh.paintTargets[0].material !== before;
@@ -1696,7 +1713,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(consoleErrors, [], `no console errors (saw ${consoleErrors.join('; ')})`);
   console.log(
-    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v48 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors) + V_21 (lanes, balloon, seats, knees, floor 2, cat) + V_22 (no iPhone zoom, glyph thumb controls) + V_23 (combat, vendor, armor, respawn) + V_24 (60-gun armory, pier vendor, scope) + V_25 (status rows, hotbar, stamina, armor seller) + V_26 (car damage, wrecks, props, police fire) + V_27 (wheel zoom, two-finger taps, bottom hotbar, fewer draw calls) + V_28 (empty-hands HUD) + V_29 (merge by area, shadow stand-ins) + V_30 (first-person scope, two-finger look) + V_31 (review fixes: respawn, safe places, video pause, frame guard, pools) + V_32 (perf overlay, bench card) + V_33 (2D video prize full screen, prize card fits landscape phones) + V_38 (bench orientation) + V_39 (analog stick, steering ease, shake, hit feel, co-op smoothing, shader warm-up) + V_40 (touch finger router, attack drag-to-aim, left-half stick) + V_43 (map pin, GPS route, radar minimap) + V_44 (speed feel, frozen buildings) + V_45 (warp to friend) + V_46 (daily gift) + V_47 (_step split) + V_48 (GPS to any goal), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
+    `e2e ok: 2D score ${back.score}, ${popups} 2D popups, 3D Mèowami v49 (${w3dInfo.cars} cars, ${w3dInfo.npcs} NPCs, ${w3dInfo.buildings} buildings, ${w3dInfo.interiorThemes} themes, AC BGM + Outside Vista + Weather/Rainbow + Fishing/Rides/Pets/Fireworks + 5 Cams + Swim/NPC drivers/Zoom + Street life + Mouse-look/Lucky cats/Parachute + V_13 polish (props, pet carry, culling) + V_14 co-op chute/swim + MeoOS Dex/Travel + V_16 city (facing, stations, jobs, prize-3 cinema) + V_17 (no text select, iPad car camera, no touch hint chip) + V_18 (drivers, NPC takeover, roofs) + V_19 (side dock, phone render) + V_20 (furnished interiors) + V_21 (lanes, balloon, seats, knees, floor 2, cat) + V_22 (no iPhone zoom, glyph thumb controls) + V_23 (combat, vendor, armor, respawn) + V_24 (60-gun armory, pier vendor, scope) + V_25 (status rows, hotbar, stamina, armor seller) + V_26 (car damage, wrecks, props, police fire) + V_27 (wheel zoom, two-finger taps, bottom hotbar, fewer draw calls) + V_28 (empty-hands HUD) + V_29 (merge by area, shadow stand-ins) + V_30 (first-person scope, two-finger look) + V_31 (review fixes: respawn, safe places, video pause, frame guard, pools) + V_32 (perf overlay, bench card) + V_33 (2D video prize full screen, prize card fits landscape phones) + V_38 (bench orientation) + V_39 (analog stick, steering ease, shake, hit feel, co-op smoothing, shader warm-up) + V_40 (touch finger router, attack drag-to-aim, left-half stick) + V_43 (map pin, GPS route, radar minimap) + V_44 (speed feel, frozen buildings) + V_45 (warp to friend) + V_46 (daily gift) + V_47 (_step split) + V_48 (GPS to any goal) + V_49 (drift combo), 3/3 prizes, task=${taskSnap.activeTask.type}) worked`,
   );
   await browser.close();
 })().catch((err) => { console.error(err); process.exit(1); });

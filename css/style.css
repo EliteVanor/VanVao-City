@@ -346,6 +346,14 @@ button, input, select { font: inherit; color: inherit; }
 @keyframes stuntPop { from { transform: scale(0.55) rotate(-5deg); opacity: 0; } }
 .w3d-stunt-title { font-size: 18px; line-height: 1.15; letter-spacing: 0.3px; }
 .w3d-stunt-stats { font-size: 14px; line-height: 1.2; color: #362e29; }
+/* V_49: live drift combo counter, under the stunt banner. */
+.w3d-drift-chip {
+  padding: 3px 12px; font-size: 16px; line-height: 1.2; white-space: nowrap;
+  border: 3px solid var(--ink); border-radius: var(--wobble);
+  background: var(--grain), linear-gradient(135deg, #ff944d 0%, #ff4d6d 100%); color: #fff;
+  box-shadow: 3px 4px 0 rgba(38, 34, 31, 0.88); font-variant-numeric: tabular-nums;
+}
+.w3d-drift-chip b { font-size: 19px; }
 
 .w3d-event-banner {
   pointer-events: auto; cursor: pointer;
@@ -935,6 +943,8 @@ button, input, select { font: inherit; color: inherit; }
   .w3d-stunt-banner { padding: 5px 12px; }
   .w3d-stunt-title { font-size: 15px; }
   .w3d-stunt-stats { font-size: 12px; }
+  .w3d-drift-chip { font-size: 13px; padding: 2px 9px; }
+  .w3d-drift-chip b { font-size: 15px; }
   .w3d-event-banner { font-size: 12px; padding: 4px 10px; gap: 5px; }
   .w3d-bottom-center { bottom: calc(env(safe-area-inset-bottom) + 266px); max-width: 86vw; }
   .w3d-act-bar { font-size: 13.5px; padding: 5px 10px; gap: 5px; }
