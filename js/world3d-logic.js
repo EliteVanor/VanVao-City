@@ -3,10 +3,10 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=45';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=46';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=45';
+} from './world3d-city-logic.js?v=46';
 
 export const WORLD = {
   minX: -320,
@@ -2920,7 +2920,7 @@ export function earnCash(balance, amount) {
 }
 
 // V_32: room codes live with the other co-op trust rules (one source of truth).
-export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=45';
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=46';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [
@@ -3329,4 +3329,45 @@ export function speedFeel(speedAbs, maxSpeed, { boosting = false, reducedMotion 
   const motion = reducedMotion ? 0.35 : 1;
   const fov = Math.min(rules.maxFov, (rules.fov * k + (boosting ? rules.nitroFov : 0)) * motion);
   return { fov, dist: rules.dist * k * motion, t: k };
+}
+
+// ---------- V_46 daily gift ----------
+/**
+ * The first open of the world on a new calendar day (the phone's own time zone) pays cash that
+ * grows with consecutive days: 100, 150, 200, 250, then 300 a day. Missing a day restarts at 100.
+ */
+export const DAILY_GIFT = { base: 100, step: 50, maxDays: 5 };
+
+/** 'YYYY-MM-DD' in the device's local time zone. */
+export function localDayKey(date = new Date()) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
+}
+
+/** Whole days between two day keys (b - a), DST-proof because it counts calendar days in UTC. */
+export function dayGap(a, b) {
+  const parse = (k) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(k || ''));
+    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN;
+  };
+  return Math.round((parse(b) - parse(a)) / 86400000);
+}
+
+export function dailyGiftReward(streak, rules = DAILY_GIFT) {
+  const d = Math.max(1, Math.min(rules.maxDays, Math.floor(streak) || 1));
+  return rules.base + rules.step * (d - 1);
+}
+
+/**
+ * Claim today's gift. `saved` is { day, streak } (or anything broken). Returns the new state, the
+ * reward (0 when already claimed today) and the streak.
+ */
+export function claimDailyGift(saved, today) {
+  const day = typeof saved?.day === 'string' ? saved.day : null;
+  const prevStreak = Number.isFinite(saved?.streak) ? Math.max(0, Math.floor(saved.streak)) : 0;
+  const gap = day ? dayGap(day, today) : NaN;
+  if (gap === 0) return { state: { day, streak: prevStreak }, reward: 0, streak: prevStreak };
+  // gap 1: the streak goes on. Any other gap (missed days, a clock moved back, no save): restart.
+  const streak = gap === 1 ? prevStreak + 1 : 1;
+  return { state: { day: today, streak }, reward: dailyGiftReward(streak), streak };
 }

@@ -11,7 +11,7 @@ import {
   clampToWorld,
   resolveBuildingCollisions,
   getDistrictAt,
-} from '../js/world3d-logic.js?v=45';
+} from '../js/world3d-logic.js?v=46';
 import {
   FISHING_SPOTS,
   FISH_SPECIES,
@@ -46,7 +46,7 @@ import {
   recordFirework,
   recordLandmarkVisit,
   getCollectionSummary,
-} from '../js/world3d-activities-logic.js?v=45';
+} from '../js/world3d-activities-logic.js?v=46';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
