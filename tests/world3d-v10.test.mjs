@@ -6,7 +6,7 @@ import {
   vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, EJECT_TIMELINE,
   stepCameraZoom, CAMERA_ZOOM, computeCameraRig,
   INDOOR_CAMERA,
-} from '../js/world3d-logic.js?v=46';
+} from '../js/world3d-logic.js?v=47';
 
 const walkEast = (player, n, input = {}) => {
   let p = player;
@@ -95,7 +95,7 @@ test('camera rig: zoom scales third person only; first person and photo ignore i
 });
 
 test('camera wall pull-in: stops in front of the first blocked sample, untouched when clear', async () => {
-  const { cameraClearFraction, isPointInsideBuilding, BUILDINGS } = await import('../js/world3d-logic.js?v=46');
+  const { cameraClearFraction, isPointInsideBuilding, BUILDINGS } = await import('../js/world3d-logic.js?v=47');
   assert.equal(cameraClearFraction(0, 2, 0, 10, 4, 0, () => false), 1);
   const f = cameraClearFraction(0, 2, 0, 10, 4, 0, (x) => x > 5);
   assert.ok(f > 0.3 && f < 0.5, `fraction ${f}`);

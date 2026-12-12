@@ -8,16 +8,16 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=46';
-import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=46';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=46';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=46';
-import { Combat } from './world3d-combat.js?v=46';
-import { Wrecks } from './world3d-wreck.js?v=46';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=46';
-import { SKINS } from './bodies.js?v=46';
-import { loadJSON, saveJSON } from './storage.js?v=46';
-import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=46';
+import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=47';
+import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=47';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=47';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=47';
+import { Combat } from './world3d-combat.js?v=47';
+import { Wrecks } from './world3d-wreck.js?v=47';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=47';
+import { SKINS } from './bodies.js?v=47';
+import { loadJSON, saveJSON } from './storage.js?v=47';
+import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=47';
 import {
   WORLD, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
   INTERIOR_THEMES, STREET_NPC_NAMES,
@@ -32,21 +32,21 @@ import {
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=46';
+} from './world3d-logic.js?v=47';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved,
-} from './world3d-city-logic.js?v=46';
+} from './world3d-city-logic.js?v=47';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=46';
+} from './world3d-tasks.js?v=47';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=46';
+} from './world3d-events.js?v=47';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -61,17 +61,17 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=46';
-import { WorldMultiplayer } from './world3d-mp.js?v=46';
-import { mapToWorld, pinTap, pinReached, planRoute, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME } from './world3d-gps-logic.js?v=46';
-import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES } from './world3d-mp-logic.js?v=46';
-import * as audio from './audio.js?v=46';
-import { buildOutsideVista3D } from './world3d-outside.js?v=46';
+} from './world3d-art.js?v=47';
+import { WorldMultiplayer } from './world3d-mp.js?v=47';
+import { mapToWorld, pinTap, pinReached, planRoute, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME } from './world3d-gps-logic.js?v=47';
+import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES } from './world3d-mp-logic.js?v=47';
+import * as audio from './audio.js?v=47';
+import { buildOutsideVista3D } from './world3d-outside.js?v=47';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=46';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=46';
+} from './world3d-weather-logic.js?v=47';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=47';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -80,14 +80,14 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=46';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=46';
-import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=46';
+} from './world3d-activities-logic.js?v=47';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=47';
+import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=47';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=46';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=46';
+} from './world3d-room-actions-logic.js?v=47';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=47';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -4722,7 +4722,27 @@ export class World3D {
       });
     }
 
-    // 1. Player (Photo Mode Paused, Scenic Ride, Door Interior Room, Passenger Seat, Driven Vehicle, or Exterior Foot)
+    // V_47: one method per part, in the same order as before.
+    this._stepPlayer(dt, inp, curPal);
+    this._stepStuntDetector(dt);
+    const { ewLight, nsLight } = this._stepTrafficLights(dt);
+    this._stepTraffic(dt, ewLight, nsLight);
+    this._stepNpcs(dt);
+    this._stepRemotePlayers(dt);
+    this._stepPrizes(dt);
+    this._stepTask(dt);
+    this._stepStreetEvents(dt);
+    this._stepSoccer(dt);
+    this._stepToys(dt);
+    this._stepActivities(dt);
+    this._stepAmbient(dt);
+    this._stepNetwork(dt);
+    this._stepCamera(dt);
+    this._stepHud(dt);
+  }
+
+  /** V_47 (from _step) 1. Player (Photo Mode Paused, Scenic Ride, Door Interior Room, Passenger Seat, Driven Vehicle, or Exterior Foot) */
+  _stepPlayer(dt, inp, curPal) {
     if (this.photoMode) {
       // Freeze local walking/driving cleanly while allowing full free 360° camera orbit!
     } else if (this.activeRide) {
@@ -5062,8 +5082,10 @@ export class World3D {
       sunUp: (curPal.nightFactor || 0) < 0.5,
       indoors: Boolean(this.activeDoorBuilding),
     });
+  }
 
-    // 1b. Stunt Jump Detector (runs for both ground vehicles & on-foot / hover-skate!)
+  /** V_47 (from _step) 1b. Stunt Jump Detector (runs for both ground vehicles & on-foot / hover-skate!) */
+  _stepStuntDetector(dt) {
     if (!this.activeDoorBuilding && !this.photoMode && !this.activeRide && !this.ridingCar && !this.ridingPeerId) {
       const stuntEntity = this.inCar || this.player;
       const stuntRes = stepStuntJump(this.stuntState, stuntEntity, dt, PLATFORMS);
@@ -5085,8 +5107,10 @@ export class World3D {
         this.localBubble = null;
       }
     }
+  }
 
-    // 1c. Synced 8-Second Intersection Traffic Light Cycle (N-S vs E-W!)
+  /** V_47 (from _step) 1c. Synced 8-Second Intersection Traffic Light Cycle (N-S vs E-W!) */
+  _stepTrafficLights(dt) {
     const cycleT = this.elapsed % 16;
     let nsLight = 'green';
     let ewLight = 'red';
@@ -5109,8 +5133,11 @@ export class World3D {
         }
       }
     }
+    return { ewLight, nsLight };
+  }
 
-    // 2. AI Traffic (10 Cruisers Obeying Red Lights & Pedestrians), Co-Op Cars, Nitro/Lights VFX & Passengers
+  /** V_47 (from _step) 2. AI Traffic (10 Cruisers Obeying Red Lights & Pedestrians), Co-Op Cars, Nitro/Lights VFX & Passengers */
+  _stepTraffic(dt, ewLight, nsLight) {
     const headlightsBright = this.nightFactor > 0.18;
     for (const car of this.cars) {
       if (car.remoteDriverId && car.remoteTarget) {
@@ -5305,8 +5332,10 @@ export class World3D {
         }
       }
     }
+  }
 
-    // 3. 92 Crowded Living NPCs (4 Roles + Boombox Dance Attraction + 140m LOD Optimization!) & Shop Workers
+  /** V_47 (from _step) 3. 92 Crowded Living NPCs (4 Roles + Boombox Dance Attraction + 140m LOD Optimization!) & Shop Workers */
+  _stepNpcs(dt) {
     const camX = this.camera.position.x;
     const camZ = this.camera.position.z;
     const npcLodSq = 140 * 140;
@@ -5433,8 +5462,10 @@ export class World3D {
         npc.mesh.armR.rotation.x = s * 0.7;
       }
     }
+  }
 
-    // 4. Interpolate Remote Co-Op Friends (seated neatly inside any seat 0..5!)
+  /** V_47 (from _step) 4. Interpolate Remote Co-Op Friends (seated neatly inside any seat 0..5!) */
+  _stepRemotePlayers(dt) {
     const localInteriorId = this._roomId();
     for (const rp of this.remotePlayers.values()) {
       const k = Math.min(1, dt * REMOTE_SMOOTH.rate);
@@ -5502,8 +5533,10 @@ export class World3D {
         }
       }
     }
+  }
 
-    // 5. Prizes: animate beacons + lock state + check 3D pickup + unlock Endless Tasks at 3/3!
+  /** V_47 (from _step) 5. Prizes: animate beacons + lock state + check 3D pickup + unlock Endless Tasks at 3/3! */
+  _stepPrizes(dt) {
     this.prizes.forEach((p, i) => {
       const pm = this.prizeMeshes[i];
       if (!pm) return;
@@ -5542,8 +5575,10 @@ export class World3D {
         this._emitHud();
       }
     }
+  }
 
-    // 6. Active Endless Randomized Task Tick + 3D Task Visuals
+  /** V_47 (from _step) 6. Active Endless Randomized Task Tick + 3D Task Visuals */
+  _stepTask(dt) {
     if (this.taskState.activeTask) {
       const curTask = this.taskState.activeTask;
       const anchor = this.getWorldAnchorPos();
@@ -5656,8 +5691,10 @@ export class World3D {
       this._taxiVipNpc.armR.rotation.x = -2.4 + Math.sin(this.elapsed * 6) * 0.4;
       this._taxiVipNpc.armL.rotation.x = -2.4 - Math.sin(this.elapsed * 6) * 0.4;
     }
+  }
 
-    // 6b. Dynamic Random Street Events (auto-spawn ~50s, update fleeing Mèo Vàng, complete/expire!)
+  /** V_47 (from _step) 6b. Dynamic Random Street Events (auto-spawn ~50s, update fleeing Mèo Vàng, complete/expire!) */
+  _stepStreetEvents(dt) {
     if (this._goldenCatPuffCd > 0) this._goldenCatPuffCd = Math.max(0, this._goldenCatPuffCd - dt);
     if (!this.streetEventState.activeEvent) {
       if (!this.activeDoorBuilding && !this.photoMode) {
@@ -5716,8 +5753,10 @@ export class World3D {
         }
       }
     }
+  }
 
-    // 6c. Stadium Soccer Ball Mini-Game at Sân Vận Động (56, 180)
+  /** V_47 (from _step) 6c. Stadium Soccer Ball Mini-Game at Sân Vận Động (56, 180) */
+  _stepSoccer(dt) {
     if (this.soccerBallMesh && !this.activeDoorBuilding && !this.photoMode) {
       const entity = this.inCar || this.player;
       const distPitch = Math.hypot(entity.x - SOCCER_PITCH.cx, entity.z - SOCCER_PITCH.cz);
@@ -5763,8 +5802,10 @@ export class World3D {
         this._prevKickEntityPos = null;
       }
     }
+  }
 
-    // 7. Toy Projectiles (Water Balloons, Splash Bursts, Boomboxes), Confetti & Drift/Nitro Puffs
+  /** V_47 (from _step) 7. Toy Projectiles (Water Balloons, Splash Bursts, Boomboxes), Confetti & Drift/Nitro Puffs */
+  _stepToys(dt) {
     for (let i = this.confettiBursts.length - 1; i >= 0; i--) {
       const item = this.confettiBursts[i];
       item.burst.update(dt);
@@ -5855,8 +5896,10 @@ export class World3D {
         (this._puffPool ||= []).push(p);
       }
     }
+  }
 
-    // 7b. Cozy Mèowami Activities (Fishing, Butterflies/Fireflies, Present Balloons, Pet Companion, Landmarks & Fireworks)
+  /** V_47 (from _step) 7b. Cozy Mèowami Activities (Fishing, Butterflies/Fireflies, Present Balloons, Pet Companion, Landmarks & Fireworks) */
+  _stepActivities(dt) {
     const stepPal = getTimeOfDayPalette(this.timePhase);
     if (!this.photoMode && this.fishingState.phase !== 'idle') {
       const prevFishPhase = this.fishingState.phase;
@@ -5973,8 +6016,10 @@ export class World3D {
       fireworkSalvoSeq: this._fireworkSalvoSeq,
       fireworkOrigin: this._fireworkOrigin,
     });
+  }
 
-    // 8. Ambient World Animations (Roller Coaster, Observatory, Ferris Wheel, Cruise Ship)
+  /** V_47 (from _step) 8. Ambient World Animations (Roller Coaster, Observatory, Ferris Wheel, Cruise Ship) */
+  _stepAmbient(dt) {
     this.wanted = stepWanted(this.wanted, dt);
     this.combat?.step(dt);
     this.wrecks?.step(dt);
@@ -5983,8 +6028,10 @@ export class World3D {
     if (this.rollerCoaster) this.rollerCoaster.update(this.elapsed);
     if (this.observatory) this.observatory.update(this.elapsed);
     if (this.cruiseShip) this.cruiseShip.position.y = 0.1 + Math.sin(this.elapsed * 1.4) * 0.18;
+  }
 
-    // 9. Co-Op Network Tick (multi-seat, interiors, accessories, driven vehicle state + Nitro/Drift flags!)
+  /** V_47 (from _step) 9. Co-Op Network Tick (multi-seat, interiors, accessories, driven vehicle state + Nitro/Drift flags!) */
+  _stepNetwork(dt) {
     const activeVeh = this.inCar || this.ridingCar;
     const mySeatIndex = this.inCar ? 0 : (this.ridingCar ? this.ridingSeatIndex : null);
     this.mp.tick(dt, {
@@ -6012,8 +6059,10 @@ export class World3D {
       wpn: this.combat?.gunFor || null,
       dead: Boolean(this.combat?.dead),
     }, { timePhase: this.timePhase });
+  }
 
-    // 10. Mèowami Camera Follow (Normal / Wide / Scenic / First-Person / Lookback / Scenic Ride / Photo Orbit) + Outside Vista + Weather!
+  /** V_47 (from _step) 10. Mèowami Camera Follow (Normal / Wide / Scenic / First-Person / Lookback / Scenic Ride / Photo Orbit) + Outside Vista + Weather! */
+  _stepCamera(dt) {
     this._syncScopeView();
     this._syncLocalPlayerVisibility();
     if (this.activeRide && !this.photoMode) {
@@ -6162,8 +6211,10 @@ export class World3D {
       this.sunLight.target.position.set(sx, 0, sz);
       this.sunLight.target.updateMatrixWorld();
     }
+  }
 
-    // 11. HUD (~8.3 Hz) & Minimap Refresh (~15 Hz)
+  /** V_47 (from _step) 11. HUD (~8.3 Hz) & Minimap Refresh (~15 Hz) */
+  _stepHud(dt) {
     this.hudTick += dt;
     if (this.hudTick >= 0.12) {
       this.hudTick = 0;
