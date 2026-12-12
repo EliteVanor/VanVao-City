@@ -1,7 +1,7 @@
 // Phố Mèo street life: pure placement + state machines (no DOM, no Three.js).
 // Parked scooter rows, sidewalk plastic-stool cafés, Saigon-style power lines with perched birds,
 // plaza pigeon flocks that scatter, ocean sun glints and beach footprints.
-import { WORLD } from './world3d-logic.js?v=49';
+import { WORLD } from './world3d-logic.js?v=50';
 
 /** Small deterministic PRNG so the city looks the same on every visit (and in tests). */
 export function makeRng(seed = 1) {

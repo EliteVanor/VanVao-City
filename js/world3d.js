@@ -8,16 +8,17 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=49';
-import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=49';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=49';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=49';
-import { Combat } from './world3d-combat.js?v=49';
-import { Wrecks } from './world3d-wreck.js?v=49';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=49';
-import { SKINS } from './bodies.js?v=49';
-import { loadJSON, saveJSON } from './storage.js?v=49';
-import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=49';
+import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=50';
+import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=50';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=50';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=50';
+import { Combat } from './world3d-combat.js?v=50';
+import { Wrecks } from './world3d-wreck.js?v=50';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=50';
+import { SKINS } from './bodies.js?v=50';
+import { loadJSON, saveJSON } from './storage.js?v=50';
+import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=50';
+import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=50';
 import {
   WORLD, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
   INTERIOR_THEMES, STREET_NPC_NAMES,
@@ -32,21 +33,21 @@ import {
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=49';
+} from './world3d-logic.js?v=50';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved,
-} from './world3d-city-logic.js?v=49';
+} from './world3d-city-logic.js?v=50';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=49';
+} from './world3d-tasks.js?v=50';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=49';
+} from './world3d-events.js?v=50';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -61,17 +62,17 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=49';
-import { WorldMultiplayer } from './world3d-mp.js?v=49';
-import { mapToWorld, pinTap, pinReached, planRoute, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=49';
-import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES } from './world3d-mp-logic.js?v=49';
-import * as audio from './audio.js?v=49';
-import { buildOutsideVista3D } from './world3d-outside.js?v=49';
+} from './world3d-art.js?v=50';
+import { WorldMultiplayer } from './world3d-mp.js?v=50';
+import { mapToWorld, pinTap, pinReached, planRoute, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=50';
+import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES } from './world3d-mp-logic.js?v=50';
+import * as audio from './audio.js?v=50';
+import { buildOutsideVista3D } from './world3d-outside.js?v=50';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=49';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=49';
+} from './world3d-weather-logic.js?v=50';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=50';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -80,14 +81,14 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=49';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=49';
-import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=49';
+} from './world3d-activities-logic.js?v=50';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=50';
+import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=50';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=49';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=49';
+} from './world3d-room-actions-logic.js?v=50';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=50';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -500,6 +501,13 @@ export class World3D {
     this._pinPlan = null;
     this.pinGroup = this._buildPinMarker();
     this.exteriorGroup.add(this.pinGroup);
+    // V_50: race-district time trial. Markers and the ghost car are built once (ghost hidden) so
+    // warmShaders links them; the group is a mover (never merged by area).
+    this.trial = trialStart();
+    this.trialSave = cleanTrialSave(loadJSON('w3d-trial', null));
+    this._trialShown = '';
+    this.trialGroup = this._buildTrialMarkers();
+    this.exteriorGroup.add(this.trialGroup);
 
     this.streetEventGroup = new THREE.Group();
     this.exteriorGroup.add(this.streetEventGroup);
@@ -646,7 +654,7 @@ export class World3D {
       ...this.cars.flatMap((c) => (c.npcPassengers || []).map((p) => p.mesh?.root)),
       ...this.npcs.map((n) => n.mesh?.root),
       ...(this.shopWorkers || []).map((w) => w.mesh?.root || w.root),
-      this.taskVisualGroup, this.streetEventGroup, this.ferris?.group, this.rollerCoaster,
+      this.taskVisualGroup, this.trialGroup, this.streetEventGroup, this.ferris?.group, this.rollerCoaster,
       this.observatory, this.cruiseShip, this.soccerBallMesh, this.parachuteMesh,
       ...(this.buildingLodItems || []).map((it) => it.detailGroup),
       ...(this._vistaRoots || []), ...(this.clouds || []), this.ocean, this.shoreFoam,
@@ -2435,6 +2443,108 @@ export class World3D {
     return true;
   }
 
+  /** V_50: start line (🏁), next-gate marker and the ghost car of the best lap. */
+  _buildTrialMarkers() {
+    const group = new THREE.Group();
+    group.name = 'time-trial';
+    const marker = (color, icon, bg) => {
+      const g = new THREE.Group();
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.6, 1.4, 40, 10, 1, true),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }),
+      );
+      beam.position.y = 20;
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(7.6, 9, 36),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }),
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.14;
+      const label = badgeSprite(icon, { bg, size: 2.1, fontSize: 42 });
+      label.position.y = 7;
+      g.add(beam, ring, label);
+      return g;
+    };
+    const start = marker('#ffffff', '🏁', '#fff3c4');
+    const s0 = TRIAL_COURSE.start;
+    start.position.set(s0.x, getGroundHeight(s0.x, 200, s0.z, PLATFORMS) || 0, s0.z);
+    const gate = marker('#ff944d', '⏱️', '#ffd9b8');
+    gate.visible = false;
+    const spec = VEHICLE_SPECS.find((v) => v.id === 'stunt-racer') || VEHICLE_SPECS.find((v) => v.kind === 'car');
+    const ghost = buildVehicle3D({ ...spec, id: 'trial-ghost' }).root;
+    const ghostMat = new THREE.MeshBasicMaterial({ color: '#9fe8ff', transparent: true, opacity: 0.38, depthWrite: false });
+    ghost.traverse((o) => {
+      if (o.isMesh || o.isLineSegments || o.isLine) o.material = ghostMat;
+      if (o.isSprite) o.visible = false;
+      o.castShadow = false;
+      o.receiveShadow = false;
+    });
+    ghost.name = 'trial-ghost';
+    ghost.visible = false;
+    group.add(start, gate, ghost);
+    group.userData = { start, gate, ghost };
+    return group;
+  }
+
+  /** V_50: run the time trial for the player's ground car; flying laps, ghost of the best lap. */
+  _stepTrial(dt) {
+    const v = this.inCar;
+    const ground = v && v.kind !== 'heli' && v.kind !== 'plane' && v.kind !== 'boat' && !this.activeDoorBuilding && !this.photoMode;
+    const out = stepTrial(this.trial, ground ? v : null, dt);
+    const was = this.trial.running;
+    this.trial = out.st;
+    const { start, gate, ghost } = this.trialGroup.userData;
+    if (out.event === 'start') {
+      audio.play('pop');
+      this.cb.onToast?.(`🏁 ${TRIAL_COURSE.name}: qua ${trialLegs() - 1} cổng rồi về vạch!`);
+    } else if (out.event === 'gate') {
+      audio.play('ding');
+    } else if (out.event === 'finish') {
+      const res = trialResult(out.time, this.trialSave?.best);
+      const prev = this.trialSave?.best;
+      if (res.record) {
+        this.trialSave = { best: out.time, ghost: out.ghost };
+        saveJSON('w3d-trial', this.trialSave);
+        this.fireConfetti();
+      }
+      this.cash = earnCash(this.cash, res.cash);
+      saveJSON('w3d-cash', this.cash);
+      audio.play(res.record ? 'stunt' : 'taskDone');
+      this.cb.onStuntJump?.({
+        title: res.record ? '🏆 KỶ LỤC MỚI!' : '🏁 VỀ ĐÍCH!',
+        statsText: `${formatLap(out.time)}${prev ? ` • kỷ lục cũ ${formatLap(prev)}` : ''} • +💵 ${res.cash}`,
+        reward: res.cash,
+      });
+      this._emitHud();
+    } else if (out.event === 'abort') {
+      this.cb.onToast?.('🏁 Đã hủy vòng đua');
+    }
+    if (out.event || was !== this.trial.running) {
+      this._pinPlan = null;
+      if (this.trial.running) {
+        const p = trialPoint(this.trial.next);
+        gate.position.set(p.x, getGroundHeight(p.x, 200, p.z, PLATFORMS) || 0, p.z);
+      }
+    }
+    gate.visible = this.trial.running;
+    const pose = this.trial.running && this.trialSave?.ghost?.length ? ghostAt(this.trialSave.ghost, this.trial.t) : null;
+    ghost.visible = Boolean(pose && !pose.done);
+    if (ghost.visible) {
+      ghost.position.set(pose.x, getGroundHeight(pose.x, 200, pose.z, PLATFORMS) || 0, pose.z);
+      ghost.rotation.y = pose.yaw;
+    }
+    let label = '';
+    if (this.trial.running) {
+      label = `${formatLap(this.trial.t)}|${this.trial.next}|${this.trialSave?.best || 0}`;
+    }
+    if (label !== this._trialShown) {
+      this._trialShown = label;
+      this.cb.onTrial?.(this.trial.running
+        ? { time: formatLap(this.trial.t), gate: this.trial.next, gates: trialLegs(), best: this.trialSave ? formatLap(this.trialSave.best) : null }
+        : null);
+    }
+  }
+
   _buildPinMarker() {
     const color = '#b45cff';
     const group = new THREE.Group();
@@ -2489,6 +2599,10 @@ export class World3D {
 
   /** V_48: what the GPS routes to: the pin, else the active task, else the nearest open prize. */
   _navGoal(ref) {
+    if (this.trial.running) {
+      const p = trialPoint(this.trial.next);
+      return { kind: 'trial', x: p.x, z: p.z };
+    }
     if (this.pin) return { kind: 'pin', x: this.pin.x, z: this.pin.z };
     const g = pickGoal(this.prizes, this.taskState.activeTask, ref.x, ref.z);
     return g ? { kind: g.kind, x: g.x, z: g.z } : null;
@@ -4743,6 +4857,7 @@ export class World3D {
     // V_47: one method per part, in the same order as before.
     this._stepPlayer(dt, inp, curPal);
     this._stepStuntDetector(dt);
+    this._stepTrial(dt);
     const { ewLight, nsLight } = this._stepTrafficLights(dt);
     this._stepTraffic(dt, ewLight, nsLight);
     this._stepNpcs(dt);
@@ -6472,7 +6587,10 @@ export class World3D {
 
   _goalForHud(refPos) {
     if (this.activeDoorBuilding || this.activeRide || this.photoMode) return null;
-    const goal = this.pin
+    const gate = this.trial.running ? trialPoint(this.trial.next) : null;
+    const goal = gate
+      ? { kind: 'trial', emoji: '⏱️', x: gate.x, z: gate.z }
+      : this.pin
       ? { kind: 'pin', emoji: '📍', x: this.pin.x, z: this.pin.z }
       : pickGoal(this.prizes, this.taskState.activeTask, refPos.x, refPos.z);
     if (!goal) return null;
