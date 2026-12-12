@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.min.js';
-import { scopeViewStep } from '../js/world3d-logic.js?v=46';
-import { mergeMeshList } from '../js/world3d-batch.js?v=46';
+import { scopeViewStep } from '../js/world3d-logic.js?v=47';
+import { mergeMeshList } from '../js/world3d-batch.js?v=47';
 
 test('V_30: scoping from third person switches to first person and back', () => {
   let r = scopeViewStep({ scoped: true, mode: 'normal', pitch: 0.5, saved: null });
@@ -42,7 +42,7 @@ test('V_30: no scope, nothing changes', () => {
 });
 
 test('V_30: a finger that has dragged keeps the follow camera paused, even on 1 px steps', async () => {
-  const { cameraFollowPaused, FOLLOW_PAUSE_TRAVEL_PX } = await import('../js/world3d-logic.js?v=46');
+  const { cameraFollowPaused, FOLLOW_PAUSE_TRAVEL_PX } = await import('../js/world3d-logic.js?v=47');
   assert.equal(cameraFollowPaused({ dragging: true, touch: true, lastDragMoveAt: 1, now: 10, dragTravel: FOLLOW_PAUSE_TRAVEL_PX }), true, 'dragged, then resting: still aiming');
   assert.equal(cameraFollowPaused({ dragging: true, touch: true, lastDragMoveAt: null, now: 10, dragTravel: 2 }), false, 'a finger that only rests lets it follow (iPad)');
   assert.equal(cameraFollowPaused({ dragging: false, touch: true, lastDragMoveAt: 9.9, now: 10, dragTravel: 50 }), false, 'lifted: follow again');
