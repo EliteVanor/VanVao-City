@@ -78,7 +78,7 @@ Một hòn đảo ven biển: **12 quận**, **180 tòa nhà**, biển, núi, đ
 
 <img src="docs/img/readme-sec-coop.jpg" width="100%" alt="Chơi chung tối đa 6 người">
 
-Mở **MeoOS → Co-Op**, tạo phòng, gửi link. Các máy nối thẳng với nhau qua [PeerJS](https://peerjs.com), không cần máy chủ game.
+Mở **MeoOS → Co-Op**, tạo phòng, gửi link. Các máy nối thẳng với nhau qua [PeerJS](https://peerjs.com), không cần máy chủ game. Bạn ở xa? Bấm **🚀 tên bạn** trong Co-Op để tới ngay cạnh họ.
 
 - 👯 Tối đa **6 người**, mã phòng **6 chữ ngẫu nhiên**. Mở link mời sẽ được hỏi trước khi vào.
 - 🚗 Thấy nhau đi, lái xe, ngồi ghế phụ (`G`), lượn dù, bơi, bắn, nổ xe và gục ngã.
