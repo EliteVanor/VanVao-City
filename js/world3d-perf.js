@@ -4,7 +4,7 @@
 import {
   createFrameStats, pushFrame, summarize, perfVerdict, benchPose, benchReportText,
   BENCH_ROUTE, BENCH_SECONDS, PERF_BAR,
-} from './perf-logic.js?v=43';
+} from './perf-logic.js?v=44';
 
 const VERSION = (() => {
   try { return `v${new URL(import.meta.url).searchParams.get('v') || '?'}`; } catch { return 'v?'; }
