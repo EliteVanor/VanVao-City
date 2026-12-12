@@ -8,7 +8,7 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=44';
+import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=44';
 import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=44';
 import { buildStreetLife3D } from './world3d-streetlife.js?v=44';
 import { buildLuckyCats3D } from './world3d-luckycats.js?v=44';
@@ -1173,6 +1173,7 @@ export class World3D {
 
     this.buildingLodItems = [];
     this.friendBillboards = [];
+    this._frozenRoots = [];
     this._batchStats = { before: 0, after: 0 };
     BUILDINGS.forEach((b, i) => {
       const mesh = buildBuilding3D(b, i, this.nightGlowList);
@@ -1183,6 +1184,9 @@ export class World3D {
       this._batchStats.after += st.after;
       this._batchStats.groupsSaved = (this._batchStats.groupsSaved || 0) + compactMaterialGroups(mesh);
       ext.add(mesh);
+      // V_44: buildings never move: freeze their matrices (frozenAudit in e2e checks nothing moves later).
+      freezeStatic(mesh);
+      this._frozenRoots.push(mesh);
       if (mesh.userData?.detailGroup) {
         this.buildingLodItems.push({
           x: b.x,
@@ -3474,7 +3478,10 @@ export class World3D {
       if (visible && !item.kit && item.kitFactory && builds < maxBuilds
         && (force || builds === 0 || performance.now() - t0 < lod.buildBudgetMs)) {
         item.kit = item.kitFactory(this._isMobile) || false;
-        if (item.kit) item.detailGroup.add(item.kit);
+        if (item.kit) {
+          item.detailGroup.add(item.kit);
+          freezeStatic(item.kit);
+        }
         builds++;
       } else if (!visible && item.kit && dsq > dropSq) {
         item.detailGroup.remove(item.kit);
@@ -6564,6 +6571,11 @@ export class World3D {
     g.fill();
     g.stroke();
     g.restore();
+  }
+
+  /** V_44: frozen objects that moved anyway (must be empty: a mover inside a building would stick). */
+  frozenAudit() {
+    return frozenAudit(this._frozenRoots || [], THREE);
   }
 
   /** V_39: knock the camera (see CAMERA_SHAKE). Shots, hits, blasts and crashes call this. */

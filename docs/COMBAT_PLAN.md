@@ -292,7 +292,8 @@ Research: GTA-style sandbox players lean on a custom waypoint plus a GPS line; p
 ## What V_44 shipped (speed feel)
 
 - Driving: the view widens (up to +7°) and the camera pulls back (up to +1.8 m) as a land car or boat nears its top speed, starting at 40% of it with a smoothstep, so city driving looks the same as before. Nitro adds +6° on top (before: a flat +8° jump), capped at +14°. Reduced motion damps it to 35%. Measured in a desktop drive: FOV 58° at 11 m/s, 59.8° at 22 m/s and still rising. Knobs: `SPEED_FEEL`.
-- Not verified: feel on the phone (taste).
+- Smoothness (PERF-02, done for buildings): the scene holds 16,456 objects; `updateMatrixWorld` took about 3.3 ms a frame in iPhone emulation, about half composing local matrices. Over 14 s of play none of the 7,929 objects inside the 180 building groups moved, so they are frozen (`freezeStatic`; facade kits too when built). Same session A/B: 3.27 ms before, 2.42 ms after. e2e checks with `frozenAudit()` after driving the whole map. The other ~8,000 objects (cars, NPCs, props, rides) still update: they move or can be knocked.
+- Not verified: feel on the phone (taste), the bench gain on the iPhone (expected well under 1 ms).
 
 ## Handoff: V_40
 

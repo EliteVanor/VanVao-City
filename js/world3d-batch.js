@@ -476,3 +476,34 @@ export function auditBatched(snap) {
   }
   return bad;
 }
+
+/**
+ * V_44: freeze the local matrices of a subtree that never moves (building shells and facade kits):
+ * three.js then skips composing about 8,000 matrices a frame. Call again after adding children.
+ */
+export function freezeStatic(root) {
+  let n = 0;
+  root.traverse((o) => {
+    o.updateMatrix();
+    o.matrixAutoUpdate = false;
+    n++;
+  });
+  root.updateMatrixWorld(true);
+  return n;
+}
+
+/** V_44: names of frozen objects whose stored matrix no longer matches their position, rotation or scale. */
+export function frozenAudit(roots, THREE) {
+  const bad = [];
+  const m = new THREE.Matrix4();
+  for (const root of roots) {
+    root.traverse((o) => {
+      if (o.matrixAutoUpdate) return;
+      m.compose(o.position, o.quaternion, o.scale);
+      for (let i = 0; i < 16; i++) {
+        if (Math.abs(m.elements[i] - o.matrix.elements[i]) > 1e-6) { bad.push(o.name || o.type); return; }
+      }
+    });
+  }
+  return bad;
+}
