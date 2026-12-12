@@ -18,7 +18,7 @@
 - **Goals:** find 3 prizes (the third on the hotel roof plays a full-screen video) to unlock 5 endless mission types with streak bonuses.
 - **Combat:** Minecraft-style hearts, armor and stamina over a 6-slot hotbar; 60 pixel-art guns in 6 categories and 6 rarities from two vendors; wearable armor with perks; wanted stars and police; cars that dent, burn and explode; props that fly when rammed. You wake at the respawn point for a 10% fee (at most 💵 100). Rooms, cars and rides are safe.
 - **Music and weather:** 4 synthesized radio stations (the default Animal Crossing-style station follows day, sunset, night and rain), 5 weather modes, and a rainbow after the rain. All sound is generated in WebAudio: no audio files, no voices.
-- **P2P co-op:** up to 6 players with a 6-letter room code; invite links ask before joining. Friends see each other drive, ride along, glide, swim, shoot and fall. Prizes count for the whole room, and claims are checked against where the player stands.
+- **P2P co-op:** up to 6 players with a 6-letter room code; invite links ask before joining. Friends see each other drive, ride along, glide, swim, shoot and fall. Prizes count for the whole room, and claims are checked against where the player stands. Far apart? Tap **🚀 a friend's name** in Co-Op to land beside them.
 
 **Controls:** `WASD` move / drive / fly · `Shift` sprint, nitro, descend · `Space` jump, drift, climb · `F` interact · `G` passenger seat · `H` horn · left mouse attack · right drag look, right click scope · `1`–`6` hotbar · `R` reload · wheel zoom (all the way in = first person) · `C` camera · `Q`/`E` toys · `K` photo · `P` MeoOS · `Esc` close. Touch screens get a floating joystick (full push sprints), pinch zoom and context buttons.
 
