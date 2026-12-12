@@ -354,6 +354,7 @@ button, input, select { font: inherit; color: inherit; }
   box-shadow: 3px 4px 0 rgba(38, 34, 31, 0.88); font-variant-numeric: tabular-nums;
 }
 .w3d-drift-chip b { font-size: 19px; }
+.w3d-trial-chip { background: var(--grain), linear-gradient(135deg, #3a3330 0%, #5b4a8a 100%); }
 
 .w3d-event-banner {
   pointer-events: auto; cursor: pointer;

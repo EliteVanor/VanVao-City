@@ -316,6 +316,12 @@ Research: GTA-style sandbox players lean on a custom waypoint plus a GPS line; p
 
 - Tasks run on a timer, but only the pin had a route. Now the radar always routes to the current goal: the pin, else the active task's target (cyan, like its beam), else the nearest open prize (gold). It replans when the goal changes or the player moves 6 m. e2e checks the route falls back to a task or prize once the pin is cleared.
 
+## What V_50 shipped (time trial with a ghost)
+
+- Task checkpoint races pick random gates, so a time there means nothing next time. V_50 adds one fixed lap on the road square around Sân Đua (start line at (-196, -112), three gates on the other sides, about 450 m, four corners that suit the drift combo). Drive a ground car through the 🏁 line to start; laps run back to back. A finish pays 60, a record 200 more, with confetti. The best lap is saved with its path, and a see-through ghost car replays it on the next lap (Trackmania-style). The next gate is the HUD and radar goal (orange). Leaving the car or the course box aborts.
+- Rejected: a countdown standing start (the start line sits on live traffic), an online leaderboard (no server), ghosts in co-op (each player's own record only).
+- Owner tuning knobs: `TRIAL_RULES` (cash, gate radius) and `TRIAL_COURSE` in world3d-trial-logic.js.
+
 ## What V_49 shipped (drift combo)
 
 - Drift already refilled nitro, but it paid nothing you could see. Now a drift that also turns scores speed x steer x multiplier; the multiplier climbs every 1.5 s (max x4), drifts within 0.7 s chain, and the combo banks as cash (0.4 per point, max 400) on the stunt banner. A crash mid-slide loses it; a crash in the 0.7 s gap after it banks it (coasting into a wall after a good drift felt unfair in the playtest). A live chip shows the multiplier and points. Rejected: scoring the drift angle from the car's slide (the car has no slip model, only a turn boost) and a separate leaderboard (no server).

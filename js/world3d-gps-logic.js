@@ -1,12 +1,12 @@
 // V_43: map pin (waypoint) and GPS route along the roads. Pure: no DOM, no three.js.
-import { WORLD } from './world3d-logic.js?v=49';
-import { roadSegments } from './world3d-city-logic.js?v=49';
+import { WORLD } from './world3d-logic.js?v=50';
+import { roadSegments } from './world3d-city-logic.js?v=50';
 
 /** The minimap and the full map draw the world at (x + ox) * W / span, (z + oz) * W / span. */
 export const MAP_FRAME = { ox: 325, oz: 315, span: 720 };
 
 /** V_48: route colour by what it leads to (pin purple, task cyan like its beam, prize gold). */
-export const NAV_COLORS = { pin: '#c77dff', task: '#4df5ff', prize: '#ffd84a' };
+export const NAV_COLORS = { pin: '#c77dff', task: '#4df5ff', prize: '#ffd84a', trial: '#ff944d' };
 
 export const GPS_RULES = {
   reachM: 12, // a pin this close counts as reached

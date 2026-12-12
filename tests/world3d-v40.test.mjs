@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
   createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, lookOwner, isLookFinger, lookFingerCount,
   classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_RULES, TOUCH_PLAY_SURFACE,
-} from '../js/world3d-touch-logic.js?v=49';
+} from '../js/world3d-touch-logic.js?v=50';
 
 const ROOT = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');

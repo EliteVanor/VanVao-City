@@ -1,20 +1,20 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, rewardOpensCinema } from './game-logic.js?v=49';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=49';
-import { loadJSON, saveJSON } from './storage.js?v=49';
-import { loadFriendFace } from './face.js?v=49';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=49';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=49';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=49';
-import { Entrance } from './entrance.js?v=49';
-import { setBoil } from './crayon.js?v=49';
-import { loadRewards, RewardPopup } from './rewards.js?v=49';
-import { PrizeCinema } from './cinema.js?v=49';
-import { getBlob } from './storage.js?v=49';
-import * as audio from './audio.js?v=49';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=49';
-import { createArmory } from './world3d-armory.js?v=49';
+import { TOOLS, rewardOpensCinema } from './game-logic.js?v=50';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=50';
+import { loadJSON, saveJSON } from './storage.js?v=50';
+import { loadFriendFace } from './face.js?v=50';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=50';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=50';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=50';
+import { Entrance } from './entrance.js?v=50';
+import { setBoil } from './crayon.js?v=50';
+import { loadRewards, RewardPopup } from './rewards.js?v=50';
+import { PrizeCinema } from './cinema.js?v=50';
+import { getBlob } from './storage.js?v=50';
+import * as audio from './audio.js?v=50';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=50';
+import { createArmory } from './world3d-armory.js?v=50';
 
 const $ = (id) => document.getElementById(id);
 
@@ -198,15 +198,15 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=49'),
-      import('./world3d-logic.js?v=49'),
-      import('./world3d-events.js?v=49'),
-      import('./world3d-touch.js?v=49'),
+      import('./world3d.js?v=50'),
+      import('./world3d-logic.js?v=50'),
+      import('./world3d-events.js?v=50'),
+      import('./world3d-touch.js?v=50'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=49').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=50').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -225,6 +225,7 @@ async function launch3dWorld(autoRoom = '') {
         onMpRoster: (list) => renderMpRoster(list),
         onStuntJump: (res) => showStuntBanner(res),
         onDrift: (d) => showDriftChip(d),
+        onTrial: (t) => showTrialChip(t),
       });
       world3d.setup({
         face: f.face,
@@ -285,14 +286,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=49')
+      import('./world3d-perf.js?v=50')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=49')
+      import('./world3d-touch-debug.js?v=50')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -1472,6 +1473,16 @@ let lastFocusEl = null;
 let lastPolaroidPost = null;
 const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(?:png|jpeg|webp);base64,/i;
 
+/** V_50: the time-trial clock (null hides it). Writes only on change. */
+function showTrialChip(t) {
+  const chip = $('w3d-trial-chip');
+  if (!chip) return;
+  if (!t) { chip.hidden = true; return; }
+  const text = `⏱️ ${t.time} · ${t.gate}/${t.gates}${t.best ? ` · 🏆 ${t.best}` : ''}`;
+  if (chip.textContent !== text) chip.textContent = text;
+  chip.hidden = false;
+}
+
 /** V_49: the live drift combo (null hides it). Writes only on change. */
 function showDriftChip(d) {
   const chip = $('w3d-drift-chip');
@@ -1496,7 +1507,7 @@ function showStuntBanner(res) {
     const dist = typeof res.distance === 'number' ? res.distance : (res.distance ?? 0);
     const air = typeof res.airTime === 'number' ? res.airTime : (res.airTime ?? 0);
     const rew = res.reward ?? 0;
-    statsEl.textContent = res.isGoal
+    statsEl.textContent = res.statsText ? res.statsText : res.isGoal
       ? `Bàn #${dist} • +💵 ${rew}`
       : res.isDrift
       ? `${dist} điểm • ${air}s • +💵 ${rew}`
