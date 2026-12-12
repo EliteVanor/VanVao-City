@@ -3315,3 +3315,18 @@ export const SEAT_FIT = { hipY: 0.85, thighHalf: 0.14, back: 0.08 };
 export function seatedRootY(seatY, thighHalf = SEAT_FIT.thighHalf) {
   return seatY - (SEAT_FIT.hipY - thighHalf);
 }
+
+/**
+ * V_44: speed feel. Land vehicles and boats widen the view and pull the camera back as they near
+ * top speed (smoothstep from `from` to full at top speed); nitro adds its own kick on top.
+ */
+export const SPEED_FEEL = { from: 0.4, fov: 7, dist: 1.8, nitroFov: 6, maxFov: 14 };
+export function speedFeel(speedAbs, maxSpeed, { boosting = false, reducedMotion = false } = {}, rules = SPEED_FEEL) {
+  const top = Number.isFinite(maxSpeed) && maxSpeed > 0 ? maxSpeed : 26;
+  const s = Number.isFinite(speedAbs) ? Math.abs(speedAbs) : 0;
+  const t = Math.max(0, Math.min(1, (s / top - rules.from) / (1 - rules.from)));
+  const k = t * t * (3 - 2 * t);
+  const motion = reducedMotion ? 0.35 : 1;
+  const fov = Math.min(rules.maxFov, (rules.fov * k + (boosting ? rules.nitroFov : 0)) * motion);
+  return { fov, dist: rules.dist * k * motion, t: k };
+}

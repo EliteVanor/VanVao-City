@@ -289,6 +289,11 @@ Research: GTA-style sandbox players lean on a custom waypoint plus a GPS line; p
 - Tests: `tests/world3d-v43.test.mjs` (frame round-trip, tap/clear, graph connected, route on roads and shortest, radar centre and rim, packet cleaning); e2e taps the map in iPhone landscape; coop-p2p shares and clears a pin.
 - Not verified: feel on the owner's phone (radar zoom level is taste: `RADAR.zoom`), the bench cost of the larger map canvases (small: one cached base image, 15 Hz).
 
+## What V_44 shipped (speed feel)
+
+- Driving: the view widens (up to +7°) and the camera pulls back (up to +1.8 m) as a land car or boat nears its top speed, starting at 40% of it with a smoothstep, so city driving looks the same as before. Nitro adds +6° on top (before: a flat +8° jump), capped at +14°. Reduced motion damps it to 35%. Measured in a desktop drive: FOV 58° at 11 m/s, 59.8° at 22 m/s and still rising. Knobs: `SPEED_FEEL`.
+- Not verified: feel on the phone (taste).
+
 ## Handoff: V_40
 
 - Owner: play the PR preview on the phone (stick, steering, shooting, a crash, co-op if a friend is around) and run `?perf=bench` in landscape; compare with the V_37 landscape card (p95 23.0 ms, a 120+ ms spike at the start).
