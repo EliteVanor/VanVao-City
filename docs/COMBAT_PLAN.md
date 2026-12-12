@@ -301,6 +301,12 @@ Research: GTA-style sandbox players lean on a custom waypoint plus a GPS line; p
 - Tests: `tests/world3d-v45.test.mjs`; coop-p2p moves the host 85 m away, the guest taps the chip and lands within 4 m.
 - Not verified: a real two-phone session.
 
+## What V_46 shipped (daily gift)
+
+- The first open of the 3D world on a new calendar day (the phone's time zone) pays 💵100, then 150, 200, 250 and 300 a day for a streak; a missed day restarts at 100. Confetti and a toast a beat after the world opens. Pure rules in world3d-logic.js (`claimDailyGift`); tests cover month and year ends, DST, a clock moved back and broken saves. e2e checks the first open claims and a second claim pays 0.
+- Why: cozy sandboxes keep players coming back with small daily rewards; cash buys guns and armor here.
+- Not verified: owner's taste on the amounts (`DAILY_GIFT`).
+
 ## Handoff: V_40
 
 - Owner: play the PR preview on the phone (stick, steering, shooting, a crash, co-op if a friend is around) and run `?perf=bench` in landscape; compare with the V_37 landscape card (p95 23.0 ms, a 120+ ms spike at the start).

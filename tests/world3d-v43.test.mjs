@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {
   MAP_FRAME, GPS_RULES, mapToWorld, worldToMap, clampPin, pinTap, pinReached,
   nearestRoadPoint, buildRoadGraph, planRoute, routeLength, needsReplan,
-} from '../js/world3d-gps-logic.js?v=45';
-import { WORLD } from '../js/world3d-logic.js?v=45';
-import { roadSegments } from '../js/world3d-city-logic.js?v=45';
+} from '../js/world3d-gps-logic.js?v=46';
+import { WORLD } from '../js/world3d-logic.js?v=46';
+import { roadSegments } from '../js/world3d-city-logic.js?v=46';
 
 const SEGS = roadSegments(WORLD);
 const onRoad = (p) => SEGS.some((s) => (s.axis === 'x'
@@ -107,7 +107,7 @@ test('V_43 replanning waits for movement or time', () => {
 });
 
 test('V_43 the radar centres the player and keeps far blips on its rim', async () => {
-  const { mapView, clampBlip, RADAR } = await import('../js/world3d-gps-logic.js?v=45');
+  const { mapView, clampBlip, RADAR } = await import('../js/world3d-gps-logic.js?v=46');
   const v = mapView(156, 156, RADAR.zoom, -150, 80);
   const px = (-150 + MAP_FRAME.ox) * v.k + v.offX;
   const py = (80 + MAP_FRAME.oz) * v.k + v.offY;
@@ -125,7 +125,7 @@ test('V_43 the radar centres the player and keeps far blips on its rim', async (
 });
 
 test('V_43 co-op pin packets are cleaned', async () => {
-  const { cleanPin } = await import('../js/world3d-gps-logic.js?v=45');
+  const { cleanPin } = await import('../js/world3d-gps-logic.js?v=46');
   assert.equal(cleanPin({ clear: true }), null);
   assert.equal(cleanPin({ x: 'a', z: 2 }), undefined);
   assert.equal(cleanPin(null), undefined);

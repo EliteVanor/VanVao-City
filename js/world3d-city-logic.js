@@ -1,4 +1,4 @@
-import { rewardOpensCinema } from './game-logic.js?v=45';
+import { rewardOpensCinema } from './game-logic.js?v=46';
 // Mèowami city layout rules (V_16): which way each building faces, where its door is,
 // its collision walls, civic stations and NPC jobs. Pure data and math: no DOM, no THREE.
 //
