@@ -922,7 +922,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.waitForFunction(() => { const w = window.__punchFace.getWorld3D(); return !w.combat.dead || !w.playerMesh.root.visible; }, null, { timeout: 20000 });
   await page.waitForFunction(() => !window.__punchFace.getWorld3D().combat.dead, null, { timeout: 180000 });
   const respawn = await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); return { x: w.player.x, z: w.player.z, cash: w.cash, hp: w.combat.f.hp, stars: w.wanted.stars, visible: w.playerMesh.root.visible }; });
-  assert.deepEqual(respawn, { x: 0, z: 14, cash: 540, hp: 100, stars: 0, visible: true }, 'respawn at the spawn point, 10% bill, no stars');
+  assert.deepEqual(respawn, { x: 0, z: 14, cash: 540, hp: 200, stars: 0, visible: true }, 'respawn at the spawn point, 10% bill, no stars');
 
   // V_24: the armory opens at both vendors (10 cards per tab), the pier sells heavy guns, Equip works,
   // and a sniper scope zooms the camera and shows the overlay.
@@ -1160,7 +1160,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     const ok = w.buyShopItem(it.buildingId, 'armor:dragon-scale');
     return { near: w.combat.nearVendor()?.kind, ok, worn: w.combat.gear.worn, maxHp: w.combat.f.maxHp, armor: w.combat.f.armor, cash: w.cash };
   });
-  assert.deepEqual(armor25, { near: 'armor', ok: true, worn: 'dragon-scale', maxHp: 130, armor: 80, cash: 2000 }, 'the gym kiosk sells armor with perks');
+  assert.deepEqual(armor25, { near: 'armor', ok: true, worn: 'dragon-scale', maxHp: 230, armor: 80, cash: 2000 }, 'the gym kiosk sells armor with perks');
   await page.waitForFunction(() => { const w = window.__punchFace.getWorld3D(); return w.combat.vestMesh?.parent === w.playerMesh.torso; }, null, { timeout: 20000 });
 
   // V_26: a real pistol shot dents a car; at 0 it burns, explodes 4 s later (6 m blast hurts the
