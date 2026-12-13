@@ -50,3 +50,21 @@ test('releasing nitro eases the speed down, never a crash-sized drop in one fram
   const lag = stepVehicle({ ...car, speed: 37 }, { throttle: 1, nitro: false }, 0.1, flat);
   assert.ok(37 - lag.speed < WRECK_RULES.crashMinSpeed, `lag frame drop ${(37 - lag.speed).toFixed(2)}`);
 });
+
+// Owner asked: does HP still heal on its own with armor on? Yes: every piece heals to half of its
+// own max HP 5 s after the last hit (tea-coat faster). Armor points themselves only refill by a patch.
+test('HP heals on its own with any armor worn, armor points do not', async () => {
+  const C = await import('../js/world3d-combat-logic.js?v=53');
+  const G = await import('../js/world3d-gear-logic.js?v=53');
+  for (const id of [null, ...G.ARMOR_PIECES.map((a) => a.id)]) {
+    const e = G.armorEffects(id);
+    const maxHp = C.COMBAT_RULES.playerMaxHp + e.maxHpAdd;
+    let f = { hp: maxHp, maxHp, armor: 40, soak: e.soak, regenMul: e.regenMul, sinceHit: 0, bleed: 0, burn: 0, poison: 0, slow: 0, stun: 0, dead: false, deathT: 0 };
+    f = C.applyDamage(f, maxHp, []).f;
+    assert.ok(!f.dead && f.hp < maxHp * 0.5, `${id}: hurt below half (${f.hp})`);
+    const armorAfterHit = f.armor;
+    for (let i = 0; i < 200; i++) f = C.stepFighter(f, 0.1).f;
+    assert.ok(Math.abs(f.hp - maxHp * C.COMBAT_RULES.regenTo) < 0.01, `${id}: healed to half (${f.hp.toFixed(1)} of ${maxHp})`);
+    assert.equal(f.armor, armorAfterHit, `${id}: armor does not refill on its own`);
+  }
+});
