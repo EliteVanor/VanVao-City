@@ -7,8 +7,8 @@ import {
   formatNowPlaying,
   createAcBgmEngine,
   createAmbientSoundscape,
-} from './bgm-ac.js?v=54';
-import { loadJSON, saveJSON } from './storage.js?v=54';
+} from './bgm-ac.js?v=55';
+import { loadJSON, saveJSON } from './storage.js?v=55';
 
 let ctx = null;
 let master = null;
@@ -134,6 +134,7 @@ const SFX = {
   beam() { tone({ type: 'triangle', f0: 1800, f1: 1650, dur: 0.12, vol: 0.08, vibrato: 40, vibratoRate: 30 }); },
   rocket() { hiss({ dur: 0.45, vol: 0.45, type: 'lowpass', freq: 900, freq1: 2400 }); tone({ type: 'sawtooth', f0: 90, f1: 140, dur: 0.4, vol: 0.12 }); },
   reload() { tone({ type: 'square', f0: 900, f1: 700, dur: 0.04, vol: 0.12 }); tone({ type: 'square', f0: 600, f1: 500, dur: 0.05, vol: 0.12, t: 0.12 }); },
+  scopeTick() { tone({ type: 'square', f0: 2200, f1: 1900, dur: 0.03, vol: 0.12 }); }, // V_55: one scope zoom step
   hurt() { tone({ type: 'triangle', f0: 260, f1: 140, dur: 0.14, vol: 0.35 }); hiss({ dur: 0.06, vol: 0.3, type: 'lowpass', freq: 900 }); },
   // V_39: hit confirm (a dry tick) and a two-note ding when the hit knocks someone out.
   hitTick() { tone({ type: 'square', f0: 1500, f1: 1100, dur: 0.035, vol: 0.12 }); },

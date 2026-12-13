@@ -3,23 +3,26 @@
 // and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadJSON, saveJSON } from './storage.js?v=54';
-import * as audio from './audio.js?v=54';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=54';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=54';
-import { buildingColliders } from './world3d-city-logic.js?v=54';
-import * as A from './world3d-aim-logic.js?v=54';
-import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=54';
-import * as C from './world3d-combat-logic.js?v=54';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=54';
-import * as G from './world3d-gear-logic.js?v=54';
-import * as C_FX from './world3d-wreck-logic.js?v=54';
+import { loadJSON, saveJSON } from './storage.js?v=55';
+import * as audio from './audio.js?v=55';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=55';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=55';
+import { buildingColliders } from './world3d-city-logic.js?v=55';
+import * as A from './world3d-aim-logic.js?v=55';
+import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=55';
+import * as C from './world3d-combat-logic.js?v=55';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=55';
+import * as G from './world3d-gear-logic.js?v=55';
+import * as C_FX from './world3d-wreck-logic.js?v=55';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
 const PROJ = new THREE.Vector3();
 const ASH_GREY = new THREE.Color('#9b9b9b');
 const ASH_BLACK = new THREE.Color('#1d1c1b');
+// V_55: the aimed body glows red (no lock ring): cached red copies of its materials, swapped in.
+const GLOW_RED = new THREE.Color('#ff2a2a');
+const GLOW_LINE = new THREE.LineBasicMaterial({ color: '#ff3030' });
 
 const LINE_POOL_MAX = 48;
 
@@ -114,10 +117,12 @@ export class Combat {
     this.vendors = [this._buildVendor('park'), this._buildPierVendor(), this._buildArmorSeller()];
     this.vendor = this.vendors[0];
     this.scoped = false;
+    this.zoom = 0; // V_55: current scope zoom while scoped
     this.gunMesh = null;
     this.gunFor = null;
     this.layer = document.getElementById('w3d-fx-layer');
-    this.reticle = document.getElementById('w3d-reticle');
+    this._glowMats = new WeakMap(); // V_55: source material -> its red copy
+    this._glow = null; // { root, saved: [[obj, material]] } for the body that glows now
     this.crosshair = document.getElementById('w3d-crosshair');
     this.onCrosshair = false;
     this.aimHead = false; // V_54: the crosshair is on a head
@@ -406,15 +411,42 @@ export class Combat {
     const next = Boolean(on && z > 0 && !this.blocked);
     if (next === this.scoped) return this.scoped;
     this.scoped = next;
+    // V_55: every scope-in starts at the weapon's lowest zoom.
+    this.zoom = next ? C.scopeRange(C.activeWeapon(this.lo))[0] : 0;
     audio.play('pop');
     return this.scoped;
+  }
+
+  /** V_55: [min, max] zoom of the scope in hand, or null. */
+  get scopeRange() { return C.scopeRange(C.activeWeapon(this.lo)); }
+
+  /** V_55: one wheel notch or pinch step while scoped (+1 in, -1 out). False when not scoped. */
+  stepScope(dir) {
+    const r = this.scopeRange;
+    if (!this.scoped || !r) return false;
+    this._setZoom(C.scopeStep(this.zoom, dir, r));
+    return true;
+  }
+
+  /** V_55: the touch slider (0 bottom = min zoom, 1 top = max). */
+  setScopeSlider(v) {
+    const r = this.scopeRange;
+    if (!this.scoped || !r) return false;
+    this._setZoom(C.scopeFromSlider(v, r));
+    return true;
+  }
+
+  _setZoom(z) {
+    if (z === this.zoom) return;
+    this.zoom = z;
+    audio.play('scopeTick');
   }
 
   toggleScope() { return this.setScope(!this.scoped); }
 
   get hidesPlayer() { return this.scoped || Boolean(this.dead && this._playerAsh?.puffed); }
 
-  get scopeZoom() { return C.scopeZoom(C.activeWeapon(this.lo)) || 1; }
+  get scopeZoom() { return (this.scoped && this.zoom) || C.scopeZoom(C.activeWeapon(this.lo)) || 1; }
 
   _afterSwitch() {
     this.reloadT = 0; this.holdT = 0; this.spin = 0; this.burstLeft = 0;
@@ -510,7 +542,7 @@ export class Combat {
         if (Math.abs(rp.x - p.x) > 120 || Math.abs(rp.z - p.z) > 120) continue;
         this._peerH ||= modelHeight(this.w.playerMesh?.root); // same rig as ours
         rp.pvpT ||= { isPeer: true, peerId: rp.id, r: 0.4, h: this._peerH, name: rp.name };
-        Object.assign(rp.pvpT, { x: rp.x, y: rp.y || 0, z: rp.z, dead: false, name: rp.name });
+        Object.assign(rp.pvpT, { x: rp.x, y: rp.y || 0, z: rp.z, dead: false, name: rp.name, root: rp.mesh.root });
         out.push(rp.pvpT);
       }
     }
@@ -1138,9 +1170,50 @@ export class Combat {
     npc.mesh.root.visible = true;
   }
 
+  // ---- aim glow (V_55) ----
+
+  /** The red copy of a material: emissive red for lit ones, a red tint for flat ones, red ink lines. */
+  _glowMat(m) {
+    if (!m) return m;
+    if (m.isLineBasicMaterial) return GLOW_LINE;
+    let g = this._glowMats.get(m);
+    if (!g) {
+      g = m.clone();
+      if (g.emissive) { g.emissive.copy(GLOW_RED); g.emissiveIntensity = C.glowLevel(0); }
+      else if (g.color) g.color.lerp(GLOW_RED, 0.45);
+      g.userData = { ...g.userData, glow: true, shared: true };
+      this._glowMats.set(m, g);
+    }
+    return g;
+  }
+
+  /** Make `root` the one glowing body (null: none). Restores the last body's own materials. */
+  _setGlow(root) {
+    if ((this._glow?.root || null) === root) return;
+    if (this._glow) for (const [o, m] of this._glow.saved) o.material = m;
+    this._glow = null;
+    if (!root) return;
+    const saved = [];
+    root.traverse((o) => {
+      if (!o.material || o.isSprite || o.userData?.noGlow) return;
+      saved.push([o, o.material]);
+      o.material = Array.isArray(o.material) ? o.material.map((m) => this._glowMat(m)) : this._glowMat(o.material);
+    });
+    this._glow = { root, saved, level: -1 };
+  }
+
+  _glowLevel(v) {
+    if (this._glow.level === v) return;
+    this._glow.level = v;
+    for (const [o] of this._glow.saved) {
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m?.emissive && m.userData?.glow) m.emissiveIntensity = v;
+    }
+  }
+
   // ---- death look ----
 
   _ashify(root, holder) {
+    if (this._glow?.root === root) this._setGlow(null); // never save the red copies as its own look
     const mat = new THREE.MeshToonMaterial({ color: ASH_GREY.clone() });
     const saved = [];
     root.traverse((o) => {
@@ -1459,14 +1532,11 @@ export class Combat {
       f.el.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) translate(-50%, -50%)`;
       f.el.style.opacity = String(Math.min(1, (0.85 - f.t) * 4));
     }
-    if (this.reticle) {
-      const t = this.aimTarget;
-      const show = Boolean(t && !t.dead && !this.blocked);
-      const s = show ? this._project(t.x, (t.y || 0) + 1.3, t.z) : null;
-      this.reticle.hidden = !s;
-      if (s) this.reticle.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) translate(-50%, -50%)`;
-      this.reticle.classList.toggle('hit', this.hitMarkT > 0);
-    }
+    // V_55: the aimed body glows red (brighter for a moment on a hit) instead of a ring over it.
+    const t = this.aimTarget;
+    const root = t && !t.dead && !this.blocked ? (t.mesh?.root || t.root || null) : null;
+    this._setGlow(root);
+    if (this._glow) this._glowLevel(C.glowLevel(this.hitMarkT));
     if (this.crosshair) {
       // V_51: centre crosshair while a weapon is in hand on foot (the scope draws its own).
       const w = this.w;
@@ -1502,7 +1572,7 @@ export class Combat {
         return { key: i + 1, cat: c, id: id || null, name: sw?.name || '', icon: sw ? gunIconUrl(sw, 2) : '', rarity: sw?.rarity || '', ammo: am ? am.mag + am.reserve : null, active: C.slotLit(this.lo, c) };
       }),
       nearVendor: Boolean(this.nearVendor()),
-      scoped: this.scoped, scope: C.scopeZoom(wpn), rarity: wpn.rarity, icon: gunIconUrl(wpn, 3),
+      scoped: this.scoped, scope: C.scopeZoom(wpn), zoom: this.scoped ? this.zoom : 0, scopeRange: C.scopeRange(wpn), rarity: wpn.rarity, icon: gunIconUrl(wpn, 3),
     };
   }
 }

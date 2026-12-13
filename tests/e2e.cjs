@@ -152,9 +152,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=54'),
-      import('./js/world3d-art.js?v=54'),
-      import('./js/audio.js?v=54'),
+      import('./js/world3d-logic.js?v=55'),
+      import('./js/world3d-art.js?v=55'),
+      import('./js/audio.js?v=55'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -349,7 +349,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=54');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=55');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -371,7 +371,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=54');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=55');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -778,8 +778,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const v21 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const city = await import('/js/world3d-city-logic.js?v=54');
-    const act = await import('/js/world3d-activities-logic.js?v=54');
+    const city = await import('/js/world3d-city-logic.js?v=55');
+    const act = await import('/js/world3d-activities-logic.js?v=55');
     w._updateDetailCull?.(true);
     let driversHidden = 0; let drivers = 0; let laneOff = 0; let laneCars = 0;
     for (const c of w.cars) {
@@ -900,7 +900,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(await page.evaluate(() => window.__v23npc.mesh.root.visible), false, 'the dead NPC vanished in a puff');
   const shop23 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=54');
+    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=55');
     const post = BUILDING_INTERACTIONS.find((it) => it.specialAction === 'clearWanted');
     w.cash = 5000;
     const v = w.combat.vendor;
@@ -954,6 +954,25 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.ok(scope.scoped && scope.weapon === scope.id, 'the sniper is equipped and scoped');
   await page.waitForFunction((f0) => window.__punchFace.getWorld3D().camera.fov < f0 / 2, scope.fov0, { timeout: 180000 });
   assert.ok(await page.evaluate(() => !document.getElementById('w3d-scope').hidden), 'the scope overlay shows');
+  // V_55: scoping starts at the lowest zoom; the wheel steps it 1x a notch (up = in) and leaves the camera zoom alone.
+  const wheel55 = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const r = w.combat.scopeRange;
+    const start = w.combat.zoom;
+    const camZoom = w.cameraZoom;
+    const wheel = (dy) => w.canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, bubbles: true, cancelable: true }));
+    wheel(-100);
+    const one = w.combat.zoom;
+    for (let i = 0; i < 20; i++) wheel(-100);
+    const top = w.combat.zoom;
+    wheel(100);
+    const back = w.combat.zoom;
+    return { r, start, one, top, back, camSame: w.cameraZoom === camZoom, label: document.getElementById('w3d-scope-zoom').textContent, scoped: w.combat.scoped };
+  });
+  assert.ok(wheel55.scoped && wheel55.start === wheel55.r[0] && wheel55.one === wheel55.r[0] + 1 && wheel55.top === wheel55.r[1] && wheel55.back === wheel55.r[1] - 1 && wheel55.camSame,
+    `V_55: the wheel steps the scope zoom within its range (${JSON.stringify(wheel55)})`);
+  await page.waitForFunction((z) => window.__punchFace.getWorld3D().camera.fov < window.__punchFace.getWorld3D().baseFov / (z - 0.5), wheel55.back, { timeout: 180000 });
+  await page.waitForFunction((z) => document.getElementById('w3d-scope-zoom').textContent === `x${z}`, wheel55.back, { timeout: 20000 });
   // V_30: a scope from third person looks through first person (free pitch both ways), and leaving
   // the scope brings the third-person view back.
   const scope30 = await page.evaluate(() => {
@@ -991,7 +1010,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.waitForFunction(() => !window.__punchFace.getWorld3D().combat.dead, null, { timeout: 180000 });
   const resp31 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { SPAWN_POINT } = await import('./js/world3d-combat-logic.js?v=54');
+    const { SPAWN_POINT } = await import('./js/world3d-combat-logic.js?v=55');
     return { inCar: !!w.inCar, d: Math.hypot(w.player.x - SPAWN_POINT.x, w.player.z - SPAWN_POINT.z) };
   });
   assert.ok(!resp31.inCar && resp31.d < 3, `V_31: respawn leaves the car and lands at the spawn point ${JSON.stringify(resp31)}`);
@@ -1080,7 +1099,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
       built.push(`differs from closest warmed program at ${JSON.stringify(best)}`);
     }
     w._trauma = 0;
-    const { WEAPON_BY_ID } = await import('/js/world3d-combat-logic.js?v=54');
+    const { WEAPON_BY_ID } = await import('/js/world3d-combat-logic.js?v=55');
     w.combat._shoot(WEAPON_BY_ID['pocket-pistol'], 1);
     const trauma = w._trauma;
     const camBefore = w.camera.position.clone();
@@ -1294,7 +1313,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // the gate becomes the HUD goal, and the ghost replays on the next lap.
   const v50 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const T = await import('/js/world3d-trial-logic.js?v=54');
+    const T = await import('/js/world3d-trial-logic.js?v=55');
     const keep = { inCar: w.inCar, cash: w.cash };
     const car = { kind: 'car', x: T.TRIAL_COURSE.start.x - 20, z: T.TRIAL_COURSE.start.z, yaw: 0, speed: 20, seatsState: [null, null], seatCount: 2 };
     w.inCar = car;
@@ -1333,9 +1352,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // goes down and hits an NPC on the street; the centre crosshair shows with a weapon only; 200 HP.
   const v51 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const A = await import('/js/world3d-aim-logic.js?v=54');
-    const city = await import('/js/world3d-city-logic.js?v=54');
-    const L = await import('/js/world3d-logic.js?v=54');
+    const A = await import('/js/world3d-aim-logic.js?v=55');
+    const city = await import('/js/world3d-city-logic.js?v=55');
+    const L = await import('/js/world3d-logic.js?v=55');
     const grid = A.boxGrid(A.bulletBoxes(L.BUILDINGS, city.buildingColliders));
     const keep = { x: w.player.x, y: w.player.y, z: w.player.z, lo: w.combat.lo };
     const npc = w.npcs.find((n) => !n.dead && !n.seatedCarId && n.mesh.root.visible && n.cs);
@@ -1417,7 +1436,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
       w.combat.step(1 / 60);
       w.combat.setTrigger(false);
       w.combat.step(1 / 60);
-      return { locked: w.combat.aimTarget === npc, ring: !document.getElementById('w3d-reticle').hidden, hit: npc.cs.f.hp < npc.cs.f.maxHp };
+      return { locked: w.combat.aimTarget === npc, glow: (() => { let g = false; npc.mesh.root.traverse((o) => { if (o.material?.userData?.glow) g = true; }); return g; })(), hit: npc.cs.f.hp < npc.cs.f.maxHp };
     };
     try {
       w.combat.lo = { ...w.combat.lo, owned: [...new Set([...w.combat.lo.owned, 'pocket-pistol'])] };
@@ -1434,9 +1453,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     }
     return out;
   });
-  assert.deepEqual(v52.off, { locked: false, ring: false, hit: false }, `v52: no ring and no hit far from the crosshair (${JSON.stringify(v52)})`);
-  assert.ok(v52.near.locked && v52.near.ring && v52.near.hit, `v52: a target beside the crosshair still locks and gets hit (${JSON.stringify(v52)})`);
-  assert.deepEqual(v52.mid, { locked: false, ring: false, hit: false }, `v53: tighter lock radius (${JSON.stringify(v52)})`);
+  assert.deepEqual(v52.off, { locked: false, glow: false, hit: false }, `v52/V_55: no glow and no hit far from the crosshair (${JSON.stringify(v52)})`);
+  assert.ok(v52.near.locked && v52.near.glow && v52.near.hit, `v52/V_55: a target beside the crosshair glows red, locks the crosshair still locks and gets hit (${JSON.stringify(v52)})`);
+  assert.deepEqual(v52.mid, { locked: false, glow: false, hit: false }, `v53: tighter lock radius (${JSON.stringify(v52)})`);
   // V_54: the crosshair finds an NPC anywhere from toes to the top of the head (the models stand
   // taller than the old 1.9 m body), and a crosshair on the head is a headshot for 1.5x damage.
   const v54 = await page.evaluate(() => {
@@ -1455,7 +1474,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
       w.camera.updateMatrixWorld(true);
       w.combat.cd = 0; w.combat.reloadT = 0;
       w.combat.step(1 / 60);
-      const seen = { locked: w.combat.aimTarget === npc, ring: !document.getElementById('w3d-reticle').hidden, head: cross.classList.contains('head') };
+      const seen = { locked: w.combat.aimTarget === npc, glow: (() => { let g = false; npc.mesh.root.traverse((o) => { if (o.material?.userData?.glow) g = true; }); return g; })(), head: cross.classList.contains('head') };
       w.combat.setTrigger(true);
       w.combat.step(1 / 60);
       w.combat.setTrigger(false);
@@ -1475,9 +1494,19 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     }
   });
   assert.ok(v54.h > 2.1, `v54: the hit body is as tall as the model (${JSON.stringify(v54)})`);
-  for (const k of ['toes', 'body', 'headTop']) assert.ok(v54[k].locked && v54[k].ring && v54[k].lost > 0, `v54: aiming at the ${k} locks, rings and hits (${JSON.stringify(v54)})`);
+  for (const k of ['toes', 'body', 'headTop']) assert.ok(v54[k].locked && v54[k].glow && v54[k].lost > 0, `v54/V_55: aiming at the ${k} locks, glows red and hits (${JSON.stringify(v54)})`);
   assert.ok(!v54.toes.head && !v54.body.head && v54.headTop.head, `v54: only the head turns the crosshair gold (${JSON.stringify(v54)})`);
   assert.equal(v54.headTop.lost, Math.round(v54.body.lost * 1.5), `v54: a headshot does 1.5x (${JSON.stringify(v54)})`);
+  // V_55: no lock ring any more, and the red copies leave the body when the aim moves off it.
+  const glow55 = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const red = (root) => { let g = 0; root?.traverse((o) => { if (o.material?.userData?.glow) g++; }); return g; };
+    const root = w.combat._glow?.root || null;
+    w.combat.aimTarget = null;
+    w.combat.step(0);
+    return { ring: Boolean(document.getElementById('w3d-reticle')), left: red(root), glow: Boolean(w.combat._glow) };
+  });
+  assert.deepEqual(glow55, { ring: false, left: 0, glow: false }, `V_55: no ring element, and the glow clears when nothing is aimed (${JSON.stringify(glow55)})`);
   // V_53: third person on foot can look up (to a rooftop); the camera stays above the floor.
   const v53 = await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
@@ -1529,7 +1558,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     const w = window.__punchFace.getWorld3D();
     const car = w.cars.find((c) => c.kind === 'car' && !c.spec?.police && c.mesh.paintTargets?.length);
     const ud = car.mesh.userData;
-    const art = await import('/js/world3d-art.js?v=54');
+    const art = await import('/js/world3d-art.js?v=55');
     const before = car.mesh.paintTargets[0].material;
     art.repaintVehicle3D(car.mesh, '#33cc66');
     const repainted = car.mesh.paintTargets[0].material !== before;
@@ -1639,6 +1668,42 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   });
   assert.deepEqual(hits26.blocked, [], 'iphone landscape: nothing lies over a HUD button');
   assert.equal(hits26.scrollY, 0, 'iphone landscape: the page snaps back to scroll 0');
+  // V_55: a rifle scopes 2x-4x; on touch a vertical slider shows while scoped, clear of every button,
+  // and dragging it up zooms in.
+  {
+    await lpage.evaluate(() => {
+      const w = window.__punchFace.getWorld3D();
+      w.combat.lo = { ...w.combat.lo, owned: [...new Set([...w.combat.lo.owned, 'cat-rifle'])] };
+      w.combat.equip('cat-rifle');
+      w.toggleScope();
+    });
+    await lpage.waitForSelector('#w3d-scope-slider', { state: 'visible', timeout: 20000 });
+    const blocked55 = await lpage.evaluate(() => {
+      const ss = document.getElementById('w3d-scope-slider').getBoundingClientRect();
+      const out = [];
+      for (const btn of document.querySelectorAll('#screen-3d button')) {
+        if (!btn.offsetParent) continue;
+        const r = btn.getBoundingClientRect();
+        if (r.right > ss.left && r.left < ss.right && r.bottom > ss.top && r.top < ss.bottom) out.push(btn.id || btn.className);
+      }
+      return out;
+    });
+    assert.deepEqual(blocked55, [], 'V_55: the scope slider overlaps no button');
+    const cdp = await land.newCDPSession(lpage);
+    const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+    const box = await lpage.locator('#w3d-scope-slider').boundingBox();
+    const x = box.x + box.width / 2;
+    const z0 = await lpage.evaluate(() => window.__punchFace.getWorld3D().combat.zoom);
+    await touch('touchStart', [{ x, y: box.y + box.height - 6, id: 7 }]);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', [{ x, y: box.y + box.height - 6 - i * (box.height / 8), id: 7 }]);
+    await touch('touchEnd', []);
+    await lpage.waitForFunction(() => window.__punchFace.getWorld3D().combat.zoom === 4, null, { timeout: 20000 });
+    const s55 = await lpage.evaluate(() => { const w = window.__punchFace.getWorld3D(); const el = document.getElementById('w3d-scope-slider'); return { range: w.combat.scopeRange, now: el.getAttribute('aria-valuenow'), scoped: w.combat.scoped }; });
+    assert.ok(z0 === 2 && s55.scoped && s55.range[0] === 2 && s55.range[1] === 4 && s55.now === '4', `V_55: the slider zooms the rifle 2x to 4x (${JSON.stringify({ z0, ...s55 })})`);
+    await lpage.screenshot({ path: process.env.SHOT55 || '/dev/null' }).catch(() => {});
+    await lpage.evaluate(() => window.__punchFace.getWorld3D().toggleScope());
+    await lpage.waitForSelector('#w3d-scope-slider', { state: 'hidden', timeout: 20000 });
+  }
   // V_43: a tap on the full map pins a destination; the radar draws the route; a second tap clears it.
   {
     await lpage.tap('#world3d-minimap');

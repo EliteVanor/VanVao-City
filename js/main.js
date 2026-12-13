@@ -1,20 +1,20 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, rewardOpensCinema } from './game-logic.js?v=54';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=54';
-import { loadJSON, saveJSON } from './storage.js?v=54';
-import { loadFriendFace } from './face.js?v=54';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=54';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=54';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=54';
-import { Entrance } from './entrance.js?v=54';
-import { setBoil } from './crayon.js?v=54';
-import { loadRewards, RewardPopup } from './rewards.js?v=54';
-import { PrizeCinema } from './cinema.js?v=54';
-import { getBlob } from './storage.js?v=54';
-import * as audio from './audio.js?v=54';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=54';
-import { createArmory } from './world3d-armory.js?v=54';
+import { TOOLS, rewardOpensCinema } from './game-logic.js?v=55';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=55';
+import { loadJSON, saveJSON } from './storage.js?v=55';
+import { loadFriendFace } from './face.js?v=55';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=55';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=55';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=55';
+import { Entrance } from './entrance.js?v=55';
+import { setBoil } from './crayon.js?v=55';
+import { loadRewards, RewardPopup } from './rewards.js?v=55';
+import { PrizeCinema } from './cinema.js?v=55';
+import { getBlob } from './storage.js?v=55';
+import * as audio from './audio.js?v=55';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=55';
+import { createArmory } from './world3d-armory.js?v=55';
 
 const $ = (id) => document.getElementById(id);
 
@@ -198,15 +198,15 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=54'),
-      import('./world3d-logic.js?v=54'),
-      import('./world3d-events.js?v=54'),
-      import('./world3d-touch.js?v=54'),
+      import('./world3d.js?v=55'),
+      import('./world3d-logic.js?v=55'),
+      import('./world3d-events.js?v=55'),
+      import('./world3d-touch.js?v=55'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=54').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=55').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -286,14 +286,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=54')
+      import('./world3d-perf.js?v=55')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=54')
+      import('./world3d-touch-debug.js?v=55')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -1414,7 +1414,26 @@ function renderCombatHud(c) {
   const scope = $('w3d-scope');
   if (scope) {
     scope.hidden = !c.scoped;
-    if (c.scoped) $('w3d-scope-zoom').textContent = `x${c.scope}`;
+    if (c.scoped) $('w3d-scope-zoom').textContent = `x${c.zoom || c.scope}`;
+  }
+  // V_55: the touch zoom slider shows while scoped; the knob sits at the current zoom (top = max).
+  const ss = $('w3d-scope-slider');
+  if (ss) {
+    const r = c.scoped ? c.scopeRange : null;
+    if (ss.hidden !== !r) ss.hidden = !r;
+    if (r) {
+      const key = `${r[0]}|${r[1]}|${c.zoom}`;
+      if (ss.dataset.key !== key) {
+        ss.dataset.key = key;
+        const t = r[1] > r[0] ? (c.zoom - r[0]) / (r[1] - r[0]) : 0;
+        ss.style.setProperty('--ss-pos', String(1 - t));
+        ss.setAttribute('aria-valuemin', String(r[0]));
+        ss.setAttribute('aria-valuemax', String(r[1]));
+        ss.setAttribute('aria-valuenow', String(c.zoom));
+        ss.setAttribute('aria-valuetext', `x${c.zoom}`);
+        $('w3d-scope-knob-val').textContent = `x${c.zoom}`;
+      }
+    }
   }
   const rl = $('w3d-touch-reload');
   if (rl) {

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
   createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, lookOwner, isLookFinger, lookFingerCount,
   classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_RULES, TOUCH_PLAY_SURFACE,
-} from '../js/world3d-touch-logic.js?v=54';
+} from '../js/world3d-touch-logic.js?v=55';
 
 const ROOT = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
@@ -181,7 +181,7 @@ test('V_40 only the attack and jump holds pass a drag to the camera; pedals keep
     const tag = html.match(new RegExp(`<button id="${id}"[^>]*>`));
     if (tag) assert.doesNotMatch(tag[0], /data-look/, `${id} keeps its finger`);
   }
-  assert.match(read('js/world3d.js'), /owned: Boolean\(el\?\.closest\('\.w3d-steer-wheel, \.w3d-steer-stick, \[data-hold\]:not\(\[data-look\]\)'\)\)/);
+  assert.match(read('js/world3d.js'), /owned: Boolean\(el\?\.closest\('\.w3d-steer-wheel, \.w3d-steer-stick, \.w3d-scope-slider, \[data-hold\]:not\(\[data-look\]\)'\)\)/);
 });
 
 test('V_40 e2e waits: UI waits get at most 20 s, anything longer is game progress and gets 180 s', () => {
