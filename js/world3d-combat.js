@@ -517,7 +517,10 @@ export class Combat {
     const cam = this.w.camera;
     const px = this.w.cb?.isTouchLayout?.() ? A.ASSIST_PX.touch : A.ASSIST_PX.mouse;
     const maxAngle = A.assistAngle(px, cam.fov, this.w.canvas?.clientHeight || innerHeight);
-    return A.crosshairAssist(ray.pos, ray.dir, o, targets, reach, { maxAngle, sMin: ray.sMin, grid: this.grid });
+    return A.crosshairAssist(ray.pos, ray.dir, o, targets, reach, { maxAngle, sMin: ray.sMin, grid: this.grid })
+      // Point blank (3 m) still locks on whoever is in front: the third-person crosshair sits above
+      // the player's head, so someone right in front of them is below it on screen.
+      || C.pickAimTarget(o, yaw, targets, Math.min(reach, A.POINT_BLANK_M), undefined, { grid: this.grid });
   }
 
   /**

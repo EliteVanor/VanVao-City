@@ -239,6 +239,7 @@ export function shoulderOffset(cameraYaw, k = 1) {
 // The owner saw the lock ring on someone far from the crosshair, and the shot still hit them.
 // Ranged weapons now lock only onto a body within a small screen radius of the crosshair.
 export const ASSIST_PX = { mouse: 45, touch: 80 };
+export const POINT_BLANK_M = 3; // closer than this, whoever is in front still locks (below the crosshair in third person)
 
 /** The angle (rad) a radius of `px` pixels around the screen centre covers, for a vertical FOV in degrees. */
 export function assistAngle(px, fovDeg, viewH) {
