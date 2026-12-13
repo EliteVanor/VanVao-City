@@ -12,9 +12,9 @@
   <meta property="og:image" content="https://vanvaocity.elitevanor.workers.dev/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=54">
+  <link rel="stylesheet" href="css/style.css?v=55">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=54"></script>
+  <script type="module" src="js/main.js?v=55"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -430,7 +430,6 @@
     </aside>
 
     <div id="w3d-fx-layer" class="w3d-fx-layer" aria-hidden="true"></div>
-    <div id="w3d-reticle" class="w3d-reticle" hidden aria-hidden="true"></div>
     <div id="w3d-crosshair" class="w3d-aim-cross" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div id="w3d-scope" class="w3d-scope" hidden aria-hidden="true"><span class="w3d-scope-zoom" id="w3d-scope-zoom"></span></div>
     <div id="w3d-hurt" class="w3d-hurt" aria-hidden="true"></div>
@@ -469,6 +468,13 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- V_55: scope zoom slider (shown while scoped): drag up to zoom in -->
+      <div id="w3d-scope-slider" class="w3d-scope-slider" role="slider" tabindex="0" aria-label="Độ phóng ống ngắm" aria-orientation="vertical" aria-valuemin="2" aria-valuemax="4" aria-valuenow="2" hidden>
+        <span class="ss-end ss-up" aria-hidden="true" data-glyph="up"></span>
+        <span class="ss-end ss-down" aria-hidden="true" data-glyph="down"></span>
+        <div id="w3d-scope-knob" class="ss-knob"><span id="w3d-scope-knob-val">x2</span></div>
       </div>
 
       <!-- Right controls: Contextual Pop-In + Thumb-Arc Circular Cluster -->

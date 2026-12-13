@@ -2,10 +2,10 @@
 // Weapons follow Pixel Gun 3D's mechanics (categories, fire modes, magazines, attributes) with our own
 // names, models and sounds.
 
-import { ARSENAL, vendorFor, RARITIES } from './world3d-arsenal-logic.js?v=54';
-import { lineOfSight, chestOf, BODY_H, AIM_RULES } from './world3d-aim-logic.js?v=54';
+import { ARSENAL, vendorFor, RARITIES } from './world3d-arsenal-logic.js?v=55';
+import { lineOfSight, chestOf, BODY_H, AIM_RULES } from './world3d-aim-logic.js?v=55';
 
-export { RARITIES, RARITY_NAMES, RARITY_COLORS, ATTRIBUTES, ATTRIBUTE_NAMES, vendorFor } from './world3d-arsenal-logic.js?v=54';
+export { RARITIES, RARITY_NAMES, RARITY_COLORS, ATTRIBUTES, ATTRIBUTE_NAMES, vendorFor } from './world3d-arsenal-logic.js?v=55';
 
 export const CATEGORIES = ['primary', 'backup', 'melee', 'special', 'sniper', 'heavy'];
 export const CATEGORY_NAMES = {
@@ -528,6 +528,41 @@ export function weaponMoveMul(w, scoped = false) {
 /** Scope zoom for a weapon (0 = it has no scope). */
 export function scopeZoom(w) {
   return w?.scope || 0;
+}
+
+/** V_55: how strongly the aimed body glows red: steady, brighter while a hit marker shows. */
+export const AIM_GLOW = { base: 0.5, hit: 1.1 };
+export function glowLevel(hitMarkT = 0) {
+  return hitMarkT > 0 ? AIM_GLOW.hit : AIM_GLOW.base;
+}
+
+/** V_55: scope zoom range. Min is the weapon's zoom capped at 4x, max twice its zoom capped at 12x. */
+export const SCOPE_RULES = { minCap: 4, maxMul: 2, maxZoom: 12 };
+
+/** [min, max] zoom for a scoped weapon, else null. Rifles (scope 2) get 2x-4x. */
+export function scopeRange(w) {
+  const z = scopeZoom(w);
+  if (!z) return null;
+  return [Math.min(z, SCOPE_RULES.minCap), Math.min(z * SCOPE_RULES.maxMul, SCOPE_RULES.maxZoom)];
+}
+
+/** One wheel notch (dir +1 in, -1 out, 0 snap): whole steps, clamped to the range. */
+export function scopeStep(zoom, dir, range) {
+  const [lo, hi] = range;
+  if (!Number.isFinite(zoom)) return lo;
+  return Math.max(lo, Math.min(hi, Math.round(zoom) + Math.sign(dir || 0)));
+}
+
+/** The touch slider: 0 (bottom) is the min zoom, 1 (top) the max, in whole steps. */
+export function scopeFromSlider(v, range) {
+  const [lo, hi] = range;
+  const t = Math.max(0, Math.min(1, Number(v) || 0));
+  return Math.round(lo + t * (hi - lo));
+}
+
+export function sliderFromScope(zoom, range) {
+  const [lo, hi] = range;
+  return hi > lo ? (Math.max(lo, Math.min(hi, zoom)) - lo) / (hi - lo) : 0;
 }
 
 /** Melee swing: the aimed target, or everyone in the cone within reach for area weapons. */

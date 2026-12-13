@@ -1,4 +1,4 @@
-import { inStickArea } from './world3d-touch-logic.js?v=54';
+import { inStickArea } from './world3d-touch-logic.js?v=55';
 
 // Mobile & Pointer Touch Controls for Mèowami City 3D.
 // Includes floating auto-sprint joystick, multi-style vehicle steering (arrows | wheel | stick)
@@ -338,6 +338,38 @@ export function createTouchController({
   holdBtn($('w3d-touch-attack'), () => getWorld3D()?.setTrigger?.(true), () => getWorld3D()?.setTrigger?.(false));
   $('w3d-touch-reload')?.addEventListener('click', () => getWorld3D()?.reloadWeapon?.());
   $('w3d-touch-scope')?.addEventListener('click', () => getWorld3D()?.toggleScope?.());
+
+  // V_55: the scope zoom slider (PUBG style): the finger's height picks the zoom; the HUD moves the knob.
+  const ssEl = $('w3d-scope-slider');
+  let ssPtrId = null;
+  const updateSlider = (e) => {
+    const r = ssEl.getBoundingClientRect();
+    const pad = Math.min(38, r.height * 0.2);
+    const v = 1 - (e.clientY - r.top - pad) / Math.max(1, r.height - pad * 2);
+    getWorld3D()?.setScopeSlider?.(v);
+  };
+  ssEl?.addEventListener('pointerdown', (e) => {
+    if (ssPtrId !== null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    ssPtrId = e.pointerId;
+    try { ssEl.setPointerCapture?.(ssPtrId); } catch {}
+    updateSlider(e);
+  });
+  ssEl?.addEventListener('pointermove', (e) => {
+    if (ssPtrId !== null && e.pointerId === ssPtrId) updateSlider(e);
+  });
+  const onSsUp = (e) => {
+    if (ssPtrId === null || (e && e.pointerId !== undefined && e.pointerId !== ssPtrId)) return;
+    ssPtrId = null;
+  };
+  ssEl?.addEventListener('pointerup', onSsUp);
+  ssEl?.addEventListener('pointercancel', onSsUp);
+  ssEl?.addEventListener('lostpointercapture', onSsUp);
+  ssEl?.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); getWorld3D()?.zoomCamera?.(-1); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); getWorld3D()?.zoomCamera?.(1); }
+  });
 
   // 4. Driving / Boating / Flying pedals, Drift, Nitro & Altitude (dual-hold safe)
   let gasHeld = false;

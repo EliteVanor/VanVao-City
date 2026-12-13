@@ -8,18 +8,18 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=54';
-import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=54';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=54';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=54';
-import { Combat } from './world3d-combat.js?v=54';
-import { Wrecks } from './world3d-wreck.js?v=54';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=54';
-import { SKINS } from './bodies.js?v=54';
-import { loadJSON, saveJSON } from './storage.js?v=54';
-import { shoulderOffset } from './world3d-aim-logic.js?v=54';
-import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=54';
-import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=54';
+import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=55';
+import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=55';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=55';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=55';
+import { Combat } from './world3d-combat.js?v=55';
+import { Wrecks } from './world3d-wreck.js?v=55';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=55';
+import { SKINS } from './bodies.js?v=55';
+import { loadJSON, saveJSON } from './storage.js?v=55';
+import { shoulderOffset } from './world3d-aim-logic.js?v=55';
+import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=55';
+import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=55';
 import {
   WORLD, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
   INTERIOR_THEMES, STREET_NPC_NAMES,
@@ -34,21 +34,21 @@ import {
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=54';
+} from './world3d-logic.js?v=55';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved,
-} from './world3d-city-logic.js?v=54';
+} from './world3d-city-logic.js?v=55';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=54';
+} from './world3d-tasks.js?v=55';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=54';
+} from './world3d-events.js?v=55';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -63,17 +63,17 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=54';
-import { WorldMultiplayer } from './world3d-mp.js?v=54';
-import { mapToWorld, pinTap, pinReached, planRoute, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=54';
-import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES } from './world3d-mp-logic.js?v=54';
-import * as audio from './audio.js?v=54';
-import { buildOutsideVista3D } from './world3d-outside.js?v=54';
+} from './world3d-art.js?v=55';
+import { WorldMultiplayer } from './world3d-mp.js?v=55';
+import { mapToWorld, pinTap, pinReached, planRoute, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=55';
+import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES } from './world3d-mp-logic.js?v=55';
+import * as audio from './audio.js?v=55';
+import { buildOutsideVista3D } from './world3d-outside.js?v=55';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=54';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=54';
+} from './world3d-weather-logic.js?v=55';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=55';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -82,14 +82,14 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=54';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=54';
-import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=54';
+} from './world3d-activities-logic.js?v=55';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=55';
+import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=55';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=54';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=54';
+} from './world3d-room-actions-logic.js?v=55';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=55';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -2039,7 +2039,7 @@ export class World3D {
     return classifyTouchTarget({
       canvas,
       stick: canvas ? inStickArea({ x: e.clientX, zoneRight: this.cb.stickZoneRight?.() || 0, viewW: window.innerWidth }) : Boolean(el?.closest('#w3d-joy-zone')),
-      owned: Boolean(el?.closest('.w3d-steer-wheel, .w3d-steer-stick, [data-hold]:not([data-look])')),
+      owned: Boolean(el?.closest('.w3d-steer-wheel, .w3d-steer-stick, .w3d-scope-slider, [data-hold]:not([data-look])')),
       hold: Boolean(el?.closest('[data-hold]')),
       button: Boolean(el?.closest('button, input, select, [role="slider"]')),
       surface: Boolean(el?.closest(TOUCH_PLAY_SURFACE)) && !el.closest('.w3d-dock-body'),
@@ -3609,6 +3609,11 @@ export class World3D {
 
   /** Zoom third-person camera (dir > 0 = farther). Fully zoomed in enters first person; zooming out leaves it. */
   zoomCamera(dir, amount = 1) {
+    // V_55: scoped, the wheel and pinch step the scope's zoom (wheel up = zoom in) and leave the camera alone.
+    if (this.combat?.scoped && !this.photoMode) {
+      if (this.combat.stepScope(-Math.sign(dir))) this._emitHud();
+      return { zoom: this.cameraZoom, mode: this.cameraMode };
+    }
     const prevMode = this.cameraMode;
     const baseMode = prevMode === 'firstperson' ? 'firstperson' : 'normal';
     const res = stepCameraZoom(this.cameraZoom, dir, baseMode, amount);
@@ -4735,6 +4740,9 @@ export class World3D {
   // V_23: touch and HUD entry points for combat.
   setTrigger(on) { this.combat?.setTrigger(on); }
   toggleScope() { const on = this.combat?.toggleScope(); this._syncScopeView(); this._emitHud(); return on; }
+
+  /** V_55: the touch zoom slider while scoped (0 = min zoom, 1 = max). */
+  setScopeSlider(v) { if (this.combat?.setScopeSlider(v)) this._emitHud(); }
   equipWeapon(id) { const ok = this.combat?.equip(id); this._emitHud(); return ok; }
   reloadWeapon() { return this.combat?.reload(); }
   cycleWeapon(dir = 1) { this.combat?.cycleWeapon(dir); this._emitHud(); }

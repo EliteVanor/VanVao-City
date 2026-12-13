@@ -21,31 +21,31 @@ export const ATTRIBUTE_NAMES = {
 
 // mode: melee | automatic | single | burst | charge | shotgun | beam | rocket | bolt
 // dmg per hit (per pellet for shotguns, per second for beams); rate shots/s; mag 0 = no ammo.
-// mob = mobility 0-100 (how fast you move holding it); scope = zoom when scoped (snipers and a few).
+// mob = mobility 0-100 (how fast you move holding it); scope = base zoom when scoped (rifles 2, snipers); scopeRange in combat-logic turns it into a min-max range (V_55).
 // look = the pixel-art recipe: pal [main, accent, glow, metal], body/barrel/stock/mag/scope/deco.
 const W = (o) => o;
 const RAW = [
   // ---------------- Primary ----------------
-  W({ id: 'cat-rifle', name: 'Liên Thanh Mèo', cat: 'primary', rarity: 'common', mode: 'automatic', dmg: 10, rate: 8, range: 40, mag: 30, reserve: 150, reload: 1.6, mob: 70, attrs: [],
-    look: { pal: ['#4f6b8a', '#ffb347', '#ffe14d', '#3a3f47'], body: 'rifle', barrel: 9, stock: 'solid', mag: 'curved', deco: ['ears'] } }),
-  W({ id: 'thunder-burst', name: 'Ba Phát Sấm', cat: 'primary', rarity: 'uncommon', mode: 'burst', burst: 3, dmg: 13, rate: 2.2, range: 42, mag: 24, reserve: 120, reload: 1.7, mob: 68, attrs: ['piercing'],
-    look: { pal: ['#7a5cff', '#ffe14d', '#fff3a0', '#2f2a44'], body: 'rifle', barrel: 8, stock: 'skeleton', mag: 'box', deco: ['bolt'] } }),
+  W({ id: 'cat-rifle', name: 'Liên Thanh Mèo', cat: 'primary', rarity: 'common', mode: 'automatic', dmg: 10, rate: 8, range: 40, mag: 30, reserve: 150, reload: 1.6, mob: 70, attrs: [], scope: 2,
+    look: { pal: ['#4f6b8a', '#ffb347', '#ffe14d', '#3a3f47'], body: 'rifle', barrel: 9, stock: 'solid', mag: 'curved', scope: 'short', deco: ['ears'] } }),
+  W({ id: 'thunder-burst', name: 'Ba Phát Sấm', cat: 'primary', rarity: 'uncommon', mode: 'burst', burst: 3, dmg: 13, rate: 2.2, range: 42, mag: 24, reserve: 120, reload: 1.7, mob: 68, attrs: ['piercing'], scope: 2,
+    look: { pal: ['#7a5cff', '#ffe14d', '#fff3a0', '#2f2a44'], body: 'rifle', barrel: 8, stock: 'skeleton', mag: 'box', scope: 'short', deco: ['bolt'] } }),
   W({ id: 'bloom-shotgun', name: 'Hoa Cải Nổ', cat: 'primary', rarity: 'uncommon', mode: 'shotgun', pellets: 8, spread: 0.16, dmg: 8, rate: 1.2, range: 16, mag: 6, reserve: 36, reload: 2.0, mob: 64, attrs: ['knockback'],
     look: { pal: ['#3fa34d', '#ffe14d', '#fff3a0', '#5a3b26'], body: 'pump', barrel: 8, stock: 'solid', mag: 'tube', deco: ['flower'] } }),
-  W({ id: 'bubble-tea-ar', name: 'Trà Sữa Trân Châu', cat: 'primary', rarity: 'rare', mode: 'automatic', dmg: 11, rate: 8.5, range: 38, mag: 36, reserve: 180, reload: 1.7, mob: 66, attrs: ['slow'],
-    look: { pal: ['#c98b5a', '#ff8fc8', '#3a2418', '#f2e2c9'], body: 'rifle', barrel: 7, stock: 'solid', mag: 'tank', deco: ['bubbles', 'straw'] } }),
-  W({ id: 'dragon-fruit', name: 'Thanh Long Lửa', cat: 'primary', rarity: 'rare', mode: 'automatic', dmg: 12, rate: 7.5, range: 38, mag: 30, reserve: 150, reload: 1.6, mob: 66, attrs: ['burning'],
-    look: { pal: ['#ff3f8e', '#7cff6b', '#ffb347', '#3a1a2a'], body: 'bullpup', barrel: 8, stock: 'none', mag: 'drum', deco: ['spikes'] } }),
+  W({ id: 'bubble-tea-ar', name: 'Trà Sữa Trân Châu', cat: 'primary', rarity: 'rare', mode: 'automatic', dmg: 11, rate: 8.5, range: 38, mag: 36, reserve: 180, reload: 1.7, mob: 66, attrs: ['slow'], scope: 2,
+    look: { pal: ['#c98b5a', '#ff8fc8', '#3a2418', '#f2e2c9'], body: 'rifle', barrel: 7, stock: 'solid', mag: 'tank', scope: 'short', deco: ['bubbles', 'straw'] } }),
+  W({ id: 'dragon-fruit', name: 'Thanh Long Lửa', cat: 'primary', rarity: 'rare', mode: 'automatic', dmg: 12, rate: 7.5, range: 38, mag: 30, reserve: 150, reload: 1.6, mob: 66, attrs: ['burning'], scope: 2,
+    look: { pal: ['#ff3f8e', '#7cff6b', '#ffb347', '#3a1a2a'], body: 'bullpup', barrel: 8, stock: 'none', mag: 'drum', scope: 'short', deco: ['spikes'] } }),
   W({ id: 'jade-scout', name: 'Ngọc Bích Trinh Sát', cat: 'primary', rarity: 'epic', mode: 'single', dmg: 34, rate: 2.4, range: 60, mag: 12, reserve: 60, reload: 1.8, mob: 66, attrs: ['piercing'], scope: 2,
     look: { pal: ['#2fbf8f', '#ffd166', '#a8fff0', '#1e3b34'], body: 'rifle', barrel: 11, stock: 'solid', mag: 'box', scope: 'short', deco: ['gems'] } }),
   W({ id: 'neon-viper', name: 'Rắn Neon', cat: 'primary', rarity: 'epic', mode: 'automatic', dmg: 12, rate: 10, range: 40, mag: 40, reserve: 200, reload: 1.6, mob: 70, attrs: ['poison'],
     look: { pal: ['#1d1b2a', '#7cff6b', '#7cff6b', '#3d3a52'], body: 'smg', barrel: 9, stock: 'skeleton', mag: 'curved', deco: ['stripes', 'fangs'] } }),
   W({ id: 'pho-blaster', name: 'Tô Phở Bốc Khói', cat: 'primary', rarity: 'legendary', mode: 'shotgun', pellets: 9, spread: 0.15, dmg: 10, rate: 1.4, range: 18, mag: 8, reserve: 48, reload: 2.0, mob: 62, attrs: ['burning', 'knockback'],
     look: { pal: ['#f4f1ea', '#e5322d', '#ffb347', '#6b4a2b'], body: 'pump', barrel: 9, stock: 'solid', mag: 'drum', deco: ['steam', 'chopsticks'] } }),
-  W({ id: 'lantern-storm', name: 'Bão Đèn Lồng', cat: 'primary', rarity: 'legendary', mode: 'burst', burst: 4, dmg: 14, rate: 2.4, range: 44, mag: 32, reserve: 160, reload: 1.7, mob: 66, attrs: ['ricochet'],
-    look: { pal: ['#d7263d', '#ffc93d', '#ffb347', '#3a1515'], body: 'rifle', barrel: 9, stock: 'solid', mag: 'box', deco: ['lantern', 'tassel'] } }),
-  W({ id: 'golden-catling', name: 'Mèo Vàng Thần Tài', cat: 'primary', rarity: 'mythical', mode: 'automatic', dmg: 15, rate: 10, range: 44, mag: 45, reserve: 225, reload: 1.5, mob: 68, attrs: ['lifesteal', 'ricochet'],
-    look: { pal: ['#ffc93d', '#ff4fd8', '#fff3a0', '#7a4b12'], body: 'rifle', barrel: 9, stock: 'solid', mag: 'curved', deco: ['paw', 'gems', 'coins'] } }),
+  W({ id: 'lantern-storm', name: 'Bão Đèn Lồng', cat: 'primary', rarity: 'legendary', mode: 'burst', burst: 4, dmg: 14, rate: 2.4, range: 44, mag: 32, reserve: 160, reload: 1.7, mob: 66, attrs: ['ricochet'], scope: 2,
+    look: { pal: ['#d7263d', '#ffc93d', '#ffb347', '#3a1515'], body: 'rifle', barrel: 9, stock: 'solid', mag: 'box', scope: 'short', deco: ['lantern', 'tassel'] } }),
+  W({ id: 'golden-catling', name: 'Mèo Vàng Thần Tài', cat: 'primary', rarity: 'mythical', mode: 'automatic', dmg: 15, rate: 10, range: 44, mag: 45, reserve: 225, reload: 1.5, mob: 68, attrs: ['lifesteal', 'ricochet'], scope: 2,
+    look: { pal: ['#ffc93d', '#ff4fd8', '#fff3a0', '#7a4b12'], body: 'rifle', barrel: 9, stock: 'solid', mag: 'curved', scope: 'short', deco: ['paw', 'gems', 'coins'] } }),
 
   // ---------------- Backup ----------------
   W({ id: 'pocket-pistol', name: 'Súng Ngắn Bỏ Túi', cat: 'backup', rarity: 'common', price: 0, mode: 'single', dmg: 14, rate: 3, range: 32, mag: 12, reserve: 48, reload: 1.1, mob: 92, attrs: [],
