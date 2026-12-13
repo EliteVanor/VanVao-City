@@ -190,7 +190,15 @@ export function chestOf(t) {
  * player (`sMin` along the ray), within `range` of the gun (o), with a clear line from the gun.
  * Returns the target or null.
  */
-export function crosshairTarget(cam, dir, o, targets, range, { sMin = 0, grid = null, width = AIM_RULES.crosshairWidth } = {}) {
+export function crosshairTarget(cam, dir, o, targets, range, opts = {}) {
+  return crosshairAim(cam, dir, o, targets, range, opts)?.t || null;
+}
+
+/**
+ * V_54: crosshairTarget plus where on the body the crosshair is: { t, head } or null. `head` is
+ * true when the camera ray's closest pass by the body's axis is in its head band (`isHeadAt`).
+ */
+export function crosshairAim(cam, dir, o, targets, range, { sMin = 0, grid = null, width = AIM_RULES.crosshairWidth } = {}) {
   const hits = [];
   for (const t of targets) {
     if (!t || t.dead) continue;
@@ -205,9 +213,48 @@ export function crosshairTarget(cam, dir, o, targets, range, { sMin = 0, grid = 
     // A wall between the camera and the body hides it: the first such body ends the search.
     const camEnter = rayPoint(cam, dir, h.s);
     if (!lineOfSight(cam, camEnter, grid)) return null;
-    if (lineOfSight(o, chestOf(h.t), grid)) return h.t;
+    if (lineOfSight(o, chestOf(h.t), grid)) return { t: h.t, head: isHeadAt(h.t, rayAxisY(cam, dir, h.t)) };
   }
   return null;
+}
+
+// === V_54: head to toe, and headshots ===
+// The owner aimed at an NPC's head and got no lock ring: the models stand 2.2 to 2.7 m tall (big
+// heads, hats), but the hit body stopped at 1.9 m. Targets now carry their measured height `h`.
+// The head is the band from `headY` (1.5 m above the feet, the bottom of the head box on NPCs and
+// players) to the top, hat included. A crosshair on the head makes the shot a headshot.
+export const HEAD_Y = 1.5;
+export const HEADSHOT_MUL = 1.5;
+
+/** Height above the feet where target t's head starts. Cars have none. */
+export function headBottom(t) {
+  if (t?.isCar) return Infinity;
+  return t?.headY ?? HEAD_Y;
+}
+
+/** True when world height y is in target t's head band (feet at t.y, top at t.y + its height). */
+export function isHeadAt(t, y) {
+  if (!t || t.isCar || !Number.isFinite(y)) return false;
+  const rel = y - (t.y || 0);
+  return rel >= headBottom(t) && rel <= bodyHeight(t) + 0.05;
+}
+
+/**
+ * The height where a ray passes closest to target t's vertical axis (where on the body it aims).
+ * Looking straight up or down there is no closest pass, so it falls back to the camera's height.
+ */
+export function rayAxisY(o, d, t) {
+  const a = d.x * d.x + d.z * d.z;
+  if (a < EPS) return o.y;
+  const s = Math.max(0, ((t.x - o.x) * d.x + (t.z - o.z) * d.z) / a);
+  return o.y + d.y * s;
+}
+
+/** The point a shot flies to on target t: the middle of the head for a headshot, else the chest. */
+export function aimPointOf(t, head = false) {
+  if (!head || t?.isCar) return chestOf(t);
+  const feet = t.y || 0;
+  return { x: t.x, y: feet + (headBottom(t) + bodyHeight(t)) / 2, z: t.z };
 }
 
 export function rayPoint(o, d, s) {

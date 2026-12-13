@@ -58,7 +58,7 @@ Một hòn đảo ven biển: **12 quận**, **180 tòa nhà**, biển, núi, đ
 
 <img src="docs/img/readme-sec-combat.jpg" width="100%" alt="Đánh nhau và súng: bốn độ hiếm Thường, Hiếm, Sử thi, Huyền thoại">
 
-- 🔫 **60 khẩu súng pixel**, 6 loại (chính, phụ, cận chiến, đặc biệt, bắn tỉa, hạng nặng) và 6 độ hiếm từ Thường tới Thần thoại. Mỗi khẩu một mô hình và hiệu ứng riêng: cháy, độc, choáng, xuyên, nảy, tự tìm mục tiêu. Súng bắn tỉa zoom 2x–8x. Cầm súng là có **tâm ngắm** giữa màn hình: đạn bay theo tâm, kể cả bắn từ sân thượng xuống phố. Tường và mái nhà chặn đạn.
+- 🔫 **60 khẩu súng pixel**, 6 loại (chính, phụ, cận chiến, đặc biệt, bắn tỉa, hạng nặng) và 6 độ hiếm từ Thường tới Thần thoại. Mỗi khẩu một mô hình và hiệu ứng riêng: cháy, độc, choáng, xuyên, nảy, tự tìm mục tiêu. Súng bắn tỉa zoom 2x–8x. Cầm súng là có **tâm ngắm** giữa màn hình: đạn bay theo tâm, kể cả bắn từ sân thượng xuống phố. Tường và mái nhà chặn đạn. Nhắm trúng đầu là **headshot** (tâm ngắm hoá vàng, sát thương x1.5).
 - 🛒 Mua súng ở **quầy đèn lồng công viên** và **lều sọc trên bến tàu**. Mua **giáp** ở quầy neon cạnh phòng gym: mặc lên thấy được, mỗi bộ một năng lực.
 - ❤️ Thanh trạng thái kiểu Minecraft: 10 tim, giáp, thể lực, trên thanh 6 ô vũ khí.
 - 🚓 Người bị đánh có người chạy, có người đánh trả. Có sao truy nã là cảnh sát vào cuộc, 3 sao là xe cảnh sát bắn.

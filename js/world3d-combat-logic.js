@@ -2,10 +2,10 @@
 // Weapons follow Pixel Gun 3D's mechanics (categories, fire modes, magazines, attributes) with our own
 // names, models and sounds.
 
-import { ARSENAL, vendorFor, RARITIES } from './world3d-arsenal-logic.js?v=53';
-import { lineOfSight, chestOf, BODY_H, AIM_RULES } from './world3d-aim-logic.js?v=53';
+import { ARSENAL, vendorFor, RARITIES } from './world3d-arsenal-logic.js?v=54';
+import { lineOfSight, chestOf, BODY_H, AIM_RULES } from './world3d-aim-logic.js?v=54';
 
-export { RARITIES, RARITY_NAMES, RARITY_COLORS, ATTRIBUTES, ATTRIBUTE_NAMES, vendorFor } from './world3d-arsenal-logic.js?v=53';
+export { RARITIES, RARITY_NAMES, RARITY_COLORS, ATTRIBUTES, ATTRIBUTE_NAMES, vendorFor } from './world3d-arsenal-logic.js?v=54';
 
 export const CATEGORIES = ['primary', 'backup', 'melee', 'special', 'sniper', 'heavy'];
 export const CATEGORY_NAMES = {

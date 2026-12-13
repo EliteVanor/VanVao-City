@@ -373,3 +373,9 @@ Facts for the plan:
 - Owner: let the third-person view look up to the top of a building. On foot the camera may tilt up to about 49 degrees above level; as it tilts up it slides in toward the player so it never goes under the road or roof they stand on. Vehicle cameras keep the old limit (snapped back on boarding).
 
 - Owner bug: releasing nitro dented the engine. While boosting the speed cap is 1.45x top speed; on release it snapped back to 1x in one frame (about 11.7 m/s lost), and the crash check, which ran on every ground-car frame, read any drop over 7 m/s as a hit. Two fixes: crash damage now needs a real hit (a wall or a prop bump), and above the cap the speed eases down at `NITRO_TAIL_DECEL` (9 m/s²), so the boost tails off over about a second. The general rule: damage comes from collisions, never from a speed change alone.
+
+## What V_54 shipped
+
+- Owner: aiming anywhere from head to toe should show the lock ring. The NPC models stand 2.2 to 2.7 m tall (big heads, hats), but the hit body stopped at 1.9 m, so the top of the head found no one. Each NPC now carries its measured model height (`npc.h`, from its bounding box at setup, 1.9 to 3 m); friends in PvP use the player model's height.
+- Owner: a crosshair on the head is a headshot for 1.5x (`HEADSHOT_MUL`). The head is the band from 1.5 m above the feet (`HEAD_Y`, the bottom of the head box) to the top, hat included. It is judged where the camera ray passes closest to the body's axis (`rayAxisY`), so a steep shot from a roof aimed at the chest is not a headshot just because it enters through the top. Only the crosshair itself counts: a lock from beside the body (assist, point blank) or a melee swing is never a headshot. The shot flies to the middle of the head (`aimPointOf`); bullets, pellets, bolts (first link) and beams take the 1.5x on that target only; blasts do not.
+- The crosshair turns gold on a head and the damage number shows gold. PvP's damage cap allows the 1.5x.

@@ -152,9 +152,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=53'),
-      import('./js/world3d-art.js?v=53'),
-      import('./js/audio.js?v=53'),
+      import('./js/world3d-logic.js?v=54'),
+      import('./js/world3d-art.js?v=54'),
+      import('./js/audio.js?v=54'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -349,7 +349,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=53');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=54');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -371,7 +371,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=53');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=54');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -778,8 +778,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const v21 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const city = await import('/js/world3d-city-logic.js?v=53');
-    const act = await import('/js/world3d-activities-logic.js?v=53');
+    const city = await import('/js/world3d-city-logic.js?v=54');
+    const act = await import('/js/world3d-activities-logic.js?v=54');
     w._updateDetailCull?.(true);
     let driversHidden = 0; let drivers = 0; let laneOff = 0; let laneCars = 0;
     for (const c of w.cars) {
@@ -900,7 +900,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(await page.evaluate(() => window.__v23npc.mesh.root.visible), false, 'the dead NPC vanished in a puff');
   const shop23 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=53');
+    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=54');
     const post = BUILDING_INTERACTIONS.find((it) => it.specialAction === 'clearWanted');
     w.cash = 5000;
     const v = w.combat.vendor;
@@ -991,7 +991,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.waitForFunction(() => !window.__punchFace.getWorld3D().combat.dead, null, { timeout: 180000 });
   const resp31 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { SPAWN_POINT } = await import('./js/world3d-combat-logic.js?v=53');
+    const { SPAWN_POINT } = await import('./js/world3d-combat-logic.js?v=54');
     return { inCar: !!w.inCar, d: Math.hypot(w.player.x - SPAWN_POINT.x, w.player.z - SPAWN_POINT.z) };
   });
   assert.ok(!resp31.inCar && resp31.d < 3, `V_31: respawn leaves the car and lands at the spawn point ${JSON.stringify(resp31)}`);
@@ -1080,7 +1080,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
       built.push(`differs from closest warmed program at ${JSON.stringify(best)}`);
     }
     w._trauma = 0;
-    const { WEAPON_BY_ID } = await import('/js/world3d-combat-logic.js?v=53');
+    const { WEAPON_BY_ID } = await import('/js/world3d-combat-logic.js?v=54');
     w.combat._shoot(WEAPON_BY_ID['pocket-pistol'], 1);
     const trauma = w._trauma;
     const camBefore = w.camera.position.clone();
@@ -1294,7 +1294,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // the gate becomes the HUD goal, and the ghost replays on the next lap.
   const v50 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const T = await import('/js/world3d-trial-logic.js?v=53');
+    const T = await import('/js/world3d-trial-logic.js?v=54');
     const keep = { inCar: w.inCar, cash: w.cash };
     const car = { kind: 'car', x: T.TRIAL_COURSE.start.x - 20, z: T.TRIAL_COURSE.start.z, yaw: 0, speed: 20, seatsState: [null, null], seatCount: 2 };
     w.inCar = car;
@@ -1333,9 +1333,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // goes down and hits an NPC on the street; the centre crosshair shows with a weapon only; 200 HP.
   const v51 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const A = await import('/js/world3d-aim-logic.js?v=53');
-    const city = await import('/js/world3d-city-logic.js?v=53');
-    const L = await import('/js/world3d-logic.js?v=53');
+    const A = await import('/js/world3d-aim-logic.js?v=54');
+    const city = await import('/js/world3d-city-logic.js?v=54');
+    const L = await import('/js/world3d-logic.js?v=54');
     const grid = A.boxGrid(A.bulletBoxes(L.BUILDINGS, city.buildingColliders));
     const keep = { x: w.player.x, y: w.player.y, z: w.player.z, lo: w.combat.lo };
     const npc = w.npcs.find((n) => !n.dead && !n.seatedCarId && n.mesh.root.visible && n.cs);
@@ -1437,6 +1437,47 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.deepEqual(v52.off, { locked: false, ring: false, hit: false }, `v52: no ring and no hit far from the crosshair (${JSON.stringify(v52)})`);
   assert.ok(v52.near.locked && v52.near.ring && v52.near.hit, `v52: a target beside the crosshair still locks and gets hit (${JSON.stringify(v52)})`);
   assert.deepEqual(v52.mid, { locked: false, ring: false, hit: false }, `v53: tighter lock radius (${JSON.stringify(v52)})`);
+  // V_54: the crosshair finds an NPC anywhere from toes to the top of the head (the models stand
+  // taller than the old 1.9 m body), and a crosshair on the head is a headshot for 1.5x damage.
+  const v54 = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const keep = { x: w.player.x, y: w.player.y, z: w.player.z, lo: w.combat.lo };
+    const npc = w.npcs.find((n) => !n.dead && !n.seatedCarId && n.mesh.root.visible && n.cs);
+    const nKeep = { x: npc.x, z: npc.z, y: npc.y, f: npc.cs.f, aggro: npc.cs.aggro };
+    const cross = document.getElementById('w3d-crosshair');
+    const shoot = (aimY) => {
+      w.player.x = 0; w.player.z = 14; w.player.y = 0; w.player.vy = 0;
+      npc.x = 0; npc.z = 34; npc.y = 0;
+      npc.mesh.root.position.set(npc.x, 0, npc.z);
+      npc.cs.f = { ...npc.cs.f, hp: npc.cs.f.maxHp, armor: 0 };
+      w.camera.position.set(0, 1.62, 14);
+      w.camera.lookAt(0, aimY, 34);
+      w.camera.updateMatrixWorld(true);
+      w.combat.cd = 0; w.combat.reloadT = 0;
+      w.combat.step(1 / 60);
+      const seen = { locked: w.combat.aimTarget === npc, ring: !document.getElementById('w3d-reticle').hidden, head: cross.classList.contains('head') };
+      w.combat.setTrigger(true);
+      w.combat.step(1 / 60);
+      w.combat.setTrigger(false);
+      w.combat.step(1 / 60);
+      return { ...seen, lost: Math.round(npc.cs.f.maxHp - npc.cs.f.hp) };
+    };
+    try {
+      w.combat.lo = { ...w.combat.lo, owned: [...new Set([...w.combat.lo.owned, 'pocket-pistol'])] };
+      w.combat.equip('pocket-pistol');
+      return { h: +npc.h.toFixed(2), toes: shoot(0.15), body: shoot(1.0), headTop: shoot(npc.h - 0.15) };
+    } finally {
+      Object.assign(npc, { x: nKeep.x, z: nKeep.z, y: nKeep.y });
+      npc.cs.f = nKeep.f; npc.cs.aggro = nKeep.aggro;
+      w.player.x = keep.x; w.player.y = keep.y; w.player.z = keep.z;
+      w.combat.lo = keep.lo; w.combat._afterSwitch?.();
+      w.wanted = { stars: 0, timer: 0 };
+    }
+  });
+  assert.ok(v54.h > 2.1, `v54: the hit body is as tall as the model (${JSON.stringify(v54)})`);
+  for (const k of ['toes', 'body', 'headTop']) assert.ok(v54[k].locked && v54[k].ring && v54[k].lost > 0, `v54: aiming at the ${k} locks, rings and hits (${JSON.stringify(v54)})`);
+  assert.ok(!v54.toes.head && !v54.body.head && v54.headTop.head, `v54: only the head turns the crosshair gold (${JSON.stringify(v54)})`);
+  assert.equal(v54.headTop.lost, Math.round(v54.body.lost * 1.5), `v54: a headshot does 1.5x (${JSON.stringify(v54)})`);
   // V_53: third person on foot can look up (to a rooftop); the camera stays above the floor.
   const v53 = await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
@@ -1488,7 +1529,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     const w = window.__punchFace.getWorld3D();
     const car = w.cars.find((c) => c.kind === 'car' && !c.spec?.police && c.mesh.paintTargets?.length);
     const ud = car.mesh.userData;
-    const art = await import('/js/world3d-art.js?v=53');
+    const art = await import('/js/world3d-art.js?v=54');
     const before = car.mesh.paintTargets[0].material;
     art.repaintVehicle3D(car.mesh, '#33cc66');
     const repainted = car.mesh.paintTargets[0].material !== before;
