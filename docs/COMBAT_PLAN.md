@@ -365,5 +365,5 @@ Facts for the plan:
 
 ## What V_52 shipped
 
-- Owner report (screenshot): the lock ring sat on an NPC far from the crosshair and the shot still hit them. The V_23 soft lock-on looked about 29 degrees either side of the camera's facing. Ranged weapons now lock only onto a body within 45 px of the crosshair (80 px on touch), measured on screen so a scope narrows it; anything else gets no ring and the shot goes where the crosshair points. Melee keeps its short close-range lock.
+- Owner report (screenshot): the lock ring sat on an NPC far from the crosshair and the shot still hit them. The V_23 soft lock-on looked about 29 degrees either side of the camera's facing. Ranged weapons now lock only onto a body within 45 px of the crosshair (80 px on touch), measured on screen so a scope narrows it; anything else gets no ring and the shot goes where the crosshair points. Melee keeps its short close-range lock, and anyone within 3 m in front still locks (in third person they sit below the crosshair).
 
