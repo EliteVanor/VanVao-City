@@ -1,20 +1,20 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, rewardOpensCinema } from './game-logic.js?v=59';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=59';
-import { loadJSON, saveJSON } from './storage.js?v=59';
-import { loadFriendFace } from './face.js?v=59';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=59';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=59';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=59';
-import { Entrance } from './entrance.js?v=59';
-import { setBoil } from './crayon.js?v=59';
-import { loadRewards, RewardPopup } from './rewards.js?v=59';
-import { PrizeCinema } from './cinema.js?v=59';
-import { getBlob } from './storage.js?v=59';
-import * as audio from './audio.js?v=59';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=59';
-import { createArmory } from './world3d-armory.js?v=59';
+import { TOOLS, rewardOpensCinema } from './game-logic.js?v=60';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=60';
+import { loadJSON, saveJSON } from './storage.js?v=60';
+import { loadFriendFace } from './face.js?v=60';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=60';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=60';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=60';
+import { Entrance } from './entrance.js?v=60';
+import { setBoil } from './crayon.js?v=60';
+import { loadRewards, RewardPopup } from './rewards.js?v=60';
+import { PrizeCinema } from './cinema.js?v=60';
+import { getBlob } from './storage.js?v=60';
+import * as audio from './audio.js?v=60';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=60';
+import { createArmory } from './world3d-armory.js?v=60';
 
 const $ = (id) => document.getElementById(id);
 
@@ -198,15 +198,15 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=59'),
-      import('./world3d-logic.js?v=59'),
-      import('./world3d-events.js?v=59'),
-      import('./world3d-touch.js?v=59'),
+      import('./world3d.js?v=60'),
+      import('./world3d-logic.js?v=60'),
+      import('./world3d-events.js?v=60'),
+      import('./world3d-touch.js?v=60'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=59').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=60').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -286,14 +286,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=59')
+      import('./world3d-perf.js?v=60')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=59')
+      import('./world3d-touch-debug.js?v=60')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }

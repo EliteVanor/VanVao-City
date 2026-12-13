@@ -151,16 +151,17 @@ const URL = process.argv[2] || 'http://localhost:8080/';
 
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=59'),
-      import('./js/world3d-art.js?v=59'),
-      import('./js/audio.js?v=59'),
+    const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix, VEHICLE_SPECS }, artMod, audioMod] = await Promise.all([
+      import('./js/world3d-logic.js?v=60'),
+      import('./js/world3d-art.js?v=60'),
+      import('./js/audio.js?v=60'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
     return {
       running: w?.running,
       cars: w?.cars?.length,
+      carSpecs: VEHICLE_SPECS.length,
       busSeats: bus?.seatCount,
       npcs: w?.npcs?.length,
       npcFaceIds: [...new Set((w?.npcs || []).map((n) => n.faceId).filter(Boolean))].sort(),
@@ -187,7 +188,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(w3dInfo.friendBillboards, 5, 'should have 5 friend-face rooftop billboards');
   assert.ok(w3dInfo.kiosks >= 18, `should track >= 18 interactive kiosks (saw ${w3dInfo.kiosks})`);
   assert.equal(w3dInfo.hasSoccerBall, true, 'stadium should have interactive soccer ball');
-  assert.equal(w3dInfo.cars, 48, `3D world should have 48 vehicles incl. 10 scooters (V_56: twice the moving traffic; V_59: police helicopter) (saw ${w3dInfo.cars})`);
+  // V_60: the world builds one vehicle per spec (the unit test pins the spec count), so adding a vehicle no longer breaks e2e.
+  assert.equal(w3dInfo.cars, w3dInfo.carSpecs, `3D world builds every vehicle spec (saw ${w3dInfo.cars} of ${w3dInfo.carSpecs})`);
   assert.equal(w3dInfo.busSeats, 6, 'Meowami bus should have 6 seats');
   assert.ok(w3dInfo.npcs >= 160, `3D world should have >= 160 lively NPCs (V_57 crowd) (saw ${w3dInfo.npcs})`);
   // V_57: walkers follow the sidewalks and cross only on the zebras, on the cars' red. Steps the
@@ -377,7 +379,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=59');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=60');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -399,7 +401,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=59');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=60');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -806,11 +808,11 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const v21 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const city = await import('/js/world3d-city-logic.js?v=59');
-    const act = await import('/js/world3d-activities-logic.js?v=59');
+    const city = await import('/js/world3d-city-logic.js?v=60');
+    const act = await import('/js/world3d-activities-logic.js?v=60');
     w.wanted = { stars: 0, timer: 0 }; // V_59: boarding a driven car earlier left stars
     w._updateDetailCull?.(true);
-    let driversHidden = 0; let drivers = 0; let laneOff = 0; let laneCars = 0;
+    let driversHidden = 0; let drivers = 0;
     for (const c of w.cars) {
       if (c.npcDriver?.mesh?.root) {
         drivers++;
@@ -818,7 +820,13 @@ const URL = process.argv[2] || 'http://localhost:8080/';
         c.npcDriver.mesh.root.traverse((o) => { if (o.isMesh && !o.layers.isEnabled(0)) hidden = true; });
         if (hidden) driversHidden++;
       }
-      if (c.ai && c.loop && !c.parked && !c.chaseId && !c.entryPt && c.speed > 2) { // V_59: chasing, or driving back onto its lane
+    }
+    // V_60: a car swinging through a corner can be a few metres wide for a moment (big swiftshader frames):
+    // a car counts as off its lane only if it is still off 2 game-seconds later.
+    const laneGap = () => {
+      const out = new Map();
+      for (const c of w.cars) {
+        if (!(c.ai && c.loop && !c.parked && !c.chaseId && !c.entryPt && !c.rejoin && c.speed > 2)) continue; // V_59/V_60: chasing, or driving back onto its lane
         const lane = city.trafficLane(c.loop, c.kind);
         let best = Infinity;
         lane.forEach((a, i) => {
@@ -827,10 +835,18 @@ const URL = process.argv[2] || 'http://localhost:8080/';
           const t = Math.max(0, Math.min(1, ((c.x - a[0]) * dx + (c.z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
           best = Math.min(best, Math.hypot(c.x - a[0] - dx * t, c.z - a[1] - dz * t));
         });
-        laneCars++;
-        if (best > 2.5) laneOff++;
+        out.set(c, best);
       }
-    }
+      return out;
+    };
+    const gap1 = laneGap();
+    const tLane = w.elapsed;
+    for (let i = 0; i < 200 && w.elapsed - tLane < 2; i++) await sleep(100);
+    const gap2 = laneGap();
+    const laneCars = gap1.size;
+    const offCars = [...gap1].filter(([c, g]) => g > 2.5 && (gap2.get(c) ?? 0) > 2.5)
+      .map(([c, g]) => `${c.id}${c.police ? ' police' : ''} ${g.toFixed(1)}/${gap2.get(c).toFixed(1)}m${c.rejoinedAt != null ? ` rejoined ${(w.elapsed - c.rejoinedAt).toFixed(0)}s ago` : ''}`);
+    const laneOff = offCars.length;
     // Gift balloon: stand in the ring for a second.
     if (w.activeDoorBuilding) { await w.exitDoorBuilding(); await sleep(900); }
     if (w.inCar || w.ridingCar) w.toggleVehicle();
@@ -875,12 +891,12 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     w.roomAction(); await sleep(900);
     const down = { floor: w.roomFloor, id: w._roomId() };
     await w.exitDoorBuilding(); await sleep(900);
-    return { drivers, driversHidden, laneCars, laneOff, balloonPopped, sit, up, cat, down };
+    return { drivers, driversHidden, laneCars, laneOff, offCars, balloonPopped, sit, up, cat, down };
   });
   assert.ok(v21.drivers > 3, `cars have NPC drivers (${v21.drivers})`);
   assert.equal(v21.driversHidden, 0, 'no NPC driver is hidden (no frame-only drivers)');
   assert.ok(v21.laneCars > 3, `traffic is moving (${v21.laneCars} cars)`);
-  assert.ok(v21.laneOff <= 1, `cars keep to their right-hand lane (${v21.laneOff} of ${v21.laneCars} off)`);
+  assert.ok(v21.laneOff <= 1, `cars keep to their right-hand lane (${v21.laneOff} of ${v21.laneCars} off: ${v21.offCars.join(', ')})`);
   assert.ok(v21.balloonPopped, 'standing in the ring opens the gift balloon');
   assert.ok(v21.sit.sat && v21.sit.seated === 'sit', 'sat on the nail-table chair');
   assert.ok(Math.abs(v21.sit.yaw + Math.PI / 2) < 1e-6, 'the chair faces the nail table (west)');
@@ -930,7 +946,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(await page.evaluate(() => window.__v23npc.mesh.root.visible), false, 'the dead NPC vanished in a puff');
   const shop23 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=59');
+    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=60');
     const post = BUILDING_INTERACTIONS.find((it) => it.specialAction === 'clearWanted');
     w.cash = 5000;
     const v = w.combat.vendor;
@@ -1040,7 +1056,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.waitForFunction(() => !window.__punchFace.getWorld3D().combat.dead, null, { timeout: 180000 });
   const resp31 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { SPAWN_POINT } = await import('./js/world3d-combat-logic.js?v=59');
+    const { SPAWN_POINT } = await import('./js/world3d-combat-logic.js?v=60');
     return { inCar: !!w.inCar, d: Math.hypot(w.player.x - SPAWN_POINT.x, w.player.z - SPAWN_POINT.z) };
   });
   assert.ok(!resp31.inCar && resp31.d < 3, `V_31: respawn leaves the car and lands at the spawn point ${JSON.stringify(resp31)}`);
@@ -1129,7 +1145,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
       built.push(`differs from closest warmed program at ${JSON.stringify(best)}`);
     }
     w._trauma = 0;
-    const { WEAPON_BY_ID } = await import('/js/world3d-combat-logic.js?v=59');
+    const { WEAPON_BY_ID } = await import('/js/world3d-combat-logic.js?v=60');
     w.combat._shoot(WEAPON_BY_ID['pocket-pistol'], 1);
     const trauma = w._trauma;
     const camBefore = w.camera.position.clone();
@@ -1362,6 +1378,76 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     return !heli.heliChase && !heli.npcDriver && Math.abs(heli.y - heli.wkHome.y) < 0.2;
   }, null, { timeout: 180000 });
   await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.x = 0; w.player.z = 14; w._snapCamera(); });
+  // V_60: a second helicopter joins at 5 stars and circles opposite the first; at 4 it stays home.
+  const v60heli4 = await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); const h2 = w.cars.find((c) => c.policeHeli && c.heliRank === 1); return { chase: Boolean(h2.heliChase), y: +(h2.y - h2.wkHome.y).toFixed(2) }; });
+  assert.deepEqual(v60heli4, { chase: false, y: 0 }, `V_60: the second helicopter stayed home at 4 stars (${JSON.stringify(v60heli4)})`);
+  await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.x = 60; w.player.z = -56; w.player.y = 0; w._snapCamera(); });
+  await page.waitForFunction(() => {
+    const w = window.__punchFace.getWorld3D();
+    w.wanted = { stars: 5, timer: 999 };
+    w.combat.f = { ...w.combat.f, hp: w.combat.f.maxHp };
+    const hs = w.cars.filter((c) => c.policeHeli);
+    if (!hs.every((h) => h.heliChase && h.y > h.wkHome.y + 3)) return false;
+    // both near the player, on opposite sides
+    const d = hs.map((h) => Math.hypot(h.x - w.player.x, h.z - w.player.z));
+    return d.every((x) => x < 22) && Math.hypot(hs[0].x - hs[1].x, hs[0].z - hs[1].z) > 24;
+  }, null, { timeout: 180000 });
+  await page.waitForFunction(() => {
+    const w = window.__punchFace.getWorld3D();
+    w.wanted = { stars: 0, timer: 0 };
+    w.combat.f = { ...w.combat.f, hp: w.combat.f.maxHp };
+    return w.cars.filter((c) => c.policeHeli).every((h) => !h.heliChase && !h.npcDriver && Math.abs(h.y - h.wkHome.y) < 0.2);
+  }, null, { timeout: 180000 });
+  // V_60 (owner: chasing cars piled up and got stuck in buildings, driving straight at the player):
+  // sit in a car on the road by the university, 4 stars, and watch the chase for 30 game seconds.
+  await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    if (w.inCar) w.toggleVehicle();
+    const car = w.cars.find((c) => c.kind === 'car' && !c.ai && !c.police && !c.station && c.wk?.state === 'ok' && !c.seatsState.some((x) => x != null));
+    car.x = 30; car.z = 108; car.y = 0; car.yaw = Math.PI / 2; car.speed = 0;
+    w.player.x = car.x; w.player.z = car.z; w.player.y = 0;
+    w.toggleVehicle();
+    w.wanted = { stars: 4, timer: 999 };
+    const rec = { t0: w.elapsed, stuck: new Map(), maxStuck: 0, minGap: Infinity, near: new Set(), modes: {} };
+    window.__v60 = { rec, car, orig: w._stepTraffic };
+    w._stepTraffic = function (dt, ...rest) {
+      const out = window.__v60.orig.call(this, dt, ...rest);
+      const me = this.inCar || this.player;
+      const chasers = this.cars.filter((c) => c.police && c.ai && c.chaseId && !c.policeHeli && c.wk?.state === 'ok');
+      for (const c of chasers) {
+        const d = Math.hypot(c.x - me.x, c.z - me.z);
+        const slow = Math.abs(c.speed) < 1.5 && d > 14;
+        const t = slow ? (rec.stuck.get(c.id) || 0) + dt : 0;
+        rec.stuck.set(c.id, t);
+        rec.maxStuck = Math.max(rec.maxStuck, t);
+        if (d < 30) rec.near.add(c.id);
+        rec.modes[c.chaseMode] = (rec.modes[c.chaseMode] || 0) + 1;
+      }
+      for (let i = 0; i < chasers.length; i++) for (let j = i + 1; j < chasers.length; j++) {
+        rec.minGap = Math.min(rec.minGap, Math.hypot(chasers[i].x - chasers[j].x, chasers[i].z - chasers[j].z));
+      }
+      return out;
+    };
+  });
+  await page.waitForFunction(() => {
+    const w = window.__punchFace.getWorld3D(); const v = window.__v60;
+    w.wanted = { stars: 4, timer: 999 };
+    w.combat.f = { ...w.combat.f, hp: w.combat.f.maxHp };
+    if (v.car.wk) v.car.wk = { ...v.car.wk, hp: v.car.wk.max, state: 'ok', fuse: 0 };
+    return w.elapsed - v.rec.t0 >= 30;
+  }, null, { timeout: 180000 });
+  const v60chase = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D(); const v = window.__v60;
+    w._stepTraffic = v.orig;
+    const r = { maxStuck: +v.rec.maxStuck.toFixed(2), minGap: +v.rec.minGap.toFixed(2), near: v.rec.near.size, modes: v.rec.modes, carHp: v.car.wk?.hp };
+    w.wanted = { stars: 0, timer: 0 };
+    if (w.inCar) w.toggleVehicle();
+    return r;
+  });
+  assert.ok(v60chase.near >= 3, `V_60: police cars reach the player along the roads (${JSON.stringify(v60chase)})`);
+  assert.ok(v60chase.maxStuck < 3, `V_60: no chasing car stays stuck (${JSON.stringify(v60chase)})`);
+  assert.ok(v60chase.minGap > 1.5, `V_60: chasing cars never sit inside each other (${JSON.stringify(v60chase)})`);
+  assert.ok(v60chase.modes.route > 0 && (v60chase.modes.ram || 0) + (v60chase.modes.slot || 0) > 0, `V_60: they follow the road, then close in (${JSON.stringify(v60chase)})`);
 
   // V_29: the static city is merged by area. Shadow stand-ins cast only in the shadow pass, and after
   // all of the above (driving, day/night, weather, fights, wrecks, police fire) nothing that was
@@ -1416,7 +1502,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // the gate becomes the HUD goal, and the ghost replays on the next lap.
   const v50 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const T = await import('/js/world3d-trial-logic.js?v=59');
+    const T = await import('/js/world3d-trial-logic.js?v=60');
     const keep = { inCar: w.inCar, cash: w.cash };
     const car = { kind: 'car', x: T.TRIAL_COURSE.start.x - 20, z: T.TRIAL_COURSE.start.z, yaw: 0, speed: 20, seatsState: [null, null], seatCount: 2 };
     w.inCar = car;
@@ -1455,9 +1541,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // goes down and hits an NPC on the street; the centre crosshair shows with a weapon only; 200 HP.
   const v51 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const A = await import('/js/world3d-aim-logic.js?v=59');
-    const city = await import('/js/world3d-city-logic.js?v=59');
-    const L = await import('/js/world3d-logic.js?v=59');
+    const A = await import('/js/world3d-aim-logic.js?v=60');
+    const city = await import('/js/world3d-city-logic.js?v=60');
+    const L = await import('/js/world3d-logic.js?v=60');
     const grid = A.boxGrid(A.bulletBoxes(L.BUILDINGS, city.buildingColliders));
     const keep = { x: w.player.x, y: w.player.y, z: w.player.z, lo: w.combat.lo };
     const npc = w.npcs.find((n) => !n.dead && !n.seatedCarId && n.mesh.root.visible && n.cs);
@@ -1705,7 +1791,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     const w = window.__punchFace.getWorld3D();
     const car = w.cars.find((c) => c.kind === 'car' && !c.spec?.police && c.mesh.paintTargets?.length);
     const ud = car.mesh.userData;
-    const art = await import('/js/world3d-art.js?v=59');
+    const art = await import('/js/world3d-art.js?v=60');
     const before = car.mesh.paintTargets[0].material;
     art.repaintVehicle3D(car.mesh, '#33cc66');
     const repainted = car.mesh.paintTargets[0].material !== before;

@@ -8,18 +8,18 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=59';
-import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=59';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=59';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=59';
-import { Combat } from './world3d-combat.js?v=59';
-import { Wrecks } from './world3d-wreck.js?v=59';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=59';
-import { SKINS } from './bodies.js?v=59';
-import { loadJSON, saveJSON } from './storage.js?v=59';
-import { shoulderOffset } from './world3d-aim-logic.js?v=59';
-import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=59';
-import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=59';
+import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=60';
+import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=60';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=60';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=60';
+import { Combat } from './world3d-combat.js?v=60';
+import { Wrecks } from './world3d-wreck.js?v=60';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=60';
+import { SKINS } from './bodies.js?v=60';
+import { loadJSON, saveJSON } from './storage.js?v=60';
+import { shoulderOffset, lineOfSight } from './world3d-aim-logic.js?v=60';
+import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=60';
+import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=60';
 import {
   WORLD, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
   INTERIOR_THEMES, STREET_NPC_NAMES,
@@ -34,21 +34,21 @@ import {
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=59';
+} from './world3d-logic.js?v=60';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved, roadSegments,
-} from './world3d-city-logic.js?v=59';
+} from './world3d-city-logic.js?v=60';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=59';
+} from './world3d-tasks.js?v=60';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall, SOCCER_GOAL_REWARD, EVENT_CONFIG,
-} from './world3d-events.js?v=59';
+} from './world3d-events.js?v=60';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -63,22 +63,22 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=59';
-import { WorldMultiplayer } from './world3d-mp.js?v=59';
-import { mapToWorld, pinTap, pinReached, planRoute, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=59';
-import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES } from './world3d-mp-logic.js?v=59';
-import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=59';
-import { packWeather, packEvent, packBall, sharesEventReward, nearestPlayer, wantedTarget, friendKicker, WORLD_SYNC } from './world3d-worldsync-logic.js?v=59';
-import { theftStars, stationCarsFor, heliWanted, pickStationCars, stepHeliChase, WANTED_MAX } from './world3d-police-logic.js?v=59';
-import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=59';
-import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=59';
-import * as audio from './audio.js?v=59';
-import { buildOutsideVista3D } from './world3d-outside.js?v=59';
+} from './world3d-art.js?v=60';
+import { WorldMultiplayer } from './world3d-mp.js?v=60';
+import { mapToWorld, pinTap, pinReached, planRoute, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=60';
+import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES } from './world3d-mp-logic.js?v=60';
+import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=60';
+import { packWeather, packEvent, packBall, sharesEventReward, nearestPlayer, wantedTarget, friendKicker, WORLD_SYNC } from './world3d-worldsync-logic.js?v=60';
+import { theftStars, theftStarsToAdd, helisFor, stationCarsFor, pickStationCars, stepHeliChase, WANTED_MAX, CHASE, chaseAim, mayRam, advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, pushApart } from './world3d-police-logic.js?v=60';
+import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=60';
+import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=60';
+import * as audio from './audio.js?v=60';
+import { buildOutsideVista3D } from './world3d-outside.js?v=60';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=59';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=59';
+} from './world3d-weather-logic.js?v=60';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=60';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -87,14 +87,14 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=59';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=59';
-import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=59';
+} from './world3d-activities-logic.js?v=60';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=60';
+import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=60';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=59';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=59';
+} from './world3d-room-actions-logic.js?v=60';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=60';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -4121,7 +4121,8 @@ export class World3D {
     near.seatsState = seatRes.seatsState;
 
     this.stuntState = createStuntState();
-    const theft = theftStars(near); // V_59: taking a driven car 1 star, a police vehicle 2
+    // V_59: taking a driven car 1 star, a police vehicle 2; V_60: theft alone stops at 3 stars
+    const theft = theftStarsToAdd(this.wanted?.stars || 0, theftStars(near));
     near.heliChase = false;
     if (near.npcDriver) this._ejectNpcDriver(near);
     this.player.swimming = false;
@@ -5415,17 +5416,30 @@ export class World3D {
         if (!chasing && car.chaseId) {
           // V_59: a chase ended off the road: join the nearest right-hand lane again (not the old waypoint).
           const back = nearestLaneEntry({ [car.loop]: pts }, car.x, car.z);
-          if (back) { car.waypointIdx = back.waypointIdx; car.entryPt = back.pt; }
+          if (back) { car.waypointIdx = back.waypointIdx; car.entryPt = back.pt; car.rejoin = false; }
+          car.chaseRoute = null; car.chaseStuck = null; car.chaseMode = null; car.ramBackUntil = 0; // V_60
         }
         car.chaseId = chaseT ? chaseT.id : null;
         let tx, tz;
+        let chaseAt = null;
         if (chasing) {
-          tx = chaseT.me ? this.player.x : chaseT.x; tz = chaseT.me ? this.player.z : chaseT.z;
+          // V_60: road route from afar, its own slot near the target, ram up close, back out when stuck.
+          chaseAt = this._policeChaseAim(car, chaseT, dt);
+          tx = chaseAt.x; tz = chaseAt.z;
         } else if (car.entryPt) {
           [tx, tz] = car.entryPt;
-          if (Math.hypot(tx - car.x, tz - car.z) < 4.5) car.entryPt = null;
+          if (Math.hypot(tx - car.x, tz - car.z) < 4.5) { car.entryPt = null; car.rejoin = true; }
         } else {
           [tx, tz] = pts[car.waypointIdx];
+          if (car.rejoin) {
+            // V_60: still swinging in from the entry point: rejoined once it is on the lane line, facing along it.
+            const a = pts[(car.waypointIdx - 1 + pts.length) % pts.length];
+            const ldx = tx - a[0]; const ldz = tz - a[1];
+            const t = Math.max(0, Math.min(1, ((car.x - a[0]) * ldx + (car.z - a[1]) * ldz) / (ldx * ldx + ldz * ldz || 1)));
+            const off = Math.hypot(car.x - a[0] - ldx * t, car.z - a[1] - ldz * t);
+            const turn = Math.abs(Math.atan2(Math.sin(car.yaw - Math.atan2(ldx, ldz)), Math.cos(car.yaw - Math.atan2(ldx, ldz))));
+            if (off < 1.5 && turn < 0.3) { car.rejoin = false; car.rejoinedAt = this.elapsed; } // on the line and facing along it
+          }
         }
         const dx = tx - car.x;
         const dz = tz - car.z;
@@ -5502,13 +5516,21 @@ export class World3D {
         car.braking = shouldBrake;
         car.boosting = false;
         car.drifting = false;
-        car.yaw = lerpAngle(car.yaw, Math.atan2(dx, dz), Math.min(1, dt * (chasing ? 3.5 : 4.2)));
-        const targetSpd = shouldBrake ? 0 : (chasing ? 15 : (car.bus ? 9.2 : car.kind === 'bike' ? 9.8 : 11.2));
+        // A car backing out turns its nose toward the aim more slowly (a three-point turn).
+        car.yaw = lerpAngle(car.yaw, Math.atan2(dx, dz), Math.min(1, dt * (chaseAt?.reverse ? 1.6 : chasing ? 3.5 : 4.2)));
+        const targetSpd = shouldBrake ? 0 : (chaseAt ? chaseAt.speed : (car.bus ? 9.2 : car.kind === 'bike' ? 9.8 : 11.2));
         car.speed += (targetSpd - car.speed) * Math.min(1, dt * (shouldBrake ? 7 : 3.8));
         const next = stepVehicle(car, { throttle: 0, steer: 0 }, dt);
         car.x = next.x;
         car.z = next.z;
+        car.chaseHitWall = Boolean(next.hitWall);
         if (next.hitWall) car.speed *= 0.3;
+        if (chasing) {
+          // V_60: a chaser never ends up inside another one, nor pushed into a wall.
+          const out = pushApart(car, this._chasers || []);
+          const col = resolveBuildingCollisions(out.x, out.z, 1.9, BUILDINGS, car.y || 0, { solidEnterable: true });
+          car.x = col.x; car.z = col.z;
+        }
       } else if (car.heliChase && car !== this.inCar) {
         this._stepPoliceHeli(car, dt);
       } else if (car !== this.inCar) {
@@ -5609,12 +5631,26 @@ export class World3D {
           const ang = Math.atan2(this.inCar.x - car.x, this.inCar.z - car.z);
           this.inCar.x += Math.sin(ang) * push;
           this.inCar.z += Math.cos(ang) * push;
-          const before = this.inCar.speed;
-          this.inCar.speed *= -0.35;
-          audio.play('bonk');
-          // V_26: both cars take the crash (the other one takes a bit less).
-          this.wrecks?.crash(this.inCar, before, this.inCar.speed, car);
-          if (car.police) this._triggerWanted();
+          // V_60: a police car ramming you is their crash, not yours: it hits your car at its own speed
+          // (once a second) and gives no star. Bumping into police yourself still does.
+          const policeRam = car.police && car.chaseId && car.chaseMode === 'ram';
+          if (policeRam) {
+            if ((car.ramCd || 0) <= this.elapsed) {
+              car.ramCd = this.elapsed + 1;
+              car.ramBackUntil = this.elapsed + CHASE.ramBackS; // pull back, then come again
+              audio.play('bonk');
+              this.wrecks?.crash(this.inCar, Math.abs(car.speed), 0);
+              this.shake?.(0.35);
+              car.speed *= 0.3;
+            }
+          } else {
+            const before = this.inCar.speed;
+            this.inCar.speed *= -0.35;
+            audio.play('bonk');
+            // V_26: both cars take the crash (the other one takes a bit less).
+            this.wrecks?.crash(this.inCar, before, this.inCar.speed, car);
+            if (car.police) this._triggerWanted();
+          }
         }
       }
     }
@@ -6339,14 +6375,69 @@ export class World3D {
     const top = wanted.reduce((a, p) => (!a || p.stars > a.stars ? p : a), null);
     const stars = top ? top.stars : 0;
     for (const car of pickStationCars(this.cars, top, stationCarsFor(stars))) this._sendOutPoliceCar(car);
-    const heli = this._policeHeli ||= this.cars.find((c) => c.policeHeli) || null;
-    if (heli && heliWanted(stars) && !heli.heliChase && heli !== this.inCar && !heli.remoteDriverId
-      && vehicleDrivable(heli.wk) && !(heli.seatsState || []).some((o) => o != null)) {
+    // V_59/V_60: one police helicopter at 4 stars, a second at 5.
+    this._policeHelis ||= this.cars.filter((c) => c.policeHeli).sort((a, b) => (a.heliRank || 0) - (b.heliRank || 0));
+    const want = helisFor(stars);
+    for (const heli of this._policeHelis) {
+      if ((heli.heliRank || 0) >= want || heli.heliChase || heli === this.inCar || heli.remoteDriverId
+        || !vehicleDrivable(heli.wk) || (heli.seatsState || []).some((o) => o != null)) continue;
       heli.heliChase = true;
-      heli.heliAng = Math.atan2(heli.z - top.z, heli.x - top.x);
+      const lead = this._policeHelis.find((h) => h !== heli && h.heliChase);
+      heli.heliAng = lead ? lead.heliAng : Math.atan2(heli.z - top.z, heli.x - top.x);
       this._seatNpcDriver(heli);
-      if (top.me) this.cb.onToast?.('🚁 Trực thăng cảnh sát đang tới!');
+      if (top.me) this.cb.onToast?.(heli.heliRank ? '🚁🚁 Thêm một trực thăng cảnh sát!' : '🚁 Trực thăng cảnh sát đang tới!');
     }
+    // V_60: chasers spread around their target. Slots go nearest first (so the nearest ram), and are
+    // handed out again once a second, not every frame, so nobody swaps slots back and forth.
+    const chasers = this.cars.filter((c) => c.police && c.ai && c.chaseId && !c.policeHeli);
+    this._chasers = chasers;
+    if (this.elapsed - (this._slotAt ?? -Infinity) < 1) return;
+    this._slotAt = this.elapsed;
+    const pos = new Map(this._worldPlayers().map((p) => [p.id, p]));
+    const byTarget = new Map();
+    for (const c of chasers) {
+      const t = pos.get(c.chaseId);
+      c._slotD = t ? Math.hypot(t.x - c.x, t.z - c.z) : Infinity;
+      if (!byTarget.has(c.chaseId)) byTarget.set(c.chaseId, []);
+      byTarget.get(c.chaseId).push(c);
+    }
+    for (const list of byTarget.values()) {
+      list.sort((a, b) => a._slotD - b._slotD).forEach((c, i) => { c.chaseSlot = i; });
+    }
+  }
+
+  /**
+   * V_60: where a chasing police car drives this frame. Far away or behind a building: along the road
+   * route (planned again every second). Close with a clear line: its own slot around the target, and
+   * into the target (ram) up close. Other chasers push it aside; stuck against something, it backs out.
+   * Returns { x, z, speed, reverse, mode }.
+   */
+  _policeChaseAim(car, chaseT, dt) {
+    const veh = chaseT.me ? this.inCar : null;
+    const at = chaseT.me ? (veh || this.player) : (chaseT.rp || chaseT);
+    const target = {
+      x: at.x, z: at.z,
+      yaw: veh ? veh.yaw : chaseT.me ? this.player.yaw : (chaseT.rp?.yaw || 0),
+      speed: veh ? veh.speed || 0 : 0,
+    };
+    const dist = Math.hypot(target.x - car.x, target.z - car.z);
+    const grid = this.combat?.grid;
+    const clear = dist <= CHASE.directM && (!grid || lineOfSight({ x: car.x, y: (car.y || 0) + 1, z: car.z }, { x: target.x, y: (at.y || 0) + 1, z: target.z }, grid));
+    if (!(clear && dist <= CHASE.directM)) {
+      if (chaseNeedsReplan(car.chaseRoute, target, this.elapsed)) {
+        const r = planRoute(car.x, car.z, target.x, target.z);
+        car.chaseRoute = { points: r.points, i: 1, at: this.elapsed };
+      }
+      car.chaseRoute.i = advanceRoute(car.chaseRoute, car);
+    }
+    const aim = chaseAim(car, target, car.chaseSlot || 0, clear, car.chaseRoute, { canRam: mayRam(car.chaseSlot || 0, this.elapsed, car.ramBackUntil) });
+    const others = this._chasers || [];
+    const p = aim.mode === 'ram' ? aim : spreadAim(aim, car, others);
+    const stuck = stepStuck(car.chaseStuck, { speed: car.speed, want: aim.speed, hitWall: car.chaseHitWall, dt });
+    car.chaseStuck = stuck.st;
+    const ease = aim.mode !== 'ram' && chaserAhead(car, others);
+    car.chaseMode = stuck.reverse ? 'reverse' : aim.mode;
+    return { x: p.x, z: p.z, speed: stuck.reverse ? CHASE.reverseSpeed : ease ? aim.speed * 0.45 : aim.speed, reverse: stuck.reverse, mode: car.chaseMode };
   }
 
   /** V_59: a station police car leaves its bay with an officer and joins the closest lane (then the chase). */
@@ -6361,15 +6452,18 @@ export class World3D {
   _stepPoliceHeli(car, dt) {
     if (!vehicleDrivable(car.wk)) { car.heliChase = false; return; }
     const players = this._worldPlayers();
-    const t = heliWanted(Math.max(0, ...players.filter((p) => !p.dead).map((p) => p.stars || 0)))
-      ? wantedTarget(players, car) : null;
+    const stars = Math.max(0, ...players.filter((p) => !p.dead).map((p) => p.stars || 0));
+    const t = helisFor(stars) > (car.heliRank || 0) ? wantedTarget(players, car) : null;
     let target = null;
     if (t) {
       const at = t.me ? (this.inCar || this.player) : t;
       target = { x: at.x, z: at.z, ground: t.me ? (at.y || 0) : (t.rp?.y || 0) };
     }
     const home = car.wkHome || { x: car.x, y: car.y, z: car.z };
-    const next = stepHeliChase({ x: car.x, y: car.y || 0, z: car.z, yaw: car.yaw, ang: car.heliAng }, target, home, dt);
+    // V_60: the second helicopter keeps the first one's angle and circles opposite it.
+    const lead = car.heliRank ? this._policeHelis?.find((h) => h !== car && h.heliChase) : null;
+    if (lead && target) car.heliAng = lead.heliAng;
+    const next = stepHeliChase({ x: car.x, y: car.y || 0, z: car.z, yaw: car.yaw, ang: car.heliAng }, target, home, dt, car.heliRank ? Math.PI : 0);
     car.x = next.x; car.y = next.y; car.z = next.z;
     car.heliAng = next.ang;
     car.yaw = lerpAngle(car.yaw, next.yaw, Math.min(1, dt * 3));

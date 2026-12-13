@@ -67,7 +67,7 @@ const init = () => {
 
   // Guest walks into the sea, so the game itself switches to swimming.
   const sea = await guest.evaluate(async () => {
-    const L = await import('./js/world3d-logic.js?v=59');
+    const L = await import('./js/world3d-logic.js?v=60');
     const w = window.__punchFace.getWorld3D();
     let s = null;
     for (let x = 200; x < 260 && !s; x += 2) if (L.isWaterPoint(x, 40) && L.isWaterPoint(x + 8, 40)) s = { x: x + 4, z: 40 };
@@ -78,7 +78,7 @@ const init = () => {
   await guest.waitForFunction(() => window.__punchFace.getWorld3D().player.swimming, null, { timeout: 15000 });
   await host.waitForFunction(() => [...window.__punchFace.getWorld3D().remotePlayers.values()][0].pose === 'swim', null, { timeout: 10000 });
   // The remote height eases down from the glide (36 m), slower at headless fps: wait for it to settle.
-  await host.waitForFunction(() => [...window.__punchFace.getWorld3D().remotePlayers.values()][0].mesh.root.position.y < -0.7, null, { timeout: 10000 }).catch(() => {});
+  await host.waitForFunction(() => [...window.__punchFace.getWorld3D().remotePlayers.values()][0].mesh.root.position.y < -0.7, null, { timeout: 180000 }).catch(() => {}); // game progress: 180 s
   const swim = await host.evaluate(() => { const rp = [...window.__punchFace.getWorld3D().remotePlayers.values()][0]; return { pose: rp.pose, chute: Boolean(rp.chute?.visible), rootY: +rp.mesh.root.position.y.toFixed(2) }; });
   if (OUT) await host.screenshot({ path: OUT + '/coop2-host-sees-swim.png' });
 
@@ -205,7 +205,8 @@ const init = () => {
   const guestId = await guest.evaluate(() => window.__punchFace.getWorld3D().mp.myId);
   const npc57 = await guest.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
-    const fresh = w.npcs.filter((n) => !n.dead && !n.seatedCarId && n.net && w.elapsed - n.net.at < 1.2 && n.job !== 'police');
+    // V_60: a sidewalk walker (the keeper brings walkers back anywhere far away; a stall worker only at its own spot).
+    const fresh = w.npcs.filter((n) => !n.dead && !n.seatedCarId && n.walk && n.net && w.elapsed - n.net.at < 1.2 && n.job !== 'police');
     fresh.sort((a, b) => Math.hypot(a.x - 4, a.z - 40) - Math.hypot(b.x - 4, b.z - 40));
     return fresh[0].index;
   });

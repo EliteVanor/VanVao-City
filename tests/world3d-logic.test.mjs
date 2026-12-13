@@ -17,11 +17,11 @@ import {
   stepWanted, addWantedStar, getTimeOfDayPalette,
   normalizeRoomCode, generateRoomCode, isWaterPoint, spendCash, earnCash,
   NPC_FACE_VARIANTS, pickNpcFaceVariant,
-} from '../js/world3d-logic.js?v=59';
-import { doorPoint } from '../js/world3d-city-logic.js?v=59';
-import { TASK_TYPES, generateRandomTask } from '../js/world3d-tasks.js?v=59';
-import { TOY_ITEMS, STREET_EVENT_TYPES, STREET_EVENT_SPOTS, spawnStreetEvent } from '../js/world3d-events.js?v=59';
-import { DEFAULT_REWARDS } from '../js/defaults.js?v=59';
+} from '../js/world3d-logic.js?v=60';
+import { doorPoint } from '../js/world3d-city-logic.js?v=60';
+import { TASK_TYPES, generateRandomTask } from '../js/world3d-tasks.js?v=60';
+import { TOY_ITEMS, STREET_EVENT_TYPES, STREET_EVENT_SPOTS, spawnStreetEvent } from '../js/world3d-events.js?v=60';
+import { DEFAULT_REWARDS } from '../js/defaults.js?v=60';
 
 // === 1. MAP EXPANSION & 12 DISTRICTS ===
 
@@ -460,7 +460,7 @@ test('crayon cash wallet spends safely and earns rewards', () => {
 // === 7. MULTI-SEAT VEHICLES (18 VEHICLES), NITRO & DRIFT PHYSICS ===
 
 test('VEHICLE_SPECS defines 32 multi-seat vehicles with exact seat capacities (V_16: +2 patrol cars, +8 parked in stations; V_21: +4 scooters; V_56: +15 traffic)', () => {
-  assert.equal(VEHICLE_SPECS.length, 48); // V_59: police helicopter
+  assert.equal(VEHICLE_SPECS.length, 49); // V_59: police helicopter, V_60: a second one
   const byId = new Map(VEHICLE_SPECS.map((v) => [v.id, v]));
 
   assert.equal(byId.get('meowami-bus')?.seatCount, 6);

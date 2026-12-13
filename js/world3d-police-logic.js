@@ -2,9 +2,12 @@
 //
 // 1★: the patrol cars chase; police cars and officers shoot at a wanted player's car.
 // 3★: police shoot a player on foot too (POLICE_FIRE.stars), and station cars join the chase.
-// 4★: every station car plus the police helicopter. 5★: more shooters, and the helicopter fires faster.
+// 4★: every station car plus the police helicopter. 5★: more shooters, a second helicopter, faster fire.
+// V_60: stealing alone stops at 3★; chasing cars follow the roads, spread around the target, ram it
+// up close, keep apart from each other, and back out when stuck.
 
 export const WANTED_MAX = 5;
+export const THEFT_STAR_CAP = 3; // V_60: car theft alone never goes past this
 
 export const POLICE_RESPONSE = {
   // station police cars sent out, by stars (index = stars)
@@ -34,6 +37,16 @@ export function theftStars(car) {
   if (car.police) return 2;
   if (car.npcDriver && LAND.has(car.kind)) return 1;
   return 0;
+}
+
+/** V_60: stars a theft really adds now: never past THEFT_STAR_CAP (other crimes can still go higher). */
+export function theftStarsToAdd(stars, add) {
+  return Math.max(0, Math.min(add | 0, THEFT_STAR_CAP - (stars | 0)));
+}
+
+/** V_60: police helicopters in the air by stars: 1 at 4★, 2 at 5★. */
+export function helisFor(stars) {
+  return stars >= 5 ? 2 : stars >= POLICE_RESPONSE.heliStars ? 1 : 0;
 }
 
 export function stationCarsFor(stars) {
@@ -75,14 +88,14 @@ export function pickStationCars(cars, target, want) {
  * heli { x, y, z, yaw, ang }, target { x, z, ground } (null: go home to `home` { x, y, z }).
  * Returns { x, y, z, yaw, ang, speed, landed }.
  */
-export function stepHeliChase(heli, target, home, dt) {
+export function stepHeliChase(heli, target, home, dt, phase = 0) {
   dt = Math.max(0, dt || 0);
   let ang = heli.ang || 0;
   let gx, gy, gz;
   if (target) {
     ang += HELI_CHASE.orbitRate * dt;
-    gx = target.x + Math.cos(ang) * HELI_CHASE.orbitR;
-    gz = target.z + Math.sin(ang) * HELI_CHASE.orbitR;
+    gx = target.x + Math.cos(ang + phase) * HELI_CHASE.orbitR; // V_60: the 2nd one circles opposite
+    gz = target.z + Math.sin(ang + phase) * HELI_CHASE.orbitR;
     gy = (target.ground || 0) + HELI_CHASE.height;
   } else {
     gx = home.x; gz = home.z;
@@ -101,4 +114,166 @@ export function stepHeliChase(heli, target, home, dt) {
   const face = target ? Math.atan2(target.x - x, target.z - z) : (dist > 0.5 ? Math.atan2(dx, dz) : heli.yaw);
   const landed = !target && dist < 0.5 && Math.abs(y - home.y) < 0.05;
   return { x, y, z, yaw: face, ang, speed: dt > 0 ? step / dt : 0, landed };
+}
+
+// ---------- V_60: how a police car chases ----------
+
+export const CHASE = {
+  directM: 32, // closer than this with a clear line: leave the road route and go straight
+  ramM: 16, // closer than this: drive into the target (ram)
+  leadS: 0.5, // aim where the target will be this far ahead
+  replanS: 1.0, // plan the road route again this often
+  replanMoveM: 15, // ...or when the target moved this far from the route's end
+  pointReachM: 7, // a route point counts as reached this close
+  separateM: 7, // police cars closer than this push apart
+  speed: 15, // chase speed on the road
+  ramSpeed: 20, // ramming speed
+  stuckS: 1.4, // barely moving this long while trying to drive: stuck
+  stuckSpeed: 1.5,
+  reverseS: 1.1, // back out for this long
+  reverseSpeed: -7,
+  maxRammers: 2, // only the nearest chasers ram; the rest close the ring
+  ramBackS: 1.6, bodyM: 3.4, // after a ram hit, pull back to the slot this long, then ram again
+  slotR: 10, // the ring of slots around the target
+  // slot angles from the target's nose, in degrees: behind first, then its sides, then ahead
+  slotDeg: [180, 135, -135, 90, -90, 45, -45, 0],
+  arriveGain: 1.3, // slot speed = target speed + this x distance to the slot (stops when there)
+};
+
+/** Slot `i` near the target, turned by the target's heading. */
+export function chaseSlot(i, target) {
+  const n = CHASE.slotDeg.length;
+  const a = (CHASE.slotDeg[((i % n) + n) % n] * Math.PI) / 180;
+  const sx = Math.sin(a) * CHASE.slotR; // right
+  const sz = Math.cos(a) * CHASE.slotR; // ahead
+  const yaw = target.yaw || 0;
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  // forward = (sin yaw, cos yaw), right = (cos yaw, -sin yaw)
+  return { x: target.x + sx * c + sz * s, z: target.z - sx * s + sz * c };
+}
+
+/** Where the target will be soon (it keeps its heading and speed). */
+export function leadPoint(target, s = CHASE.leadS) {
+  const v = target.speed || 0;
+  return { x: target.x + Math.sin(target.yaw || 0) * v * s, z: target.z + Math.cos(target.yaw || 0) * v * s };
+}
+
+/**
+ * What a chasing car drives at this frame.
+ * car { x, z }, target { x, z, yaw, speed }, slot index, clear (line of sight), route { points, i } or null,
+ * canRam (only the nearest chasers, and not while pulling back after a hit).
+ * Returns { x, z, mode: 'ram' | 'slot' | 'route', speed }.
+ */
+export function chaseAim(car, target, slot, clear, route, { canRam = true } = {}) {
+  const dist = Math.hypot(target.x - car.x, target.z - car.z);
+  if (clear && canRam && dist <= CHASE.ramM) return { ...leadPoint(target), mode: 'ram', speed: CHASE.ramSpeed };
+  if (clear && dist <= CHASE.directM) {
+    // V_60: close the ring: drive to its slot, matching the target's speed, and stop there.
+    const p = chaseSlot(slot, target);
+    const ds = Math.hypot(p.x - car.x, p.z - car.z);
+    return { ...p, mode: 'slot', speed: Math.min(CHASE.ramSpeed, Math.abs(target.speed || 0) + ds * CHASE.arriveGain) };
+  }
+  const pts = route?.points;
+  if (pts && pts.length > 1) {
+    const p = pts[Math.min(route.i || 1, pts.length - 1)];
+    return { x: p.x, z: p.z, mode: 'route', speed: CHASE.speed };
+  }
+  return { x: target.x, z: target.z, mode: 'route', speed: CHASE.speed };
+}
+
+/** Ram only while one of the nearest few, and not while pulling back after a hit. */
+export function mayRam(slot, now, ramBackUntil = -Infinity) {
+  return slot < CHASE.maxRammers && now >= ramBackUntil;
+}
+
+/** Move along the route: skip every point already within reach. Returns the new index. */
+export function advanceRoute(route, car) {
+  const pts = route?.points || [];
+  let i = Math.max(1, route?.i || 1);
+  while (i < pts.length - 1 && Math.hypot(pts[i].x - car.x, pts[i].z - car.z) < CHASE.pointReachM) i++;
+  return i;
+}
+
+/** Should the chase route be planned again? */
+export function chaseNeedsReplan(route, target, now) {
+  if (!route || !route.points?.length) return true;
+  if (now - (route.at ?? -Infinity) >= CHASE.replanS) return true;
+  const end = route.points[route.points.length - 1];
+  return Math.hypot(end.x - target.x, end.z - target.z) > CHASE.replanMoveM;
+}
+
+/**
+ * Push an aim point away from other chasing police cars near this one, so they do not stack.
+ * Returns the moved aim { x, z } (a ram keeps its aim: the cars meet at the target anyway).
+ */
+export function spreadAim(aim, car, others) {
+  let px = 0;
+  let pz = 0;
+  for (const o of others) {
+    if (o === car) continue;
+    const dx = car.x - o.x;
+    const dz = car.z - o.z;
+    const d = Math.hypot(dx, dz);
+    if (d >= CHASE.separateM || d < 1e-6) continue;
+    const k = (CHASE.separateM - d) / CHASE.separateM;
+    px += (dx / d) * k;
+    pz += (dz / d) * k;
+  }
+  if (!px && !pz) return { x: aim.x, z: aim.z };
+  const reach = Math.max(6, Math.hypot(aim.x - car.x, aim.z - car.z));
+  return { x: aim.x + px * reach * 0.8, z: aim.z + pz * reach * 0.8 };
+}
+
+/** Is another chaser right ahead of this car (so it eases off)? */
+export function chaserAhead(car, others, yaw = car.yaw || 0) {
+  const fx = Math.sin(yaw);
+  const fz = Math.cos(yaw);
+  for (const o of others) {
+    if (o === car) continue;
+    const dx = o.x - car.x;
+    const dz = o.z - car.z;
+    const ahead = dx * fx + dz * fz;
+    if (ahead > 0 && ahead < CHASE.separateM && Math.abs(dx * fz - dz * fx) < 2.4) return true;
+  }
+  return false;
+}
+
+/**
+ * Stuck watch: st { t, back }. Trying to drive but hardly moving for stuckS starts a back-out of
+ * reverseS. Returns { st, reverse }.
+ */
+export function stepStuck(st, { speed = 0, want = 0, hitWall = false, dt = 0 } = {}) {
+  dt = Math.max(0, dt || 0);
+  const s = { t: st?.t || 0, back: st?.back || 0 };
+  if (s.back > 0) {
+    s.back = Math.max(0, s.back - dt);
+    return { st: s, reverse: s.back > 0 };
+  }
+  const trying = want > CHASE.stuckSpeed * 2;
+  s.t = trying && (Math.abs(speed) < CHASE.stuckSpeed || hitWall) ? s.t + dt : 0;
+  if (s.t >= CHASE.stuckS) {
+    s.t = 0;
+    s.back = CHASE.reverseS;
+    return { st: s, reverse: true };
+  }
+  return { st: s, reverse: false };
+}
+
+/** V_60: two chasers never sit inside each other: push this car out of any other closer than `bodyM`. */
+export function pushApart(car, others, bodyM = CHASE.bodyM) {
+  let x = car.x;
+  let z = car.z;
+  for (const o of others) {
+    if (o === car) continue;
+    const dx = x - o.x;
+    const dz = z - o.z;
+    const d = Math.hypot(dx, dz);
+    if (d >= bodyM) continue;
+    const ux = d > 1e-6 ? dx / d : 1;
+    const uz = d > 1e-6 ? dz / d : 0;
+    x = o.x + ux * bodyM;
+    z = o.z + uz * bodyM;
+  }
+  return { x, z };
 }

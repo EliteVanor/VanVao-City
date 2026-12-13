@@ -3,10 +3,10 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=59';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=60';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=59';
+} from './world3d-city-logic.js?v=60';
 
 export const WORLD = {
   minX: -320,
@@ -1735,7 +1735,9 @@ export const VEHICLE_SPECS = [
   ...stationVehicleSpecs(),
 
   // V_59: the police helicopter waits on the helipad of the police HQ and takes off at 4 stars
-  makeVehicleSpec({ id: 'police-heli', kind: 'heli', name: 'Trực Thăng Cảnh Sát', color: '#4da6ff', accent: '#ffffff', maxSpeed: 34, accel: 24, turnSpeed: 2.2, police: true, policeHeli: true, x: 80, z: -80, y: 16.22, yaw: 0, parked: true }, SEATS_4_HELI),
+  makeVehicleSpec({ id: 'police-heli', kind: 'heli', name: 'Trực Thăng Cảnh Sát', color: '#4da6ff', accent: '#ffffff', maxSpeed: 34, accel: 24, turnSpeed: 2.2, police: true, policeHeli: true, heliRank: 0, x: 80, z: -80, y: 16.22, yaw: 0, parked: true }, SEATS_4_HELI),
+  // V_60: a second one on the West police station roof joins at 5 stars
+  makeVehicleSpec({ id: 'police-heli-2', kind: 'heli', name: 'Trực Thăng Cảnh Sát Tây', color: '#4da6ff', accent: '#ffffff', maxSpeed: 34, accel: 24, turnSpeed: 2.2, police: true, policeHeli: true, heliRank: 1, x: -136, z: 22, y: 12, yaw: 0, parked: true }, SEATS_4_HELI),
 ];
 
 function stationVehicleSpecs() {
@@ -2953,7 +2955,7 @@ export function earnCash(balance, amount) {
 }
 
 // V_32: room codes live with the other co-op trust rules (one source of truth).
-export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=59';
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=60';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [
