@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs';
 import {
   WANTED_MAX, POLICE_RESPONSE, HELI_CHASE, theftStars, stationCarsFor, shootersFor, heliWanted,
   policeMayFire, pickStationCars, stepHeliChase,
-} from '../js/world3d-police-logic.js?v=59';
-import { shotLineTarget, norm3 } from '../js/world3d-aim-logic.js?v=59';
-import { AIM_GLOW, glowLevel } from '../js/world3d-combat-logic.js?v=59';
-import { policeCarCanFire, POLICE_FIRE } from '../js/world3d-wreck-logic.js?v=59';
-import { addWantedStar, VEHICLE_SPECS, getGroundHeight, PLATFORMS } from '../js/world3d-logic.js?v=59';
+} from '../js/world3d-police-logic.js?v=60';
+import { shotLineTarget, norm3 } from '../js/world3d-aim-logic.js?v=60';
+import { AIM_GLOW, glowLevel } from '../js/world3d-combat-logic.js?v=60';
+import { policeCarCanFire, POLICE_FIRE } from '../js/world3d-wreck-logic.js?v=60';
+import { addWantedStar, VEHICLE_SPECS, getGroundHeight, PLATFORMS } from '../js/world3d-logic.js?v=60';
 
 const combat = readFileSync(new URL('../js/world3d-combat.js', import.meta.url), 'utf8');
 const world = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
@@ -42,7 +42,7 @@ test('V_59 theft stars: a driven land car 1, a police vehicle 2, parked cars, bo
   assert.equal(theftStars({ kind: 'car', police: true }), 2, 'parked police car still counts');
   assert.equal(theftStars({ kind: 'heli', police: true, policeHeli: true }), 2);
   assert.equal(theftStars(null), 0);
-  assert.match(world, /const theft = theftStars\(near\)/);
+  assert.match(world, /theftStars\(near\)/); // V_60 caps it (theftStarsToAdd)
 });
 
 test('V_59 stars go to 5 and the police grow with them', () => {

@@ -3,11 +3,11 @@
 // The rules are pure in world3d-wreck-logic.js; world3d.js and world3d-combat.js call the hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=59';
-import * as W from './world3d-wreck-logic.js?v=59';
-import * as PL from './world3d-police-logic.js?v=59';
-import { wreckChange } from './world3d-carsync-logic.js?v=59';
-import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=59';
+import * as audio from './audio.js?v=60';
+import * as W from './world3d-wreck-logic.js?v=60';
+import * as PL from './world3d-police-logic.js?v=60';
+import { wreckChange } from './world3d-carsync-logic.js?v=60';
+import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=60';
 
 const WR = W.WRECK_RULES;
 const CHAR_MAT = new THREE.MeshLambertMaterial({ color: '#2d2926' });
@@ -491,7 +491,7 @@ export class Wrecks {
       const tz = w.inCar ? w.inCar.z : w.player.z;
       const dist = Math.hypot(tx - car.x, tz - car.z);
       const ok = heli
-        ? PL.heliWanted(stars) && dist <= PL.HELI_CHASE.range && car.pcd <= 0 && !w.activeDoorBuilding && !w.combat?.dead
+        ? PL.helisFor(stars) > (car.heliRank || 0) && dist <= PL.HELI_CHASE.range && car.pcd <= 0 && !w.activeDoorBuilding && !w.combat?.dead
         : W.policeCarCanFire({ stars, dist, cd: car.pcd, inRoom: Boolean(w.activeDoorBuilding), dead: Boolean(w.combat?.dead), inCar: Boolean(w.inCar) });
       if (ok) shooters.push({ car, dist, heli });
     }
