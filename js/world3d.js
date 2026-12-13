@@ -5412,6 +5412,11 @@ export class World3D {
         // V_58: police chase the nearest wanted player (on the host that includes friends).
         const chaseT = car.police ? wantedTarget(this._worldPlayers(), car) : null;
         const chasing = Boolean(chaseT);
+        if (!chasing && car.chaseId) {
+          // V_59: a chase ended off the road: join the nearest right-hand lane again (not the old waypoint).
+          const back = nearestLaneEntry({ [car.loop]: pts }, car.x, car.z);
+          if (back) { car.waypointIdx = back.waypointIdx; car.entryPt = back.pt; }
+        }
         car.chaseId = chaseT ? chaseT.id : null;
         let tx, tz;
         if (chasing) {

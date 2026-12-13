@@ -102,3 +102,7 @@ test('V_59 the police helicopter: parked on the HQ helipad, circles the target h
   const still = stepHeliChase({ ...h, ang: 1 }, target, home, -1);
   assert.equal(still.x, h.x, 'a negative dt moves nothing');
 });
+
+test('V_59 a police car that ends a chase drives back onto its lane (not straight to an old waypoint)', () => {
+  assert.match(world, /if \(!chasing && car\.chaseId\) \{[\s\S]{0,200}nearestLaneEntry\(\{ \[car\.loop\]: pts \}, car\.x, car\.z\)/);
+});
