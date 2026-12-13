@@ -92,6 +92,15 @@ export function rayHits3(o, d, targets, range, { pierce = 1, width = 0.4 } = {})
 }
 
 /**
+ * V_59: who a shot along `d` really hits: the first body (or car) on the line within `range`, else
+ * null. The aim glow and the damage both use it, so they always agree.
+ */
+export function shotLineTarget(o, d, targets, range, width = 0.45) {
+  const [first] = rayHits3(o, d, targets, range, { pierce: 1, width });
+  return first ? first.t : null;
+}
+
+/**
  * Solid boxes that stop bullets, from building data: the colliders (walls, with door gaps) up to
  * the building's height, plus a roof slab over buildings whose colliders leave the inside open.
  * `collidersOf(b)` returns [{ minX, maxX, minZ, maxZ }] (buildingColliders in the city logic).

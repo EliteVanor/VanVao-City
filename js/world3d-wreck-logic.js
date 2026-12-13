@@ -1,6 +1,7 @@
 // V_26: vehicle damage, smashable street props, police cars that shoot, and the co-op combat
 // effects packet. Pure: no DOM, no three.js. The runtime lives in world3d-combat.js.
 
+import { policeMayFire } from './world3d-police-logic.js?v=59';
 // ---------- Vehicles ----------
 
 export const WRECK_RULES = {
@@ -228,9 +229,9 @@ export const POLICE_FIRE = {
   maxShooters: 2, // at most this many police cars fire at once
 };
 
-/** Can this police car fire now? */
-export function policeCarCanFire({ stars = 0, dist = Infinity, cd = 0, inRoom = false, dead = false } = {}) {
-  return !inRoom && !dead && stars >= POLICE_FIRE.stars && dist <= POLICE_FIRE.range && cd <= 0;
+/** Can this police car fire now? V_59: at a wanted player's car from 1 star, on foot from `POLICE_FIRE.stars`. */
+export function policeCarCanFire({ stars = 0, dist = Infinity, cd = 0, inRoom = false, dead = false, inCar = false } = {}) {
+  return !inRoom && !dead && policeMayFire({ stars, inCar, footStars: POLICE_FIRE.stars }) && dist <= POLICE_FIRE.range && cd <= 0;
 }
 
 /** Hit chance falls off with distance and the target's speed. */

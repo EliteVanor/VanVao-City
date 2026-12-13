@@ -3,10 +3,11 @@
 // The rules are pure in world3d-wreck-logic.js; world3d.js and world3d-combat.js call the hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=58';
-import * as W from './world3d-wreck-logic.js?v=58';
-import { wreckChange } from './world3d-carsync-logic.js?v=58';
-import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=58';
+import * as audio from './audio.js?v=59';
+import * as W from './world3d-wreck-logic.js?v=59';
+import * as PL from './world3d-police-logic.js?v=59';
+import { wreckChange } from './world3d-carsync-logic.js?v=59';
+import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=59';
 
 const WR = W.WRECK_RULES;
 const CHAR_MAT = new THREE.MeshLambertMaterial({ color: '#2d2926' });
@@ -37,7 +38,7 @@ export class Wrecks {
     this.smoke = [];
     this.flashes = [];
     this.maxSmoke = lite ? 22 : 44;
-    this.stats = { carHits: 0, booms: 0, lit: 0, knocked: 0, resets: 0, respawns: 0, policeShots: 0, policeHits: 0 };
+    this.stats = { carHits: 0, booms: 0, lit: 0, knocked: 0, resets: 0, respawns: 0, policeShots: 0, policeHits: 0, heliShots: 0 };
     for (const car of world.cars) this.initCar(car);
   }
 
@@ -321,6 +322,12 @@ export class Wrecks {
     car.mesh.root.position.set(h.x, h.y, h.z);
     car.mesh.root.rotation.y = h.yaw;
     if (car.wkFire) car.wkFire.visible = false;
+    // V_59: a station car sent out by the wanted level, or the police helicopter, starts over parked.
+    if (car.dispatched || car.policeHeli) {
+      car.dispatched = false;
+      car.heliChase = false;
+      if (!car.homeLoop) { car.ai = false; car.loop = null; this.w._dropNpcDriver?.(car); }
+    }
     if (car.homeLoop) {
       car.ai = true;
       if (vehicleGetsNpcDriver(car)) this.w._seatNpcDriver?.(car);
@@ -467,7 +474,7 @@ export class Wrecks {
     }
   }
 
-  // ---------- police cars shoot at 3 stars ----------
+  // ---------- police shoot (V_59: at a wanted player's car from 1 star, on foot from 3) ----------
 
   _stepPolice(dt) {
     const w = this.w;
@@ -476,22 +483,33 @@ export class Wrecks {
     for (const car of w.cars) {
       if (!car.police || !car.wk) continue;
       car.pcd = Math.max(0, (car.pcd || 0) - dt);
-      if (!car.ai || car.wk.state !== 'ok' || !car.npcDriver) continue;
+      if (car === w.inCar || car.wk.state !== 'ok' || !car.npcDriver) continue;
+      // V_59: the helicopter fires from the air (guests see it airborne from the host's rows).
+      const heli = car.policeHeli && (car.heliChase || (car.y || 0) > (car.wkHome?.y || 0) + 6);
+      if (!car.ai && !heli) continue;
       const tx = w.inCar ? w.inCar.x : w.player.x;
       const tz = w.inCar ? w.inCar.z : w.player.z;
       const dist = Math.hypot(tx - car.x, tz - car.z);
-      if (W.policeCarCanFire({ stars, dist, cd: car.pcd, inRoom: Boolean(w.activeDoorBuilding), dead: Boolean(w.combat?.dead) })) shooters.push({ car, dist });
+      const ok = heli
+        ? PL.heliWanted(stars) && dist <= PL.HELI_CHASE.range && car.pcd <= 0 && !w.activeDoorBuilding && !w.combat?.dead
+        : W.policeCarCanFire({ stars, dist, cd: car.pcd, inRoom: Boolean(w.activeDoorBuilding), dead: Boolean(w.combat?.dead), inCar: Boolean(w.inCar) });
+      if (ok) shooters.push({ car, dist, heli });
     }
     shooters.sort((a, b) => a.dist - b.dist);
-    for (const { car, dist } of shooters.slice(0, W.POLICE_FIRE.maxShooters)) {
-      car.pcd = 1 / W.POLICE_FIRE.rate + Math.random() * 0.3;
+    const cars = shooters.filter((s) => !s.heli).slice(0, PL.shootersFor(stars));
+    for (const { car, dist, heli } of cars.concat(shooters.filter((s) => s.heli))) {
+      const rate = heli ? PL.HELI_CHASE.fireRate[Math.min(PL.WANTED_MAX, stars)] : W.POLICE_FIRE.rate;
+      car.pcd = 1 / rate + Math.random() * 0.3;
       const tgt = w.inCar || w.player;
-      const from = { x: car.x + Math.cos(car.yaw) * 0.9, y: (car.y || 0) + 1.55, z: car.z - Math.sin(car.yaw) * 0.9 };
-      const hit = Math.random() < W.policeHitChance(dist, w.inCar ? w.inCar.speed : 0);
+      const from = heli
+        ? { x: car.x, y: (car.y || 0) + 0.4, z: car.z }
+        : { x: car.x + Math.cos(car.yaw) * 0.9, y: (car.y || 0) + 1.55, z: car.z - Math.sin(car.yaw) * 0.9 };
+      const hit = Math.random() < W.policeHitChance(heli ? dist * 0.6 : dist, w.inCar ? w.inCar.speed : 0);
       const miss = hit ? 0 : 1.1;
       w.combat?._tracer(from, { x: tgt.x + miss, y: (tgt.y || 0) + 1.1, z: tgt.z - miss }, '#bfe3ff');
       audio.play('shot');
       this.stats.policeShots++;
+      if (heli) this.stats.heliShots++;
       if (!hit) continue;
       this.stats.policeHits++;
       if (w.inCar) this.damageCar(w.inCar, W.POLICE_FIRE.dmgCar);
