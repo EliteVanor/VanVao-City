@@ -1408,7 +1408,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     w.player.x = car.x; w.player.z = car.z; w.player.y = 0;
     w.toggleVehicle();
     w.wanted = { stars: 4, timer: 999 };
-    const rec = { t0: w.elapsed, stuck: new Map(), maxStuck: 0, minGap: Infinity, near: new Set(), modes: {} };
+    const rec = { t0: w.elapsed, stuck: new Map(), maxStuck: 0, minGap: Infinity, minHold: Infinity, near: new Set(), modes: {} };
     window.__v60 = { rec, car, orig: w._stepTraffic };
     w._stepTraffic = function (dt, ...rest) {
       const out = window.__v60.orig.call(this, dt, ...rest);
@@ -1421,6 +1421,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
         rec.stuck.set(c.id, t);
         rec.maxStuck = Math.max(rec.maxStuck, t);
         if (d < 30) rec.near.add(c.id);
+        if (c.chaseMode !== 'ram' && this.inCar) rec.minHold = Math.min(rec.minHold, d); // only a rammer touches the player's car
         rec.modes[c.chaseMode] = (rec.modes[c.chaseMode] || 0) + 1;
       }
       for (let i = 0; i < chasers.length; i++) for (let j = i + 1; j < chasers.length; j++) {
@@ -1439,7 +1440,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const v60chase = await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D(); const v = window.__v60;
     w._stepTraffic = v.orig;
-    const r = { maxStuck: +v.rec.maxStuck.toFixed(2), minGap: +v.rec.minGap.toFixed(2), near: v.rec.near.size, modes: v.rec.modes, carHp: v.car.wk?.hp };
+    const r = { maxStuck: +v.rec.maxStuck.toFixed(2), minGap: +v.rec.minGap.toFixed(2), minHold: +v.rec.minHold.toFixed(2), near: v.rec.near.size, modes: v.rec.modes, carHp: v.car.wk?.hp };
     w.wanted = { stars: 0, timer: 0 };
     if (w.inCar) w.toggleVehicle();
     return r;
@@ -1447,6 +1448,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.ok(v60chase.near >= 3, `V_60: police cars reach the player along the roads (${JSON.stringify(v60chase)})`);
   assert.ok(v60chase.maxStuck < 3, `V_60: no chasing car stays stuck (${JSON.stringify(v60chase)})`);
   assert.ok(v60chase.minGap > 1.5, `V_60: chasing cars never sit inside each other (${JSON.stringify(v60chase)})`);
+  assert.ok(v60chase.minHold > 3, `V_60: only a rammer touches the player's car (${JSON.stringify(v60chase)})`);
   assert.ok(v60chase.modes.route > 0 && (v60chase.modes.ram || 0) + (v60chase.modes.slot || 0) > 0, `V_60: they follow the road, then close in (${JSON.stringify(v60chase)})`);
 
   // V_29: the static city is merged by area. Shadow stand-ins cast only in the shadow pass, and after
