@@ -2498,6 +2498,9 @@ export function smoothSteer(current, target, dt, rules = STEER_FEEL) {
   return Math.abs(d) <= rate ? t : c + Math.sign(d) * rate;
 }
 
+/** V_53: m/s² a car above its top speed (nitro released) slows back to it. */
+export const NITRO_TAIL_DECEL = 9;
+
 export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) {
   const step = Math.min(dt, 0.05);
   const kind = car.kind || 'car';
@@ -2546,7 +2549,11 @@ export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) 
     speed -= Math.sign(speed) * brake;
   }
 
-  speed = Math.max(-maxSpd * 0.45, Math.min(maxSpd, speed));
+  // V_53: past the cap (nitro just released) the speed eases down instead of snapping,
+  // so the boost tails off and the drop never reads as a crash.
+  const prevSpeed = Number(car.speed) || 0;
+  const capHi = prevSpeed > maxSpd ? Math.max(maxSpd, prevSpeed - NITRO_TAIL_DECEL * step) : maxSpd;
+  speed = Math.max(-maxSpd * 0.45, Math.min(capHi, speed));
 
   let yaw = car.yaw || 0;
   if (kind === 'heli') {

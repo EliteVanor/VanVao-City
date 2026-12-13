@@ -5031,7 +5031,8 @@ export class World3D {
       }
       if (this._propThudCd > 0) this._propThudCd -= dt;
       // V_26: hitting a wall or a post hard dents the engine (only the speed lost in the hit counts).
-      if (next.hitWall || isGroundCar) this.wrecks?.crash(car, speedBefore, car.speed);
+      // V_53: only a real hit dents the engine; a speed drop alone (nitro released) is no crash.
+      if (crashed) this.wrecks?.crash(car, speedBefore, car.speed);
       if (crashed) this.shake(crashShake(Math.abs(speedBefore) - Math.abs(car.speed)));
       if (isGroundCar) this._stepDriftCombo(dt, car, crashed);
 

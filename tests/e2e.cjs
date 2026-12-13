@@ -1455,6 +1455,33 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     }
   });
   assert.ok(v53.pitch <= -0.8 && v53.lookUp > 0.5 && v53.camY >= 0.4, `v53: the camera looks up from third person and stays above the floor (${JSON.stringify(v53)})`);
+  // V_53 bug: releasing nitro at boosted speed used to dent the engine (the speed cap snapped
+  // down and the crash check read the drop as a hit). Drive the real player step, held in open air.
+  const nitro53 = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    if (w.inCar || w.ridingCar) w.toggleVehicle();
+    const car = w.cars.find((c) => !c.ai && c.kind === 'car' && !c.police && c.wk && (c.y || 0) < 0.5);
+    const home = { x: car.x, z: car.z, yaw: car.yaw, speed: car.speed || 0 };
+    w.player.x = car.x + 1; w.player.z = car.z; w.player.y = 0;
+    w.toggleVehicle();
+    const spot = { x: 0, z: -470 };
+    const hold = () => { car.x = spot.x; car.z = spot.z; car.yaw = 0; };
+    const inp = (nitro) => ({ forward: 1, right: 0, climb: 0, sprint: false, jump: false, nitro, drift: false });
+    const pal = { mode: "day", nightFactor: 0 };
+    const hp0 = car.wk.hp;
+    let top = 0;
+    let worst = 0;
+    try {
+      for (let i = 0; i < 180; i++) { hold(); w._stepPlayer(1 / 30, inp(true), pal); top = Math.max(top, car.speed); }
+      for (let i = 0; i < 90; i++) { hold(); const b = car.speed; w._stepPlayer(1 / 30, inp(false), pal); worst = Math.max(worst, b - car.speed); }
+      return { inCar: w.inCar === car, top: +top.toFixed(1), max: car.maxSpeed, worst: +worst.toFixed(2), lost: hp0 - car.wk.hp, crashes: w.wrecks.stats.carHits };
+    } finally {
+      if (w.inCar) w.toggleVehicle();
+      Object.assign(car, home);
+    }
+  });
+  assert.ok(nitro53.inCar && nitro53.top > nitro53.max + 5, `v53: the car got past top speed on nitro (${JSON.stringify(nitro53)})`);
+  assert.ok(nitro53.lost === 0 && nitro53.worst < 1, `v53: releasing nitro costs no engine HP (${JSON.stringify(nitro53)})`);
   // V_30: each car's paint panels draw as one mesh and each light pair as one; repaint and the
   // per-frame light colour still reach them.
   const v30car = await page.evaluate(async () => {
