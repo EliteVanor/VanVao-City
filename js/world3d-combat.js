@@ -3,17 +3,17 @@
 // and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadJSON, saveJSON } from './storage.js?v=53';
-import * as audio from './audio.js?v=53';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=53';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=53';
-import { buildingColliders } from './world3d-city-logic.js?v=53';
-import * as A from './world3d-aim-logic.js?v=53';
-import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=53';
-import * as C from './world3d-combat-logic.js?v=53';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=53';
-import * as G from './world3d-gear-logic.js?v=53';
-import * as C_FX from './world3d-wreck-logic.js?v=53';
+import { loadJSON, saveJSON } from './storage.js?v=54';
+import * as audio from './audio.js?v=54';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=54';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=54';
+import { buildingColliders } from './world3d-city-logic.js?v=54';
+import * as A from './world3d-aim-logic.js?v=54';
+import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=54';
+import * as C from './world3d-combat-logic.js?v=54';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=54';
+import * as G from './world3d-gear-logic.js?v=54';
+import * as C_FX from './world3d-wreck-logic.js?v=54';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
@@ -61,6 +61,16 @@ const VENDOR_DEFS = {
   pier: { id: 'gun-vendor-pier', title: '🎪 Lều Mặt Nạ', spec: C.PIER_VENDOR, spots: C.PIER_VENDOR_SPOTS, faceTo: [220, -126] },
   armor: { id: 'armor-seller', title: '💪 Ki-ốt Giáp Neon', spec: G.ARMOR_SELLER, spots: G.ARMOR_SELLER_SPOTS, faceTo: [56, -40] },
 };
+
+/** V_54: how tall a character model stands above its root (head to toe, hat on), 1.9 to 3 m. */
+const MODEL_BOX = new THREE.Box3();
+function modelHeight(root) {
+  if (!root) return A.BODY_H;
+  root.updateWorldMatrix(true, true);
+  MODEL_BOX.setFromObject(root);
+  const top = MODEL_BOX.max.y - root.matrixWorld.elements[13];
+  return Number.isFinite(top) ? Math.max(A.BODY_H, Math.min(3, top)) : A.BODY_H;
+}
 
 export class Combat {
   constructor(world, { isSpotClear = () => true } = {}) {
@@ -110,6 +120,7 @@ export class Combat {
     this.reticle = document.getElementById('w3d-reticle');
     this.crosshair = document.getElementById('w3d-crosshair');
     this.onCrosshair = false;
+    this.aimHead = false; // V_54: the crosshair is on a head
   }
 
   // ---- setup ----
@@ -118,6 +129,7 @@ export class Combat {
     const police = npc.job === 'police';
     npc.dead = false;
     npc.r = 0.35;
+    npc.h = modelHeight(npc.mesh?.root); // V_54: the hit body is as tall as the model (head to toe, hat on)
     npc.cs = {
       f: C.newFighter(police ? R.policeHp : R.npcHp),
       temper: C.npcTemperament(npc.job, npc.index),
@@ -496,7 +508,8 @@ export class Combat {
       for (const rp of this.w.remotePlayers?.values?.() || []) {
         if (rp.dead || rp.inCarId || rp.interiorId || !rp.mesh?.root?.visible) continue;
         if (Math.abs(rp.x - p.x) > 120 || Math.abs(rp.z - p.z) > 120) continue;
-        rp.pvpT ||= { isPeer: true, peerId: rp.id, r: 0.4, name: rp.name };
+        this._peerH ||= modelHeight(this.w.playerMesh?.root); // same rig as ours
+        rp.pvpT ||= { isPeer: true, peerId: rp.id, r: 0.4, h: this._peerH, name: rp.name };
         Object.assign(rp.pvpT, { x: rp.x, y: rp.y || 0, z: rp.z, dead: false, name: rp.name });
         out.push(rp.pvpT);
       }
@@ -508,9 +521,11 @@ export class Combat {
   _pickAim(wpn, o, yaw, targets) {
     const reach = C.reachOf(wpn);
     const ray = this._aimRay();
-    const onCross = A.crosshairTarget(ray.pos, ray.dir, o, targets, reach, { sMin: ray.sMin, grid: this.grid });
-    this.onCrosshair = Boolean(onCross);
-    if (onCross) return onCross;
+    const aim = A.crosshairAim(ray.pos, ray.dir, o, targets, reach, { sMin: ray.sMin, grid: this.grid });
+    this.onCrosshair = Boolean(aim);
+    // V_54: the crosshair on the head (never a lock from beside it) makes a headshot.
+    this.aimHead = Boolean(aim?.head) && wpn.mode !== 'melee';
+    if (aim) return aim.t;
     // Melee keeps its short close-range lock (a punch has no crosshair to line up).
     if (wpn.mode === 'melee') return C.pickAimTarget(o, yaw, targets, reach, undefined, { grid: this.grid });
     // V_52: ranged weapons lock only onto a body near the crosshair on screen, never one well off it.
@@ -529,7 +544,7 @@ export class Combat {
    */
   _shotDir(o, t, range) {
     if (t) {
-      const c = A.chestOf(t);
+      const c = A.aimPointOf(t, this.aimHead); // V_54: a headshot flies to the head
       return A.norm3({ x: c.x - o.x, y: c.y - o.y, z: c.z - o.z });
     }
     const ray = this._aimRay();
@@ -607,6 +622,7 @@ export class Combat {
     const o = this._origin();
     const targets = this._targets();
     const t = this.aimTarget && !this.aimTarget.dead ? this.aimTarget : null;
+    const head = Boolean(t && this.aimHead); // V_54: 1.5x on the target the crosshair is on
     const sd = this._shotDir(o, t, wpn.range); // V_51: in 3D (down from a roof, up to one)
     const yaw = t ? Math.atan2(t.x - o.x, t.z - o.z) : this._aimYaw();
     this.w.player.yaw = yaw;
@@ -631,7 +647,7 @@ export class Combat {
       for (const n of chain) {
         const to = A.chestOf(n);
         this._bolt(from, to);
-        this._hitNpc(n, dmg, wpn, yaw);
+        this._hitNpc(n, n === t && head ? dmg * A.HEADSHOT_MUL : dmg, wpn, yaw, n === t && head);
         from = to;
       }
       return;
@@ -670,7 +686,7 @@ export class Combat {
       }
     });
     for (const [car, d] of carDmg) this.w.wrecks?.damageCar(car, d, { byPlayer: true });
-    for (const [n, d] of dmgBy) this._hitNpc(n, d, wpn, yaw);
+    for (const [n, d] of dmgBy) this._hitNpc(n, n === t && head ? d * A.HEADSHOT_MUL : d, wpn, yaw, n === t && head);
     if (wpn.attrs.includes('ricochet') && dmgBy.size) {
       const first = [...dmgBy.keys()][0];
       const next = C.ricochetTarget(first, targets, [...dmgBy.keys()]);
@@ -705,7 +721,7 @@ export class Combat {
     this.lo = r.lo;
     this.cd = 1 / wpn.rate;
     if (Math.random() < 0.3) audio.play('beam');
-    if (t) this._hitNpc(t, wpn.dmg / wpn.rate, wpn, by);
+    if (t) this._hitNpc(t, (wpn.dmg / wpn.rate) * (this.aimHead ? A.HEADSHOT_MUL : 1), wpn, by, this.aimHead);
     if (this.lo.ammo[wpn.id]?.mag === 0) this.reload();
   }
 
@@ -765,8 +781,8 @@ export class Combat {
 
   // ---- hits ----
 
-  _hitNpc(npc, dmg, wpn, yaw) {
-    if (npc?.isPeer) { this._hitPeer(npc, dmg, wpn); return; }
+  _hitNpc(npc, dmg, wpn, yaw, head = false) {
+    if (npc?.isPeer) { this._hitPeer(npc, dmg, wpn, head); return; }
     const cs = npc.cs;
     if (!cs || npc.dead) return;
     const amount = Math.max(1, Math.round(dmg));
@@ -782,7 +798,8 @@ export class Combat {
     else if (this._tickAt !== this.w.elapsed) audio.play('hitTick');
     this._tickAt = this.w.elapsed;
     if (wpn.mode === 'melee') this.w.shake?.(SHAKE_KICK.meleeHit);
-    this._floater(npc.x, (npc.y || 0) + 2.4, npc.z, amount, r.killed);
+    if (head) this.stats.headshots = (this.stats.headshots || 0) + 1;
+    this._floater(npc.x, (npc.y || 0) + 2.4, npc.z, amount, r.killed, head);
     this._sendFx({ k: 'hit', x: npc.x, y: (npc.y || 0) + 1.3, z: npc.z, n: amount });
     const heal = C.lifestealHeal(wpn, r.lost);
     if (heal > 0 && !this.dead) this.f = { ...this.f, hp: Math.min(this.f.maxHp, this.f.hp + heal) };
@@ -807,7 +824,7 @@ export class Combat {
    * V_51: a hit on a co-op friend (PvP on). Their screen checks it and applies the damage
    * (combat.remoteFx 'pvp'); here we only show the hit. No wanted stars for hitting a friend.
    */
-  _hitPeer(t, dmg, wpn) {
+  _hitPeer(t, dmg, wpn, head = false) {
     if (!C.WEAPON_BY_ID[wpn.id]) return; // car blasts and other non-weapon damage stay on each screen
     const amount = Math.max(1, Math.round(dmg));
     this.w.mp?.sendFx?.({ k: 'pvp', to: t.peerId, n: amount, w: wpn.id, x: t.x, y: (t.y || 0) + 1.3, z: t.z });
@@ -817,7 +834,7 @@ export class Combat {
     if (this._tickAt !== this.w.elapsed) audio.play('hitTick');
     this._tickAt = this.w.elapsed;
     if (wpn.mode === 'melee') this.w.shake?.(SHAKE_KICK.meleeHit);
-    this._floater(t.x, (t.y || 0) + 2.4, t.z, amount, false);
+    this._floater(t.x, (t.y || 0) + 2.4, t.z, amount, false, head);
     this._bloodDrop(t.x, (t.y || 0) + 1.3, t.z);
     const heal = C.lifestealHeal(wpn, amount);
     if (heal > 0 && !this.dead) this.f = { ...this.f, hp: Math.min(this.f.maxHp, this.f.hp + heal) };
@@ -1415,11 +1432,11 @@ export class Combat {
     cs.bar.material.map.needsUpdate = true;
   }
 
-  _floater(x, y, z, amount, kill) {
+  _floater(x, y, z, amount, kill, head = false) {
     if (!this.layer) return;
     if (this.floaters.length > 18) { const old = this.floaters.shift(); old.el.remove(); }
     const el = document.createElement('span');
-    el.className = `w3d-dmg${kill ? ' kill' : ''}`;
+    el.className = `w3d-dmg${kill ? ' kill' : ''}${head ? ' head' : ''}`;
     el.textContent = kill ? `💀 ${amount}` : String(amount);
     this.layer.append(el);
     this.floaters.push({ el, x, y, z, t: 0 });
@@ -1460,6 +1477,8 @@ export class Combat {
       }
       const on = show && this.onCrosshair && Boolean(this.aimTarget);
       if (this.crosshair.classList.contains('on') !== on) this.crosshair.classList.toggle('on', on);
+      const head = on && this.aimHead; // V_54: gold on a head
+      if (this.crosshair.classList.contains('head') !== head) this.crosshair.classList.toggle('head', head);
     }
   }
 

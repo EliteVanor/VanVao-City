@@ -1,6 +1,8 @@
 // V_32: co-op trust rules, pure (no DOM, no PeerJS). js/world3d-mp.js runs them.
 // A peer is a stranger with a code: everything it sends is checked against these limits.
 
+import { HEADSHOT_MUL } from './world3d-aim-logic.js?v=54';
+
 export const ROOM_RULES = {
   codeLen: 6,          // generated codes: 32^6 ≈ 1.07 billion, too many to guess by trying
   maxPlayers: 6,       // host included (matches the most car seats)
@@ -188,7 +190,8 @@ export const PVP_RATE = { perS: 24, burst: 30 }; // its own bucket: an 18 shots/
 /** Largest damage one packet may carry for a weapon: every pellet of one pull on one body. */
 export function pvpMaxHit(weapon) {
   if (!weapon) return 0;
-  return Math.ceil((weapon.dmg || 0) * (weapon.pellets || 1) * PVP_RULES.dmgSlack) + 1;
+  // V_54: a headshot does HEADSHOT_MUL (1.5x), so the cap allows it.
+  return Math.ceil((weapon.dmg || 0) * (weapon.pellets || 1) * PVP_RULES.dmgSlack * HEADSHOT_MUL) + 1;
 }
 
 /**

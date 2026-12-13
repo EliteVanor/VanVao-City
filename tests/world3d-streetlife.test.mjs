@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import {
   makeRng, roadSpans, planStreetLife, wireHeight, planPigeons, createPigeon, stepPigeon, PIGEON_RULES, PIGEON_PLAZAS,
   createFootprintTrail, stepFootprints, footprintAlpha, isBeachSand, FOOTPRINT_RULES,
-} from '../js/world3d-streetlife-logic.js?v=53';
-import { WORLD } from '../js/world3d-logic.js?v=53';
+} from '../js/world3d-streetlife-logic.js?v=54';
+import { WORLD } from '../js/world3d-logic.js?v=54';
 
 test('street life plan is deterministic and stays on sidewalks, off roads and intersections', () => {
   const a = planStreetLife({ seed: 5 });
