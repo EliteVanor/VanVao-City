@@ -363,3 +363,7 @@ Facts for the plan:
 - Kept: heals (+60 at the clinic) and regen scale with the bigger pool; armor perks still add their listed HP. Cars a friend drives are not PvP targets (each screen keeps its cars).
 - Not built: damaging a friend's car on their screen, NPCs climbing to roofs, PvP scores.
 
+## What V_52 shipped
+
+- Owner report (screenshot): the lock ring sat on an NPC far from the crosshair and the shot still hit them. The V_23 soft lock-on looked about 29 degrees either side of the camera's facing. Ranged weapons now lock only onto a body within 45 px of the crosshair (80 px on touch), measured on screen so a scope narrows it; anything else gets no ring and the shot goes where the crosshair points. Melee keeps its short close-range lock.
+

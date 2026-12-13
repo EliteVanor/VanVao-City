@@ -3,17 +3,17 @@
 // and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadJSON, saveJSON } from './storage.js?v=51';
-import * as audio from './audio.js?v=51';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=51';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=51';
-import { buildingColliders } from './world3d-city-logic.js?v=51';
-import * as A from './world3d-aim-logic.js?v=51';
-import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=51';
-import * as C from './world3d-combat-logic.js?v=51';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=51';
-import * as G from './world3d-gear-logic.js?v=51';
-import * as C_FX from './world3d-wreck-logic.js?v=51';
+import { loadJSON, saveJSON } from './storage.js?v=52';
+import * as audio from './audio.js?v=52';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=52';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=52';
+import { buildingColliders } from './world3d-city-logic.js?v=52';
+import * as A from './world3d-aim-logic.js?v=52';
+import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=52';
+import * as C from './world3d-combat-logic.js?v=52';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=52';
+import * as G from './world3d-gear-logic.js?v=52';
+import * as C_FX from './world3d-wreck-logic.js?v=52';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
@@ -511,7 +511,13 @@ export class Combat {
     const onCross = A.crosshairTarget(ray.pos, ray.dir, o, targets, reach, { sMin: ray.sMin, grid: this.grid });
     this.onCrosshair = Boolean(onCross);
     if (onCross) return onCross;
-    return C.pickAimTarget(o, yaw, targets, reach, this.scoped ? 0.06 : undefined, { grid: this.grid });
+    // Melee keeps its short close-range lock (a punch has no crosshair to line up).
+    if (wpn.mode === 'melee') return C.pickAimTarget(o, yaw, targets, reach, undefined, { grid: this.grid });
+    // V_52: ranged weapons lock only onto a body near the crosshair on screen, never one well off it.
+    const cam = this.w.camera;
+    const px = this.w.cb?.isTouchLayout?.() ? A.ASSIST_PX.touch : A.ASSIST_PX.mouse;
+    const maxAngle = A.assistAngle(px, cam.fov, this.w.canvas?.clientHeight || innerHeight);
+    return A.crosshairAssist(ray.pos, ray.dir, o, targets, reach, { maxAngle, sMin: ray.sMin, grid: this.grid });
   }
 
   /**

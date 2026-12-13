@@ -234,3 +234,40 @@ export function shoulderOffset(cameraYaw, k = 1) {
   // The camera looks along (-sin yaw, -cos yaw); right of a heading (hx, hz) is (-hz, hx).
   return { x: Math.cos(cameraYaw) * SHOULDER.side * k, y: SHOULDER.up * k, z: -Math.sin(cameraYaw) * SHOULDER.side * k };
 }
+
+// === V_52: lock-on only near the crosshair ===
+// The owner saw the lock ring on someone far from the crosshair, and the shot still hit them.
+// Ranged weapons now lock only onto a body within a small screen radius of the crosshair.
+export const ASSIST_PX = { mouse: 45, touch: 80 };
+
+/** The angle (rad) a radius of `px` pixels around the screen centre covers, for a vertical FOV in degrees. */
+export function assistAngle(px, fovDeg, viewH) {
+  if (!(viewH > 0) || !(px > 0)) return 0;
+  return Math.atan((px / (viewH / 2)) * Math.tan((fovDeg * Math.PI) / 360));
+}
+
+/**
+ * Aim assist: the body whose chest is nearest the crosshair, within `maxAngle` of the camera's
+ * centre ray, past the player (`sMin`), in range of the gun and in its sight. Or null.
+ */
+export function crosshairAssist(cam, dir, o, targets, range, { maxAngle = 0, sMin = 0, grid = null } = {}) {
+  let best = null;
+  let bestA = maxAngle;
+  for (const t of targets) {
+    if (!t || t.dead) continue;
+    const c = chestOf(t);
+    const vx = c.x - cam.x;
+    const vy = c.y - cam.y;
+    const vz = c.z - cam.z;
+    const s = vx * dir.x + vy * dir.y + vz * dir.z;
+    if (s < sMin) continue;
+    const len = Math.hypot(vx, vy, vz) || 1;
+    const ang = Math.acos(Math.max(-1, Math.min(1, s / len)));
+    if (ang > bestA) continue;
+    if (Math.hypot(c.x - o.x, c.y - o.y, c.z - o.z) > range) continue;
+    if (!lineOfSight(o, c, grid)) continue;
+    best = t;
+    bestA = ang;
+  }
+  return best;
+}
