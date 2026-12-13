@@ -248,10 +248,14 @@ const init = () => {
   const ev58 = await host.evaluate(() => { const w = window.__punchFace.getWorld3D(); const e = w.triggerStreetEvent('food_truck'); return { id: e.id, x: e.x, z: e.z }; });
   v58.evSeen = await guest.waitForFunction((id) => window.__punchFace.getWorld3D().streetEventState.activeEvent?.id === id, ev58.id, { timeout: 30000 }).then(() => true, () => false);
   const cash58 = await Promise.all([host, guest].map((pg) => pg.evaluate(() => window.__punchFace.getWorld3D().cash)));
+  // A prize found nearby while the guest stands at the event pays the whole group 300 (V_59: the event spot is
+  // random, so this can happen): only the event's own reward must stay off the host.
+  const prizes58 = await host.evaluate(() => window.__punchFace.getWorld3D().prizes.filter((p) => p.collected).length);
   await host.evaluate((e) => { const w = window.__punchFace.getWorld3D(); w.player.x = e.x + 120; w.player.z = e.z; const a = w.streetEventState.activeEvent; a.progress = a.targetProgress - 0.05; a.timeLeft = 60; }, ev58);
   await guest.evaluate((e) => { const w = window.__punchFace.getWorld3D(); w.player.x = e.x + 1; w.player.z = e.z + 1; w.player.y = 0; }, ev58);
   v58.evPaid = await guest.waitForFunction((c) => { const w = window.__punchFace.getWorld3D(); return !w.streetEventState.activeEvent && w.cash > c; }, cash58[1], { timeout: 60000 }).then(() => true, () => false);
-  v58.hostCash = (await host.evaluate(() => window.__punchFace.getWorld3D().cash)) - cash58[0];
+  v58.prizeFound = (await host.evaluate(() => window.__punchFace.getWorld3D().prizes.filter((p) => p.collected).length)) - prizes58;
+  v58.hostCash = (await host.evaluate(() => window.__punchFace.getWorld3D().cash)) - cash58[0] - 300 * v58.prizeFound;
   // Ball: the guest runs into it; both screens show it in the same place.
   await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); const b = w.soccerState; w.player.x = b.x - 3; w.player.z = b.z; });
   await guest.waitForFunction(() => { const w = window.__punchFace.getWorld3D(); return w.elapsed - (w._hostBallAt ?? -1e9) < 0.5; }, null, { timeout: 30000 });
