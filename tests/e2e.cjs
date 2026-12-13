@@ -1306,7 +1306,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     const driven = w.cars.find((c) => c.kind === 'car' && c.ai && c.npcDriver && !c.police && ok(c));
     const parked = w.cars.find((c) => c.kind === 'car' && !c.ai && !c.npcDriver && !c.police && !c.station && ok(c));
     const out = { driven: take(driven), parked: take(parked) };
-    const pc = w.cars.find((c) => c.police && c.station && !c.dispatched && ok(c));
+    const pc = w.cars.find((c) => c.police && !c.policeHeli && !c.ai && ok(c)) || w.cars.find((c) => c.police && !c.policeHeli && ok(c));
     w.wanted = { stars: 0, timer: 0 };
     w.player.x = pc.x; w.player.z = pc.z; w.player.y = pc.y || 0;
     w.toggleVehicle();
