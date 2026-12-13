@@ -3,17 +3,19 @@
 // and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadJSON, saveJSON } from './storage.js?v=56';
-import * as audio from './audio.js?v=56';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=56';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=56';
-import { buildingColliders } from './world3d-city-logic.js?v=56';
-import * as A from './world3d-aim-logic.js?v=56';
-import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=56';
-import * as C from './world3d-combat-logic.js?v=56';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=56';
-import * as G from './world3d-gear-logic.js?v=56';
-import * as C_FX from './world3d-wreck-logic.js?v=56';
+import { loadJSON, saveJSON } from './storage.js?v=57';
+import * as audio from './audio.js?v=57';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=57';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=57';
+import { buildingColliders } from './world3d-city-logic.js?v=57';
+import * as A from './world3d-aim-logic.js?v=57';
+import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=57';
+import * as C from './world3d-combat-logic.js?v=57';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=57';
+import * as G from './world3d-gear-logic.js?v=57';
+import * as C_FX from './world3d-wreck-logic.js?v=57';
+import { CROWD } from './world3d-crowd-logic.js?v=57';
+import { npcFoe } from './world3d-npcsync-logic.js?v=57';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
@@ -818,6 +820,9 @@ export class Combat {
     const cs = npc.cs;
     if (!cs || npc.dead) return;
     const amount = Math.max(1, Math.round(dmg));
+    // V_57 (guest): the host runs the NPCs. Send the hit; show it here at once (its rows correct the bar).
+    const guest = this.w._isGuest?.();
+    if (guest) this.w.mp?.sendNpcDmg?.({ i: npc.index, n: amount, w: C.WEAPON_BY_ID[wpn.id] ? wpn.id : null, head });
     const r = C.applyDamage(cs.f, amount, wpn.attrs, wpn);
     cs.f = r.f;
     cs.barT = R.npcBarS;
@@ -848,6 +853,7 @@ export class Combat {
     const stars = C.wantedStarsFor({ police: npc.job === 'police', killed: r.killed, firstHit: !cs.hitByPlayer });
     cs.hitByPlayer = true;
     for (let i = 0; i < stars; i++) this.w._triggerWanted?.();
+    if (r.killed && guest) { this.stats.kills++; cs.f = { ...cs.f, hp: 1 }; return; } // the host's row knocks it out
     if (r.killed) this._npcDie(npc);
     else if (Math.random() < 0.25) this.w._showNpcBubble?.(npc, cs.temper === 'flee' ? 'Cứu với!' : 'Dám đánh tôi hả?!');
   }
@@ -931,6 +937,11 @@ export class Combat {
       if (byPlayer) { this._hitNpc(t, dmg * falloff, boom, yaw); continue; }
       const cs = t.cs;
       if (!cs) continue;
+      // V_57 (guest): my car's blast still hurts the host's NPCs: the host applies it.
+      if (this.w._isGuest?.()) {
+        if (!t.isPeer) this.w.mp?.sendNpcDmg?.({ i: t.index, n: Math.max(1, Math.round(dmg * falloff)), w: null, head: false });
+        continue;
+      }
       const r = C.applyDamage(cs.f, Math.max(1, Math.round(dmg * falloff)), boom.attrs, boom);
       cs.f = r.f;
       cs.barT = R.npcBarS;
@@ -987,11 +998,16 @@ export class Combat {
     if (!cs) return false;
     if (npc.dead) return true;
     const w = this.w;
-    const p = w.player;
+    // V_57 (host): an NPC a friend hit fights that friend (their screen takes the blows), else me.
+    const foeId = cs.foeId ? npcFoe(cs.foeId, this._foes(), { from: npc }) : null;
+    if (cs.foeId && !foeId) cs.foeId = null;
+    const rp = foeId ? w.remotePlayers.get(foeId) : null;
+    const p = rp ? { x: rp.x, y: rp.y || 0, z: rp.z } : w.player;
     const dist = Math.hypot(p.x - npc.x, p.z - npc.z);
-    const playerHere = !this.dead && !w.activeDoorBuilding && !w.inCar && !w.ridingCar;
-    let intent = C.npcCombatIntent({ temperament: cs.temper, aggro: cs.aggro, dist, stars: w.wanted?.stars || 0, fleeT: cs.fleeT });
+    const playerHere = rp ? true : !this.dead && !w.activeDoorBuilding && !w.inCar && !w.ridingCar;
+    let intent = C.npcCombatIntent({ temperament: cs.temper, aggro: cs.aggro, dist, stars: rp ? 0 : w.wanted?.stars || 0, fleeT: cs.fleeT });
     if (!playerHere && intent !== 'flee') intent = 'calm';
+    cs.intent = intent; // V_57: guests draw it from the rows
     if (intent === 'calm' && cs.f.stun <= 0) { this._endFlinch(npc); return false; }
     const mul = C.moveMul(cs.f);
     const face = Math.atan2(p.x - npc.x, p.z - npc.z);
@@ -1013,13 +1029,17 @@ export class Combat {
           cs.atkCd = 1 / R.npcFistRate;
           cs.punchT = 0.22;
           audio.play('punch');
-          if (Math.abs((p.y || 0) - (npc.y || 0)) <= 1.8) this.damagePlayer(R.npcFistDmg); // V_51: fists only reach the same level
+          if (Math.abs((p.y || 0) - (npc.y || 0)) <= 1.8) { // V_51: fists only reach the same level
+            if (rp) w.mp?.sendNpcAtk?.(foeId, { i: npc.index, n: R.npcFistDmg, kind: 'punch', hit: true });
+            else this.damagePlayer(R.npcFistDmg);
+          }
         } else {
           cs.atkCd = 1 / R.npcGunRate;
-          this._npcShoot(npc, dist);
+          this._npcShoot(npc, dist, rp ? { id: foeId, at: p } : null);
         }
       }
     }
+    npc.netMoving = speed > 0;
     if (speed > 0) {
       const col = resolveBuildingCollisions(npc.x + Math.sin(npc.yaw) * speed * dt, npc.z + Math.cos(npc.yaw) * speed * dt, 0.6, BUILDINGS, 0, { solidEnterable: true });
       npc.x = col.x; npc.z = col.z;
@@ -1077,8 +1097,8 @@ export class Combat {
     npc.cs.gun = g;
   }
 
-  _npcShoot(npc, dist) {
-    const p = this.w.player;
+  _npcShoot(npc, dist, remote = null) {
+    const p = remote ? remote.at : this.w.player;
     const from = { x: npc.x + Math.sin(npc.yaw) * 0.6, y: (npc.y || 0) + 1.25, z: npc.z + Math.cos(npc.yaw) * 0.6 };
     // V_51: walls and roofs stop NPC bullets too: no shot without a clear line.
     if (!A.lineOfSight(from, { x: p.x, y: (p.y || 0) + 1.2, z: p.z }, this.grid)) return;
@@ -1086,11 +1106,75 @@ export class Combat {
     const miss = hit ? 0 : 0.8;
     this._tracer(from, { x: p.x + miss, y: (p.y || 0) + 1.2, z: p.z - miss }, '#ffd0a0');
     audio.play('shot');
-    if (hit) this.damagePlayer(R.npcGunDmg);
+    // V_57: a friend's screen draws the shot and takes the hit.
+    if (remote) this.w.mp?.sendNpcAtk?.(remote.id, { i: npc.index, n: R.npcGunDmg, kind: 'shot', hit });
+    else if (hit) this.damagePlayer(R.npcGunDmg);
+  }
+
+  /** V_57: the friends an NPC can fight, as npcFoe reads them. */
+  _foes() {
+    const out = new Map();
+    for (const [id, rp] of this.w.remotePlayers || []) {
+      out.set(id, { x: rp.x, z: rp.z, dead: Boolean(rp.dead), inCar: Boolean(rp.inCarId), indoors: Boolean(rp.interiorId) });
+    }
+    return out;
+  }
+
+  /** V_57 (guest): an NPC of the host's attacked me. My own copy of it says where from. */
+  npcAttackedMe(d) {
+    const npc = this.w.npcs[d.i];
+    if (!npc || npc.dead) return;
+    const p = this.w.player;
+    const dist = Math.hypot(npc.x - p.x, npc.z - p.z);
+    if (d.kind === 'punch') {
+      if (dist > 4) return; // too far on this screen: no punch lands
+      npc.cs && (npc.cs.punchT = 0.22);
+      audio.play('punch');
+      this.damagePlayer(d.n);
+      return;
+    }
+    if (dist > 70) return;
+    const from = { x: npc.x + Math.sin(npc.yaw) * 0.6, y: (npc.y || 0) + 1.25, z: npc.z + Math.cos(npc.yaw) * 0.6 };
+    const miss = d.hit ? 0 : 0.8;
+    this._tracer(from, { x: p.x + miss, y: (p.y || 0) + 1.2, z: p.z - miss }, '#ffd0a0');
+    audio.play('shot');
+    if (d.hit) this.damagePlayer(d.n);
+  }
+
+  /** V_57 (host): a friend hit one of my NPCs. Same rules as my own hits, without my score or stars. */
+  remoteNpcHit(d, pid) {
+    const npc = this.w.npcs[d.i];
+    const cs = npc?.cs;
+    if (!cs || npc.dead || npc.seatedCarId) return;
+    const wpn = C.WEAPON_BY_ID[d.w] || { id: 'blast', attrs: [], mode: 'blast' };
+    const r = C.applyDamage(cs.f, Math.max(1, Math.round(d.n)), wpn.attrs, wpn);
+    cs.f = r.f;
+    cs.barT = R.npcBarS;
+    cs.aggro = R.npcAggroS;
+    cs.foeId = pid;
+    if (cs.temper === 'flee') cs.fleeT = R.npcFleeS;
+    cs.flinchT = C.COMBAT_RULES.flinchS;
+    this._drawBar(npc);
+    if (Math.random() < 0.5) this._bloodDrop(npc.x, (npc.y || 0) + 1.3, npc.z);
+    if (r.killed) this._npcDie(npc, { count: false });
+  }
+
+  /** V_57 (guest): the host says this NPC is down. */
+  netDie(npc) {
+    if (npc.dead) return;
+    this._npcDie(npc, { count: false });
+  }
+
+  /** V_57 (guest): the host brought this NPC back (the crowd keeper picked the spot). */
+  netRespawn(npc, row) {
+    if (!npc.dead) return;
+    this._npcRespawn(npc, { x: row.x, z: row.z, walk: null });
   }
 
   _stepNpcTimers(dt) {
     const p = this.w.player;
+    this.keeperT = Math.max(0, (this.keeperT || 0) - dt); // V_57: the crowd keeper's next comeback
+    const guest = this.w._isGuest?.();
     for (const npc of this.w.npcs) {
       const cs = npc.cs;
       if (!cs) continue;
@@ -1102,6 +1186,7 @@ export class Combat {
         if (cs.bar) cs.bar.visible = cs.barT > 0;
       }
       const f = cs.f;
+      if (guest) continue; // V_57: the host ticks bleed, burn and poison; its rows bring the hp
       if (f.bleed > 0 || f.burn > 0 || f.poison > 0 || f.stun > 0 || f.slow > 0) {
         const s = C.stepFighter(f, dt, { regen: false });
         cs.f = s.f;
@@ -1119,16 +1204,17 @@ export class Combat {
     void p;
   }
 
-  _npcDie(npc) {
+  _npcDie(npc, { count = true } = {}) {
     const cs = npc.cs;
     npc.dead = true;
+    npc.crossing = false;
     cs.puffed = false;
-    cs.respawnT = R.npcRespawnS;
+    cs.respawnT = CROWD.respawnS; // V_57: the crowd keeper brings people back sooner
     cs.aggro = 0;
     cs.fleeT = 0;
     this._endFlinch(npc);
     if (cs.bar) cs.bar.visible = false;
-    this.stats.kills++;
+    if (count) this.stats.kills++;
     audio.play('thud');
     if (npc.bubble) { npc.mesh.root.remove(npc.bubble); npc.bubble = null; }
     this._ashify(npc.mesh.root, cs);
@@ -1151,17 +1237,25 @@ export class Combat {
       return;
     }
     root.visible = false;
+    if (this.w._isGuest?.()) return; // V_57: the host's keeper brings them back (netRespawn)
     cs.respawnT -= dt;
-    const p = this.w.player;
-    if (cs.respawnT <= 0 && Math.hypot(p.x - npc.homeX, p.z - npc.homeZ) > 35) this._npcRespawn(npc);
+    // V_57 crowd keeper: one person back every CROWD.respawnS, 60 m+ from every player, out of view.
+    if (cs.respawnT > 0 || this.keeperT > 0) return;
+    const spot = this.w.crowdSpotFor ? this.w.crowdSpotFor(npc) : { x: npc.homeX, z: npc.homeZ, walk: npc.walk };
+    if (!spot) return;
+    this.keeperT = CROWD.respawnS;
+    this._npcRespawn(npc, spot);
   }
 
-  _npcRespawn(npc) {
+  _npcRespawn(npc, spot = { x: npc.homeX, z: npc.homeZ, walk: npc.walk }) {
     const cs = npc.cs;
     this._unashify(npc.mesh.root, cs);
     npc.mesh.root.scale.set(1, 1, 1);
     npc.mesh.root.rotation.z = 0;
-    npc.x = npc.homeX; npc.z = npc.homeZ; npc.y = 0; npc.vy = 0;
+    npc.x = spot.x; npc.z = spot.z; npc.y = 0; npc.vy = 0;
+    if (spot.walk) npc.walk = spot.walk;
+    npc.crossing = false;
+    npc.mesh.root.position.set(npc.x, 0, npc.z);
     npc.dead = false;
     cs.f = C.newFighter(cs.f.maxHp);
     cs.puffed = false;

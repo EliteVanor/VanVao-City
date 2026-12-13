@@ -5,10 +5,11 @@
 import {
   normalizeRoomCode, hostRoomCode, bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName,
   remotePrizeAllowed, RATE_RULES, PVP_RATE,
-} from './world3d-mp-logic.js?v=56';
-import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=56';
-import { cleanPin } from './world3d-gps-logic.js?v=56';
-import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=56';
+} from './world3d-mp-logic.js?v=57';
+import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=57';
+import { cleanPin } from './world3d-gps-logic.js?v=57';
+import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=57';
+import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=57';
 
 const PEER_PREFIX = 'vanngu-3d-';
 const ALLOWED_TOYS = new Set(['confetti', 'balloon', 'boombox', 'skate']);
@@ -87,6 +88,10 @@ export class WorldMultiplayer {
     this.carTimer = 0;
     this._carTick = 0;
     this._carDmgBuckets = new Map();
+    // V_57: NPC sync (host → guests rows; guests' hits to the host; NPC attacks to a guest).
+    this.npcTimer = 0;
+    this._npcTick = 0;
+    this._npcDmgBuckets = new Map();
     this.connected = false;
   }
 
@@ -256,6 +261,7 @@ export class WorldMultiplayer {
     this._prizeAt.delete(pid);
     this._prizeHeld.delete(pid);
     this._carDmgBuckets.delete(pid);
+    this._npcDmgBuckets.delete(pid);
   }
 
   _allowPeerEvent(pid, type) {
@@ -492,6 +498,36 @@ export class WorldMultiplayer {
       return;
     }
 
+    // V_57: the host's NPCs near this guest (and, on a full packet, every knocked-out one).
+    if (msg.t === 'npcs') {
+      if (this.isHost || !Array.isArray(msg.r)) return;
+      const rows = [];
+      for (const raw of msg.r.slice(0, NPC_SYNC.maxRows)) { const row = cleanNpcRow(raw); if (row) rows.push(row); }
+      this.hooks.onNpcs?.(rows, cleanDeadList(msg.d));
+      return;
+    }
+
+    // V_57 (host): a guest hit an NPC. Rate-limited, then the host's combat applies it.
+    if (msg.t === 'npcdmg') {
+      if (!this.isHost) return;
+      const pid = String(fromId);
+      const d = cleanNpcDmg(msg);
+      if (!d) return;
+      const r = bucketAllow(this._npcDmgBuckets.get(pid), this.now(), NPCDMG_RATE);
+      this._npcDmgBuckets.set(pid, r.bucket);
+      if (!r.ok) return;
+      this.hooks.onNpcDmg?.(d, pid);
+      return;
+    }
+
+    // V_57 (guest): one of the host's NPCs punched or shot at me.
+    if (msg.t === 'npcatk') {
+      if (this.isHost) return;
+      const d = cleanNpcAtk(msg);
+      if (d) this.hooks.onNpcAtk?.(d);
+      return;
+    }
+
     // V_56: damage for a car this screen owns, or (host) for a car a guest drives: pass it on.
     if (msg.t === 'cardmg') {
       const pid = this.isHost ? String(fromId) : cleanStr(msg.by, 64, 'host');
@@ -583,6 +619,24 @@ export class WorldMultiplayer {
       });
     }
     // V_56: the host sends each guest the cars around them (and, once a second, every wreck in town).
+    // V_57: the host sends each guest the NPCs around them, ~10 times a second.
+    if (this.isHost && this.hooks.getNpcRows) {
+      this.npcTimer += dt;
+      if (this.npcTimer >= NPC_SYNC.sendS) {
+        this.npcTimer = 0;
+        this._npcTick++;
+        const full = this._npcTick % NPC_SYNC.fullEvery === 0;
+        for (const [id, conn] of this.conns.entries()) {
+          if (!conn.open) continue;
+          const peer = this.peers.get(id);
+          if (!peer) continue;
+          const { r, dead } = this.hooks.getNpcRows(peer, full);
+          const msg = { t: 'npcs', r };
+          if (dead) msg.d = dead;
+          try { conn.send(msg); } catch { /* ignore */ }
+        }
+      }
+    }
     if (this.isHost && this.hooks.getCarRows) {
       this.carTimer += dt;
       if (this.carTimer >= CAR_SYNC.sendS) {
@@ -649,6 +703,18 @@ export class WorldMultiplayer {
     this._broadcast({ t: 'cardmg', car: carId, n, to: to === this.hostId ? null : to });
   }
 
+  /** V_57 (guest): my hit on an NPC, for the host to apply. */
+  sendNpcDmg(d) {
+    if (!this.connected || this.isHost) return;
+    this._broadcast({ t: 'npcdmg', i: d.i, n: d.n, w: d.w || null, head: Boolean(d.head) });
+  }
+
+  /** V_57 (host): an NPC attacked this guest. */
+  sendNpcAtk(pid, d) {
+    const c = this.conns.get(pid);
+    if (c?.open) { try { c.send({ t: 'npcatk', i: d.i, n: d.n, kind: d.kind, hit: Boolean(d.hit) }); } catch { /* ignore */ } }
+  }
+
   /** V_56 (host): someone else already drives that car; tell this guest to get out. */
   denySeat(pid, carId) {
     const c = this.conns.get(pid);
@@ -677,6 +743,7 @@ export class WorldMultiplayer {
     this._pvpBuckets.clear();
     this._stateBuckets.clear();
     this._carDmgBuckets.clear();
+    this._npcDmgBuckets.clear();
     this.hostId = null;
     this._names.clear();
     this._seen.clear();
