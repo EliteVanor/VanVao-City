@@ -3,9 +3,10 @@
 // The rules are pure in world3d-wreck-logic.js; world3d.js and world3d-combat.js call the hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=55';
-import * as W from './world3d-wreck-logic.js?v=55';
-import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=55';
+import * as audio from './audio.js?v=56';
+import * as W from './world3d-wreck-logic.js?v=56';
+import { wreckChange } from './world3d-carsync-logic.js?v=56';
+import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=56';
 
 const WR = W.WRECK_RULES;
 const CHAR_MAT = new THREE.MeshLambertMaterial({ color: '#2d2926' });
@@ -60,23 +61,90 @@ export class Wrecks {
   }
 
   /** Engine damage. `byPlayer` counts toward wanted stars and the blame for the blast. */
-  damageCar(car, dmg, { byPlayer = false, quiet = false } = {}) {
-    if (!car?.wk || car.remoteDriverId) return false;
+  damageCar(car, dmg, { byPlayer = false, quiet = false, remote = false } = {}) {
+    if (!car?.wk) return false;
+    // A friend's car takes hits only with PvP on (V_56: it then goes to them, they own it).
+    if (car.remoteDriverId && !remote && !this.w.mp?.pvp) return false;
+    // V_56: someone else owns this car: send them the damage; their copy (rows or state) updates ours.
+    const owner = this.w._carOwner ? this.w._carOwner(car) : 'me';
+    if (owner !== 'me') {
+      if (car.wk.state !== 'ok' || !(dmg > 0)) return false;
+      this.w.mp?.sendCarDmg?.(car.id, Math.round(dmg * 10) / 10, owner);
+      this.stats.carHits++;
+      if (!quiet) audio.play('clang');
+      if (byPlayer && car.police) this._policeStars(car);
+      car.wk = { ...car.wk, barT: WR.barS };
+      this._drawBar(car);
+      return true;
+    }
     const r = W.damageVehicle(car.wk, dmg);
     if (r.w === car.wk) return false;
     car.wk = r.w;
     if (byPlayer) car.wk.byPlayer = true;
     this.stats.carHits++;
     if (!quiet) audio.play('clang');
-    if (byPlayer && car.police) {
-      const stars = this.w.combat?.logic.wantedStarsFor({ police: true, killed: false, firstHit: !car.wkHitByPlayer }) || 0;
-      car.wkHitByPlayer = true;
-      for (let i = 0; i < stars; i++) this.w._triggerWanted?.();
-    }
+    if (byPlayer && car.police) this._policeStars(car);
     this._applyDents(car);
     this._drawBar(car);
     if (r.lit) this._ignite(car);
     return true;
+  }
+
+  _policeStars(car) {
+    const stars = this.w.combat?.logic.wantedStarsFor({ police: true, killed: false, firstHit: !car.wkHitByPlayer }) || 0;
+    car.wkHitByPlayer = true;
+    for (let i = 0; i < stars; i++) this.w._triggerWanted?.();
+  }
+
+  /**
+   * V_56: the owner's engine state for a car this screen does not own (host rows, or the driver's
+   * state). Fires, blasts and respawns happen here when the owner's state changes.
+   * `boom`: the owner's blast message: show the blast even if the fire was missed.
+   */
+  applyOwnerWreck(car, o, { boom = false } = {}) {
+    if (!car?.wk || !o) return;
+    if (this.w._ownsCar?.(car)) return;
+    const prev = car.wk.state;
+    let change = wreckChange(prev, o.state);
+    if (boom && prev !== 'wreck') change = 'explode';
+    // A respawn puts the car back home. A row that says 'ok' away from home is older than the
+    // blast we just saw (the owner changed hands as the driver was thrown out): keep our wreck.
+    if (change === 'respawn' && Number.isFinite(o.x) && car.wkHome
+      && Math.hypot(o.x - car.wkHome.x, o.z - car.wkHome.z) > 4) return;
+    const hp = Math.max(0, Math.min(car.wk.max, o.hp));
+    const hit = hp < car.wk.hp;
+    const healed = hp > car.wk.hp;
+    car.wk = { ...car.wk, hp, state: o.state, fuse: o.fuse || 0, barT: hit ? WR.barS : car.wk.barT, wreckT: change === 'explode' || change === 'wreck' ? 0 : car.wk.wreckT };
+    if (change === 'respawn') { this._respawn(car, { keepSpot: true }); return; }
+    if (change === 'ignite') this._ignite(car);
+    else if (change === 'explode' || change === 'wreck') this._wreckHere(car, change === 'explode');
+    if (hit) { this._applyDents(car); if (car.wkBar || hp < car.wk.max) this._drawBar(car); } else if (healed) this._applyDents(car);
+  }
+
+  /** V_56: a car another screen owns blew up (or turned out to be a wreck). Only this player gets hurt here. */
+  _wreckHere(car, blast) {
+    const w = this.w;
+    if (car.npcDriver) w._ejectNpcDriver?.(car, { silent: true });
+    car.speed = 0;
+    car.ai = false;
+    if (car.wkFire) car.wkFire.visible = false;
+    if (car.wkBar) car.wkBar.visible = false;
+    this._char(car, true);
+    this._applyDents(car);
+    const c = { x: car.x, y: (car.y || 0) + 0.8, z: car.z };
+    if (blast) {
+      this.stats.booms++;
+      const a = w.inCar || w.player;
+      this.blastFx(c, WR.blastR, { sound: Math.hypot(a.x - c.x, a.z - c.z) < 110 });
+    }
+    if (w.inCar === car || w.ridingCar === car) {
+      // Inside it: hurt and thrown out (V_56, also when the fire was missed).
+      w.combat?.hurtPlayer(WR.driverDmg);
+      w.toggleVehicle?.();
+    } else if (blast && !w.inCar && !w.activeDoorBuilding) {
+      const f = W.blastFalloff(Math.hypot(w.player.x - c.x, w.player.z - c.z));
+      if (f > 0) w.combat?.hurtPlayer(WR.blastDmg * f);
+    }
   }
 
   /** A crash: speed before and after this frame's hit. */
@@ -206,19 +274,17 @@ export class Wrecks {
     }
   }
 
-  /** Co-op: a friend's car blew up. Show the blast; the same car here becomes a wreck (no damage). */
+  /**
+   * Co-op: a friend's car blew up (their 'carboom'). V_56: the car id says which car, wherever
+   * this player is and wherever our copy has drifted; inside it, they are hurt and thrown out.
+   */
   remoteCarBoom(fx, sound = true) {
-    this.blastFx({ x: fx.x, y: fx.y, z: fx.z }, fx.r, { sound });
     const car = this.w.cars.find((c) => c.id === fx.car);
-    if (!car?.wk || car.wk.state === 'wreck' || car === this.w.inCar) return;
-    if (Math.hypot(car.x - fx.x, car.z - fx.z) > 10 && !car.remoteDriverId) return;
-    if (car.npcDriver) this.w._ejectNpcDriver?.(car, { silent: true });
-    car.wk = { ...car.wk, hp: 0, state: 'wreck', fuse: 0, wreckT: 0, barT: 0 };
-    car.ai = false;
-    car.speed = 0;
-    if (car.wkFire) car.wkFire.visible = false;
-    this._char(car, true);
-    this._applyDents(car);
+    if (!car?.wk || this.w._ownsCar?.(car)) {
+      if (!car) this.blastFx({ x: fx.x, y: fx.y, z: fx.z }, fx.r, { sound });
+      return;
+    }
+    this.applyOwnerWreck(car, { hp: 0, state: 'wreck', fuse: 0 }, { boom: true });
   }
 
   _char(car, on) {
@@ -246,10 +312,10 @@ export class Wrecks {
     }
   }
 
-  _respawn(car) {
+  _respawn(car, { keepSpot = false } = {}) {
     this.stats.respawns++;
     this._char(car, false);
-    const h = car.wkHome;
+    const h = keepSpot && car.net ? { x: car.net.x, z: car.net.z, y: car.net.y || 0, yaw: car.net.yaw } : car.wkHome;
     Object.assign(car, { x: h.x, z: h.z, y: h.y, yaw: h.yaw, speed: 0, vy: 0, grounded: true, idleS: 0, entryPt: null, wkHitByPlayer: false });
     if (car.mesh?.chassis) { car.mesh.chassis.scale.set(1, 1, 1); car.mesh.chassis.rotation.z = 0; }
     car.mesh.root.position.set(h.x, h.y, h.z);
@@ -488,7 +554,9 @@ export class Wrecks {
       const h = car.wkHome;
       const nobodyNear = wk.state === 'wreck' && car !== w.inCar && !car.remoteDriverId
         && this._nobodyNear(car.x, car.z, WR.respawnClearM) && this._nobodyNear(h.x, h.z, WR.respawnClearM);
-      const r = W.stepWreck(wk, dt, { nobodyNear });
+      // V_56: only the owner burns the fuse down, blows it up and respawns it.
+      const owned = this.w._ownsCar ? this.w._ownsCar(car) : true;
+      const r = owned ? W.stepWreck(wk, dt, { nobodyNear }) : { w: { ...wk, barT: Math.max(0, (wk.barT || 0) - dt) }, exploded: false, respawn: false };
       car.wk = r.w;
       if (r.exploded) this._explode(car);
       if (r.respawn) { this._respawn(car); continue; }

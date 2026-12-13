@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GLYPHS, glyphSvg, setGlyph, roomSpotGlyph } from '../js/touch-icons.js?v=55';
+import { GLYPHS, glyphSvg, setGlyph, roomSpotGlyph } from '../js/touch-icons.js?v=56';
 
 test('every data-glyph in index.html has a glyph', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');

@@ -8,18 +8,18 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=55';
-import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=55';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=55';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=55';
-import { Combat } from './world3d-combat.js?v=55';
-import { Wrecks } from './world3d-wreck.js?v=55';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=55';
-import { SKINS } from './bodies.js?v=55';
-import { loadJSON, saveJSON } from './storage.js?v=55';
-import { shoulderOffset } from './world3d-aim-logic.js?v=55';
-import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=55';
-import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=55';
+import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=56';
+import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=56';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=56';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=56';
+import { Combat } from './world3d-combat.js?v=56';
+import { Wrecks } from './world3d-wreck.js?v=56';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=56';
+import { SKINS } from './bodies.js?v=56';
+import { loadJSON, saveJSON } from './storage.js?v=56';
+import { shoulderOffset } from './world3d-aim-logic.js?v=56';
+import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=56';
+import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=56';
 import {
   WORLD, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
   INTERIOR_THEMES, STREET_NPC_NAMES,
@@ -34,21 +34,21 @@ import {
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=55';
+} from './world3d-logic.js?v=56';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved,
-} from './world3d-city-logic.js?v=55';
+} from './world3d-city-logic.js?v=56';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=55';
+} from './world3d-tasks.js?v=56';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=55';
+} from './world3d-events.js?v=56';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -63,17 +63,18 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=55';
-import { WorldMultiplayer } from './world3d-mp.js?v=55';
-import { mapToWorld, pinTap, pinReached, planRoute, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=55';
-import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES } from './world3d-mp-logic.js?v=55';
-import * as audio from './audio.js?v=55';
-import { buildOutsideVista3D } from './world3d-outside.js?v=55';
+} from './world3d-art.js?v=56';
+import { WorldMultiplayer } from './world3d-mp.js?v=56';
+import { mapToWorld, pinTap, pinReached, planRoute, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=56';
+import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES } from './world3d-mp-logic.js?v=56';
+import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=56';
+import * as audio from './audio.js?v=56';
+import { buildOutsideVista3D } from './world3d-outside.js?v=56';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=55';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=55';
+} from './world3d-weather-logic.js?v=56';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=56';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -82,14 +83,14 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=55';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=55';
-import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=55';
+} from './world3d-activities-logic.js?v=56';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=56';
+import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=56';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=55';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=55';
+} from './world3d-room-actions-logic.js?v=56';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=56';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -766,6 +767,12 @@ export class World3D {
       },
       onToy: (pkt) => this._handleRemoteToy(pkt),
       onFx: (fx, name) => this.combat?.remoteFx(fx, name),
+      // V_56: vehicle sync (see world3d-carsync-logic.js).
+      getCarRows: (peer, full) => rowsForPeer(this.cars, peer, { full }),
+      lightClock: () => (this.elapsed + (this._lightOffset || 0)) % LIGHT_CYCLE_S,
+      onCars: (rows, lt, full) => this._applyCarRows(rows, lt, full),
+      onCarDmg: (d, from) => this._onCarDmg(d, from),
+      onSeatDeny: (carId) => this._onSeatDeny(carId),
       // V_51: the host's PvP switch for the room.
       onPvp: (on, announce) => {
         if (announce) this.cb.onToast?.(on ? '⚔️ Chủ phòng đã bật PvP: bạn chơi bắn được nhau!' : '🕊️ Chủ phòng đã tắt PvP.');
@@ -1558,7 +1565,8 @@ export class World3D {
   /** V_18: a car left standing for a while gets an NPC driver who takes it back into traffic. */
   _tickAbandonedCar(car, dt) {
     if (car.wk && car.wk.state !== 'ok') return; // V_26: nobody takes a burning car or a wreck
-    const pd = Math.hypot(this.player.x - car.x, this.player.z - car.z);
+    let pd = Math.hypot(this.player.x - car.x, this.player.z - car.z);
+    for (const rp of this.remotePlayers?.values?.() || []) pd = Math.min(pd, Math.hypot((rp.x ?? 1e4) - car.x, (rp.z ?? 1e4) - car.z));
     const res = stepAbandonedCar(car.idleS, car, dt, pd);
     car.idleS = res.idle;
     if (!res.takeOver) return;
@@ -4503,6 +4511,12 @@ export class World3D {
     if (rp.inCarId) {
       const car = this.cars.find((c) => c.id === rp.inCarId);
       if (car) {
+        // V_56: the host settles a contested driver's seat: the first driver keeps it.
+        const myId = this.mp?.myId;
+        if (this.mp?.isHost && nextSeatIndex === 0 && (seatTaken(car.seatsState, id) || car === this.inCar)) {
+          const holder = car === this.inCar ? myId : car.seatsState[0];
+          if (holder !== id) this.mp.denySeat?.(id, car.id);
+        }
         if (nextSeatIndex >= 0 && nextSeatIndex < car.seatsState.length && (car.seatsState[nextSeatIndex] == null || car.seatsState[nextSeatIndex] === id)) {
           car.seatsState[nextSeatIndex] = id;
         } else {
@@ -4548,6 +4562,7 @@ export class World3D {
             repaintVehicle3D(car.mesh, st.carColor);
           }
           if (this.ridingCar === car) this.ridingPeerId = id;
+          if (st.carWk) this.wrecks?.applyOwnerWreck(car, st.carWk); // V_56: the driver owns the engine
         } else if (car.remoteDriverId === id && rp.seatIndex !== 0) {
           car.remoteDriverId = null;
           car.remoteTarget = null;
@@ -5300,13 +5315,10 @@ export class World3D {
 
   /** V_47 (from _step) 1c. Synced 8-Second Intersection Traffic Light Cycle (N-S vs E-W!) */
   _stepTrafficLights(dt) {
-    const cycleT = this.elapsed % 16;
-    let nsLight = 'green';
-    let ewLight = 'red';
-    if (cycleT < 6.2) { nsLight = 'green'; ewLight = 'red'; }
-    else if (cycleT < 8.0) { nsLight = 'yellow'; ewLight = 'red'; }
-    else if (cycleT < 14.2) { nsLight = 'red'; ewLight = 'green'; }
-    else { nsLight = 'red'; ewLight = 'yellow'; }
+    // V_56: a guest's lights follow the host's clock (offset from the `cars` packets), so the
+    // host's cars stop where the guest sees red.
+    if (!this.mp?.connected || this.mp.isHost) this._lightOffset = 0;
+    const { nsLight, ewLight } = lightsAt(this.elapsed + (this._lightOffset || 0));
     this.trafficCycle = { ns: nsLight, ew: ewLight };
 
     const tlKey = `${nsLight}|${ewLight}`;
@@ -5329,7 +5341,20 @@ export class World3D {
   _stepTraffic(dt, ewLight, nsLight) {
     const headlightsBright = this.nightFactor > 0.18;
     for (const car of this.cars) {
-      if (car.remoteDriverId && car.remoteTarget) {
+      const netFresh = car.net && !car.remoteDriverId && car !== this.inCar && this._isGuest()
+        && this.elapsed - car.net.at < CAR_SYNC.staleS;
+      if (netFresh) {
+        // V_56: a host-run car on a guest's screen: glide along the host's rows.
+        const at = stepRemote(car, car.net.track, this.elapsed, dt);
+        car.x = at.x;
+        car.z = at.z;
+        car.y += ((car.net.y || 0) - (car.y || 0)) * Math.min(1, dt * REMOTE_SMOOTH.rate);
+        car.yaw = lerpAngle(car.yaw, car.net.yaw, Math.min(1, dt * REMOTE_SMOOTH.rate));
+        car.speed = car.net.speed;
+        car.braking = Math.abs(car.speed) < 1;
+        car.boosting = false;
+        car.drifting = false;
+      } else if (car.remoteDriverId && car.remoteTarget) {
         const t = Math.min(1, dt * REMOTE_SMOOTH.rate);
         const at = stepRemote(car, car.remoteTarget.track, this.elapsed, dt);
         car.x = at.x;
@@ -5368,6 +5393,15 @@ export class World3D {
           const pdz = this.player.z - car.z;
           const pDist = Math.hypot(pdx, pdz);
           if (pDist < 7.8 && (pdx * fx + pdz * fz) > -1.0) shouldBrake = true;
+          // V_56: the host runs the traffic for everyone, so it stops for friends on foot too.
+          if (!shouldBrake && this.remotePlayers?.size) {
+            for (const rp of this.remotePlayers.values()) {
+              if (rp.inCarId || rp.interiorId) continue;
+              const rdx = (rp.x ?? 1e4) - car.x;
+              const rdz = (rp.z ?? 1e4) - car.z;
+              if (Math.hypot(rdx, rdz) < 7.8 && (rdx * fx + rdz * fz) > -1.0) { shouldBrake = true; break; }
+            }
+          }
 
           // Red-light obedience at major intersections
           if (!shouldBrake) {
@@ -5420,7 +5454,7 @@ export class World3D {
         car.braking = false;
         // A car nobody drives stands still (its wheels used to keep spinning at the exit speed).
         if (car.kind !== 'boat' && !car.remoteDriverId) car.speed = 0;
-        this._tickAbandonedCar(car, dt);
+        if (this._ownsCar(car)) this._tickAbandonedCar(car, dt); // V_56: only the owner hands it to an NPC
         const groundY = car.kind === 'boat' ? 0 : getGroundHeight(car.x, car.y || 0, car.z, PLATFORMS);
         if ((car.y || 0) > groundY + 0.05) {
           car.vy = (car.vy || 0) - 20 * dt;
@@ -6220,6 +6254,61 @@ export class World3D {
   }
 
   /** V_47 (from _step) 9. Co-Op Network Tick (multi-seat, interiors, accessories, driven vehicle state + Nitro/Drift flags!) */
+  /** V_56: connected as a guest (the host runs the shared world). */
+  _isGuest() { return Boolean(this.mp?.connected && !this.mp.isHost); }
+
+  /** V_56: who owns a car here: 'me', or the id of the player (or host) who does. */
+  _carOwner(car) {
+    const mp = this.mp;
+    return carOwner(car, { connected: Boolean(mp?.connected), isHost: Boolean(mp?.isHost), myId: mp?.myId, hostId: mp?.hostId, iDrive: car === this.inCar });
+  }
+
+  _ownsCar(car) { return this._carOwner(car) === 'me'; }
+
+  /** V_56 (guest): the host's rows for the cars near me. */
+  _applyCarRows(rows, lt, full = false) {
+    if (!this._isGuest()) return;
+    if (lt != null) this._lightOffset = lightOffset(lt, this.elapsed);
+    if (!this._carById) this._carById = new Map(this.cars.map((c) => [c.id, c]));
+    for (const row of rows) {
+      const car = this._carById.get(row.id);
+      if (!car || car === this.inCar || car.remoteDriverId) continue;
+      if (!car.net || Math.hypot(row.x - car.x, row.z - car.z) > CAR_SYNC.snapM) {
+        Object.assign(car, { x: row.x, y: row.y, z: row.z, yaw: row.yaw });
+      }
+      car.net = { x: row.x, y: row.y, z: row.z, yaw: row.yaw, speed: row.speed, at: this.elapsed,
+        track: trackRemote(car.net?.track || null, { x: row.x, y: row.y, z: row.z, yaw: row.yaw, speed: row.speed }, this.elapsed) };
+      this.wrecks?.applyOwnerWreck(car, row);
+      if (row.npc && !car.npcDriver && car.wk?.state === 'ok') this._seatNpcDriver(car);
+      else if (!row.npc && car.npcDriver) this._ejectNpcDriver(car, { silent: true });
+    }
+    // A full packet lists every damaged car: one we still show damaged but it no longer lists was
+    // respawned or repaired while we were too far for its rows. It goes back home (not to a stale row).
+    if (full) {
+      const listed = new Set(rows.map((r) => r.id));
+      for (const car of staleDamaged(this.cars, listed, { ownsCar: (c) => this._ownsCar(c) || c === this.inCar })) {
+        car.net = null;
+        this.wrecks?.applyOwnerWreck(car, { state: 'ok', hp: car.wk.max, fuse: 0 });
+      }
+    }
+  }
+
+  /** V_56: someone sent damage for a car. Apply it if I own it; the host passes on what it does not own. */
+  _onCarDmg(d, from) {
+    const car = (this._carById ||= new Map(this.cars.map((c) => [c.id, c]))).get(d.car);
+    if (!car) return;
+    const owner = this._carOwner(car);
+    if (owner === 'me') this.wrecks?.damageCar(car, d.n, { remote: true });
+    else if (this.mp?.isHost && owner !== from) this.mp.sendCarDmg(car.id, d.n, owner);
+  }
+
+  /** V_56: the host gave this car to the friend who got there first. */
+  _onSeatDeny(carId) {
+    if (this.inCar?.id !== carId) return;
+    this.toggleVehicle?.();
+    this.cb.onToast?.('🚗 Bạn chơi đã lái xe này trước rồi.');
+  }
+
   _stepNetwork(dt) {
     const activeVeh = this.inCar || this.ridingCar;
     const mySeatIndex = this.inCar ? 0 : (this.ridingCar ? this.ridingSeatIndex : null);
@@ -6240,6 +6329,10 @@ export class World3D {
       carYaw: this.inCar ? this.inCar.yaw : null,
       carSpeed: this.inCar ? this.inCar.speed : 0,
       carColor: this.inCar?.customColor || null,
+      // V_56: I drive it, so I own its engine: everyone else's copy follows these.
+      carHp: this.inCar?.wk ? Math.round(this.inCar.wk.hp) : null,
+      carSt: this.inCar?.wk ? this.inCar.wk.state : null,
+      carFuse: this.inCar?.wk ? Math.round(this.inCar.wk.fuse * 100) / 100 : null,
       boosting: Boolean(this.inCar?.boosting),
       drifting: Boolean(this.inCar?.drifting),
       parachute: Boolean(this.player.parachute) && !activeVeh,

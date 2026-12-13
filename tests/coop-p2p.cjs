@@ -8,8 +8,10 @@ const { chromium } = require('playwright');
 const express = require('express');
 const { ExpressPeerServer } = require('peer');
 const OUT = process.env.SHOT_DIR || null;
+const BASE = process.env.BASE_URL || 'http://localhost:8080/';
 const init = () => {
   let wrapped;
+  let fx26guest = {};
   Object.defineProperty(window, 'Peer', {
     configurable: true,
     get() { return wrapped; },
@@ -35,7 +37,7 @@ const init = () => {
     await ctx.addInitScript(init);
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
-    await p.goto('http://localhost:8080/');
+    await p.goto(BASE);
     await p.click('#enter-3d-btn', { force: true });
     await p.waitForFunction(() => window.__punchFace.getWorld3D()?.running, null, { timeout: 90000 });
     return p;
@@ -65,7 +67,7 @@ const init = () => {
 
   // Guest walks into the sea, so the game itself switches to swimming.
   const sea = await guest.evaluate(async () => {
-    const L = await import('./js/world3d-logic.js?v=55');
+    const L = await import('./js/world3d-logic.js?v=56');
     const w = window.__punchFace.getWorld3D();
     let s = null;
     for (let x = 200; x < 260 && !s; x += 2) if (L.isWaterPoint(x, 40) && L.isWaterPoint(x + 8, 40)) s = { x: x + 4, z: 40 };
@@ -91,6 +93,10 @@ const init = () => {
   });
   const car26 = await guest.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
+    // V_56: the host owns the parked car and blows it up, so the blast goes host -> guest now.
+    window.__fx = {};
+    const orig = w.combat.remoteFx.bind(w.combat);
+    w.combat.remoteFx = (fx, name) => { window.__fx[fx.k] = (window.__fx[fx.k] || 0) + 1; return orig(fx, name); };
     w.player.swimming = false; w.player.x = 4; w.player.z = 40; w.player.y = 0;
     w.combat.lo = { ...w.combat.lo, owned: [...new Set([...w.combat.lo.owned, 'pocket-pistol'])] };
     w.combat.equip('pocket-pistol');
@@ -103,13 +109,93 @@ const init = () => {
   await guest.evaluate(() => window.__punchFace.getWorld3D().combat.setTrigger(false));
   // The fuse runs on game time (dt is clamped at 0.05 s a frame): at swiftshader's 2 fps a 4 s fuse
   // takes minutes, so cut it short once the car is burning.
-  await guest.evaluate((id) => { const w = window.__punchFace.getWorld3D(); const c = w.cars.find((x) => x.id === id); w.wrecks.damageCar(c, 999, { byPlayer: true }); if (c.wk?.state === 'burning') c.wk.fuse = Math.min(c.wk.fuse, 0.05); }, car26);
-  await host.waitForFunction((id) => window.__fx.carboom > 0 && window.__punchFace.getWorld3D().cars.find((c) => c.id === id).wk.state === 'wreck', car26, { timeout: 60000 });
+  // V_56: the host owns a parked car, so the guest's damage goes to the host, which burns it,
+  // blows it up and sends the wreck back.
+  await guest.evaluate((id) => { const w = window.__punchFace.getWorld3D(); const c = w.cars.find((x) => x.id === id); w.wrecks.damageCar(c, 999, { byPlayer: true }); }, car26);
+  await host.waitForFunction((id) => window.__punchFace.getWorld3D().cars.find((c) => c.id === id).wk.state === 'burning', car26, { timeout: 30000 });
+  await host.evaluate((id) => { const c = window.__punchFace.getWorld3D().cars.find((x) => x.id === id); c.wk.fuse = Math.min(c.wk.fuse, 0.05); }, car26);
+  await host.waitForFunction((id) => window.__punchFace.getWorld3D().cars.find((c) => c.id === id).wk.state === 'wreck', car26, { timeout: 60000 });
+  await guest.waitForFunction((id) => window.__punchFace.getWorld3D().cars.find((c) => c.id === id).wk.state === 'wreck', car26, { timeout: 30000 });
+  fx26guest = await guest.waitForFunction(() => window.__fx.carboom > 0, null, { timeout: 30000 }).then(() => guest.evaluate(() => ({ ...window.__fx })), () => guest.evaluate(() => ({ ...window.__fx })));
   await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.combat.hurtPlayer(9999); });
   await host.waitForFunction(() => window.__fx.die > 0 && [...window.__punchFace.getWorld3D().remotePlayers.values()][0].dead, null, { timeout: 15000 });
   const fx26 = await host.evaluate(() => ({ ...window.__fx, hidden: ![...window.__punchFace.getWorld3D().remotePlayers.values()][0].mesh.root.visible }));
   await guest.evaluate(() => window.__punchFace.getWorld3D().combat._respawn());
   await host.waitForFunction(() => ![...window.__punchFace.getWorld3D().remotePlayers.values()][0].dead, null, { timeout: 15000 });
+
+  // V_56: vehicles. The host runs traffic and lights; the guest's copy follows. A car the guest
+  // drives belongs to the guest: the host's blast goes to the guest, who is hurt and thrown out,
+  // and both see the wreck. A wreck far from the guest still reaches them. The host respawns it.
+  const v56 = {};
+  await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.x = 4; w.player.z = 40; w.player.y = 0; w.combat.f = { ...w.combat.f, hp: w.combat.f.maxHp, armor: 0 }; });
+  await guest.waitForFunction(() => { const w = window.__punchFace.getWorld3D(); return w.cars.some((c) => c.net && w.elapsed - c.net.at < 1.2); }, null, { timeout: 30000 });
+  v56.lights = await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); return { off: w._lightOffset, guestT: (w.elapsed + w._lightOffset) % 16 }; });
+  v56.hostLightT = await host.evaluate(() => window.__punchFace.getWorld3D().elapsed % 16);
+  // A moving traffic car near the guest: the same spot on both screens (within lag).
+  const trafficId = await host.evaluate(() => { const w = window.__punchFace.getWorld3D(); return w.cars.filter((c) => c.ai && c.loop && !c.remoteDriverId).sort((a, b) => Math.hypot(a.x - 4, a.z - 40) - Math.hypot(b.x - 4, b.z - 40))[0].id; });
+  await guest.waitForFunction((id) => { const w = window.__punchFace.getWorld3D(); const c = w.cars.find((x) => x.id === id); return c.net && w.elapsed - c.net.at < 1.2; }, trafficId, { timeout: 30000 });
+  const posOf = (pg, id) => pg.evaluate((cid) => { const c = window.__punchFace.getWorld3D().cars.find((x) => x.id === cid); return { x: c.x, z: c.z }; }, id);
+  const [ph, pgst] = await Promise.all([posOf(host, trafficId), posOf(guest, trafficId)]);
+  v56.trafficGap = Math.hypot(ph.x - pgst.x, ph.z - pgst.z);
+  // The guest drives a parked car.
+  const drive56 = await guest.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const car = w.cars.find((c) => !c.ai && c.kind === 'car' && !c.police && (c.y || 0) < 0.5 && c.wk.state === 'ok' && !c.remoteDriverId && Math.hypot(c.x, c.z) < 140);
+    w.player.x = car.x + 2; w.player.z = car.z; w.player.y = 0;
+    w.toggleVehicle();
+    return { id: car.id, inCar: w.inCar?.id || null, hp0: w.combat.f.hp };
+  });
+  await host.waitForFunction((id) => window.__punchFace.getWorld3D().cars.find((c) => c.id === id).remoteDriverId, drive56.id, { timeout: 30000 }).catch(async (e) => {
+    const dump = (pg) => pg.evaluate((id) => { const w = window.__punchFace.getWorld3D(); const c = w.cars.find((x) => x.id === id); return { seats: c.seatsState, rd: c.remoteDriverId, wk: c.wk.state, inCar: w.inCar?.id || null, peers: [...w.remotePlayers.values()].map((r) => [r.inCarId, r.seatIndex]) }; }, drive56.id);
+    console.log('V_56 host', JSON.stringify(await dump(host)), 'guest', JSON.stringify(await dump(guest)));
+    throw e;
+  });
+  // A friend's car takes hits only with PvP on (friendly fire stays off otherwise).
+  v56.hitSent = await host.evaluate((id) => { const w = window.__punchFace.getWorld3D(); w.player.x = 0; w.player.z = 40; w.mp.setPvp(true); const ok = w.wrecks.damageCar(w.cars.find((c) => c.id === id), 999, { byPlayer: true }); w.mp.setPvp(false); return ok; }, drive56.id);
+  await guest.waitForFunction((id) => window.__punchFace.getWorld3D().cars.find((c) => c.id === id).wk.state === 'burning', drive56.id, { timeout: 30000 });
+  v56.hostBurnSeen = await host.waitForFunction((id) => window.__punchFace.getWorld3D().cars.find((c) => c.id === id).wk.state === 'burning', drive56.id, { timeout: 30000 }).then(() => true, () => false);
+  await guest.evaluate((id) => { const c = window.__punchFace.getWorld3D().cars.find((x) => x.id === id); c.wk.fuse = Math.min(c.wk.fuse, 0.05); }, drive56.id);
+  await guest.waitForFunction((id) => { const w = window.__punchFace.getWorld3D(); return w.cars.find((c) => c.id === id).wk.state === 'wreck' && !w.inCar; }, drive56.id, { timeout: 60000 });
+  await host.waitForFunction((id) => { const c = window.__punchFace.getWorld3D().cars.find((x) => x.id === id); return c.wk.state === 'wreck' && !c.remoteDriverId; }, drive56.id, { timeout: 30000 });
+  v56.thrown = await guest.evaluate((hp0) => { const w = window.__punchFace.getWorld3D(); return { inCar: Boolean(w.inCar), hurt: w.combat.f.hp < hp0 }; }, drive56.hp0);
+  // A car far from the guest blows up on the host: the guest still gets the wreck.
+  const far56 = await host.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const car = w.cars.find((c) => c.kind === 'car' && !c.remoteDriverId && c.wk.state === 'ok' && Math.hypot(c.x - 4, c.z - 40) > 200);
+    w.wrecks.damageCar(car, 999);
+    car.wk.fuse = 0.05;
+    return car.id;
+  });
+  await guest.waitForFunction((id) => window.__punchFace.getWorld3D().cars.find((c) => c.id === id).wk.state === 'wreck', far56, { timeout: 60000 });
+  // The host respawns the first wreck once nobody is near: the guest's copy comes back too.
+  await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.x = -200; w.player.z = -200; });
+  await host.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.x = -210; w.player.z = -200; });
+  await host.waitForFunction(() => { const rp = [...window.__punchFace.getWorld3D().remotePlayers.values()][0]; return rp && Math.hypot(rp.x + 200, rp.z + 200) < 3; }, null, { timeout: 30000 });
+  await host.evaluate((id) => { const c = window.__punchFace.getWorld3D().cars.find((x) => x.id === id); c.wk.wreckT = 99; }, drive56.id);
+  await host.waitForFunction((id) => window.__punchFace.getWorld3D().cars.find((c) => c.id === id).wk.state === 'ok', drive56.id, { timeout: 60000 });
+  await guest.waitForFunction((id) => window.__punchFace.getWorld3D().cars.find((c) => c.id === id).wk.state === 'ok', drive56.id, { timeout: 60000 });
+  // Two drivers for one car: the host keeps it, the guest is told to get out.
+  const contest = await host.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const car = w.cars.find((c) => !c.ai && c.kind === 'car' && !c.police && c.wk.state === 'ok' && !c.remoteDriverId && Math.hypot(c.x + 200, c.z + 200) < 120)
+      || w.cars.find((c) => !c.ai && c.kind === 'car' && c.wk.state === 'ok' && !c.remoteDriverId);
+    w.player.x = car.x + 2; w.player.z = car.z; w.player.y = 0;
+    w.toggleVehicle();
+    return { id: car.id, hostIn: w.inCar?.id === car.id };
+  });
+  await guest.evaluate((id) => {
+    const w = window.__punchFace.getWorld3D();
+    const car = w.cars.find((c) => c.id === id);
+    // Race: this screen has not heard yet that the host sat down first.
+    car.remoteDriverId = null; car.seatsState = car.seatsState.map(() => null);
+    w.player.x = car.x - 2; w.player.z = car.z; w.player.y = 0;
+    w.toggleVehicle();
+  }, contest.id);
+  v56.guestTried = await guest.evaluate((id) => window.__punchFace.getWorld3D().inCar?.id === id, contest.id);
+  await guest.waitForFunction((id) => window.__punchFace.getWorld3D().inCar?.id !== id, contest.id, { timeout: 30000 });
+  v56.hostKept = await host.evaluate((id) => window.__punchFace.getWorld3D().inCar?.id === id, contest.id);
+  await host.evaluate(() => window.__punchFace.getWorld3D().toggleVehicle());
+  await host.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.x = 0; w.player.z = 40; });
 
   // V_51: PvP. Off by default (the guest cannot target the host); the host switches it on for the
   // room; the guest's crosshair shot lands on the host's screen (the host checks and applies it);
@@ -217,7 +303,7 @@ const init = () => {
   await ctx3.addInitScript(init);
   const invited = await ctx3.newPage();
   invited.on('pageerror', (e) => errors.push(`invited: ${e.message}`));
-  await invited.goto(`http://localhost:8080/?room=${code.toLowerCase()}`);
+  await invited.goto(`${BASE}?room=${code.toLowerCase()}`);
   await invited.waitForSelector('#w3d-invite[open]', { timeout: 90000 });
   await invited.waitForTimeout(1500);
   const askState = await invited.evaluate(() => ({
@@ -244,7 +330,8 @@ const init = () => {
     assert.equal(c.muted, false, `${who} hears the video`);
     assert.ok(c.cover, `${who} video covers the whole window`);
   }
-  assert.ok(fx26.shot > 0 && fx26.carboom > 0 && fx26.die > 0, `host saw the guest's shot, car blast and death (${JSON.stringify(fx26)})`);
+  assert.ok(fx26.shot > 0 && fx26.die > 0, `host saw the guest's shot and death (${JSON.stringify(fx26)})`);
+  assert.ok(fx26guest.carboom > 0, `the guest saw the host's car blast (${JSON.stringify(fx26guest)})`);
   assert.equal(pvpOff.aim, false, 'PvP off: the host is not a target');
   assert.equal(pvpOff.hits, 0);
   assert.deepEqual(pvpBtn, { hidden: false, disabled: true, checked: 'true' }, 'the guest sees the room switch on, and cannot flip it');
@@ -260,8 +347,16 @@ const init = () => {
   assert.ok(floodSeen.n >= 1, 'the flood still updates the player');
   assert.deepEqual(askState, { code, connected: false, url: '' }, 'the invite asks first, connects nothing, and drops ?room=');
   assert.equal(inviteJoined, code, 'Vào phòng joins the invited room');
+  const lightGap = Math.abs(v56.lights.guestT - v56.hostLightT) % 16;
+  assert.ok(Math.min(lightGap, 16 - lightGap) < 1.5, `V_56: the guest's lights follow the host's clock (${JSON.stringify(v56)})`);
+  assert.ok(v56.trafficGap < 8, `V_56: a traffic car is in the same place on both screens (${v56.trafficGap.toFixed(1)} m apart)`);
+  assert.ok(drive56.inCar === drive56.id, 'V_56: the guest drives the car');
+  assert.ok(v56.hitSent, "V_56: with PvP on, the host's hit on a friend's car is sent to them");
+  assert.ok(v56.hostBurnSeen, "V_56: the host sees the guest's car burning (the guest owns its engine)");
+  assert.deepEqual(v56.thrown, { inCar: false, hurt: true }, "V_56: the host's blast on the guest's car hurts the guest and throws them out");
+  assert.ok(contest.hostIn && v56.guestTried && v56.hostKept, `V_56: the first driver keeps a contested car (${JSON.stringify({ contest, v56 })})`);
   assert.deepEqual(errors, [], 'no page errors');
-  console.log(`co-op p2p ok: room ${code}, host saw the guest glide (y=${glide.y}) and swim (y=${swim.rootY}), their gun, shot, car blast and death (${JSON.stringify(fx26)}), both played the prize-3 video with sound (host t=${hostCinema.t.toFixed(1)}s), then leave; V_32: far prize refused, flood clipped to ${floodSeen.n}, invite asked then joined; V_43: pin shared and cleared; V_45: warp to friend; V_51: PvP switch, hit (host ${hostHurt.hp}/${hostHurt.maxHp}) and knock-out credit`);
+  console.log(`co-op p2p ok: room ${code}, host saw the guest glide (y=${glide.y}) and swim (y=${swim.rootY}), their gun, shot, car blast and death (${JSON.stringify(fx26)}), both played the prize-3 video with sound (host t=${hostCinema.t.toFixed(1)}s), then leave; V_32: far prize refused, flood clipped to ${floodSeen.n}, invite asked then joined; V_43: pin shared and cleared; V_45: warp to friend; V_51: PvP switch, hit (host ${hostHurt.hp}/${hostHurt.maxHp}) and knock-out credit; V_56: lights on the host clock, traffic ${v56.trafficGap.toFixed(1)} m apart, driver owns the engine, far wreck and respawn reach the guest, first driver keeps the car`);
   await browser.close();
   // The signaling server keeps websockets open, so close() alone would leave the process running.
   signal.close();

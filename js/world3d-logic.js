@@ -3,10 +3,10 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=55';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=56';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=55';
+} from './world3d-city-logic.js?v=56';
 
 export const WORLD = {
   minX: -320,
@@ -1708,6 +1708,29 @@ export const VEHICLE_SPECS = [
   makeVehicleSpec({ id: 'scooter-sun', kind: 'bike', name: 'Xe Máy Vàng', color: '#ffd84a', accent: '#26221f', maxSpeed: 26, accel: 24, turnSpeed: 3, scooter: true, x: -60, z: 110, yaw: -Math.PI / 2, loop: 'southLoop' }, SEATS_2_BIKE),
   makeVehicleSpec({ id: 'scooter-pink', kind: 'bike', name: 'Xe Máy Hồng', color: '#ff8fc8', accent: '#fbf7ec', maxSpeed: 26, accel: 24, turnSpeed: 3, scooter: true, x: 2, z: -60, yaw: Math.PI, loop: 'hotelLoop' }, SEATS_2_BIKE),
 
+  // V_56: twice the moving traffic: 9 more cars and 6 more scooters, spread over every loop
+  ...[
+    ['taxi-green', 'car', 'Taxi Xanh Lá', '#3fbf6a', '#fbf7ec', 'innerCW', 112, -56, { taxi: true }],
+    ['blue-sedan', 'car', 'Xe Con Xanh Dương', '#4f7fff', '#fbf7ec', 'outerCW', 56, 112, {}],
+    ['orange-van', 'car', 'Xe Tải Nhỏ Cam', '#ff944d', '#26221f', 'outerCCW', -50, -112, { van: true }],
+    ['white-hatch', 'car', 'Xe Nhỏ Trắng', '#f4f1ea', '#ff5d73', 'outerCCW', -112, 60, {}],
+    ['lime-coupe', 'car', 'Xe Chanh Thể Thao', '#c6f25a', '#26221f', 'southLoop', -112, 56, {}],
+    ['brown-pickup', 'car', 'Xe Bán Tải Nâu', '#a0703c', '#ffe14d', 'westLoop', -170, 0, { suv: true }],
+    ['teal-sedan', 'car', 'Xe Con Xanh Ngọc', '#2fbfb2', '#fbf7ec', 'beachLoop', 168, -60, {}],
+    ['cherry-hatch', 'car', 'Xe Nhỏ Anh Đào', '#d7263d', '#ffe14d', 'hotelLoop', 56, 0, {}],
+    ['navy-suv', 'car', 'Xe SUV Xanh Đậm', '#2c3e8f', '#ffe14d', 'westLoop', -224, -56, { suv: true }],
+    ['scooter-blue', 'bike', 'Xe Máy Xanh', '#4f7fff', '#fbf7ec', 'outerCW', 0, 80, { scooter: true }],
+    ['scooter-lime', 'bike', 'Xe Máy Chanh', '#c6f25a', '#26221f', 'outerCCW', 112, 90, { scooter: true }],
+    ['scooter-violet', 'bike', 'Xe Máy Tím', '#b892ff', '#fbf7ec', 'beachLoop', 140, 112, { scooter: true }],
+    ['scooter-orange', 'bike', 'Xe Máy Cam', '#ff944d', '#26221f', 'westLoop', -112, -80, { scooter: true }],
+    ['scooter-white', 'bike', 'Xe Máy Trắng', '#f4f1ea', '#ff5d73', 'southLoop', -56, 0, { scooter: true }],
+    ['scooter-teal', 'bike', 'Xe Máy Xanh Ngọc', '#2fbfb2', '#26221f', 'hotelLoop', 0, -80, { scooter: true }],
+  ].map(([id, kind, name, color, accent, loop, x, z, extra]) => makeVehicleSpec({
+    id, kind, name, color, accent, x, z, yaw: 0, loop,
+    ...(kind === 'bike' ? { maxSpeed: 26, accel: 24, turnSpeed: 3 } : { maxSpeed: 25, accel: 21, turnSpeed: 2.4 }),
+    ...extra,
+  }, kind === 'bike' ? SEATS_2_BIKE : SEATS_4_CAR)),
+
   // V_16: emergency vehicles parked inside their stations' garage bays, nose out, ready to drive
   ...stationVehicleSpecs(),
 ];
@@ -2927,7 +2950,7 @@ export function earnCash(balance, amount) {
 }
 
 // V_32: room codes live with the other co-op trust rules (one source of truth).
-export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=55';
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=56';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [
