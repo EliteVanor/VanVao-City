@@ -3,19 +3,20 @@
 // and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadJSON, saveJSON } from './storage.js?v=57';
-import * as audio from './audio.js?v=57';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=57';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=57';
-import { buildingColliders } from './world3d-city-logic.js?v=57';
-import * as A from './world3d-aim-logic.js?v=57';
-import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=57';
-import * as C from './world3d-combat-logic.js?v=57';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=57';
-import * as G from './world3d-gear-logic.js?v=57';
-import * as C_FX from './world3d-wreck-logic.js?v=57';
-import { CROWD } from './world3d-crowd-logic.js?v=57';
-import { npcFoe } from './world3d-npcsync-logic.js?v=57';
+import { loadJSON, saveJSON } from './storage.js?v=58';
+import * as audio from './audio.js?v=58';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=58';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=58';
+import { buildingColliders } from './world3d-city-logic.js?v=58';
+import * as A from './world3d-aim-logic.js?v=58';
+import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=58';
+import * as C from './world3d-combat-logic.js?v=58';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=58';
+import * as G from './world3d-gear-logic.js?v=58';
+import * as C_FX from './world3d-wreck-logic.js?v=58';
+import { CROWD } from './world3d-crowd-logic.js?v=58';
+import { npcFoe } from './world3d-npcsync-logic.js?v=58';
+import { wantedTarget } from './world3d-worldsync-logic.js?v=58';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
@@ -998,6 +999,11 @@ export class Combat {
     if (!cs) return false;
     if (npc.dead) return true;
     const w = this.w;
+    // V_58 (host): police go after the nearest wanted player, a friend included.
+    if (npc.job === 'police' && !cs.foeId && w.mp?.connected && w.mp.isHost) {
+      const t = wantedTarget(w._worldPlayers(), npc);
+      if (t && !t.me && Math.hypot(t.x - npc.x, t.z - npc.z) < 60) cs.foeId = t.id;
+    }
     // V_57 (host): an NPC a friend hit fights that friend (their screen takes the blows), else me.
     const foeId = cs.foeId ? npcFoe(cs.foeId, this._foes(), { from: npc }) : null;
     if (cs.foeId && !foeId) cs.foeId = null;
@@ -1005,7 +1011,7 @@ export class Combat {
     const p = rp ? { x: rp.x, y: rp.y || 0, z: rp.z } : w.player;
     const dist = Math.hypot(p.x - npc.x, p.z - npc.z);
     const playerHere = rp ? true : !this.dead && !w.activeDoorBuilding && !w.inCar && !w.ridingCar;
-    let intent = C.npcCombatIntent({ temperament: cs.temper, aggro: cs.aggro, dist, stars: rp ? 0 : w.wanted?.stars || 0, fleeT: cs.fleeT });
+    let intent = C.npcCombatIntent({ temperament: cs.temper, aggro: cs.aggro, dist, stars: rp ? rp.stars || 0 : w.wanted?.stars || 0, fleeT: cs.fleeT });
     if (!playerHere && intent !== 'flee') intent = 'calm';
     cs.intent = intent; // V_57: guests draw it from the rows
     if (intent === 'calm' && cs.f.stun <= 0) { this._endFlinch(npc); return false; }

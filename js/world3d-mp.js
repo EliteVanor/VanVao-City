@@ -5,11 +5,12 @@
 import {
   normalizeRoomCode, hostRoomCode, bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName,
   remotePrizeAllowed, RATE_RULES, PVP_RATE,
-} from './world3d-mp-logic.js?v=57';
-import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=57';
-import { cleanPin } from './world3d-gps-logic.js?v=57';
-import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=57';
-import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=57';
+} from './world3d-mp-logic.js?v=58';
+import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=58';
+import { cleanPin } from './world3d-gps-logic.js?v=58';
+import { cleanStars, cleanWeather, cleanEvent, cleanEventDone, cleanBall, cleanPropKnock } from './world3d-worldsync-logic.js?v=58';
+import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=58';
+import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=58';
 
 const PEER_PREFIX = 'vanngu-3d-';
 const ALLOWED_TOYS = new Set(['confetti', 'balloon', 'boombox', 'skate']);
@@ -359,6 +360,7 @@ export class WorldMultiplayer {
         dead: Boolean(msg.dead),
         // V_56: the driver owns the car: its engine (hp, fire, wreck) comes with their state.
         carWk: hasSeat && seatIndex === 0 ? cleanDriverWreck(msg) : null,
+        stars: cleanStars(msg.stars), // V_58: their wanted stars (the host's police chase them)
       };
       this.peers.set(pid, cleanState);
       this.hooks.onRemoteState?.(pid, cleanState);
@@ -504,6 +506,8 @@ export class WorldMultiplayer {
       const rows = [];
       for (const raw of msg.r.slice(0, NPC_SYNC.maxRows)) { const row = cleanNpcRow(raw); if (row) rows.push(row); }
       this.hooks.onNpcs?.(rows, cleanDeadList(msg.d));
+      const ball = cleanBall(msg.b); // V_58: the stadium ball rides along
+      if (ball) this.hooks.onBall?.(ball);
       return;
     }
 
@@ -517,6 +521,28 @@ export class WorldMultiplayer {
       this._npcDmgBuckets.set(pid, r.bucket);
       if (!r.ok) return;
       this.hooks.onNpcDmg?.(d, pid);
+      return;
+    }
+
+    // V_58: the host's street event was finished (each screen decides its own reward).
+    if (msg.t === 'evdone') {
+      if (this.isHost) return;
+      const d = cleanEventDone(msg);
+      if (d) this.hooks.onEventDone?.(d);
+      return;
+    }
+
+    // V_58: someone knocked a prop over: replay it here (the host passes it on).
+    if (msg.t === 'prop') {
+      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
+      if (pid === this.myId) return;
+      const d = cleanPropKnock(msg);
+      if (!d) return;
+      const r = fxAllow(this._fxBuckets.get(`prop:${pid}`), this.now());
+      this._fxBuckets.set(`prop:${pid}`, r.bucket);
+      if (!r.ok) return;
+      this.hooks.onPropKnock?.(d);
+      if (this.isHost) this._broadcast({ t: 'prop', id: pid, i: d.i, cx: d.carX, cz: d.carZ, cyaw: d.carYaw, spd: d.speed }, fromId);
       return;
     }
 
@@ -560,6 +586,10 @@ export class WorldMultiplayer {
       if (typeof msg.timePhase === 'number' && Number.isFinite(msg.timePhase)) {
         this.hooks.onWorldSync?.({ timePhase: ((msg.timePhase % 1) + 1) % 1 });
       }
+      // V_58: the host's weather and street event.
+      const wx = cleanWeather(msg.wx);
+      if (wx) this.hooks.onWeatherSync?.(wx);
+      if ('ev' in msg) { const ev = cleanEvent(msg.ev); if (ev !== undefined) this.hooks.onEventSync?.(ev); }
       if (typeof msg.pvp === 'boolean') this._setPvp(msg.pvp, true);
     }
   }
@@ -633,6 +663,8 @@ export class WorldMultiplayer {
           const { r, dead } = this.hooks.getNpcRows(peer, full);
           const msg = { t: 'npcs', r };
           if (dead) msg.d = dead;
+          const b = this.hooks.getBall?.(); // V_58
+          if (b) msg.b = b;
           try { conn.send(msg); } catch { /* ignore */ }
         }
       }
@@ -701,6 +733,18 @@ export class WorldMultiplayer {
       return;
     }
     this._broadcast({ t: 'cardmg', car: carId, n, to: to === this.hostId ? null : to });
+  }
+
+  /** V_58: I knocked a prop over. */
+  sendPropKnock(i, hit) {
+    if (!this.connected) return;
+    this._broadcast({ t: 'prop', id: this.myId, i, cx: hit.carX, cz: hit.carZ, cyaw: hit.carYaw, spd: hit.speed });
+  }
+
+  /** V_58 (host): the street event was finished. */
+  sendEventDone(ev) {
+    if (!this.connected || !this.isHost) return;
+    this._broadcast({ t: 'evdone', id: ev.id, type: ev.type, x: ev.x, z: ev.z });
   }
 
   /** V_57 (guest): my hit on an NPC, for the host to apply. */

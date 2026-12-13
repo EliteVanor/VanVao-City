@@ -3,10 +3,10 @@
 // The rules are pure in world3d-wreck-logic.js; world3d.js and world3d-combat.js call the hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=57';
-import * as W from './world3d-wreck-logic.js?v=57';
-import { wreckChange } from './world3d-carsync-logic.js?v=57';
-import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=57';
+import * as audio from './audio.js?v=58';
+import * as W from './world3d-wreck-logic.js?v=58';
+import { wreckChange } from './world3d-carsync-logic.js?v=58';
+import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=58';
 
 const WR = W.WRECK_RULES;
 const CHAR_MAT = new THREE.MeshLambertMaterial({ color: '#2d2926' });
@@ -382,6 +382,7 @@ export class Wrecks {
       onDown,
     };
     if (obj) obj.rotation.order = 'YXZ';
+    pr.idx = this.props.length; // V_58: the same index on every screen (props are built in a fixed order)
     this.props.push(pr);
     return pr;
   }
@@ -402,9 +403,18 @@ export class Wrecks {
     return mul;
   }
 
-  _knock(pr, hit) {
-    const k = W.knockProp(pr.st, { ...hit, seed: this.stats.knocked + 7 });
+  /** V_58: a friend knocked prop `d.i` over: the same fall here, not sent back. */
+  replayKnock(d) {
+    const pr = this.props[d.i];
+    if (!pr || pr.st.down) return null;
+    return this._knock(pr, d, { remote: true });
+  }
+
+  _knock(pr, hit, { remote = false } = {}) {
+    // V_58: seeded by the prop, so every screen in co-op drops it the same way.
+    const k = W.knockProp(pr.st, { ...hit, seed: pr.idx * 13 + 7 });
     if (!k) return null;
+    if (!remote) this.w.mp?.sendPropKnock(pr.idx, hit);
     pr.st = k.p;
     pr.item.down = true;
     pr.onDown?.(true);
