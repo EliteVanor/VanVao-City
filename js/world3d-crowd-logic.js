@@ -1,0 +1,227 @@
+// V_57: the street crowd. Pure: no DOM, no three.js.
+//
+// Walkers follow the sidewalks: a graph of block corners. Along a road they stay on their side.
+// They cross a road only on a zebra crossing at an intersection with traffic lights, and only
+// while the cars on that road have a red light with time left to get across. The crowd keeper
+// brings knocked-out people back out of sight, so the city stays full up to CROWD.target.
+
+import { lightsAt, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=57';
+
+export const CROWD = {
+  target: 160, // people on the street (one constant: tune it from the phone bench)
+  sidewalkM: 10.8, // sidewalk line and zebra crossings, from the road centre (roads are 16 m wide)
+  crossSpeed: 3.6, // walkers hurry across at least this fast (m/s)
+  crossSlackS: 0.6, // ...and start only with this much red left over after the walk
+  respawnS: 10, // a knocked-out person comes back after this long...
+  respawnMinM: 60, // ...at least this far from every player...
+  viewCos: Math.cos((40 * Math.PI) / 180), // ...and outside a 40° half-cone in front of the camera
+  hiddenM: 140, // (past this distance nobody can see them anyway)
+  homeM: 30, // a walker whose home is this close to a corner walks the sidewalks
+};
+
+/** All road crossings: where an x-road (north-south) meets a z-road (east-west). */
+export function roadJunctions(segs) {
+  const out = [];
+  for (const a of segs) {
+    if (a.axis !== 'x') continue;
+    for (const b of segs) {
+      if (b.axis !== 'z') continue;
+      if (b.at >= a.min && b.at <= a.max && a.at >= b.min && a.at <= b.max) out.push([a.at, b.at]);
+    }
+  }
+  return out;
+}
+
+const key = (x, z) => `${Math.round(x * 10)},${Math.round(z * 10)}`;
+
+/**
+ * The sidewalk graph. `lit` lists the junctions with traffic lights (zebra crossings on all four
+ * sides). `blocked(x, z)` drops an edge that runs through a building or water.
+ * Returns { nodes: [{ x, z, edges: [{ to, light, len }] }] }. `light`: 'ns' means the walker
+ * crosses a north-south road (it needs the N-S cars stopped), 'ew' an east-west road.
+ */
+export function buildSidewalkGraph(segs, lit = [], { s = CROWD.sidewalkM, blocked = null } = {}) {
+  const nodes = [];
+  const index = new Map();
+  const node = (x, z) => {
+    const k = key(x, z);
+    if (!index.has(k)) { index.set(k, nodes.length); nodes.push({ x, z, edges: [] }); }
+    return index.get(k);
+  };
+  const clear = (a, b) => {
+    if (!blocked) return true;
+    for (let t = 0.1; t < 1; t += 0.1) if (blocked(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)) return false;
+    return true;
+  };
+  const link = (i, j, light) => {
+    const a = nodes[i];
+    const b = nodes[j];
+    if (i === j || a.edges.some((e) => e.to === j) || !clear(a, b)) return;
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    a.edges.push({ to: j, light, len });
+    b.edges.push({ to: i, light, len });
+  };
+  const junctions = roadJunctions(segs);
+  const litSet = new Set(lit.map(([x, z]) => key(x, z)));
+  // Along each road, between neighbouring junctions, on both sides.
+  for (const seg of segs) {
+    const on = junctions.filter(([jx, jz]) => (seg.axis === 'x' ? jx === seg.at : jz === seg.at))
+      .sort((p, q) => (seg.axis === 'x' ? p[1] - q[1] : p[0] - q[0]));
+    for (let i = 0; i + 1 < on.length; i++) {
+      const [ax, az] = on[i];
+      const [bx, bz] = on[i + 1];
+      for (const side of [-1, 1]) {
+        if (seg.axis === 'x') link(node(ax + side * s, az + s), node(bx + side * s, bz - s), null);
+        else link(node(ax + s, az + side * s), node(bx - s, bz + side * s), null);
+      }
+    }
+  }
+  // Zebra crossings at lit junctions: across the N-S road and across the E-W road.
+  for (const [jx, jz] of junctions) {
+    if (!litSet.has(key(jx, jz))) continue;
+    for (const side of [-1, 1]) {
+      link(node(jx - s, jz + side * s), node(jx + s, jz + side * s), 'ns');
+      link(node(jx + side * s, jz - s), node(jx + side * s, jz + s), 'ew');
+    }
+  }
+  return { nodes };
+}
+
+/** Seconds of red left for the cars of one axis at a point of the light cycle (0 when not red). */
+export function redLeft(axis, cycleT) {
+  const t = ((cycleT % LIGHT_CYCLE_S) + LIGHT_CYCLE_S) % LIGHT_CYCLE_S;
+  const lights = lightsAt(t);
+  if (axis === 'ns') return lights.nsLight === 'red' ? (t >= 8 ? LIGHT_CYCLE_S - t : 0) : 0;
+  return lights.ewLight === 'red' ? (t < 8 ? 8 - t : 0) : 0;
+}
+
+/** Seconds a crossing of `len` metres takes for a walker of `speed`. */
+export function crossTime(len, speed) {
+  return len / Math.max(speed || 0, CROWD.crossSpeed);
+}
+
+/** May a walker step onto this crossing now? Only on the cars' red, with time to get across. */
+export function mayCross(light, cycleT, needS = 0) {
+  if (!light) return true;
+  return redLeft(light, cycleT) >= needS + CROWD.crossSlackS;
+}
+
+/** Is (x, z) on a road's carriageway? (Wanderers turn back before stepping onto one.) */
+export function onRoad(x, z, segs, half = 8.4) {
+  for (const s of segs) {
+    const along = s.axis === 'x' ? z : x;
+    const across = s.axis === 'x' ? x : z;
+    if (along >= s.min - half && along <= s.max + half && Math.abs(across - s.at) < half) return true;
+  }
+  return false;
+}
+
+/** The corner nearest to (x, z), or -1 when none is within maxM. */
+export function nearestNode(graph, x, z, maxM = Infinity) {
+  let best = -1;
+  let bestD = maxM;
+  graph.nodes.forEach((n, i) => {
+    if (!n.edges.length) return;
+    const d = Math.hypot(n.x - x, n.z - z);
+    if (d < bestD) { bestD = d; best = i; }
+  });
+  return best;
+}
+
+/** Pick the next edge from node `at`: never straight back unless it is a dead end. */
+export function pickEdge(graph, at, from, rand = Math.random) {
+  const edges = graph.nodes[at]?.edges || [];
+  if (!edges.length) return null;
+  const onward = edges.filter((e) => e.to !== from);
+  const pool = onward.length ? onward : edges;
+  return pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))];
+}
+
+/** A new walker standing on node `at`. */
+export function newWalk(graph, at, rand = Math.random) {
+  const e = pickEdge(graph, at, -1, rand);
+  return { from: at, to: e ? e.to : at, light: e ? e.light : null, t: 0, waiting: Boolean(e?.light) };
+}
+
+/**
+ * One step of a sidewalk walker. Returns { walk, x, z, yaw, moving, crossing }.
+ * It waits at the curb before a crossing until mayCross, then walks across without stopping.
+ */
+export function stepWalk(graph, walk, speed, dt, cycleT, rand = Math.random) {
+  dt = Math.max(0, Number(dt) || 0);
+  let w = { ...walk };
+  const a = graph.nodes[w.from];
+  let b = graph.nodes[w.to];
+  if (!a || !b) return { walk: w, x: a?.x ?? 0, z: a?.z ?? 0, yaw: 0, moving: false, crossing: false };
+  let len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+  if (w.waiting) {
+    if (!mayCross(w.light, cycleT, crossTime(len, speed))) {
+      return { walk: w, x: a.x, z: a.z, yaw: Math.atan2(b.x - a.x, b.z - a.z), moving: false, crossing: false };
+    }
+    w.waiting = false;
+  }
+  w.t += (w.light ? Math.max(speed, CROWD.crossSpeed) : speed) * dt;
+  if (w.t >= len) {
+    // Arrived: choose the next stretch; a crossing starts with a wait at the curb.
+    const at = w.to;
+    const next = pickEdge(graph, at, w.from, rand);
+    w = next ? { from: at, to: next.to, light: next.light, t: 0, waiting: Boolean(next.light) } : { from: at, to: at, light: null, t: 0, waiting: false };
+    const n = graph.nodes[at];
+    b = graph.nodes[w.to];
+    return { walk: w, x: n.x, z: n.z, yaw: Math.atan2(b.x - n.x, b.z - n.z), moving: !w.waiting, crossing: false };
+  }
+  const k = w.t / len;
+  return {
+    walk: w, x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k,
+    yaw: Math.atan2(b.x - a.x, b.z - a.z), moving: true, crossing: Boolean(w.light),
+  };
+}
+
+/** Where a walk stands now (no time passes). */
+export function walkPoint(graph, walk) {
+  const a = graph.nodes[walk.from];
+  const b = graph.nodes[walk.to] || a;
+  if (!a) return { x: 0, z: 0 };
+  const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+  const k = Math.min(1, walk.t / len);
+  return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k };
+}
+
+/** Spots spread along the sidewalks (never on a crossing), `stepM` apart, for the first crowd. */
+export function sidewalkSpots(graph, stepM = 18) {
+  const out = [];
+  graph.nodes.forEach((n, i) => {
+    for (const e of n.edges) {
+      if (e.light || e.to < i) continue;
+      for (let t = stepM / 2; t < e.len; t += stepM) out.push({ from: i, to: e.to, t });
+    }
+  });
+  return out;
+}
+
+/**
+ * Where the crowd keeper puts a person back: a sidewalk corner at least respawnMinM from every
+ * player and out of the camera's view (behind it, or far). Returns a node index or -1.
+ */
+export function pickCrowdSpot(graph, players, cam = null, rand = Math.random) {
+  const ok = [];
+  graph.nodes.forEach((n, i) => {
+    if (!n.edges.length) return;
+    for (const p of players) if (Math.hypot(n.x - p.x, n.z - p.z) < CROWD.respawnMinM) return;
+    if (cam) {
+      const dx = n.x - cam.x;
+      const dz = n.z - cam.z;
+      const d = Math.hypot(dx, dz) || 1;
+      const facing = (dx * cam.fx + dz * cam.fz) / d;
+      if (d < CROWD.hiddenM && facing > CROWD.viewCos) return;
+    }
+    ok.push(i);
+  });
+  if (!ok.length) return -1;
+  return ok[Math.min(ok.length - 1, Math.floor(rand() * ok.length))];
+}
+
+/** How many more walkers the city needs to reach the target (the keeper never goes past it). */
+export function crowdShortfall(alive, target = CROWD.target) {
+  return Math.max(0, target - Math.max(0, alive | 0));
+}

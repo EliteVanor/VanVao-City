@@ -8,18 +8,18 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=56';
-import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=56';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=56';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=56';
-import { Combat } from './world3d-combat.js?v=56';
-import { Wrecks } from './world3d-wreck.js?v=56';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=56';
-import { SKINS } from './bodies.js?v=56';
-import { loadJSON, saveJSON } from './storage.js?v=56';
-import { shoulderOffset } from './world3d-aim-logic.js?v=56';
-import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=56';
-import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=56';
+import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=57';
+import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=57';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=57';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=57';
+import { Combat } from './world3d-combat.js?v=57';
+import { Wrecks } from './world3d-wreck.js?v=57';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=57';
+import { SKINS } from './bodies.js?v=57';
+import { loadJSON, saveJSON } from './storage.js?v=57';
+import { shoulderOffset } from './world3d-aim-logic.js?v=57';
+import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=57';
+import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=57';
 import {
   WORLD, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
   INTERIOR_THEMES, STREET_NPC_NAMES,
@@ -34,21 +34,21 @@ import {
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=56';
+} from './world3d-logic.js?v=57';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
-  trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved,
-} from './world3d-city-logic.js?v=56';
+  trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved, roadSegments,
+} from './world3d-city-logic.js?v=57';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=56';
+} from './world3d-tasks.js?v=57';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=56';
+} from './world3d-events.js?v=57';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -63,18 +63,20 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=56';
-import { WorldMultiplayer } from './world3d-mp.js?v=56';
-import { mapToWorld, pinTap, pinReached, planRoute, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=56';
-import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES } from './world3d-mp-logic.js?v=56';
-import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=56';
-import * as audio from './audio.js?v=56';
-import { buildOutsideVista3D } from './world3d-outside.js?v=56';
+} from './world3d-art.js?v=57';
+import { WorldMultiplayer } from './world3d-mp.js?v=57';
+import { mapToWorld, pinTap, pinReached, planRoute, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=57';
+import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES } from './world3d-mp-logic.js?v=57';
+import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=57';
+import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=57';
+import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=57';
+import * as audio from './audio.js?v=57';
+import { buildOutsideVista3D } from './world3d-outside.js?v=57';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=56';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=56';
+} from './world3d-weather-logic.js?v=57';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=57';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -83,14 +85,14 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=56';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=56';
-import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=56';
+} from './world3d-activities-logic.js?v=57';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=57';
+import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=57';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=56';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=56';
+} from './world3d-room-actions-logic.js?v=57';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=57';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -773,6 +775,11 @@ export class World3D {
       onCars: (rows, lt, full) => this._applyCarRows(rows, lt, full),
       onCarDmg: (d, from) => this._onCarDmg(d, from),
       onSeatDeny: (carId) => this._onSeatDeny(carId),
+      // V_57: host-run NPCs.
+      getNpcRows: (peer, full) => npcRowsForPeer(this.npcs, peer, { full }),
+      onNpcs: (rows, dead) => this._applyNpcRows(rows, dead),
+      onNpcDmg: (d, pid) => this.combat?.remoteNpcHit(d, pid),
+      onNpcAtk: (d) => this.combat?.npcAttackedMe(d),
       // V_51: the host's PvP switch for the room.
       onPvp: (on, announce) => {
         if (announce) this.cb.onToast?.(on ? '⚔️ Chủ phòng đã bật PvP: bạn chơi bắn được nhau!' : '🕊️ Chủ phòng đã tắt PvP.');
@@ -1120,10 +1127,13 @@ export class World3D {
     }
 
     // White Crosswalks + Synced Dual-Axis Traffic Lights at Major Intersections!
+    // V_57: a zebra on all four sides, on the sidewalk line where walkers cross (CROWD.sidewalkM).
     for (const [ix, iz] of INTERSECTIONS) {
-      for (let k = -4; k <= 4; k += 2) {
-        whiteQuads.push([ix + k, 0.075, iz + 9.0, 1.1, 3.0]);
-        whiteQuads.push([ix + 9.0, 0.075, iz + k, 3.0, 1.1]);
+      for (const side of [-1, 1]) {
+        for (let k = -6; k <= 6; k += 2) {
+          whiteQuads.push([ix + k, 0.075, iz + side * CROWD.sidewalkM, 1.1, 3.0]);
+          whiteQuads.push([ix + side * CROWD.sidewalkM, 0.075, iz + k, 3.0, 1.1]);
+        }
       }
       const tlNS = buildTrafficLight3D();
       tlNS.group.position.set(ix + 9.2, 0, iz - 9.2);
@@ -1638,13 +1648,24 @@ export class World3D {
     }
   }
 
+  /** V_57: the sidewalk graph walkers follow (corners, sidewalks, zebra crossings at the lights). */
+  _sidewalkGraph() {
+    if (!this._sidewalks) {
+      const blocked = (x, z) => isWaterPoint(x, z) || resolveBuildingCollisions(x, z, 0.4, BUILDINGS, 0, { solidEnterable: true }).hit;
+      this._sidewalks = buildSidewalkGraph(roadSegments(WORLD), INTERSECTIONS, { blocked });
+    }
+    return this._sidewalks;
+  }
+
   _buildNpcs() {
-    const TARGET_NPCS = 92;
+    // V_57: one constant for the crowd on every device (the walkers; police beats come on top).
+    const TARGET = CROWD.target;
+    const graph = this._sidewalkGraph();
     const placed = [];
     const specs = [];
 
     const tryAddNpc = (x, z, role = 'walker') => {
-      if (specs.length >= TARGET_NPCS) return false;
+      if (specs.length >= TARGET) return false;
       if (!isWorldSpotClear(x, z, { margin: 1.0, avoidRoads: true, avoidDoors: false, placed, minPlacedGap: 3.4 })) {
         return false;
       }
@@ -1697,22 +1718,21 @@ export class World3D {
       // Bến Tàu Giải Trí
       [208, -136], [232, -136], [258, -136],
     ];
-    for (const [x, z] of districtWalkers) tryAddNpc(x, z, 'walker');
-
-    // 5. Systematic sidewalk crowd fill along busy avenues until exactly 92 NPCs are placed!
-    for (const rx of [0, 112, -112, 168, -224]) {
-      for (const side of [-10.8, 10.8]) {
-        for (let z = -204; z <= 204 && specs.length < TARGET_NPCS; z += 18) {
-          tryAddNpc(rx + side, z, 'walker');
-        }
-      }
+    // Off the street grid (decks, harbour, hills) they stroll around home; by a street, the sidewalks take them.
+    for (const [x, z] of districtWalkers) {
+      if (nearestNode(graph, x, z, CROWD.homeM) < 0) tryAddNpc(x, z, 'walker');
     }
-    for (const rz of [0, -112, 112]) {
-      for (const side of [-10.8, 10.8]) {
-        for (let x = -210; x <= 156 && specs.length < TARGET_NPCS; x += 18) {
-          tryAddNpc(x, rz + side, 'walker');
-        }
-      }
+
+    // 5. V_57: sidewalk walkers fill the city up to the target, spread evenly over every sidewalk.
+    const spots = sidewalkSpots(graph, 9);
+    const need = Math.max(0, TARGET - specs.length);
+    const stride = need ? spots.length / need : 1;
+    for (let k = 0; k < spots.length * 2 && specs.length < TARGET; k++) {
+      // First pass: evenly spaced; second pass: the spots in between, if a first-pass spot was blocked.
+      const idx = k < spots.length ? Math.floor((k * stride) % spots.length) : (Math.floor(k * stride) + 1) % spots.length;
+      const sp = spots[idx];
+      const at = walkPoint(graph, { ...sp, light: null, waiting: false });
+      if (tryAddNpc(at.x, at.z, 'walker')) specs[specs.length - 1].walk = { from: sp.from, to: sp.to, light: null, t: sp.t, waiting: false };
     }
 
     // V_16: police officers walking their beat in pairs around three busy blocks.
@@ -1742,7 +1762,7 @@ export class World3D {
       return best;
     };
 
-    this.npcs = specs.map(({ x, z, role, route = null, routeLeg = 0, job: fixedJob = null }, i) => {
+    this.npcs = specs.map(({ x, z, role, route = null, routeLeg = 0, job: fixedJob = null, walk = null }, i) => {
       const palette = NPC_PALETTE[i % NPC_PALETTE.length];
       const [shirt, pants, hat] = palette;
       const faceVariant = pickNpcFaceVariant(i);
@@ -1759,6 +1779,8 @@ export class World3D {
         job,
         route,
         routeLeg,
+        walk, // V_57: a sidewalk walker's place on the sidewalk graph
+        crossing: false,
         index: i,
         name: STREET_NPC_NAMES[i % STREET_NPC_NAMES.length],
         role,
@@ -5403,6 +5425,16 @@ export class World3D {
             }
           }
 
+          // V_57: a walker on a zebra crossing in front (a car turning across it, or late on amber).
+          if (!shouldBrake && this._crossers?.length) {
+            for (const w of this._crossers) {
+              const wdx = w.x - car.x;
+              const wdz = w.z - car.z;
+              const wAhead = wdx * fx + wdz * fz;
+              if (wAhead > 0 && wAhead < 10 && Math.abs(wdx * fz - wdz * fx) < 2.6) { shouldBrake = true; break; }
+            }
+          }
+
           // Red-light obedience at major intersections
           if (!shouldBrake) {
             const movingNS = Math.abs(fz) >= Math.abs(fx);
@@ -5413,7 +5445,8 @@ export class World3D {
                 const idz = iz - car.z;
                 const ahead = idx * fx + idz * fz;
                 const side = Math.abs(idx * fz - idz * fx);
-                if (ahead > 9.0 && ahead < 18.5 && side < 7.0) {
+                // V_57: stop before the zebra (CROWD.sidewalkM + 1.5 m from the centre), bumper included.
+                if (ahead > 14.5 && ahead < 24 && side < 7.0) {
                   shouldBrake = true;
                   break;
                 }
@@ -5567,13 +5600,43 @@ export class World3D {
       sw.mesh.armR.rotation.x = -0.5 + Math.sin(this.elapsed * 3.5 + sw.shop.x) * 0.35;
     }
     const npcDrawSq = DETAIL_CULL[this._isMobile ? 'mobilePeopleDist' : 'desktopPeopleDist'] ** 2;
+    // V_57: walkers on a zebra crossing now (cars brake for them). Same light clock as the cars.
+    const crossers = (this._crossers ||= []);
+    crossers.length = 0;
+    const cycleT = this.elapsed + (this._lightOffset || 0);
+    // V_57: the host runs the NPCs near every friend too (it is their only copy that thinks).
+    const friends = this.mp?.connected && this.mp.isHost && this.remotePlayers?.size
+      ? [...this.remotePlayers.values()].filter((rp) => !rp.interiorId) : null;
+    const guest = this._isGuest();
     for (const npc of this.npcs) {
       if (npc.seatedCarId) continue;
+      if (npc.crossing && !npc.dead) crossers.push(npc);
 
       const dCamSq = (npc.x - camX) * (npc.x - camX) + (npc.z - camZ) * (npc.z - camZ);
       // A far walker is a few pixels inside the fog: skip its ~10 draw calls.
       npc.mesh.root.visible = dCamSq <= npcDrawSq;
-      if (dCamSq > npcLodSq) continue;
+      // V_57 (guest): an NPC the host sends rows for is drawn from them, not run here.
+      if (guest && rowFresh(npc.net, this.elapsed)) {
+        if (!npc.dead) this._stepNetNpc(npc, dt);
+        continue;
+      }
+      let simSq = dCamSq;
+      if (friends && simSq > npcLodSq) {
+        for (const rp of friends) simSq = Math.min(simSq, (npc.x - rp.x) ** 2 + (npc.z - rp.z) ** 2);
+      }
+      if (simSq > npcLodSq) {
+        // V_57: a far sidewalk walker keeps walking (position only, 5 times a second), so nobody
+        // freezes in the middle of a zebra crossing and holds the cars up for good.
+        if (npc.walk && !npc.dead) {
+          const far = hiddenNpcStep(npc._farDt, dt, true);
+          npc._farDt = far.saved;
+          if (far.run) {
+            this._stepSidewalkWalker(npc, far.dt, cycleT);
+            npc.mesh.root.position.set(npc.x, npc.y, npc.z);
+          }
+        }
+        continue;
+      }
       if (this.combat?.ownsNpc(npc, dt)) continue;
       // V_31: past the people draw distance (70 m on phones) an NPC is hidden, but it was still fully
       // simulated out to 140 m: about 3 of every 4 simulated NPCs on a phone. A hidden NPC now only
@@ -5606,7 +5669,10 @@ export class World3D {
         npc.x = col.x;
         npc.z = col.z;
         npc.routeLeg = st.leg;
+        npc.netMoving = true;
         npc.yaw = lerpAngle(npc.yaw, st.yaw, Math.min(1, ndt * 8));
+      } else if (npc.walk) {
+        this._stepSidewalkWalker(npc, ndt, cycleT);
       } else if (npc.role === 'walker' || npc.role === 'beachgoer') {
         npc.turnTimer -= ndt;
         if (npc.turnTimer <= 0) {
@@ -5618,9 +5684,13 @@ export class World3D {
         const nx = npc.x + Math.sin(npc.yaw) * npc.speed * ndt;
         const nz = npc.z + Math.cos(npc.yaw) * npc.speed * ndt;
         const col = resolveBuildingCollisions(nx, nz, 0.75, BUILDINGS, 0, { solidEnterable: true });
-        if (col.hit) {
+        // V_57: a stroller never steps onto a road (they cross only at the zebras, on the sidewalks).
+        if (col.hit || onRoad(nx, nz, this._roadSegs ||= roadSegments(WORLD))) {
           npc.yaw += Math.PI * 0.75;
+          npc.turnTimer = Math.max(npc.turnTimer, 1.2);
+          npc.netMoving = false;
         } else {
+          npc.netMoving = true;
           npc.x = col.x;
           npc.z = col.z;
         }
@@ -5676,7 +5746,7 @@ export class World3D {
         npc.mesh.armL.rotation.x = -0.35 + sway;
         npc.mesh.armR.rotation.x = -0.35 - sway;
       } else {
-        const s = Math.sin(npc.walkPhase) * 0.55;
+        const s = npc.standing ? 0 : Math.sin(npc.walkPhase) * 0.55; // V_57: still while waiting at the curb
         npc.mesh.root.position.set(npc.x, npc.y, npc.z);
         npc.mesh.root.rotation.y = npc.yaw;
         npc.mesh.legL.rotation.x = s;
@@ -5685,6 +5755,136 @@ export class World3D {
         npc.mesh.armR.rotation.x = s * 0.7;
       }
     }
+  }
+
+  /**
+   * V_57: a walker on the sidewalk graph. It waits at the curb for the cars' red, then crosses on
+   * the zebra. Knocked off its path (a bump, a fight), it walks back to where it left off first.
+   */
+  _stepSidewalkWalker(npc, dt, cycleT) {
+    const graph = this._sidewalkGraph();
+    const back = walkPoint(graph, npc.walk);
+    const off = Math.hypot(back.x - npc.x, back.z - npc.z);
+    if (off > 0.6) {
+      const k = Math.min(1, (npc.speed * dt) / off);
+      npc.x += (back.x - npc.x) * k;
+      npc.z += (back.z - npc.z) * k;
+      npc.yaw = lerpAngle(npc.yaw, Math.atan2(back.x - npc.x, back.z - npc.z), Math.min(1, dt * 8));
+      npc.crossing = Boolean(npc.walk.light) && !npc.walk.waiting;
+      npc.standing = false;
+      npc.netMoving = true;
+      return;
+    }
+    const out = stepWalk(graph, npc.walk, npc.speed, dt, cycleT);
+    npc.walk = out.walk;
+    npc.x = out.x;
+    npc.z = out.z;
+    npc.crossing = out.crossing;
+    npc.standing = !out.moving;
+    npc.netMoving = out.moving;
+    npc.yaw = lerpAngle(npc.yaw, out.yaw, Math.min(1, dt * 8));
+  }
+
+  /** V_57 (guest): an NPC drawn from the host's rows: glide there, face its way, show what it does. */
+  _stepNetNpc(npc, dt) {
+    const net = npc.net;
+    const at = stepRemote(npc, net.track, this.elapsed, dt);
+    npc.x = at.x;
+    npc.z = at.z;
+    npc.yaw = lerpAngle(npc.yaw, net.yaw, Math.min(1, dt * 10));
+    npc.crossing = Boolean(net.flags & NPC_FLAG.crossing);
+    if (!npc.mesh.root.visible) return;
+    const m = npc.mesh;
+    const moving = Boolean(net.flags & NPC_FLAG.moving);
+    const flee = Boolean(net.flags & NPC_FLAG.flee);
+    npc.walkPhase += dt * (moving ? (flee ? 12 : 7) : 3);
+    m.root.position.set(npc.x, npc.y || 0, npc.z);
+    m.root.rotation.y = npc.yaw;
+    if (npc.role === 'sitter') {
+      m.legL.rotation.x = -0.9; m.legR.rotation.x = -0.9;
+      return;
+    }
+    if (npc.role === 'dancer') {
+      const wave = Math.sin(npc.walkPhase * 1.2) * 0.9;
+      m.armL.rotation.x = -2.2 + wave * 0.5; m.armR.rotation.x = -2.2 - wave * 0.5;
+      return;
+    }
+    const swing = moving ? Math.sin(npc.walkPhase) * (flee ? 0.8 : 0.55) : 0;
+    m.legL.rotation.x = swing;
+    m.legR.rotation.x = -swing;
+    if (flee) {
+      m.armL.rotation.x = -2.6 + Math.sin(npc.walkPhase * 1.3) * 0.4;
+      m.armR.rotation.x = -2.6 - Math.sin(npc.walkPhase * 1.3) * 0.4;
+    } else if (net.flags & NPC_FLAG.armed) {
+      this.combat?._npcGun(npc);
+      m.armR.rotation.x = -1.5;
+      m.armL.rotation.x = -swing * 0.5;
+    } else if (net.flags & NPC_FLAG.punch) {
+      m.armR.rotation.x = -1.6;
+      m.armL.rotation.x = -0.9;
+    } else {
+      m.armL.rotation.x = -swing * 0.7;
+      m.armR.rotation.x = swing * 0.7;
+    }
+  }
+
+  /** V_57 (guest): rows for the host's NPCs near me; on a full packet, every knocked-out NPC in town. */
+  _applyNpcRows(rows, dead) {
+    if (!this._isGuest()) return;
+    for (const row of rows) {
+      const npc = this.npcs[row.i];
+      if (!npc || npc.seatedCarId) continue;
+      const isDead = Boolean(row.flags & NPC_FLAG.dead);
+      if (isDead && !npc.dead) this.combat?.netDie(npc);
+      else if (!isDead && npc.dead) this.combat?.netRespawn(npc, row);
+      if (!isDead && (!npc.net || Math.hypot(row.x - npc.x, row.z - npc.z) > NPC_SYNC.snapM)) {
+        npc.x = row.x;
+        npc.z = row.z;
+      }
+      npc.net = {
+        x: row.x, z: row.z, yaw: row.yaw, flags: row.flags, at: this.elapsed,
+        track: trackRemote(npc.net?.track || null, { x: row.x, y: 0, z: row.z }, this.elapsed),
+      };
+      if (npc.cs && npc.cs.f.hp !== row.hp) {
+        npc.cs.f = { ...npc.cs.f, hp: Math.min(npc.cs.f.maxHp, row.hp) };
+        if (npc.cs.barT > 0) this.combat?._drawBar(npc);
+      }
+    }
+    if (dead) {
+      // Listed: down on the host. Down here but not listed: the keeper brought them back out of
+      // our range; they wait at home until their rows (within NPC_SYNC.radiusM) say where they are.
+      const set = new Set(dead);
+      for (const npc of this.npcs) {
+        if (set.has(npc.index)) { if (!npc.dead) this.combat?.netDie(npc); }
+        else if (npc.dead && !rowFresh(npc.net, this.elapsed)) this.combat?.netRespawn(npc, { x: npc.homeX, z: npc.homeZ });
+      }
+    }
+  }
+
+  /** V_57 (crowd keeper): where a knocked-out person comes back, or null to wait. */
+  crowdSpotFor(npc) {
+    const players = [{ x: this.player.x, z: this.player.z }];
+    for (const rp of this.remotePlayers?.values() || []) players.push({ x: rp.x ?? rp.tx, z: rp.z ?? rp.tz });
+    const cp = this.camera.position;
+    const yaw = this.cameraYaw ?? 0;
+    // Facing: the camera looks from its spot towards the player.
+    let fx = this.player.x - cp.x;
+    let fz = this.player.z - cp.z;
+    const fl = Math.hypot(fx, fz);
+    if (fl > 0.01) { fx /= fl; fz /= fl; } else { fx = -Math.sin(yaw); fz = -Math.cos(yaw); }
+    const cam = { x: cp.x, z: cp.z, fx, fz };
+    if (npc.walk) {
+      const graph = this._sidewalkGraph();
+      const at = pickCrowdSpot(graph, players, cam);
+      if (at < 0) return null;
+      return { x: graph.nodes[at].x, z: graph.nodes[at].z, walk: newWalk(graph, at) };
+    }
+    const far = players.every((p) => Math.hypot(p.x - npc.homeX, p.z - npc.homeZ) >= CROWD.respawnMinM);
+    const dx = npc.homeX - cam.x;
+    const dz = npc.homeZ - cam.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const seen = d < CROWD.hiddenM && (dx * fx + dz * fz) / d > CROWD.viewCos;
+    return far && !seen ? { x: npc.homeX, z: npc.homeZ, walk: null } : null;
   }
 
   /** V_47 (from _step) 4. Interpolate Remote Co-Op Friends (seated neatly inside any seat 0..5!) */
