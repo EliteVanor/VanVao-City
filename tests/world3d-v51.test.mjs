@@ -194,3 +194,14 @@ test('co-op: the host sets PvP for the room; a hit goes only to the friend it na
   guest.leave(true);
   assert.equal(guest.pvp, false);
 });
+
+test('shoulder offset sits right of the view and fades to nothing', () => {
+  for (const yaw of [0, 1, Math.PI, -2]) {
+    const o = A.shoulderOffset(yaw, 1);
+    const fwd = { x: -Math.sin(yaw), z: -Math.cos(yaw) };
+    // right of the forward heading: cross product (fwd × right).y < 0 in this frame, dot = 0
+    assert.ok(Math.abs(o.x * fwd.x + o.z * fwd.z) < 1e-9, 'sideways');
+    assert.ok(Math.abs(o.x - -fwd.z * A.SHOULDER.side) < 1e-9 && Math.abs(o.z - fwd.x * A.SHOULDER.side) < 1e-9, 'to the right');
+  }
+  assert.equal(A.shoulderOffset(0.3, 0), null);
+});

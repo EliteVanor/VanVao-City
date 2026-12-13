@@ -226,3 +226,11 @@ export function crosshairPoint(cam, dir, range, { sMin = 0, grid = null, groundY
   if (u != null) s *= u;
   return rayPoint(cam, dir, Math.max(0, s));
 }
+
+/** V_51: third-person shoulder offset (k 0..1): right of the view and a little up. Null at 0. */
+export const SHOULDER = { side: 0.85, up: 0.45 };
+export function shoulderOffset(cameraYaw, k = 1) {
+  if (!(k > 0.001)) return null;
+  // The camera looks along (-sin yaw, -cos yaw); right of a heading (hx, hz) is (-hz, hx).
+  return { x: Math.cos(cameraYaw) * SHOULDER.side * k, y: SHOULDER.up * k, z: -Math.sin(cameraYaw) * SHOULDER.side * k };
+}
