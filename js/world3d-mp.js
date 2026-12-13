@@ -5,9 +5,10 @@
 import {
   normalizeRoomCode, hostRoomCode, bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName,
   remotePrizeAllowed, RATE_RULES, PVP_RATE,
-} from './world3d-mp-logic.js?v=55';
-import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=55';
-import { cleanPin } from './world3d-gps-logic.js?v=55';
+} from './world3d-mp-logic.js?v=56';
+import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=56';
+import { cleanPin } from './world3d-gps-logic.js?v=56';
+import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=56';
 
 const PEER_PREFIX = 'vanngu-3d-';
 const ALLOWED_TOYS = new Set(['confetti', 'balloon', 'boombox', 'skate']);
@@ -81,6 +82,11 @@ export class WorldMultiplayer {
     this._prizeHeld = new Map();    // V_32: peerId -> { index, at }: a claim waiting for their next spot
     this.sendTimer = 0;
     this.worldTimer = 0;
+    // V_56: vehicle sync (host → guests rows; damage to the owner; who keeps a contested car).
+    this.hostId = null;
+    this.carTimer = 0;
+    this._carTick = 0;
+    this._carDmgBuckets = new Map();
     this.connected = false;
   }
 
@@ -249,6 +255,7 @@ export class WorldMultiplayer {
     this._seen.delete(pid);
     this._prizeAt.delete(pid);
     this._prizeHeld.delete(pid);
+    this._carDmgBuckets.delete(pid);
   }
 
   _allowPeerEvent(pid, type) {
@@ -275,6 +282,7 @@ export class WorldMultiplayer {
     }
     if (msg.t === 'welcome') {
       if (this.isHost) return;
+      this.hostId = cleanStr(msg.hostId, 64, null);
       if (Array.isArray(msg.prizes)) {
         for (const rawIdx of msg.prizes) {
           if (Number.isInteger(rawIdx) && rawIdx >= 0 && rawIdx <= 2) {
@@ -343,6 +351,8 @@ export class WorldMultiplayer {
         // V_26: the weapon in hand (the receiver checks it is a real one) and whether they are down.
         wpn: !hasSeat && typeof msg.wpn === 'string' ? cleanStr(msg.wpn, 32, null) : null,
         dead: Boolean(msg.dead),
+        // V_56: the driver owns the car: its engine (hp, fire, wreck) comes with their state.
+        carWk: hasSeat && seatIndex === 0 ? cleanDriverWreck(msg) : null,
       };
       this.peers.set(pid, cleanState);
       this.hooks.onRemoteState?.(pid, cleanState);
@@ -472,6 +482,43 @@ export class WorldMultiplayer {
       return;
     }
 
+    // V_56: the host's cars near this guest (positions, engines, NPC drivers) and its light clock.
+    if (msg.t === 'cars') {
+      if (this.isHost || !Array.isArray(msg.r)) return;
+      const rows = [];
+      for (const raw of msg.r.slice(0, CAR_SYNC.maxFullRows)) { const row = cleanCarRow(raw); if (row) rows.push(row); }
+      const lt = typeof msg.lt === 'number' && Number.isFinite(msg.lt) ? msg.lt : null;
+      this.hooks.onCars?.(rows, lt, msg.f === 1);
+      return;
+    }
+
+    // V_56: damage for a car this screen owns, or (host) for a car a guest drives: pass it on.
+    if (msg.t === 'cardmg') {
+      const pid = this.isHost ? String(fromId) : cleanStr(msg.by, 64, 'host');
+      const d = cleanCarDmg(msg);
+      if (!d || pid === this.myId) return;
+      if (this.isHost) {
+        const r = bucketAllow(this._carDmgBuckets.get(pid), this.now(), CARDMG_RATE);
+        this._carDmgBuckets.set(pid, r.bucket);
+        if (!r.ok) return;
+        if (d.to && d.to !== this.myId) {
+          const c = this.conns.get(d.to);
+          if (c?.open) { try { c.send({ t: 'cardmg', car: d.car, n: d.n, by: pid }); } catch { /* ignore */ } }
+          return;
+        }
+      }
+      this.hooks.onCarDmg?.(d, pid);
+      return;
+    }
+
+    // V_56: the host gave a contested driver's seat to someone else first.
+    if (msg.t === 'seatdeny') {
+      if (this.isHost) return;
+      const car = cleanStr(msg.car, 40, null);
+      if (car) this.hooks.onSeatDeny?.(car);
+      return;
+    }
+
     if (msg.t === 'world') {
       if (this.isHost) return;
       if (typeof msg.timePhase === 'number' && Number.isFinite(msg.timePhase)) {
@@ -535,6 +582,23 @@ export class WorldMultiplayer {
         ...localState,
       });
     }
+    // V_56: the host sends each guest the cars around them (and, once a second, every wreck in town).
+    if (this.isHost && this.hooks.getCarRows) {
+      this.carTimer += dt;
+      if (this.carTimer >= CAR_SYNC.sendS) {
+        this.carTimer = 0;
+        this._carTick++;
+        const full = this._carTick % CAR_SYNC.fullEvery === 0;
+        const lt = this.hooks.lightClock?.() ?? null;
+        for (const [id, conn] of this.conns.entries()) {
+          if (!conn.open) continue;
+          const peer = this.peers.get(id);
+          if (!peer) continue;
+          const r = this.hooks.getCarRows(peer, full);
+          try { conn.send({ t: 'cars', r, lt, f: full ? 1 : 0 }); } catch { /* ignore */ }
+        }
+      }
+    }
     if (this.isHost && hostWorld) {
       this.worldTimer += dt;
       if (this.worldTimer >= 0.25) {
@@ -573,6 +637,24 @@ export class WorldMultiplayer {
     this._broadcast(payload);
   }
 
+  /** V_56: damage for a car another player owns. A guest sends it to the host, which applies or passes it on. */
+  sendCarDmg(carId, n, ownerId) {
+    if (!this.connected) return;
+    const to = ownerId && ownerId !== 'host' ? ownerId : null;
+    if (this.isHost) {
+      const c = to ? this.conns.get(to) : null;
+      if (c?.open) { try { c.send({ t: 'cardmg', car: carId, n, by: this.myId }); } catch { /* ignore */ } }
+      return;
+    }
+    this._broadcast({ t: 'cardmg', car: carId, n, to: to === this.hostId ? null : to });
+  }
+
+  /** V_56 (host): someone else already drives that car; tell this guest to get out. */
+  denySeat(pid, carId) {
+    const c = this.conns.get(pid);
+    if (c?.open) { try { c.send({ t: 'seatdeny', car: carId }); } catch { /* ignore */ } }
+  }
+
   sendFx(fx) {
     if (!this.connected) return;
     this._broadcast({ ...fx, t: 'fx', id: this.myId });
@@ -594,6 +676,8 @@ export class WorldMultiplayer {
     this._fxBuckets.clear();
     this._pvpBuckets.clear();
     this._stateBuckets.clear();
+    this._carDmgBuckets.clear();
+    this.hostId = null;
     this._names.clear();
     this._seen.clear();
     this._setPvp(false, false);
