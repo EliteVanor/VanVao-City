@@ -8,18 +8,18 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=57';
-import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=57';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=57';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=57';
-import { Combat } from './world3d-combat.js?v=57';
-import { Wrecks } from './world3d-wreck.js?v=57';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=57';
-import { SKINS } from './bodies.js?v=57';
-import { loadJSON, saveJSON } from './storage.js?v=57';
-import { shoulderOffset } from './world3d-aim-logic.js?v=57';
-import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=57';
-import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=57';
+import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=58';
+import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=58';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=58';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=58';
+import { Combat } from './world3d-combat.js?v=58';
+import { Wrecks } from './world3d-wreck.js?v=58';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=58';
+import { SKINS } from './bodies.js?v=58';
+import { loadJSON, saveJSON } from './storage.js?v=58';
+import { shoulderOffset } from './world3d-aim-logic.js?v=58';
+import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=58';
+import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=58';
 import {
   WORLD, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
   INTERIOR_THEMES, STREET_NPC_NAMES,
@@ -34,21 +34,21 @@ import {
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
   buildPropGrid, resolvePropCollisions, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=57';
+} from './world3d-logic.js?v=58';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved, roadSegments,
-} from './world3d-city-logic.js?v=57';
+} from './world3d-city-logic.js?v=58';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=57';
+} from './world3d-tasks.js?v=58';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
-  PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from './world3d-events.js?v=57';
+  PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall, SOCCER_GOAL_REWARD, EVENT_CONFIG,
+} from './world3d-events.js?v=58';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -63,20 +63,21 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=57';
-import { WorldMultiplayer } from './world3d-mp.js?v=57';
-import { mapToWorld, pinTap, pinReached, planRoute, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=57';
-import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES } from './world3d-mp-logic.js?v=57';
-import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=57';
-import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=57';
-import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=57';
-import * as audio from './audio.js?v=57';
-import { buildOutsideVista3D } from './world3d-outside.js?v=57';
+} from './world3d-art.js?v=58';
+import { WorldMultiplayer } from './world3d-mp.js?v=58';
+import { mapToWorld, pinTap, pinReached, planRoute, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=58';
+import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES } from './world3d-mp-logic.js?v=58';
+import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=58';
+import { packWeather, packEvent, packBall, sharesEventReward, nearestPlayer, wantedTarget, friendKicker, WORLD_SYNC } from './world3d-worldsync-logic.js?v=58';
+import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=58';
+import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=58';
+import * as audio from './audio.js?v=58';
+import { buildOutsideVista3D } from './world3d-outside.js?v=58';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=57';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=57';
+} from './world3d-weather-logic.js?v=58';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=58';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -85,14 +86,14 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=57';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=57';
-import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=57';
+} from './world3d-activities-logic.js?v=58';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=58';
+import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=58';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=57';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=57';
+} from './world3d-room-actions-logic.js?v=58';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=58';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -793,6 +794,13 @@ export class World3D {
       onWorldSync: (w) => {
         if (typeof w.timePhase === 'number' && this.timeMode === 'auto') this.timePhase = w.timePhase;
       },
+      // V_58: the host's shared world.
+      onWeatherSync: (wx) => this._applyHostWeather(wx),
+      onEventSync: (ev) => this._applyHostEvent(ev),
+      onEventDone: (d) => this._onHostEventDone(d),
+      getBall: () => packBall(this.soccerState),
+      onBall: (b) => this._applyHostBall(b),
+      onPropKnock: (d) => this.wrecks?.replayKnock(d),
       // V_32: where a prize stands, so a remote claim can be checked against the claimer's spot.
       getPrizeSpot: (idx) => {
         const p = this.prizes[idx];
@@ -2168,6 +2176,10 @@ export class World3D {
   }
 
   setWeatherMode(mode) {
+    if (this._isGuest()) { // V_58: the host sets the shared weather
+      this.cb.onToast?.('🌦️ Chủ phòng chọn thời tiết');
+      return this.getWeatherSnapshot();
+    }
     const pal = getTimeOfDayPalette(this.timePhase);
     this.weatherState = setWeatherMode(this.weatherState, mode, pal.mode);
     saveJSON('w3d-weather', this.weatherState.mode);
@@ -4523,6 +4535,7 @@ export class World3D {
     rp.tyaw = st.yaw ?? rp.tyaw;
     rp.track = trackRemote(rp.track, { x: rp.tx, y: rp.ty, z: rp.tz }, this.elapsed); // V_39
     rp.moving = !!st.moving;
+    rp.stars = Number.isInteger(st.stars) ? st.stars : 0; // V_58
     rp.inCarId = nextCarId;
     rp.seatIndex = nextSeatIndex;
     rp.interiorId = st.interiorId || null;
@@ -4899,7 +4912,8 @@ export class World3D {
       this.timePhase = (this.timePhase + dt / 150) % 1;
     }
     const curPal = getTimeOfDayPalette(this.timePhase);
-    this.weatherState = stepWeatherState(this.weatherState, dt, { timeMode: curPal.mode });
+    // V_58: a guest's weather comes from the host.
+    if (!this._isGuest()) this.weatherState = stepWeatherState(this.weatherState, dt, { timeMode: curPal.mode });
     this._applyTimeOfDay(false);
 
     const moodRef = this.getWorldAnchorPos();
@@ -5389,10 +5403,13 @@ export class World3D {
         car.braking = car.drifting;
       } else if (car.ai && car.loop && trafficLane(car.loop, car.kind)) {
         const pts = trafficLane(car.loop, car.kind);
-        const chasing = !this.activeDoorBuilding && car.police && this.wanted.stars > 0;
+        // V_58: police chase the nearest wanted player (on the host that includes friends).
+        const chaseT = car.police ? wantedTarget(this._worldPlayers(), car) : null;
+        const chasing = Boolean(chaseT);
+        car.chaseId = chaseT ? chaseT.id : null;
         let tx, tz;
         if (chasing) {
-          tx = this.player.x; tz = this.player.z;
+          tx = chaseT.me ? this.player.x : chaseT.x; tz = chaseT.me ? this.player.z : chaseT.z;
         } else if (car.entryPt) {
           [tx, tz] = car.entryPt;
           if (Math.hypot(tx - car.x, tz - car.z) < 4.5) car.entryPt = null;
@@ -6119,6 +6136,18 @@ export class World3D {
   /** V_47 (from _step) 6b. Dynamic Random Street Events (auto-spawn ~50s, update fleeing Mèo Vàng, complete/expire!) */
   _stepStreetEvents(dt) {
     if (this._goldenCatPuffCd > 0) this._goldenCatPuffCd = Math.max(0, this._goldenCatPuffCd - dt);
+    // V_58: a guest only draws the host's event (`_applyHostEvent`); the host runs it for everyone.
+    if (this._isGuest()) {
+      const m = this.streetEventMesh;
+      const ev = this.streetEventState.activeEvent;
+      if (m && ev) {
+        m.update?.(this.elapsed);
+        const t = Math.min(1, dt * 8); // the host sends 4 times a second: glide, don't jump (the fleeing cat)
+        m.position.x += (ev.x - m.position.x) * t;
+        m.position.z += (ev.z - m.position.z) * t;
+      }
+      return;
+    }
     if (!this.streetEventState.activeEvent) {
       if (!this.activeDoorBuilding && !this.photoMode) {
         this._streetEventTimer -= dt;
@@ -6128,25 +6157,35 @@ export class World3D {
       }
     } else {
       if (this.streetEventMesh) this.streetEventMesh.update?.(this.elapsed);
-      if (!this.activeDoorBuilding) {
-        const curEv = this.streetEventState.activeEvent;
+      const curEv0 = this.streetEventState.activeEvent;
+      // V_58: the event reacts to the nearest player outdoors (me or a friend).
+      const who = nearestPlayer(this._worldPlayers(), curEv0);
+      if (who) {
+        const curEv = curEv0;
         const nearBoom = this.activeBoomboxes.some(
           (bb) => !bb.inInterior && Math.hypot(bb.x - curEv.x, bb.z - curEv.z) <= 16,
         );
         const reachPad = this.accessory === 'cat_ears' ? 1.5 : 0;
         const evInput = reachPad > 0 ? { ...curEv, radius: (curEv.radius || 7) + reachPad } : curEv;
         const evRes = stepStreetEvent(evInput, {
-          px: this.player.x,
-          pz: this.player.z,
+          px: who.me ? this.player.x : who.x,
+          pz: who.me ? this.player.z : who.z,
           boomboxActive: nearBoom,
           confetti: this.confettiBursts.some((c) => c.parent === this.exteriorGroup),
         }, dt);
 
         if (evRes.completed) {
           this.streetEventState.activeEvent = null;
-          this.streetEventState.completedCount = (this.streetEventState.completedCount || 0) + 1;
           this._clearStreetEventMesh();
           this._streetEventTimer = 50;
+          this.mp?.sendEventDone(curEv); // V_58: each friend at it gets their own reward
+          if (!who.me && !sharesEventReward(this.player, { x: curEv.x, z: curEv.z, r: curEv.radius || 7 })) {
+            this.cb.onToast?.(`🎉 Bạn chơi đã xong ${curEv.title}`);
+            this.cb.onStreetEvent?.({ status: 'expired', event: null, type: evRes.type, title: evRes.title });
+            this._emitHud();
+            return;
+          }
+          this.streetEventState.completedCount = (this.streetEventState.completedCount || 0) + 1;
           this.cash = earnCash(this.cash, evRes.rewardCash);
           saveJSON('w3d-cash', this.cash);
           audio.play('event');
@@ -6178,21 +6217,152 @@ export class World3D {
     }
   }
 
+  // === V_58: co-op world mirror (guest side) ===
+
+  /** Guest: the host's weather. */
+  _applyHostWeather(wx) {
+    if (!this._isGuest() || !wx) return;
+    const prev = this.weatherState;
+    this.weatherState = { ...prev, ...wx };
+    if (prev.active !== wx.active || prev.mode !== wx.mode) {
+      this._applyTimeOfDay(true);
+      this._emitHud();
+    }
+  }
+
+  /** Guest: the host's street event (null when none). */
+  _applyHostEvent(ev) {
+    if (!this._isGuest()) return;
+    const cur = this.streetEventState.activeEvent;
+    if (!ev) {
+      if (cur) {
+        this.streetEventState.activeEvent = null;
+        this._clearStreetEventMesh();
+        this._emitHud();
+      }
+      return;
+    }
+    if (!cur || cur.id !== ev.id) {
+      this._clearStreetEventMesh();
+      let mesh = null;
+      if (ev.type === 'food_truck') mesh = buildFoodTruck3D(this.nightGlowList);
+      else if (ev.type === 'golden_cat') mesh = buildGoldenCat3D();
+      else mesh = buildDanceRing3D(this.nightGlowList);
+      mesh.position.set(ev.x, 0, ev.z);
+      this.streetEventGroup.add(mesh);
+      this.streetEventMesh = mesh;
+      this.streetEventState.lastType = ev.type;
+      audio.play('event');
+      this.cb.onToast?.(`${ev.emoji} ${ev.title}!`);
+      this.cb.onStreetEvent?.({ status: 'spawned', event: ev });
+    }
+    this.streetEventState.activeEvent = ev;
+    if (this.streetEventMesh) this.streetEventMesh.rotation.y = ev.yaw || 0; // position glides in _stepStreetEvents
+    this._emitHud();
+  }
+
+  /** Guest: the host's event was finished. A guest standing at it gets the reward too. */
+  _onHostEventDone(d) {
+    if (!this._isGuest()) return;
+    this.streetEventState.activeEvent = null;
+    this._clearStreetEventMesh();
+    const me = this.inCar || this.player;
+    const title = EVENT_CONFIG[d.type]?.title || '';
+    if (!this.activeDoorBuilding && sharesEventReward(me, d)) {
+      this.streetEventState.completedCount = (this.streetEventState.completedCount || 0) + 1;
+      this.cash = earnCash(this.cash, d.reward);
+      saveJSON('w3d-cash', this.cash);
+      audio.play('event');
+      audio.play('stunt');
+      this.fireConfetti();
+      this.cb.onToast?.(`🎉 ${title} xong! +💵 ${d.reward}`);
+      this.cb.onStreetEvent?.({ status: 'completed', event: null, rewardCash: d.reward, type: d.type, title });
+    } else {
+      this.cb.onToast?.(`🎉 Bạn chơi đã xong ${title}`);
+      this.cb.onStreetEvent?.({ status: 'expired', event: null, type: d.type, title });
+    }
+    this._emitHud();
+  }
+
+  /** Guest: the host's stadium ball. A goal while I stand by the pitch pays me too. */
+  _applyHostBall(b) {
+    if (!this._isGuest() || !b) return;
+    const s = this.soccerState;
+    this._hostBallAt = this.elapsed;
+    const far = Math.hypot(b.x - s.x, b.z - s.z) > WORLD_SYNC.ballSnapM;
+    const scored = b.goals > (s.goals || 0) && Number.isFinite(this._hostGoals);
+    const gained = b.goals - (this._hostGoals ?? b.goals);
+    this._hostGoals = b.goals;
+    this.soccerState = {
+      ...s,
+      x: far ? b.x : s.x + (b.x - s.x) * 0.5,
+      z: far ? b.z : s.z + (b.z - s.z) * 0.5,
+      vx: b.vx, vz: b.vz, goals: b.goals, celebrateTimer: b.celebrateTimer,
+    };
+    this.soccerBallMesh?.position.set(this.soccerState.x, 0.52, this.soccerState.z);
+    if (scored && gained > 0) {
+      audio.play('goal');
+      const me = this.inCar || this.player;
+      const near = !this.activeDoorBuilding && Math.hypot(me.x - SOCCER_PITCH.cx, me.z - SOCCER_PITCH.cz) <= WORLD_SYNC.goalShareM;
+      if (near) {
+        const reward = SOCCER_GOAL_REWARD;
+        this.cash = earnCash(this.cash, reward);
+        saveJSON('w3d-cash', this.cash);
+        this.fireConfetti({ x: SOCCER_PITCH.cx, y: 1.8, z: SOCCER_PITCH.cz });
+        this.cb.onToast?.(`⚽ VÀO RỒI! Bàn thắng #${b.goals} (+💵 ${reward})!`);
+        this._emitHud();
+      }
+    }
+  }
+
+  /** The players the host's world reacts to: me and every friend (V_58). */
+  _worldPlayers() {
+    const me = this.inCar || this.player;
+    const list = [{
+      id: this.mp?.myId || 'local', x: me.x, z: me.z, indoors: Boolean(this.activeDoorBuilding),
+      stars: this.wanted?.stars || 0, dead: Boolean(this.combat?.dead), inCar: Boolean(this.inCar), me: true,
+    }];
+    if (this.mp?.connected && this.mp.isHost) {
+      for (const rp of this.remotePlayers.values()) {
+        list.push({ id: rp.id, x: rp.tx ?? rp.x, z: rp.tz ?? rp.z, indoors: Boolean(rp.interiorId), stars: rp.stars || 0, dead: Boolean(rp.dead), inCar: Boolean(rp.inCarId), rp });
+      }
+    }
+    return list;
+  }
+
   /** V_47 (from _step) 6c. Stadium Soccer Ball Mini-Game at Sân Vận Động (56, 180) */
   _stepSoccer(dt) {
-    if (this.soccerBallMesh && !this.activeDoorBuilding && !this.photoMode) {
+    // V_58: a guest draws the host's ball (`_applyHostBall`) and kicks it through the host.
+    if (this.soccerBallMesh && this._isGuest() && this.elapsed - (this._hostBallAt ?? -Infinity) < 1.5) {
+      const s = this.soccerState;
+      s.x += (s.vx || 0) * dt;
+      s.z += (s.vz || 0) * dt;
+      this.soccerBallMesh.position.set(s.x, 0.52, s.z);
+      this.soccerBallMesh.rotation.z -= (s.vx || 0) * dt * 2.2;
+      this.soccerBallMesh.rotation.x += (s.vz || 0) * dt * 2.2;
+      return;
+    }
+    // V_58: the host keeps the ball live while any friend is at the pitch, even from indoors.
+    const friendsAtPitch = this.mp?.connected && this.mp.isHost
+      ? [...this.remotePlayers.values()].filter((rp) => !rp.interiorId && !rp.dead && Math.hypot((rp.tx ?? rp.x) - SOCCER_PITCH.cx, (rp.tz ?? rp.z) - SOCCER_PITCH.cz) < 26)
+      : [];
+    if (this.soccerBallMesh && ((!this.activeDoorBuilding && !this.photoMode) || friendsAtPitch.length)) {
       const entity = this.inCar || this.player;
-      const distPitch = Math.hypot(entity.x - SOCCER_PITCH.cx, entity.z - SOCCER_PITCH.cz);
+      const meOut = !this.activeDoorBuilding && !this.photoMode;
+      const distPitch = meOut ? Math.hypot(entity.x - SOCCER_PITCH.cx, entity.z - SOCCER_PITCH.cz) : Infinity;
       const ballMoving = Math.hypot(this.soccerState.vx || 0, this.soccerState.vz || 0) > 0.05 || (this.soccerState.celebrateTimer || 0) > 0;
-      if (distPitch < 26 || ballMoving) {
+      if (distPitch < 26 || ballMoving || friendsAtPitch.length) {
         const kickers = [];
         const prev = this._prevKickEntityPos || { x: entity.x, z: entity.z };
         const invDt = dt > 0.002 ? 1 / dt : 60;
         const evx = Math.max(-30, Math.min(30, (entity.x - prev.x) * invDt));
         const evz = Math.max(-30, Math.min(30, (entity.z - prev.z) * invDt));
         this._prevKickEntityPos = { x: entity.x, z: entity.z };
-        if ((this.player.y || 0) < 2.2) {
+        if (meOut && (this.player.y || 0) < 2.2) {
           kickers.push({ x: entity.x, z: entity.z, vx: evx, vz: evz, radius: this.inCar ? 1.55 : 0.78 });
+        }
+        for (const rp of friendsAtPitch) {
+          if ((rp.ty ?? rp.y ?? 0) < 2.2) kickers.push(friendKicker({ x: rp.x, z: rp.z, vx: rp.track?.vx, vz: rp.track?.vz }, { inCar: Boolean(rp.inCarId) }));
         }
         for (const npc of this.npcs) {
           if (npc.seatedCarId) continue;
@@ -6206,7 +6376,9 @@ export class World3D {
         this.soccerBallMesh.rotation.z -= (this.soccerState.vx || 0) * dt * 2.2;
         this.soccerBallMesh.rotation.x += (this.soccerState.vz || 0) * dt * 2.2;
         if (sRes.kicked) audio.play('kickBall');
-        if (sRes.scored) {
+        if (sRes.scored && !(meOut && distPitch <= WORLD_SYNC.goalShareM) && friendsAtPitch.length) {
+          audio.play('goal'); // V_58: a friend's goal while I am away: they get the cash on their screen
+        } else if (sRes.scored) {
           audio.play('goal');
           this.cash = earnCash(this.cash, sRes.rewardCash);
           saveJSON('w3d-cash', this.cash);
@@ -6540,7 +6712,13 @@ export class World3D {
       roomPose: this.roomSeat ? this.roomSeat.spot.type : null,
       wpn: this.combat?.gunFor || null,
       dead: Boolean(this.combat?.dead),
-    }, { timePhase: this.timePhase });
+      stars: this.wanted?.stars || 0, // V_58
+    }, {
+      timePhase: this.timePhase,
+      // V_58: the host's shared world (weather, street event; the ball rides in the npcs rows).
+      wx: packWeather(this.weatherState),
+      ev: packEvent(this.streetEventState.activeEvent),
+    });
   }
 
   /** V_47 (from _step) 10. Mèowami Camera Follow (Normal / Wide / Scenic / First-Person / Lookback / Scenic Ride / Photo Orbit) + Outside Vista + Weather! */

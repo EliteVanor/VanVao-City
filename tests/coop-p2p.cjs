@@ -67,7 +67,7 @@ const init = () => {
 
   // Guest walks into the sea, so the game itself switches to swimming.
   const sea = await guest.evaluate(async () => {
-    const L = await import('./js/world3d-logic.js?v=57');
+    const L = await import('./js/world3d-logic.js?v=58');
     const w = window.__punchFace.getWorld3D();
     let s = null;
     for (let x = 200; x < 260 && !s; x += 2) if (L.isWaterPoint(x, 40) && L.isWaterPoint(x + 8, 40)) s = { x: x + 4, z: 40 };
@@ -236,6 +236,55 @@ const init = () => {
   await host.evaluate((i) => { const n = window.__punchFace.getWorld3D().npcs[i]; n.cs.aggro = 0; n.cs.foeId = null; }, shooter);
   v57.guestId = guestId;
 
+  // V_58: the host runs the weather, the street event, the ball and the police for everyone;
+  // knocked props replay on every screen; each player's reward stays on their own screen.
+  const v58 = {};
+  await host.evaluate(() => window.__punchFace.getWorld3D().setWeatherMode('rain'));
+  v58.rain = await guest.waitForFunction(() => window.__punchFace.getWorld3D().weatherState.active === 'rain', null, { timeout: 30000 }).then(() => true, () => false);
+  await guest.evaluate(() => window.__punchFace.getWorld3D().setWeatherMode('sunny'));
+  v58.guestKept = await guest.evaluate(() => window.__punchFace.getWorld3D().weatherState.active);
+  await host.evaluate(() => window.__punchFace.getWorld3D().setWeatherMode('auto'));
+  // Street event: the guest sees the host's event, finishes it, and only the guest is paid.
+  const ev58 = await host.evaluate(() => { const w = window.__punchFace.getWorld3D(); const e = w.triggerStreetEvent('food_truck'); return { id: e.id, x: e.x, z: e.z }; });
+  v58.evSeen = await guest.waitForFunction((id) => window.__punchFace.getWorld3D().streetEventState.activeEvent?.id === id, ev58.id, { timeout: 30000 }).then(() => true, () => false);
+  const cash58 = await Promise.all([host, guest].map((pg) => pg.evaluate(() => window.__punchFace.getWorld3D().cash)));
+  await host.evaluate((e) => { const w = window.__punchFace.getWorld3D(); w.player.x = e.x + 120; w.player.z = e.z; const a = w.streetEventState.activeEvent; a.progress = a.targetProgress - 0.05; a.timeLeft = 60; }, ev58);
+  await guest.evaluate((e) => { const w = window.__punchFace.getWorld3D(); w.player.x = e.x + 1; w.player.z = e.z + 1; w.player.y = 0; }, ev58);
+  v58.evPaid = await guest.waitForFunction((c) => { const w = window.__punchFace.getWorld3D(); return !w.streetEventState.activeEvent && w.cash > c; }, cash58[1], { timeout: 60000 }).then(() => true, () => false);
+  v58.hostCash = (await host.evaluate(() => window.__punchFace.getWorld3D().cash)) - cash58[0];
+  // Ball: the guest runs into it; both screens show it in the same place.
+  await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); const b = w.soccerState; w.player.x = b.x - 3; w.player.z = b.z; });
+  await guest.waitForFunction(() => { const w = window.__punchFace.getWorld3D(); return w.elapsed - (w._hostBallAt ?? -1e9) < 0.5; }, null, { timeout: 30000 });
+  const ball0 = await host.evaluate(() => ({ ...window.__punchFace.getWorld3D().soccerState }));
+  for (let k = 0; k < 30; k++) {
+    await guest.evaluate(({ b, k }) => { const w = window.__punchFace.getWorld3D(); w.player.x = b.x - 3 + k * 0.25; w.player.z = b.z; }, { b: ball0, k }).catch(() => {});
+    const moved = await host.evaluate((b) => { const s = window.__punchFace.getWorld3D().soccerState; return Math.hypot(s.x - b.x, s.z - b.z) > 0.5; }, ball0);
+    if (moved) break;
+    await host.waitForFunction((t) => window.__punchFace.getWorld3D().elapsed > t, (await host.evaluate(() => window.__punchFace.getWorld3D().elapsed)) + 0.15, { timeout: 30000 });
+  }
+  v58.ballKicked = await host.evaluate((b) => { const s = window.__punchFace.getWorld3D().soccerState; return Math.hypot(s.x - b.x, s.z - b.z); }, ball0);
+  await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.x = 4; w.player.z = 40; });
+  await host.waitForFunction(() => { const s = window.__punchFace.getWorld3D().soccerState; return Math.hypot(s.vx, s.vz) < 0.05; }, null, { timeout: 60000 }).catch(() => {});
+  await guest.waitForFunction(() => { const w = window.__punchFace.getWorld3D(); return w.elapsed - (w._hostBallAt ?? -1e9) < 0.3; }, null, { timeout: 30000 });
+  const [bh, bg] = await Promise.all([host, guest].map((pg) => pg.evaluate(() => { const s = window.__punchFace.getWorld3D().soccerState; return { x: s.x, z: s.z }; })));
+  v58.ballGap = Math.hypot(bh.x - bg.x, bh.z - bg.z);
+  // Props: the guest knocks one over, the host's copy falls too.
+  const prop58 = await guest.evaluate(() => { const wr = window.__punchFace.getWorld3D().wrecks; const pr = wr.props.find((p) => !p.st.down); wr._knock(pr, { carX: pr.st.x - 1, carZ: pr.st.z, carYaw: Math.PI / 2, speed: 14 }); return pr.idx; });
+  v58.propDown = await host.waitForFunction((i) => window.__punchFace.getWorld3D().wrecks.props[i].st.down, prop58, { timeout: 30000 }).then(() => true, () => false);
+  // Police: the guest gets wanted stars; the host's police go after the guest.
+  await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); w._triggerWanted(); w._triggerWanted(); });
+  await host.evaluate((gid) => {
+    const w = window.__punchFace.getWorld3D();
+    const rp = w.remotePlayers.get(gid);
+    const cop = w.npcs.find((n) => !n.dead && n.job === 'police');
+    if (cop) { cop.x = rp.x + 12; cop.z = rp.z; }
+  }, guestId);
+  v58.copCar = await host.waitForFunction((gid) => window.__punchFace.getWorld3D().cars.some((c) => c.chaseId === gid), guestId, { timeout: 60000 }).then(() => true, () => false);
+  v58.copNpc = await host.waitForFunction((gid) => window.__punchFace.getWorld3D().npcs.some((n) => n.job === 'police' && n.cs?.foeId === gid), guestId, { timeout: 60000 }).then(() => true, () => false);
+  await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.wanted = { stars: 0, timer: 0 }; });
+  await host.waitForFunction(() => !window.__punchFace.getWorld3D().cars.some((c) => c.chaseId), null, { timeout: 30000 }).catch(() => {});
+  await host.evaluate(() => { for (const n of window.__punchFace.getWorld3D().npcs) if (n.job === 'police' && n.cs) { n.cs.foeId = null; n.cs.aggro = 0; } });
+
   // V_51: PvP. Off by default (the guest cannot target the host); the host switches it on for the
   // room; the guest's crosshair shot lands on the host's screen (the host checks and applies it);
   // a knock-out credits the guest; the host switches it off again.
@@ -397,9 +446,14 @@ const init = () => {
   assert.ok(v57.hit && v57.hit.foe === v57.guestId, `V_57: the guest's hit reaches the host's NPC, which now fights the guest (${JSON.stringify(v57)})`);
   assert.ok(v57.keeper.far >= 60, `V_57: the crowd keeper brings the NPC back 60 m+ from both players (${v57.keeper.far.toFixed(0)} m)`);
   assert.ok(v57.shotHit, "V_57: the host's NPC shoots the guest on the guest's screen");
+  assert.ok(v58.rain && v58.guestKept === 'rain', `V_58: the host's weather reaches the guest, who cannot change it (${JSON.stringify(v58)})`);
+  assert.ok(v58.evSeen && v58.evPaid && v58.hostCash === 0, `V_58: the guest sees the host's event, finishes it and only the guest is paid (${JSON.stringify(v58)})`);
+  assert.ok(v58.ballKicked > 0.5 && v58.ballGap < 1.5, `V_58: the guest kicks the host's ball and both see it in one place (${JSON.stringify(v58)})`);
+  assert.ok(v58.propDown, `V_58: a prop the guest knocks over falls on the host's screen`);
+  assert.ok(v58.copCar && v58.copNpc, `V_58: the host's police car and officer go after the wanted guest (${JSON.stringify(v58)})`);
   assert.ok(contest.hostIn && v56.guestTried && v56.hostKept, `V_56: the first driver keeps a contested car (${JSON.stringify({ contest, v56 })})`);
   assert.deepEqual(errors, [], 'no page errors');
-  console.log(`co-op p2p ok: room ${code}, host saw the guest glide (y=${glide.y}) and swim (y=${swim.rootY}), their gun, shot, car blast and death (${JSON.stringify(fx26)}), both played the prize-3 video with sound (host t=${hostCinema.t.toFixed(1)}s), then leave; V_32: far prize refused, flood clipped to ${floodSeen.n}, invite asked then joined; V_43: pin shared and cleared; V_45: warp to friend; V_51: PvP switch, hit (host ${hostHurt.hp}/${hostHurt.maxHp}) and knock-out credit; V_56: lights on the host clock, traffic ${v56.trafficGap.toFixed(1)} m apart, driver owns the engine, far wreck and respawn reach the guest, first driver keeps the car; V_57: NPCs ${v57.gap.toFixed(1)} m apart, guest hit and knock-out reach the host, keeper respawn ${v57.keeper.far.toFixed(0)} m away reaches the guest, host NPC shoots the guest`);
+  console.log(`co-op p2p ok: room ${code}, host saw the guest glide (y=${glide.y}) and swim (y=${swim.rootY}), their gun, shot, car blast and death (${JSON.stringify(fx26)}), both played the prize-3 video with sound (host t=${hostCinema.t.toFixed(1)}s), then leave; V_32: far prize refused, flood clipped to ${floodSeen.n}, invite asked then joined; V_43: pin shared and cleared; V_45: warp to friend; V_51: PvP switch, hit (host ${hostHurt.hp}/${hostHurt.maxHp}) and knock-out credit; V_56: lights on the host clock, traffic ${v56.trafficGap.toFixed(1)} m apart, driver owns the engine, far wreck and respawn reach the guest, first driver keeps the car; V_57: NPCs ${v57.gap.toFixed(1)} m apart, guest hit and knock-out reach the host, keeper respawn ${v57.keeper.far.toFixed(0)} m away reaches the guest, host NPC shoots the guest; V_58: weather, street event (guest paid), ball (${v58.ballGap.toFixed(1)} m apart), knocked prop and police chase shared`);
   await browser.close();
   // The signaling server keeps websockets open, so close() alone would leave the process running.
   signal.close();

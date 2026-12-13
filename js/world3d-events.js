@@ -2,7 +2,7 @@
 // Sự Kiện Đường Phố Động (Dynamic Street Events) và Bài Đăng MeoGram thuần túy.
 // Hoàn toàn không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { PLATFORMS, getGroundHeight, getDistrictAt, resolveBuildingCollisions, clampToWorld } from './world3d-logic.js?v=57';
+import { PLATFORMS, getGroundHeight, getDistrictAt, resolveBuildingCollisions, clampToWorld } from './world3d-logic.js?v=58';
 
 // === 1. BÁNH XE ĐỒ CHƠI BÚT SÁP (4 MÓN ĐỒ CHƠI THÂN THIỆN) ===
 
@@ -322,7 +322,7 @@ export const STREET_EVENT_SPOTS = [
   { x: 112, z: 112, landmark: 'Đại Lộ Khu Đông Nam' },
 ];
 
-const EVENT_CONFIG = {
+export const EVENT_CONFIG = {
   food_truck: {
     emoji: '🚚',
     title: 'Xe Đồ Ăn Sáp Màu!',
@@ -574,6 +574,9 @@ export function createPhotoPost({
 
 // === 5. BÓNG ĐÁ SÂN VẬN ĐỘNG MÈOWAMI (STADIUM SOCCER MINI-GAME) ===
 
+/** V_58: cash for one goal (a guest by the pitch gets it too). */
+export const SOCCER_GOAL_REWARD = 50;
+
 export const SOCCER_PITCH = {
   cx: 56,
   cz: 180,
@@ -664,7 +667,7 @@ export function stepSoccerBall(state, kickers = [], dt = 0.016) {
       goals,
       celebrateTimer: 1.6,
     };
-    return { state: next, kicked, scored: true, side, goals, rewardCash: 50 };
+    return { state: next, kicked, scored: true, side, goals, rewardCash: SOCCER_GOAL_REWARD };
   }
 
   // Bật lại ở đường biên ngang ngoài khung thành
