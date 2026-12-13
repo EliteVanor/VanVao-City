@@ -818,7 +818,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
         c.npcDriver.mesh.root.traverse((o) => { if (o.isMesh && !o.layers.isEnabled(0)) hidden = true; });
         if (hidden) driversHidden++;
       }
-      if (c.ai && c.loop && !c.parked && !c.chaseId && c.speed > 2) { // V_59: a chasing police car leaves its lane
+      if (c.ai && c.loop && !c.parked && !c.chaseId && !c.entryPt && c.speed > 2) { // V_59: chasing, or driving back onto its lane
         const lane = city.trafficLane(c.loop, c.kind);
         let best = Infinity;
         lane.forEach((a, i) => {
