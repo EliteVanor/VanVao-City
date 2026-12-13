@@ -808,6 +808,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const city = await import('/js/world3d-city-logic.js?v=59');
     const act = await import('/js/world3d-activities-logic.js?v=59');
+    w.wanted = { stars: 0, timer: 0 }; // V_59: boarding a driven car earlier left stars
     w._updateDetailCull?.(true);
     let driversHidden = 0; let drivers = 0; let laneOff = 0; let laneCars = 0;
     for (const c of w.cars) {
@@ -817,7 +818,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
         c.npcDriver.mesh.root.traverse((o) => { if (o.isMesh && !o.layers.isEnabled(0)) hidden = true; });
         if (hidden) driversHidden++;
       }
-      if (c.ai && c.loop && !c.parked && c.speed > 2) {
+      if (c.ai && c.loop && !c.parked && !c.chaseId && c.speed > 2) { // V_59: a chasing police car leaves its lane
         const lane = city.trafficLane(c.loop, c.kind);
         let best = Infinity;
         lane.forEach((a, i) => {
