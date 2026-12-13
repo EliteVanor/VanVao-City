@@ -3,20 +3,21 @@
 // and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadJSON, saveJSON } from './storage.js?v=58';
-import * as audio from './audio.js?v=58';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=58';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=58';
-import { buildingColliders } from './world3d-city-logic.js?v=58';
-import * as A from './world3d-aim-logic.js?v=58';
-import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=58';
-import * as C from './world3d-combat-logic.js?v=58';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=58';
-import * as G from './world3d-gear-logic.js?v=58';
-import * as C_FX from './world3d-wreck-logic.js?v=58';
-import { CROWD } from './world3d-crowd-logic.js?v=58';
-import { npcFoe } from './world3d-npcsync-logic.js?v=58';
-import { wantedTarget } from './world3d-worldsync-logic.js?v=58';
+import { loadJSON, saveJSON } from './storage.js?v=59';
+import * as audio from './audio.js?v=59';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=59';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=59';
+import { buildingColliders } from './world3d-city-logic.js?v=59';
+import * as A from './world3d-aim-logic.js?v=59';
+import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=59';
+import * as C from './world3d-combat-logic.js?v=59';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=59';
+import * as G from './world3d-gear-logic.js?v=59';
+import * as C_FX from './world3d-wreck-logic.js?v=59';
+import { CROWD } from './world3d-crowd-logic.js?v=59';
+import { npcFoe } from './world3d-npcsync-logic.js?v=59';
+import { wantedTarget } from './world3d-worldsync-logic.js?v=59';
+import { policeMayFire, POLICE_RESPONSE } from './world3d-police-logic.js?v=59';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
@@ -554,6 +555,28 @@ export class Combat {
 
   /** V_51: what the shot aims at: the body under the crosshair, else the soft lock-on. */
   _pickAim(wpn, o, yaw, targets) {
+    this._lineDir = null;
+    const t = this._pickAimRaw(wpn, o, yaw, targets);
+    if (wpn.mode === 'melee') return t;
+    // V_59: the glow must sit on whoever the shot really hits. Bullets leave the gun, not the
+    // camera, so someone standing between the gun and the picked body takes the bullet.
+    const hit = this._firstOnShotLine(wpn, o, t, targets);
+    if (hit === t) return t;
+    this.aimHead = false; // a headshot counts only on the body the crosshair is on
+    if (!hit || hit.isCar) { this._lineDir = this._shotDir(o, t, C.reachOf(wpn)); return null; }
+    return hit;
+  }
+
+  /** V_59: the first body (or car) along the line a shot at `t` (or along the crosshair) flies. */
+  _firstOnShotLine(wpn, o, t, targets) {
+    const reach = C.reachOf(wpn);
+    const sd = this._shotDir(o, t, reach);
+    const clear = this._clearRange(o, sd, reach);
+    const pool = targets.concat(this.w.wrecks?.shootables(o, reach + 5) || []);
+    return A.shotLineTarget(o, sd, pool, clear); // null: a wall (or the range) stops the shot first
+  }
+
+  _pickAimRaw(wpn, o, yaw, targets) {
     const reach = C.reachOf(wpn);
     const ray = this._aimRay();
     const aim = A.crosshairAim(ray.pos, ray.dir, o, targets, reach, { sMin: ray.sMin, grid: this.grid });
@@ -578,6 +601,7 @@ export class Combat {
    * crosshair. Crosshair shots on level ground fly flat, as before; from a roof they go down.
    */
   _shotDir(o, t, range) {
+    if (!t && this._lineDir) return this._lineDir; // V_59: a car in the way keeps the shot on its line
     if (t) {
       const c = A.aimPointOf(t, this.aimHead); // V_54: a headshot flies to the head
       return A.norm3({ x: c.x - o.x, y: c.y - o.y, z: c.z - o.z });
@@ -1008,11 +1032,15 @@ export class Combat {
     const foeId = cs.foeId ? npcFoe(cs.foeId, this._foes(), { from: npc }) : null;
     if (cs.foeId && !foeId) cs.foeId = null;
     const rp = foeId ? w.remotePlayers.get(foeId) : null;
-    const p = rp ? { x: rp.x, y: rp.y || 0, z: rp.z } : w.player;
+    const p = rp ? { x: rp.x, y: rp.y || 0, z: rp.z } : (w.inCar || w.player); // V_59: a car's spot, not the seat left behind
     const dist = Math.hypot(p.x - npc.x, p.z - npc.z);
     const playerHere = rp ? true : !this.dead && !w.activeDoorBuilding && !w.inCar && !w.ridingCar;
     let intent = C.npcCombatIntent({ temperament: cs.temper, aggro: cs.aggro, dist, stars: rp ? rp.stars || 0 : w.wanted?.stars || 0, fleeT: cs.fleeT });
-    if (!playerHere && intent !== 'flee') intent = 'calm';
+    // V_59: an officer shoots at a wanted player's car that comes close.
+    const atCar = !rp && npc.job === 'police' && Boolean(w.inCar) && !this.dead && !w.activeDoorBuilding
+      && dist < POLICE_RESPONSE.officerCarRange && policeMayFire({ stars: w.wanted?.stars || 0, inCar: true });
+    if (atCar) intent = 'shoot';
+    else if (!playerHere && intent !== 'flee') intent = 'calm';
     cs.intent = intent; // V_57: guests draw it from the rows
     if (intent === 'calm' && cs.f.stun <= 0) { this._endFlinch(npc); return false; }
     const mul = C.moveMul(cs.f);
@@ -1104,7 +1132,7 @@ export class Combat {
   }
 
   _npcShoot(npc, dist, remote = null) {
-    const p = remote ? remote.at : this.w.player;
+    const p = remote ? remote.at : (this.w.inCar || this.w.player);
     const from = { x: npc.x + Math.sin(npc.yaw) * 0.6, y: (npc.y || 0) + 1.25, z: npc.z + Math.cos(npc.yaw) * 0.6 };
     // V_51: walls and roofs stop NPC bullets too: no shot without a clear line.
     if (!A.lineOfSight(from, { x: p.x, y: (p.y || 0) + 1.2, z: p.z }, this.grid)) return;
@@ -1114,6 +1142,7 @@ export class Combat {
     audio.play('shot');
     // V_57: a friend's screen draws the shot and takes the hit.
     if (remote) this.w.mp?.sendNpcAtk?.(remote.id, { i: npc.index, n: R.npcGunDmg, kind: 'shot', hit });
+    else if (hit && this.w.inCar) this.w.wrecks?.damageCar(this.w.inCar, C_FX.POLICE_FIRE.dmgCar); // V_59: the car takes it
     else if (hit) this.damagePlayer(R.npcGunDmg);
   }
 
@@ -1280,7 +1309,7 @@ export class Combat {
     if (!g) {
       g = m.clone();
       if (g.emissive) { g.emissive.copy(GLOW_RED); g.emissiveIntensity = C.glowLevel(0); }
-      else if (g.color) g.color.lerp(GLOW_RED, 0.45);
+      else if (g.color) g.color.lerp(GLOW_RED, C.AIM_GLOW.tint);
       g.userData = { ...g.userData, glow: true, shared: true };
       this._glowMats.set(m, g);
     }
