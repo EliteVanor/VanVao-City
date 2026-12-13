@@ -1,12 +1,12 @@
 // The arena: Matter.js ragdoll, input, hit effects, K.O. -> soul -> heaven respawn.
 
-import { TOOLS, createState, applyHit, impactDamage, respawn as respawnState, crossedMilestones } from './game-logic.js?v=50';
-import { layout, drawPart, drawHeadBack, drawHeadFront, drawTorsoBack, drawWings } from './bodies.js?v=50';
-import { paintBackground } from './backgrounds.js?v=50';
-import { FACE_W, FACE_H, OUTSIDE_PAD } from './face.js?v=50';
-import { crayon, blob, wobRect, starPath, setBoil, handText, wob, INK } from './crayon.js?v=50';
-import { addBruise, bruiseColor, bulgeFace, colorBruises } from './bruises.js?v=50';
-import * as audio from './audio.js?v=50';
+import { TOOLS, createState, applyHit, impactDamage, respawn as respawnState, crossedMilestones } from './game-logic.js?v=51';
+import { layout, drawPart, drawHeadBack, drawHeadFront, drawTorsoBack, drawWings } from './bodies.js?v=51';
+import { paintBackground } from './backgrounds.js?v=51';
+import { FACE_W, FACE_H, OUTSIDE_PAD } from './face.js?v=51';
+import { crayon, blob, wobRect, starPath, setBoil, handText, wob, INK } from './crayon.js?v=51';
+import { addBruise, bruiseColor, bulgeFace, colorBruises } from './bruises.js?v=51';
+import * as audio from './audio.js?v=51';
 
 const { Engine, Bodies, Body, Composite, Constraint, Events, Query } = window.Matter;
 

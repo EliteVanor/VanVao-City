@@ -3,14 +3,17 @@
 // and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadJSON, saveJSON } from './storage.js?v=50';
-import * as audio from './audio.js?v=50';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=50';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake } from './world3d-logic.js?v=50';
-import * as C from './world3d-combat-logic.js?v=50';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=50';
-import * as G from './world3d-gear-logic.js?v=50';
-import * as C_FX from './world3d-wreck-logic.js?v=50';
+import { loadJSON, saveJSON } from './storage.js?v=51';
+import * as audio from './audio.js?v=51';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=51';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=51';
+import { buildingColliders } from './world3d-city-logic.js?v=51';
+import * as A from './world3d-aim-logic.js?v=51';
+import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=51';
+import * as C from './world3d-combat-logic.js?v=51';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=51';
+import * as G from './world3d-gear-logic.js?v=51';
+import * as C_FX from './world3d-wreck-logic.js?v=51';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
@@ -41,6 +44,14 @@ function setLine(l, pts) {
 }
 
 /** V_24: the voxel model built from the weapon's pixel art (barrel along +z, origin on the grip). */
+// V_51: the boxes that stop bullets (walls with their door gaps, roofs), built once on first use.
+let bulletGrid = null;
+function bulletGridOnce() {
+  if (!bulletGrid) bulletGrid = A.boxGrid(A.bulletBoxes(BUILDINGS, buildingColliders));
+  return bulletGrid;
+}
+const CAM_POS = new THREE.Vector3();
+
 function buildGun(w) {
   return buildGunModel(w);
 }
@@ -97,6 +108,8 @@ export class Combat {
     this.gunFor = null;
     this.layer = document.getElementById('w3d-fx-layer');
     this.reticle = document.getElementById('w3d-reticle');
+    this.crosshair = document.getElementById('w3d-crosshair');
+    this.onCrosshair = false;
   }
 
   // ---- setup ----
@@ -334,7 +347,7 @@ export class Combat {
   /** Apply the worn piece's perks to HP cap, armor soak, regen and stamina. */
   _applyGear(first = false) {
     const e = G.armorEffects(this.gear.worn);
-    const maxHp = R.maxHp + e.maxHpAdd;
+    const maxHp = R.playerMaxHp + e.maxHpAdd; // V_51: twice the base HP, same 10 hearts
     const hp = first ? maxHp : Math.min(maxHp, this.f.hp + Math.max(0, maxHp - this.f.maxHp));
     this.f = { ...this.f, maxHp, hp, soak: e.soak, regenMul: e.regenMul };
     this.st = G.withStaminaMax(this.st, G.STAMINA_RULES.max + e.staminaAdd);
@@ -355,7 +368,8 @@ export class Combat {
     return r.canSprint;
   }
 
-  heal(amount) { if (!this.dead) this.f = { ...this.f, hp: Math.min(this.f.maxHp, this.f.hp + amount), bleed: 0, burn: 0 }; }
+  /** Heals are written for a 100 HP pool: they scale with the player's bigger pool (V_51). */
+  heal(amount) { if (!this.dead) this.f = { ...this.f, hp: Math.min(this.f.maxHp, this.f.hp + amount * (R.playerMaxHp / R.maxHp)), bleed: 0, burn: 0 }; }
 
   _save() { saveJSON('w3d-loadout', { owned: this.lo.owned, slots: this.lo.slots, ammo: this.lo.ammo, active: this.lo.active, bare: Boolean(this.lo.bare) }); }
 
@@ -444,8 +458,26 @@ export class Combat {
 
   _origin() {
     const p = this.w.player;
-    return { x: p.x, y: (p.y || 0) + 1.45, z: p.z };
+    return { x: p.x, y: (p.y || 0) + 1.45, z: p.z, feetY: p.y || 0 };
   }
+
+  /**
+   * V_51: the camera's centre ray (where the crosshair points). sMin skips the part of the ray
+   * between the camera and the player, so a third-person camera never aims at what is behind them.
+   */
+  _aimRay() {
+    const cam = this.w.camera;
+    cam.getWorldPosition(CAM_POS);
+    cam.getWorldDirection(DIR);
+    const o = this._origin();
+    const pos = { x: CAM_POS.x, y: CAM_POS.y, z: CAM_POS.z };
+    const dir = { x: DIR.x, y: DIR.y, z: DIR.z };
+    const sMin = Math.max(0, (o.x - pos.x) * dir.x + (o.y - pos.y) * dir.y + (o.z - pos.z) * dir.z - 0.3);
+    return { pos, dir, sMin };
+  }
+
+  /** Bullets, beams and bolts stop at buildings (V_51). */
+  get grid() { return bulletGridOnce(); }
 
   _targets() {
     const out = [];
@@ -455,7 +487,53 @@ export class Combat {
       if (Math.abs(npc.x - p.x) > 95 || Math.abs(npc.z - p.z) > 95) continue;
       out.push(npc);
     }
+    // V_51: co-op friends are targets too while the host has PvP on (not in cars, rooms or down).
+    const mp = this.w.mp;
+    if (mp?.connected && mp.pvp) {
+      for (const rp of this.w.remotePlayers?.values?.() || []) {
+        if (rp.dead || rp.inCarId || rp.interiorId || !rp.mesh?.root?.visible) continue;
+        if (Math.abs(rp.x - p.x) > 120 || Math.abs(rp.z - p.z) > 120) continue;
+        rp.pvpT ||= { isPeer: true, peerId: rp.id, r: 0.4, name: rp.name };
+        Object.assign(rp.pvpT, { x: rp.x, y: rp.y || 0, z: rp.z, dead: false, name: rp.name });
+        out.push(rp.pvpT);
+      }
+    }
     return out;
+  }
+
+  /** V_51: what the shot aims at: the body under the crosshair, else the soft lock-on. */
+  _pickAim(wpn, o, yaw, targets) {
+    const reach = C.reachOf(wpn);
+    const ray = this._aimRay();
+    const onCross = A.crosshairTarget(ray.pos, ray.dir, o, targets, reach, { sMin: ray.sMin, grid: this.grid });
+    this.onCrosshair = Boolean(onCross);
+    if (onCross) return onCross;
+    return C.pickAimTarget(o, yaw, targets, reach, this.scoped ? 0.06 : undefined, { grid: this.grid });
+  }
+
+  /**
+   * V_51: the 3D direction a shot leaves the gun: toward the target's chest, else along the
+   * crosshair. Crosshair shots on level ground fly flat, as before; from a roof they go down.
+   */
+  _shotDir(o, t, range) {
+    if (t) {
+      const c = A.chestOf(t);
+      return A.norm3({ x: c.x - o.x, y: c.y - o.y, z: c.z - o.z });
+    }
+    const ray = this._aimRay();
+    const pt = A.crosshairPoint(ray.pos, ray.dir, range, { sMin: ray.sMin, grid: this.grid, groundY: 0 });
+    const dx = pt.x - o.x;
+    const dz = pt.z - o.z;
+    if (Math.hypot(dx, dz) < 0.5) return A.dirFromYawPitch(this._aimYaw(), 0);
+    const flat = Math.abs(pt.y - o.feetY) < 1.0 && ray.dir.y > -0.6;
+    return A.norm3({ x: dx, y: flat ? 0 : pt.y - o.y, z: dz });
+  }
+
+  /** Distance along a shot before it hits a building (or its full range). */
+  _clearRange(o, d, range) {
+    const end = A.rayPoint(o, d, range);
+    const u = A.segmentBlockedAt(o, end, this.grid);
+    return u == null ? range : range * u;
   }
 
   _stepWeapon(dt) {
@@ -470,7 +548,7 @@ export class Combat {
     if (C.handsEmpty(this.lo)) { this.holdT = 0; this.spin = 0; this.aimTarget = null; this.edge = false; return; } // V_27: nothing held
     const o = this._origin();
     const yaw = this._aimYaw();
-    this.aimTarget = C.pickAimTarget(o, yaw, this._targets(), C.reachOf(wpn), this.scoped ? 0.06 : undefined);
+    this.aimTarget = this._pickAim(wpn, o, yaw, this._targets());
 
     if (this.burstLeft > 0) {
       this.burstCd -= dt;
@@ -517,6 +595,7 @@ export class Combat {
     const o = this._origin();
     const targets = this._targets();
     const t = this.aimTarget && !this.aimTarget.dead ? this.aimTarget : null;
+    const sd = this._shotDir(o, t, wpn.range); // V_51: in 3D (down from a roof, up to one)
     const yaw = t ? Math.atan2(t.x - o.x, t.z - o.z) : this._aimYaw();
     this.w.player.yaw = yaw;
     this.w.playerMesh.root.rotation.y = yaw;
@@ -536,11 +615,9 @@ export class Combat {
       audio.play('zap');
       const chain = C.boltChain(t, targets, wpn.chain || 1);
       let from = muzzle;
-      if (!chain.length) {
-        this._bolt(from, { x: o.x + Math.sin(yaw) * wpn.range, y: o.y - 0.3, z: o.z + Math.cos(yaw) * wpn.range });
-      }
+      if (!chain.length) this._bolt(from, A.rayPoint(o, sd, this._clearRange(o, sd, wpn.range)));
       for (const n of chain) {
-        const to = { x: n.x, y: (n.y || 0) + 1.2, z: n.z };
+        const to = A.chestOf(n);
         this._bolt(from, to);
         this._hitNpc(n, dmg, wpn, yaw);
         from = to;
@@ -549,12 +626,13 @@ export class Combat {
     }
     if (wpn.mode === 'rocket') {
       audio.play('rocket');
-      const dist = t ? Math.hypot(t.x - o.x, t.z - o.z) : wpn.range;
+      const homing = wpn.attrs.includes('homing');
+      const dist = t ? Math.hypot(t.x - o.x, (t.y || 0) - o.feetY, t.z - o.z) + 1 : wpn.range;
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.6), new THREE.MeshBasicMaterial({ color: '#ff944d' }));
       mesh.position.set(muzzle.x, muzzle.y, muzzle.z);
-      mesh.rotation.y = yaw;
+      mesh.rotation.set(-Math.asin(sd.y), yaw, 0, 'YXZ');
       this.group.add(mesh);
-      this.rockets.push({ mesh, yaw, left: wpn.attrs.includes('homing') ? wpn.range : dist, wpn, dmg, target: wpn.attrs.includes('homing') ? t : null });
+      this.rockets.push({ mesh, dir: sd, left: homing ? wpn.range : dist, wpn, dmg, target: homing ? t : null });
       return;
     }
     audio.play(wpn.mode === 'shotgun' ? 'shotgun' : wpn.cat === 'sniper' ? 'sniper' : 'shot');
@@ -565,15 +643,16 @@ export class Combat {
     // V_26: bullets hit vehicles too (the first thing along the ray takes the bullet).
     const rayTargets = targets.concat(this.w.wrecks?.shootables(o, wpn.range + 5) || []);
     offsets.forEach((off, i) => {
-      const py = yaw + off;
-      const hits = C.rayHits(o, py, rayTargets, wpn.range, { pierce, width: offsets.length > 1 ? 0.55 : 0.8 });
-      for (const h of hits) {
+      // V_51: each pellet is a 3D ray that stops at the first wall or roof.
+      const pd = A.yawTurn(sd, off);
+      const reach = this._clearRange(o, pd, wpn.range);
+      const hits = A.rayHits3(o, pd, rayTargets, reach, { pierce, width: offsets.length > 1 ? 0.3 : 0.45 });
+      for (const { t: h } of hits) {
         if (h.isCar) carDmg.set(h.car, (carDmg.get(h.car) || 0) + dmg);
         else dmgBy.set(h, (dmgBy.get(h) || 0) + dmg);
       }
       if (i % 2 === 0 || offsets.length < 4) {
-        const end = hits[0] ? Math.max(0.5, Math.hypot(hits[0].x - o.x, hits[0].z - o.z) - (hits[0].r || 0)) : wpn.range;
-        const tip = { x: o.x + Math.sin(py) * end, y: o.y - (hits[0] ? 0.25 : 0), z: o.z + Math.cos(py) * end };
+        const tip = A.rayPoint(o, pd, hits[0] ? Math.max(0.5, hits[0].s + 0.2) : reach);
         this._tracer(muzzle, tip, wpn.cat === 'sniper' ? '#ffffff' : '#ffe9a3');
         if (i === 0) this._sendFx({ k: 'shot', x: muzzle.x, y: muzzle.y, z: muzzle.z, x2: tip.x, y2: tip.y, z2: tip.z });
       }
@@ -584,7 +663,7 @@ export class Combat {
       const first = [...dmgBy.keys()][0];
       const next = C.ricochetTarget(first, targets, [...dmgBy.keys()]);
       if (next) {
-        this._tracer({ x: first.x, y: (first.y || 0) + 1.2, z: first.z }, { x: next.x, y: (next.y || 0) + 1.2, z: next.z }, '#ffe14d');
+        this._tracer(A.chestOf(first), A.chestOf(next), '#ffe14d');
         this._hitNpc(next, dmg * R.ricochetMul, wpn, yaw);
       }
     }
@@ -593,14 +672,16 @@ export class Combat {
   _beam(wpn, dt, o, yaw) {
     const t = this.aimTarget;
     const by = t ? Math.atan2(t.x - o.x, t.z - o.z) : yaw;
-    const len = t ? Math.hypot(t.x - o.x, t.z - o.z) : wpn.range;
-    this.beam.visible = true;
     const m = { x: o.x + Math.sin(by) * 0.9, y: o.y, z: o.z + Math.cos(by) * 0.9 };
+    // V_51: the beam runs in 3D to the target's chest, or along the crosshair to the first wall.
+    const sd = this._shotDir(o, t, wpn.range);
+    const end = t ? A.chestOf(t) : A.rayPoint(o, sd, this._clearRange(o, sd, wpn.range));
+    this.beam.visible = true;
     const pts = [];
     for (let i = 0; i < 6; i++) {
       const k = i / 5;
       const wob = i === 0 || i === 5 ? 0 : Math.sin(this.w.elapsed * 40 + i * 2) * 0.08;
-      pts.push({ x: m.x + Math.sin(by) * len * k + wob, y: m.y + wob - (t ? 0.25 * k : 0), z: m.z + Math.cos(by) * len * k });
+      pts.push({ x: m.x + (end.x - m.x) * k + wob, y: m.y + (end.y - m.y) * k + wob, z: m.z + (end.z - m.z) * k });
     }
     setLine(this.beam, pts);
     this.w.player.yaw = by;
@@ -620,16 +701,28 @@ export class Combat {
     for (let i = this.rockets.length - 1; i >= 0; i--) {
       const r = this.rockets[i];
       const step = r.wpn.rocketSpeed * dt;
-      if (r.target) { r.yaw = C.homingYaw(r.yaw, r.mesh.position, r.target, dt); r.mesh.rotation.y = r.yaw; }
-      r.mesh.position.x += Math.sin(r.yaw) * step;
-      r.mesh.position.z += Math.cos(r.yaw) * step;
-      r.left -= step;
-      if (Math.random() < 0.6) this.w._spawnPuff?.(r.mesh.position.x, r.mesh.position.y, r.mesh.position.z, { color: '#d9d4cc', vy: 0.4, scale: 0.4, life: 0.4 });
       const p = r.mesh.position;
-      const close = this._targets().some((n) => Math.hypot(n.x - p.x, n.z - p.z) < 1.1)
-        || (this.w.wrecks?.shootables(p, 4) || []).some((c) => Math.hypot(c.x - p.x, c.z - p.z) < 1.1 + c.r);
-      const wall = resolveBuildingCollisions(p.x, p.z, 0.2, BUILDINGS, 0).hit;
-      if (r.left <= 0 || close || wall) {
+      // V_51: rockets fly in 3D; homing ones turn toward the target's chest (height too).
+      if (r.target && !r.target.dead) {
+        const c = A.chestOf(r.target);
+        const want = A.norm3({ x: c.x - p.x, y: c.y - p.y, z: c.z - p.z });
+        const k = Math.min(1, 3 * dt);
+        r.dir = A.norm3({ x: r.dir.x + (want.x - r.dir.x) * k, y: r.dir.y + (want.y - r.dir.y) * k, z: r.dir.z + (want.z - r.dir.z) * k });
+        r.mesh.rotation.set(-Math.asin(r.dir.y), Math.atan2(r.dir.x, r.dir.z), 0, 'YXZ');
+      }
+      const from = { x: p.x, y: p.y, z: p.z };
+      p.x += r.dir.x * step;
+      p.y += r.dir.y * step;
+      p.z += r.dir.z * step;
+      r.left -= step;
+      if (Math.random() < 0.6) this.w._spawnPuff?.(p.x, p.y, p.z, { color: '#d9d4cc', vy: 0.4, scale: 0.4, life: 0.4 });
+      const inBody = (n, pad) => Math.hypot(n.x - p.x, n.z - p.z) < pad + (n.r || 0) && p.y > (n.y || 0) - 0.3 && p.y < (n.y || 0) + A.bodyHeight(n) + 0.3;
+      const close = this._targets().some((n) => inBody(n, 0.8))
+        || (this.w.wrecks?.shootables(p, 4) || []).some((c) => inBody(c, 1.1));
+      const wallAt = A.segmentBlockedAt(from, { x: p.x, y: p.y, z: p.z }, this.grid);
+      if (wallAt != null) { p.x = from.x + (p.x - from.x) * wallAt; p.y = from.y + (p.y - from.y) * wallAt; p.z = from.z + (p.z - from.z) * wallAt; }
+      const ground = p.y <= getGroundHeight(p.x, p.y + 0.5, p.z) + 0.05;
+      if (r.left <= 0 || close || wallAt != null || ground) {
         this._explode({ x: p.x, y: p.y, z: p.z }, r.wpn, r.dmg);
         this.group.remove(r.mesh);
         r.mesh.geometry.dispose();
@@ -653,7 +746,7 @@ export class Combat {
       this._hitNpc(t, dmg * falloff, wpn, Math.atan2(t.x - c.x, t.z - c.z));
     }
     const p = this.w.player;
-    const d = Math.hypot(p.x - c.x, p.z - c.z);
+    const d = Math.hypot(p.x - c.x, Math.max(0, Math.abs((p.y || 0) + 0.9 - c.y) - 0.9), p.z - c.z); // V_51: 3D
     this.w.shake?.(blastShake(d)); // V_39
     if (d < wpn.radius) this.damagePlayer(dmg * 0.35 * (1 - d / wpn.radius), [], null);
   }
@@ -661,6 +754,7 @@ export class Combat {
   // ---- hits ----
 
   _hitNpc(npc, dmg, wpn, yaw) {
+    if (npc?.isPeer) { this._hitPeer(npc, dmg, wpn); return; }
     const cs = npc.cs;
     if (!cs || npc.dead) return;
     const amount = Math.max(1, Math.round(dmg));
@@ -695,6 +789,45 @@ export class Combat {
     for (let i = 0; i < stars; i++) this.w._triggerWanted?.();
     if (r.killed) this._npcDie(npc);
     else if (Math.random() < 0.25) this.w._showNpcBubble?.(npc, cs.temper === 'flee' ? 'Cứu với!' : 'Dám đánh tôi hả?!');
+  }
+
+  /**
+   * V_51: a hit on a co-op friend (PvP on). Their screen checks it and applies the damage
+   * (combat.remoteFx 'pvp'); here we only show the hit. No wanted stars for hitting a friend.
+   */
+  _hitPeer(t, dmg, wpn) {
+    if (!C.WEAPON_BY_ID[wpn.id]) return; // car blasts and other non-weapon damage stay on each screen
+    const amount = Math.max(1, Math.round(dmg));
+    this.w.mp?.sendFx?.({ k: 'pvp', to: t.peerId, n: amount, w: wpn.id, x: t.x, y: (t.y || 0) + 1.3, z: t.z });
+    this.stats.hits++;
+    this.stats.pvpHits = (this.stats.pvpHits || 0) + 1;
+    this.hitMarkT = 0.18;
+    if (this._tickAt !== this.w.elapsed) audio.play('hitTick');
+    this._tickAt = this.w.elapsed;
+    if (wpn.mode === 'melee') this.w.shake?.(SHAKE_KICK.meleeHit);
+    this._floater(t.x, (t.y || 0) + 2.4, t.z, amount, false);
+    this._bloodDrop(t.x, (t.y || 0) + 1.3, t.z);
+    const heal = C.lifestealHeal(wpn, amount);
+    if (heal > 0 && !this.dead) this.f = { ...this.f, hp: Math.min(this.f.maxHp, this.f.hp + heal) };
+  }
+
+  /** V_51: a friend's hit on us. Checked here (range, PvP on, safe places) before it counts. */
+  _remotePvp(fx) {
+    const w = this.w;
+    const rp = w.remotePlayers?.get(fx.id);
+    const wpn = C.WEAPON_BY_ID[fx.w];
+    const p = w.player;
+    const r = pvpHit({
+      fx, myId: w.mp?.myId, pvpOn: Boolean(w.mp?.pvp), weapon: wpn, reach: wpn ? C.reachOf(wpn) : 0,
+      me: { x: p.x, y: p.y || 0, z: p.z, dead: this.dead, indoors: Boolean(w.activeDoorBuilding || w.cinemaOpen) },
+      shooter: rp ? { x: rp.tx ?? rp.x, y: rp.ty ?? rp.y ?? 0, z: rp.tz ?? rp.z, dead: Boolean(rp.dead), indoors: Boolean(rp.interiorId) } : null,
+    });
+    this.lastPvpCheck = r;
+    if (!r.ok) return false;
+    this._lastPvp = { by: fx.id, at: w.elapsed || 0 };
+    this.stats.pvpTaken = (this.stats.pvpTaken || 0) + 1;
+    this.damagePlayer(r.dmg, wpn.attrs, wpn);
+    return true;
   }
 
   _alarmNear(o, radius) {
@@ -759,6 +892,7 @@ export class Combat {
 
   /** A peer's combat effect: draw it here. */
   remoteFx(fx, peer = null) {
+    if (fx?.k === 'pvp') { this._remotePvp(fx); return; }
     if (!fx || this.w.activeDoorBuilding) return;
     const p = this.w.player;
     const far = Math.hypot(fx.x - p.x, fx.z - p.z);
@@ -775,7 +909,11 @@ export class Combat {
       this.w.wrecks?.remoteCarBoom(fx, far < 110);
     } else if (fx.k === 'die') {
       this._deathPuff(fx.x, fx.y, fx.z);
-      if (peer) this.w.cb.onToast?.(`💀 ${peer} vừa gục. Sẽ hồi sinh ở điểm xuất phát.`);
+      const mp = this.w.mp;
+      const killer = fx.by ? (fx.by === mp?.myId ? 'me' : (this.w.remotePlayers?.get(fx.by)?.name || 'Bạn chơi')) : null;
+      if (killer === 'me') { this.stats.pvpKills = (this.stats.pvpKills || 0) + 1; audio.play('killDing'); this.w.cb.onToast?.(`🎯 Bạn đã hạ ${peer || 'bạn chơi'}!`); }
+      else if (killer && peer) this.w.cb.onToast?.(`⚔️ ${killer} đã hạ ${peer}.`);
+      else if (peer) this.w.cb.onToast?.(`💀 ${peer} vừa gục. Sẽ hồi sinh ở điểm xuất phát.`);
     }
   }
 
@@ -814,7 +952,7 @@ export class Combat {
           cs.atkCd = 1 / R.npcFistRate;
           cs.punchT = 0.22;
           audio.play('punch');
-          this.damagePlayer(R.npcFistDmg);
+          if (Math.abs((p.y || 0) - (npc.y || 0)) <= 1.8) this.damagePlayer(R.npcFistDmg); // V_51: fists only reach the same level
         } else {
           cs.atkCd = 1 / R.npcGunRate;
           this._npcShoot(npc, dist);
@@ -881,6 +1019,8 @@ export class Combat {
   _npcShoot(npc, dist) {
     const p = this.w.player;
     const from = { x: npc.x + Math.sin(npc.yaw) * 0.6, y: (npc.y || 0) + 1.25, z: npc.z + Math.cos(npc.yaw) * 0.6 };
+    // V_51: walls and roofs stop NPC bullets too: no shot without a clear line.
+    if (!A.lineOfSight(from, { x: p.x, y: (p.y || 0) + 1.2, z: p.z }, this.grid)) return;
     const hit = Math.random() < Math.max(0.25, Math.min(0.85, 0.9 - dist / 35));
     const miss = hit ? 0 : 0.8;
     this._tracer(from, { x: p.x + miss, y: (p.y || 0) + 1.2, z: p.z - miss }, '#ffd0a0');
@@ -1011,8 +1151,12 @@ export class Combat {
     this._playerAsh = {};
     this._ashify(w.playerMesh.root, this._playerAsh);
     audio.play('thud');
-    w.cb.onToast?.('💀 Bạn gục ngã rồi...');
-    this._sendFx({ k: 'die', x: w.player.x, y: (w.player.y || 0) + 0.8, z: w.player.z });
+    // V_51: a friend who hit us in the last few seconds gets the knock-out.
+    const by = pvpKiller(this._lastPvp, w.elapsed || 0);
+    this._lastPvp = null;
+    const byName = by ? (w.remotePlayers?.get(by)?.name || 'Bạn chơi') : null;
+    w.cb.onToast?.(byName ? `💀 ${byName} đã hạ bạn!` : '💀 Bạn gục ngã rồi...');
+    this._sendFx(by ? { k: 'die', x: w.player.x, y: (w.player.y || 0) + 0.8, z: w.player.z, by } : { k: 'die', x: w.player.x, y: (w.player.y || 0) + 0.8, z: w.player.z });
   }
 
   _stepDeath(dt) {
@@ -1293,6 +1437,14 @@ export class Combat {
       this.reticle.hidden = !s;
       if (s) this.reticle.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) translate(-50%, -50%)`;
       this.reticle.classList.toggle('hit', this.hitMarkT > 0);
+    }
+    if (this.crosshair) {
+      // V_51: centre crosshair while a weapon is in hand on foot (the scope draws its own).
+      const w = this.w;
+      const show = !C.handsEmpty(this.lo) && !this.blocked && !this.scoped && Boolean(w.running ?? true);
+      if (this.crosshair.hidden === show) this.crosshair.hidden = !show;
+      const on = show && this.onCrosshair && Boolean(this.aimTarget);
+      if (this.crosshair.classList.contains('on') !== on) this.crosshair.classList.toggle('on', on);
     }
   }
 

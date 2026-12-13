@@ -152,9 +152,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=50'),
-      import('./js/world3d-art.js?v=50'),
-      import('./js/audio.js?v=50'),
+      import('./js/world3d-logic.js?v=51'),
+      import('./js/world3d-art.js?v=51'),
+      import('./js/audio.js?v=51'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -349,7 +349,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fast-travel across scenic landmarks
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=50');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=51');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -371,7 +371,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=50');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=51');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -778,8 +778,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const v21 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const city = await import('/js/world3d-city-logic.js?v=50');
-    const act = await import('/js/world3d-activities-logic.js?v=50');
+    const city = await import('/js/world3d-city-logic.js?v=51');
+    const act = await import('/js/world3d-activities-logic.js?v=51');
     w._updateDetailCull?.(true);
     let driversHidden = 0; let drivers = 0; let laneOff = 0; let laneCars = 0;
     for (const c of w.cars) {
@@ -900,7 +900,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.equal(await page.evaluate(() => window.__v23npc.mesh.root.visible), false, 'the dead NPC vanished in a puff');
   const shop23 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=50');
+    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=51');
     const post = BUILDING_INTERACTIONS.find((it) => it.specialAction === 'clearWanted');
     w.cash = 5000;
     const v = w.combat.vendor;
@@ -991,7 +991,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.waitForFunction(() => !window.__punchFace.getWorld3D().combat.dead, null, { timeout: 180000 });
   const resp31 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { SPAWN_POINT } = await import('./js/world3d-combat-logic.js?v=50');
+    const { SPAWN_POINT } = await import('./js/world3d-combat-logic.js?v=51');
     return { inCar: !!w.inCar, d: Math.hypot(w.player.x - SPAWN_POINT.x, w.player.z - SPAWN_POINT.z) };
   });
   assert.ok(!resp31.inCar && resp31.d < 3, `V_31: respawn leaves the car and lands at the spawn point ${JSON.stringify(resp31)}`);
@@ -1080,7 +1080,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
       built.push(`differs from closest warmed program at ${JSON.stringify(best)}`);
     }
     w._trauma = 0;
-    const { WEAPON_BY_ID } = await import('/js/world3d-combat-logic.js?v=50');
+    const { WEAPON_BY_ID } = await import('/js/world3d-combat-logic.js?v=51');
     w.combat._shoot(WEAPON_BY_ID['pocket-pistol'], 1);
     const trauma = w._trauma;
     const camBefore = w.camera.position.clone();
@@ -1294,7 +1294,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // the gate becomes the HUD goal, and the ghost replays on the next lap.
   const v50 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const T = await import('/js/world3d-trial-logic.js?v=50');
+    const T = await import('/js/world3d-trial-logic.js?v=51');
     const keep = { inCar: w.inCar, cash: w.cash };
     const car = { kind: 'car', x: T.TRIAL_COURSE.start.x - 20, z: T.TRIAL_COURSE.start.z, yaw: 0, speed: 20, seatsState: [null, null], seatCount: 2 };
     w.inCar = car;
@@ -1329,13 +1329,80 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.ok(v50.chip.startsWith('⏱️') && v50.goal === 'trial', `v50: clock chip and gate goal (${JSON.stringify(v50)})`);
   assert.ok(v50.best > 10 && v50.saved === v50.best && v50.title.includes('KỶ LỤC') && v50.gained >= 260, `v50: record lap saved and paid (${JSON.stringify(v50)})`);
   assert.ok(v50.ghost && !v50.after.running && v50.after.chipHidden, `v50: ghost on lap 2, leaving the car ends it (${JSON.stringify(v50)})`);
+  // V_51: from a roof, a shot where the crosshair points (scope / first person, then third person)
+  // goes down and hits an NPC on the street; the centre crosshair shows with a weapon only; 200 HP.
+  const v51 = await page.evaluate(async () => {
+    const w = window.__punchFace.getWorld3D();
+    const A = await import('/js/world3d-aim-logic.js?v=51');
+    const city = await import('/js/world3d-city-logic.js?v=51');
+    const L = await import('/js/world3d-logic.js?v=51');
+    const grid = A.boxGrid(A.bulletBoxes(L.BUILDINGS, city.buildingColliders));
+    const keep = { x: w.player.x, y: w.player.y, z: w.player.z, lo: w.combat.lo };
+    const npc = w.npcs.find((n) => !n.dead && !n.seatedCarId && n.mesh.root.visible && n.cs);
+    const nKeep = { x: npc.x, z: npc.z, y: npc.y, f: npc.cs.f, aggro: npc.cs.aggro };
+    // a flat roof with open street 14 m off its +z face
+    let spot = null;
+    for (const b of L.BUILDINGS) {
+      const roof = city.roofPlatform(b);
+      if (!roof || roof.axis || b.h < 8) continue;
+      const gun = { x: b.x, y: roof.y + 1.45, z: roof.maxZ - 1.2 };
+      const street = { x: b.x, y: 0, z: roof.maxZ + 14 };
+      if (L.resolveBuildingCollisions(street.x, street.z, 1, L.BUILDINGS, 0).hit) continue;
+      if (!A.lineOfSight(gun, { x: street.x, y: 1.2, z: street.z }, grid)) continue;
+      spot = { b: b.id, roofY: roof.y, gun, street };
+      break;
+    }
+    const out = { spot: spot?.b };
+    const shootAt = (camPos) => {
+      w.player.x = spot.gun.x; w.player.z = spot.gun.z; w.player.y = spot.roofY; w.player.vy = 0;
+      npc.x = spot.street.x; npc.z = spot.street.z; npc.y = 0;
+      npc.mesh.root.position.set(npc.x, 0, npc.z);
+      npc.cs.f = { ...npc.cs.f, hp: npc.cs.f.maxHp };
+      w.camera.position.set(camPos.x, camPos.y, camPos.z);
+      w.camera.lookAt(npc.x, 1.2, npc.z);
+      w.camera.updateMatrixWorld(true);
+      w.combat.cd = 0; w.combat.reloadT = 0;
+      w.combat.setTrigger(true);
+      w.combat.step(1 / 60);
+      w.combat.setTrigger(false);
+      return { hit: npc.cs.f.hp < npc.cs.f.maxHp, cross: w.combat.onCrosshair, aimed: w.combat.aimTarget === npc };
+    };
+    try {
+      w.combat.lo = { ...w.combat.lo, owned: [...new Set([...w.combat.lo.owned, 'pocket-pistol'])] };
+      w.combat.equip('pocket-pistol');
+      out.fp = shootAt({ x: spot.gun.x, y: spot.roofY + 1.62, z: spot.gun.z });
+      out.tp = shootAt({ x: spot.gun.x, y: spot.roofY + 10, z: spot.gun.z - 4 });
+      out.crossShown = !document.getElementById('w3d-crosshair').hidden;
+      out.crossOn = document.getElementById('w3d-crosshair').classList.contains('on');
+      const c = document.getElementById('w3d-crosshair').getBoundingClientRect();
+      out.centred = Math.abs(c.left + c.width / 2 - innerWidth / 2) < 2 && Math.abs(c.top + c.height / 2 - innerHeight / 2) < 2;
+      w.combat.selectSlot(1 + ['primary', 'backup', 'melee', 'special', 'sniper', 'heavy'].indexOf(w.combat.lo.active)); // the held slot again = empty hands
+      w.combat.step(1 / 60);
+      out.emptyHands = w.combat.hud().empty;
+      out.crossHiddenEmpty = document.getElementById('w3d-crosshair').hidden;
+      out.hp = { maxHp: w.combat.hud().maxHp, hearts: w.combat.hud().hearts.length };
+    } finally {
+      Object.assign(npc, { x: nKeep.x, z: nKeep.z, y: nKeep.y });
+      npc.cs.f = nKeep.f; npc.cs.aggro = nKeep.aggro;
+      w.player.x = keep.x; w.player.y = keep.y; w.player.z = keep.z;
+      w.combat.lo = keep.lo; w.combat._afterSwitch?.();
+      w.wanted = { stars: 0, timer: 0 };
+    }
+    return out;
+  });
+  assert.ok(v51.spot, 'v51: found a roof over an open street');
+  assert.ok(v51.fp.hit && v51.fp.cross && v51.fp.aimed, `v51: first-person shot from the roof hits the NPC below (${JSON.stringify(v51)})`);
+  assert.ok(v51.tp.hit && v51.tp.cross, `v51: third-person crosshair shot from the roof hits too (${JSON.stringify(v51)})`);
+  assert.ok(v51.crossShown && v51.crossOn && v51.centred, `v51: centred crosshair shows, red on a target (${JSON.stringify(v51)})`);
+  assert.ok(v51.emptyHands && v51.crossHiddenEmpty, `v51: no crosshair with empty hands (${JSON.stringify(v51)})`);
+  assert.ok(v51.hp.maxHp >= 200 && v51.hp.hearts === 10, `v51: 200 HP in 10 hearts (${JSON.stringify(v51.hp)})`);
   // V_30: each car's paint panels draw as one mesh and each light pair as one; repaint and the
   // per-frame light colour still reach them.
   const v30car = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const car = w.cars.find((c) => c.kind === 'car' && !c.spec?.police && c.mesh.paintTargets?.length);
     const ud = car.mesh.userData;
-    const art = await import('/js/world3d-art.js?v=50');
+    const art = await import('/js/world3d-art.js?v=51');
     const before = car.mesh.paintTargets[0].material;
     art.repaintVehicle3D(car.mesh, '#33cc66');
     const repainted = car.mesh.paintTargets[0].material !== before;

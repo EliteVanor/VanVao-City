@@ -4,10 +4,10 @@
 
 import {
   normalizeRoomCode, hostRoomCode, bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName,
-  remotePrizeAllowed, RATE_RULES,
-} from './world3d-mp-logic.js?v=50';
-import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=50';
-import { cleanPin } from './world3d-gps-logic.js?v=50';
+  remotePrizeAllowed, RATE_RULES, PVP_RATE,
+} from './world3d-mp-logic.js?v=51';
+import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=51';
+import { cleanPin } from './world3d-gps-logic.js?v=51';
 
 const PEER_PREFIX = 'vanngu-3d-';
 const ALLOWED_TOYS = new Set(['confetti', 'balloon', 'boombox', 'skate']);
@@ -71,6 +71,9 @@ export class WorldMultiplayer {
     this.peers = new Map(); // peerId -> { id, name, skin, ... }
     this._peerRate = new Map();
     this._fxBuckets = new Map();
+    this._pvpBuckets = new Map();   // V_51: hits on friends have their own bucket
+    this.pvp = false;               // V_51: the room's PvP setting (the host's choice)
+    this.hostPvpPref = false;       // V_51: what this player picks when they host (saved by the world)
     this._stateBuckets = new Map(); // V_32: peerId -> token bucket (about 30 states a second)
     this._names = new Map();        // V_32: peerId -> { name, at } (name changes throttled)
     this._seen = new Map();         // V_32: guest side, peerId -> last packet time (peer cap)
@@ -116,6 +119,7 @@ export class WorldMultiplayer {
       peer.on('open', (id) => {
         this.myId = id;
         this.connected = true;
+        this._setPvp(this.hostPvpPref, false);
         this._status(`🟢 Phòng ${code} đã mở! (Chủ phòng)`);
         this.hooks.onRoster?.(this.getPlayerList());
         resolve(code);
@@ -214,6 +218,7 @@ export class WorldMultiplayer {
           hostId: this.myId,
           prizes: Array.isArray(snap.collectedPrizes) ? snap.collectedPrizes : [],
           timePhase: clampNum(snap.timePhase, 0, 1, 0.15),
+          pvp: this.pvp,
         });
       }
       this.hooks.onRoster?.(this.getPlayerList());
@@ -238,6 +243,7 @@ export class WorldMultiplayer {
   _forgetPeer(pid) {
     for (const k of this._peerRate.keys()) if (k.startsWith(`${pid}:`)) this._peerRate.delete(k);
     this._fxBuckets.delete(pid);
+    this._pvpBuckets.delete(pid);
     this._stateBuckets.delete(pid);
     this._names.delete(pid);
     this._seen.delete(pid);
@@ -279,6 +285,7 @@ export class WorldMultiplayer {
       if (typeof msg.timePhase === 'number' && Number.isFinite(msg.timePhase)) {
         this.hooks.onWorldSync?.({ timePhase: ((msg.timePhase % 1) + 1) % 1 });
       }
+      if (typeof msg.pvp === 'boolean') this._setPvp(msg.pvp, false);
       return;
     }
 
@@ -439,12 +446,23 @@ export class WorldMultiplayer {
       return;
     }
 
-    // V_26: combat effects (shots, hits, explosions, deaths). Visuals only: no PvP.
+    // V_26: combat effects (shots, hits, explosions, deaths). V_51: plus 'pvp', a hit on a friend,
+    // which only the friend it names applies (after its own check, in combat.remoteFx).
     if (msg.t === 'fx') {
       const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
       if (pid === this.myId) return;
       const fx = cleanFx(msg);
       if (!fx) return;
+      if (fx.k === 'pvp') {
+        if (!this.pvp) return;
+        const r = bucketAllow(this._pvpBuckets.get(pid), this.now(), PVP_RATE);
+        this._pvpBuckets.set(pid, r.bucket);
+        if (!r.ok) return;
+        const packet = { ...fx, id: pid };
+        if (fx.to === this.myId) this.hooks.onFx?.(packet, this.peers.get(pid)?.name || null);
+        else if (this.isHost) { const c = this.conns.get(fx.to); if (c?.open) { try { c.send(packet); } catch { /* ignore */ } } }
+        return;
+      }
       const r = fxAllow(this._fxBuckets.get(pid), this.now());
       this._fxBuckets.set(pid, r.bucket);
       if (!r.ok) return;
@@ -459,7 +477,25 @@ export class WorldMultiplayer {
       if (typeof msg.timePhase === 'number' && Number.isFinite(msg.timePhase)) {
         this.hooks.onWorldSync?.({ timePhase: ((msg.timePhase % 1) + 1) % 1 });
       }
+      if (typeof msg.pvp === 'boolean') this._setPvp(msg.pvp, true);
     }
+  }
+
+  /** V_51: the room's PvP flag changed (announce=true: tell the player). */
+  _setPvp(on, announce) {
+    on = Boolean(on);
+    if (on === this.pvp) return;
+    this.pvp = on;
+    this.hooks.onPvp?.(on, announce);
+  }
+
+  /** V_51: the host turns PvP on or off for the whole room (also their saved choice for next time). */
+  setPvp(on) {
+    this.hostPvpPref = Boolean(on);
+    if (!this.connected || !this.isHost) return false;
+    this._setPvp(on, true);
+    this._broadcast({ t: 'world', pvp: this.pvp });
+    return true;
   }
 
   _broadcast(payload, exceptId = null) {
@@ -503,7 +539,7 @@ export class WorldMultiplayer {
       this.worldTimer += dt;
       if (this.worldTimer >= 0.25) {
         this.worldTimer = 0;
-        this._broadcast({ t: 'world', ...hostWorld });
+        this._broadcast({ t: 'world', ...hostWorld, pvp: this.pvp });
       }
     }
   }
@@ -556,9 +592,11 @@ export class WorldMultiplayer {
     this.peers.clear();
     this._peerRate.clear();
     this._fxBuckets.clear();
+    this._pvpBuckets.clear();
     this._stateBuckets.clear();
     this._names.clear();
     this._seen.clear();
+    this._setPvp(false, false);
     this._prizeAt.clear();
     this._prizeHeld.clear();
     if (this.peer) {

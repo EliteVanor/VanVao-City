@@ -243,7 +243,7 @@ export function policeHitChance(dist, targetSpeed = 0) {
 // ---------- Co-op: combat effects friends see ----------
 
 /** Kinds of combat effect a peer may send. Each screen keeps its own NPCs: these are visuals only. */
-export const FX_KINDS = ['shot', 'hit', 'boom', 'die', 'carboom'];
+export const FX_KINDS = ['shot', 'hit', 'boom', 'die', 'carboom', 'pvp']; // V_51: pvp = a hit on a friend
 export const FX_RATE = { perS: 14, burst: 20 };
 
 const clamp = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
@@ -273,6 +273,13 @@ export function cleanFx(msg) {
   if (msg.k === 'boom' || msg.k === 'carboom') out.r = clamp(msg.r, 1, 12, 4);
   if (msg.k === 'hit') out.n = Math.round(clamp(msg.n, 1, 999, 1));
   if (msg.k === 'carboom' && typeof msg.car === 'string') out.car = msg.car.slice(0, 32);
+  if (msg.k === 'pvp') {
+    if (typeof msg.to !== 'string' || !msg.to || typeof msg.w !== 'string') return null;
+    out.to = msg.to.slice(0, 64);
+    out.w = msg.w.slice(0, 32);
+    out.n = Math.round(clamp(msg.n, 1, 999, 1));
+  }
+  if (msg.k === 'die' && typeof msg.by === 'string' && msg.by) out.by = msg.by.slice(0, 64);
   return out;
 }
 
