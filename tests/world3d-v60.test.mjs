@@ -117,7 +117,9 @@ test('V_60 a stuck chaser backs out, then drives again', () => {
 test('V_60 the world wires it: road chase aim, police ramming gives no star, slots per target', () => {
   assert.match(world, /chaseAt = this\._policeChaseAim\(car, chaseT, dt\)/);
   assert.match(world, /const policeRam = car\.police && car\.chaseId && car\.chaseMode === 'ram'/);
-  assert.match(world, /forEach\(\(c, i\) => \{ c\.chaseSlot = i; \}\)/);
+  assert.match(world, /assignSlots\(list\.map/);
+  assert.match(world, /c\.ramRank = i/);
+  assert.match(world, /mayRam\(car\.ramRank/);
   assert.match(world, /helisFor\(stars\) > \(car\.heliRank \|\| 0\)/);
 });
 
@@ -152,5 +154,29 @@ test('V_60 two chasers are pushed apart to a car width', async () => {
   const same = pushApart({ x: 0, z: 0 }, [a, { x: 0, z: 0 }]);
   assert.ok(Math.hypot(same.x, same.z) >= CHASE.bodyM - 1e-9, 'two cars on one spot still separate');
   const world = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
-  assert.match(world, /pushApart\(car, this\._chasers/);
+  assert.match(world, /pushApart\(car, car\.chaseBody/);
+});
+
+test('V_60 a slot close behind is reached in reverse', async () => {
+  const { slotBehind } = await import('../js/world3d-police-logic.js?v=60');
+  const car = { x: 0, z: 0, yaw: 0 }; // facing +z
+  assert.equal(slotBehind(car, { x: 0, z: -8 }), true, 'behind and near: back up');
+  assert.equal(slotBehind(car, { x: 0, z: 8 }), false, 'ahead: drive');
+  assert.equal(slotBehind(car, { x: 0, z: -30 }), false, 'far behind: turn round');
+  assert.equal(slotBehind(car, { x: 0, z: -1 }), false, 'already there');
+  const world = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
+  assert.match(world, /slotBehind\(car, aim\)/);
+});
+
+test('V_60 ring slots stay put; a newcomer takes the free slot nearest it', async () => {
+  const { assignSlots, chaseSlot } = await import('../js/world3d-police-logic.js?v=60');
+  const target = { x: 0, z: 0, yaw: 0 };
+  const ahead = chaseSlot(7, target); // slotDeg[7] = 0: straight ahead
+  const out = assignSlots([{ x: 50, z: 50, slot: 3 }, { x: ahead.x, z: ahead.z + 1, slot: null }, { x: 0, z: -40, slot: 3 }], target);
+  assert.equal(out[0], 3, 'keeps its slot even when far');
+  assert.equal(out[1], 7, 'newcomer takes the nearest free slot');
+  assert.notEqual(out[2], 3, 'a clash gives the second car a new slot');
+  assert.equal(new Set(out).size, 3, 'no two cars share a slot');
+  const many = assignSlots(Array.from({ length: 10 }, (_, i) => ({ x: i, z: 0, slot: null })), target);
+  assert.equal(many.length, 10);
 });

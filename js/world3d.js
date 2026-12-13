@@ -69,7 +69,7 @@ import { mapToWorld, pinTap, pinReached, planRoute, needsReplan, mapView, clampB
 import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES } from './world3d-mp-logic.js?v=60';
 import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=60';
 import { packWeather, packEvent, packBall, sharesEventReward, nearestPlayer, wantedTarget, friendKicker, WORLD_SYNC } from './world3d-worldsync-logic.js?v=60';
-import { theftStars, theftStarsToAdd, helisFor, stationCarsFor, pickStationCars, stepHeliChase, WANTED_MAX, CHASE, chaseAim, mayRam, advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, pushApart } from './world3d-police-logic.js?v=60';
+import { theftStars, theftStarsToAdd, helisFor, stationCarsFor, pickStationCars, stepHeliChase, WANTED_MAX, CHASE, chaseAim, mayRam, advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, pushApart, slotBehind, assignSlots } from './world3d-police-logic.js?v=60';
 import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=60';
 import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=60';
 import * as audio from './audio.js?v=60';
@@ -5516,8 +5516,8 @@ export class World3D {
         car.braking = shouldBrake;
         car.boosting = false;
         car.drifting = false;
-        // A car backing out turns its nose toward the aim more slowly (a three-point turn).
-        car.yaw = lerpAngle(car.yaw, Math.atan2(dx, dz), Math.min(1, dt * (chaseAt?.reverse ? 1.6 : chasing ? 3.5 : 4.2)));
+        // A car backing out turns its nose toward the aim more slowly (a three-point turn); one backing into its slot points its tail at it.
+        car.yaw = lerpAngle(car.yaw, chaseAt?.tail ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz), Math.min(1, dt * (chaseAt?.reverse ? 1.6 : chasing ? 3.5 : 4.2)));
         const targetSpd = shouldBrake ? 0 : (chaseAt ? chaseAt.speed : (car.bus ? 9.2 : car.kind === 'bike' ? 9.8 : 11.2));
         car.speed += (targetSpd - car.speed) * Math.min(1, dt * (shouldBrake ? 7 : 3.8));
         const next = stepVehicle(car, { throttle: 0, steer: 0 }, dt);
@@ -5527,7 +5527,7 @@ export class World3D {
         if (next.hitWall) car.speed *= 0.3;
         if (chasing) {
           // V_60: a chaser never ends up inside another one, nor pushed into a wall.
-          const out = pushApart(car, this._chasers || []);
+          const out = pushApart(car, car.chaseBody ? [...(this._chasers || []), car.chaseBody] : (this._chasers || []));
           const col = resolveBuildingCollisions(out.x, out.z, 1.9, BUILDINGS, car.y || 0, { solidEnterable: true });
           car.x = col.x; car.z = col.z;
         }
@@ -6387,8 +6387,8 @@ export class World3D {
       this._seatNpcDriver(heli);
       if (top.me) this.cb.onToast?.(heli.heliRank ? '🚁🚁 Thêm một trực thăng cảnh sát!' : '🚁 Trực thăng cảnh sát đang tới!');
     }
-    // V_60: chasers spread around their target. Slots go nearest first (so the nearest ram), and are
-    // handed out again once a second, not every frame, so nobody swaps slots back and forth.
+    // V_60: chasers spread around their target. A chaser keeps its ring slot (a newcomer takes the
+    // nearest free one); once a second the nearest few get the right to ram.
     const chasers = this.cars.filter((c) => c.police && c.ai && c.chaseId && !c.policeHeli);
     this._chasers = chasers;
     if (this.elapsed - (this._slotAt ?? -Infinity) < 1) return;
@@ -6401,8 +6401,14 @@ export class World3D {
       if (!byTarget.has(c.chaseId)) byTarget.set(c.chaseId, []);
       byTarget.get(c.chaseId).push(c);
     }
-    for (const list of byTarget.values()) {
-      list.sort((a, b) => a._slotD - b._slotD).forEach((c, i) => { c.chaseSlot = i; });
+    for (const [id, list] of byTarget) {
+      const t = pos.get(id);
+      if (!t) continue;
+      const tv = t.me ? this.inCar : null;
+      const slots = assignSlots(list.map((c) => ({ x: c.x, z: c.z, slot: c._slotFor === id ? c.chaseSlot : null })),
+        { x: t.x, z: t.z, yaw: tv ? tv.yaw : t.me ? this.player.yaw : (t.rp?.yaw || 0) });
+      list.forEach((c, i) => { c.chaseSlot = slots[i]; c._slotFor = id; });
+      list.sort((a, b) => a._slotD - b._slotD).forEach((c, i) => { c.ramRank = i; }); // the nearest ram
     }
   }
 
@@ -6430,14 +6436,18 @@ export class World3D {
       }
       car.chaseRoute.i = advanceRoute(car.chaseRoute, car);
     }
-    const aim = chaseAim(car, target, car.chaseSlot || 0, clear, car.chaseRoute, { canRam: mayRam(car.chaseSlot || 0, this.elapsed, car.ramBackUntil) });
+    const aim = chaseAim(car, target, car.chaseSlot || 0, clear, car.chaseRoute, { canRam: mayRam(car.ramRank ?? 0, this.elapsed, car.ramBackUntil) });
     const others = this._chasers || [];
     const p = aim.mode === 'ram' ? aim : spreadAim(aim, car, others);
     const stuck = stepStuck(car.chaseStuck, { speed: car.speed, want: aim.speed, hitWall: car.chaseHitWall, dt });
     car.chaseStuck = stuck.st;
     const ease = aim.mode !== 'ram' && chaserAhead(car, others);
-    car.chaseMode = stuck.reverse ? 'reverse' : aim.mode;
-    return { x: p.x, z: p.z, speed: stuck.reverse ? CHASE.reverseSpeed : ease ? aim.speed * 0.45 : aim.speed, reverse: stuck.reverse, mode: car.chaseMode };
+    // V_60: a slot just behind: back into it instead of looping round through the target.
+    const tail = !stuck.reverse && aim.mode === 'slot' && slotBehind(car, aim);
+    const reverse = stuck.reverse || tail;
+    car.chaseMode = reverse ? 'reverse' : aim.mode;
+    car.chaseBody = aim.mode === 'ram' ? null : veh; // pushApart keeps a non-rammer off the target car
+    return { x: p.x, z: p.z, speed: reverse ? CHASE.reverseSpeed : ease ? aim.speed * 0.45 : aim.speed, reverse: stuck.reverse, tail, mode: car.chaseMode };
   }
 
   /** V_59: a station police car leaves its bay with an officer and joins the closest lane (then the chase). */

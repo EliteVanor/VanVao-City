@@ -182,9 +182,9 @@ export function chaseAim(car, target, slot, clear, route, { canRam = true } = {}
   return { x: target.x, z: target.z, mode: 'route', speed: CHASE.speed };
 }
 
-/** Ram only while one of the nearest few, and not while pulling back after a hit. */
-export function mayRam(slot, now, ramBackUntil = -Infinity) {
-  return slot < CHASE.maxRammers && now >= ramBackUntil;
+/** Ram only while one of the nearest few (`rank` by distance), and not while pulling back after a hit. */
+export function mayRam(rank, now, ramBackUntil = -Infinity) {
+  return rank < CHASE.maxRammers && now >= ramBackUntil;
 }
 
 /** Move along the route: skip every point already within reach. Returns the new index. */
@@ -276,4 +276,42 @@ export function pushApart(car, others, bodyM = CHASE.bodyM) {
     z = o.z + uz * bodyM;
   }
   return { x, z };
+}
+
+/** V_60: the slot lies behind the car and close by: back into it (a three-point turn), don't loop through the target. */
+export function slotBehind(car, p, nearM = 14) {
+  const dx = p.x - car.x;
+  const dz = p.z - car.z;
+  const d = Math.hypot(dx, dz);
+  if (d < 2 || d > nearM) return false;
+  return (dx * Math.sin(car.yaw || 0) + dz * Math.cos(car.yaw || 0)) / d < -0.2;
+}
+
+/**
+ * V_60: ring slots stay put. A chaser keeps its slot; a newcomer takes the free slot nearest it.
+ * `cars` are { x, z, slot } (slot null for a newcomer). Returns the slot for each car, in order.
+ */
+export function assignSlots(cars, target) {
+  const n = CHASE.slotDeg.length;
+  const taken = new Set();
+  const out = cars.map((c) => {
+    const s = Number.isInteger(c.slot) && c.slot >= 0 && c.slot < n && !taken.has(c.slot) ? c.slot : null;
+    if (s != null) taken.add(s);
+    return s;
+  });
+  cars.forEach((c, i) => {
+    if (out[i] != null) return;
+    let best = null;
+    let bestD = Infinity;
+    for (let k = 0; k < n; k++) {
+      if (taken.has(k)) continue;
+      const p = chaseSlot(k, target);
+      const d = Math.hypot(p.x - c.x, p.z - c.z);
+      if (d < bestD) { bestD = d; best = k; }
+    }
+    if (best == null) best = i % n; // more chasers than slots: share
+    taken.add(best);
+    out[i] = best;
+  });
+  return out;
 }
