@@ -42,7 +42,7 @@ Each round ships on its own branch `V_<x>-<desc>`, verified (npm test, e2e, coop
 - Vehicles (V_26): dents, smoke stages, fire, explosion 4 s after the engine reaches 0, blast about 6 m, the driver is hurt too, the wreck respawns at home after 30 s with nobody near.
 - Smashable props (V_26): a car that hits a small prop knocks it away (impulse from the car's speed, tumbling, no explosion) and loses a little speed; the prop stops blocking, then returns to its spot after about 60 s with nobody near. Big things (buildings, walls, poles of power lines) stay solid.
 - Bars: NPC and vehicle bars show for a few seconds after a hit only.
-- Co-op: no PvP for now; friends see weapons, hits, explosions and deaths; each screen keeps its own NPCs.
+- Co-op: friends see weapons, hits, explosions and deaths; each screen keeps its own NPCs. V_51: PvP when the host switches it on (see "What V_51 shipped").
 - Rooms are safe zones (no attacking inside).
 
 ## Gun design (V_24)
@@ -354,3 +354,12 @@ Facts for the plan:
 - The first card (above) passes in portrait. Still wanted: a landscape card, since the game is played that way and a wider view shows more of the city. Perf work is optional while cards pass; if a card fails, start with the park (most draw calls).
 - Then one candidate at a time, each re-measured with the bench on the phone: drop `backdrop-filter` on the touch buttons (PERF-09); freeze static matrices after `_mergeByArea` (`matrixAutoUpdate = false`, reuse `_moverSkip`) (PERF-02); cut per-frame allocations (palette 3× a frame, critter and toy copies, the `mp.tick` literal) (PERF-08); facade kit LRU + one build per tick (PERF-10); read the canvas size once per frame (PERF-07). If the card says JS ms is well under 33 while fps misses, the cost is on the GPU: look at pixel ratio, shadows and overdraw first, not JS.
 - Still open: the real-iPhone check of the joystick + drag (V_30). A meta CSP (SEC-06). The V_31 handoff's A items (CI e2e, `_step` split).
+
+## What V_51 shipped
+
+- Owner decisions: PvP is the host's switch for the whole room (Co-Op pane, saved as the host's choice). The victim's screen confirms a hit, the same way the shooter finds an NPC hit. Walls and roofs block bullets everywhere (NPC shots too). A PvP hit gives no wanted stars; the victim pays the normal respawn fee and both get a knock-out toast. Player HP doubled to 200, still 10 hearts.
+- Owner report: from a roof, a scoped shot at an NPC below never went down (bullets flew flat and skipped anything more than 3 m above or below). Now shots follow the camera's centre ray in 3D (`js/world3d-aim-logic.js`), with a small crosshair at the centre whenever a weapon is in hand.
+- Aim order: the body under the crosshair (past the player, in range, in sight), else the soft lock-on (any height up to about 70 degrees, in sight), else the crosshair point. In third person on level ground an empty shot stays flat, as before.
+- Kept: heals (+60 at the clinic) and regen scale with the bigger pool; armor perks still add their listed HP. Cars a friend drives are not PvP targets (each screen keeps its cars).
+- Not built: damaging a friend's car on their screen, NPCs climbing to roofs, PvP scores.
+

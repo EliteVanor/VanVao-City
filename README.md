@@ -58,7 +58,7 @@ Một hòn đảo ven biển: **12 quận**, **180 tòa nhà**, biển, núi, đ
 
 <img src="docs/img/readme-sec-combat.jpg" width="100%" alt="Đánh nhau và súng: bốn độ hiếm Thường, Hiếm, Sử thi, Huyền thoại">
 
-- 🔫 **60 khẩu súng pixel**, 6 loại (chính, phụ, cận chiến, đặc biệt, bắn tỉa, hạng nặng) và 6 độ hiếm từ Thường tới Thần thoại. Mỗi khẩu một mô hình và hiệu ứng riêng: cháy, độc, choáng, xuyên, nảy, tự tìm mục tiêu. Súng bắn tỉa zoom 2x–8x.
+- 🔫 **60 khẩu súng pixel**, 6 loại (chính, phụ, cận chiến, đặc biệt, bắn tỉa, hạng nặng) và 6 độ hiếm từ Thường tới Thần thoại. Mỗi khẩu một mô hình và hiệu ứng riêng: cháy, độc, choáng, xuyên, nảy, tự tìm mục tiêu. Súng bắn tỉa zoom 2x–8x. Cầm súng là có **tâm ngắm** giữa màn hình: đạn bay theo tâm, kể cả bắn từ sân thượng xuống phố. Tường và mái nhà chặn đạn.
 - 🛒 Mua súng ở **quầy đèn lồng công viên** và **lều sọc trên bến tàu**. Mua **giáp** ở quầy neon cạnh phòng gym: mặc lên thấy được, mỗi bộ một năng lực.
 - ❤️ Thanh trạng thái kiểu Minecraft: 10 tim, giáp, thể lực, trên thanh 6 ô vũ khí.
 - 🚓 Người bị đánh có người chạy, có người đánh trả. Có sao truy nã là cảnh sát vào cuộc, 3 sao là xe cảnh sát bắn.
@@ -78,7 +78,7 @@ Một hòn đảo ven biển: **12 quận**, **180 tòa nhà**, biển, núi, đ
 
 <img src="docs/img/readme-sec-coop.jpg" width="100%" alt="Chơi chung tối đa 6 người">
 
-Mở **MeoOS → Co-Op**, tạo phòng, gửi link. Các máy nối thẳng với nhau qua [PeerJS](https://peerjs.com), không cần máy chủ game. Bạn ở xa? Bấm **🚀 tên bạn** trong Co-Op để tới ngay cạnh họ.
+Mở **MeoOS → Co-Op**, tạo phòng, gửi link. Các máy nối thẳng với nhau qua [PeerJS](https://peerjs.com), không cần máy chủ game. Bạn ở xa? Bấm **🚀 tên bạn** trong Co-Op để tới ngay cạnh họ. Chủ phòng bật **⚔️ PvP** thì mọi người bắn được nhau (không bị truy nã).
 
 - 👯 Tối đa **6 người**, mã phòng **6 chữ ngẫu nhiên**. Mở link mời sẽ được hỏi trước khi vào.
 - 🚗 Thấy nhau đi, lái xe, ngồi ghế phụ (`G`), lượn dù, bơi, bắn, nổ xe và gục ngã.
@@ -153,7 +153,7 @@ node tools/readme-art.cjs   # vẽ lại ảnh trong README từ tools/readme/ar
 | [`js/rewards.js`](js/rewards.js), [`js/cinema.js`](js/cinema.js), [`js/defaults.js`](js/defaults.js) | Thẻ quà, video toàn màn hình, quà mặc định |
 | [`js/world3d.js`](js/world3d.js), [`js/world3d-logic.js`](js/world3d-logic.js), [`js/world3d-city-logic.js`](js/world3d-city-logic.js), [`js/world3d-art.js`](js/world3d-art.js) | Engine Three.js, bản đồ, phương tiện, giao thông, tòa nhà |
 | [`js/world3d-interior-logic.js`](js/world3d-interior-logic.js), [`js/world3d-room-actions-logic.js`](js/world3d-room-actions-logic.js) | 34 kiểu nội thất, chỗ ngồi, giường, trò canh giờ, tầng 2 |
-| [`js/world3d-combat-logic.js`](js/world3d-combat-logic.js), [`js/world3d-arsenal-logic.js`](js/world3d-arsenal-logic.js), [`js/world3d-gear-logic.js`](js/world3d-gear-logic.js), [`js/world3d-wreck-logic.js`](js/world3d-wreck-logic.js) | Đánh nhau, 60 khẩu súng, giáp và thể lực, xe hỏng |
+| [`js/world3d-combat-logic.js`](js/world3d-combat-logic.js), [`js/world3d-aim-logic.js`](js/world3d-aim-logic.js), [`js/world3d-arsenal-logic.js`](js/world3d-arsenal-logic.js), [`js/world3d-gear-logic.js`](js/world3d-gear-logic.js), [`js/world3d-wreck-logic.js`](js/world3d-wreck-logic.js) | Đánh nhau, 60 khẩu súng, giáp và thể lực, xe hỏng |
 | [`js/world3d-mp.js`](js/world3d-mp.js), [`js/world3d-mp-logic.js`](js/world3d-mp-logic.js) | Chơi chung PeerJS và luật tin cậy |
 | [`js/world3d-outside.js`](js/world3d-outside.js), [`js/world3d-weather.js`](js/world3d-weather.js), [`js/world3d-activities.js`](js/world3d-activities.js), [`js/world3d-streetlife.js`](js/world3d-streetlife.js) | Khung cảnh, thời tiết, câu cá, thú cưng, đời sống phố |
 | [`js/bgm-ac.js`](js/bgm-ac.js), [`js/audio.js`](js/audio.js) | Nhạc nền và hiệu ứng âm thanh WebAudio |

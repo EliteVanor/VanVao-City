@@ -2,9 +2,10 @@
 // Weapons follow Pixel Gun 3D's mechanics (categories, fire modes, magazines, attributes) with our own
 // names, models and sounds.
 
-import { ARSENAL, vendorFor, RARITIES } from './world3d-arsenal-logic.js?v=50';
+import { ARSENAL, vendorFor, RARITIES } from './world3d-arsenal-logic.js?v=51';
+import { lineOfSight, chestOf, BODY_H, AIM_RULES } from './world3d-aim-logic.js?v=51';
 
-export { RARITIES, RARITY_NAMES, RARITY_COLORS, ATTRIBUTES, ATTRIBUTE_NAMES, vendorFor } from './world3d-arsenal-logic.js?v=50';
+export { RARITIES, RARITY_NAMES, RARITY_COLORS, ATTRIBUTES, ATTRIBUTE_NAMES, vendorFor } from './world3d-arsenal-logic.js?v=51';
 
 export const CATEGORIES = ['primary', 'backup', 'melee', 'special', 'sniper', 'heavy'];
 export const CATEGORY_NAMES = {
@@ -21,6 +22,7 @@ export const STARTER_WEAPONS = ['punch', 'rod', 'pocket-pistol'];
 
 export const COMBAT_RULES = {
   maxHp: 100,
+  playerMaxHp: 200,    // V_51: the player takes twice the hits to go down (still 10 hearts)
   maxArmor: 50,
   regenDelayS: 5,
   regenTo: 0.5,        // HP refills to 50% after 5 s without damage
@@ -136,7 +138,9 @@ export function stepFighter(f, dt, { regen = true, safe = false } = {}) {
   hp -= dot;
   const sinceHit = dot > 0 ? 0 : f.sinceHit + dt;
   const cap = f.maxHp * COMBAT_RULES.regenTo;
-  if (regen && sinceHit >= COMBAT_RULES.regenDelayS && hp < cap) hp = Math.min(cap, hp + COMBAT_RULES.regenPerS * (f.regenMul || 1) * dt);
+  // regenPerS is per 100 max HP, so a bigger HP pool refills to its 50% in the same time.
+  const regenRate = COMBAT_RULES.regenPerS * (f.maxHp / 100) * (f.regenMul || 1);
+  if (regen && sinceHit >= COMBAT_RULES.regenDelayS && hp < cap) hp = Math.min(cap, hp + regenRate * dt);
   const next = {
     ...f,
     hp: Math.max(0, hp),
@@ -345,17 +349,28 @@ export function reachOf(w) {
   return w.mode === 'melee' ? w.range + 0.9 : w.range;
 }
 
-/** Soft lock-on: the closest living target inside the cone, weighted by angle. */
-export function pickAimTarget(origin, yaw, targets, range, cone = COMBAT_RULES.aimConeRad) {
+/** Feet height of an aim origin (the runtime passes eye height in y and the feet in feetY). */
+const feetOf = (o) => o.feetY ?? o.y ?? 0;
+
+/**
+ * Soft lock-on: the closest living target inside the cone, weighted by angle.
+ * V_51: any height (a roof shooter locks onto the street) up to a steep limit, measured in 3D,
+ * and only targets the gun can see when `grid` (bullet boxes) is given.
+ */
+export function pickAimTarget(origin, yaw, targets, range, cone = COMBAT_RULES.aimConeRad, { grid = null } = {}) {
   let best = null;
   let bestScore = Infinity;
   for (const t of targets) {
     if (!t || t.dead) continue;
     const dx = t.x - origin.x;
     const dz = t.z - origin.z;
-    const d = Math.hypot(dx, dz);
-    if (d > range || d < 0.01) continue;
-    if (Math.abs((t.y || 0) - (origin.y || 0)) > 4) continue;
+    const dh = Math.hypot(dx, dz);
+    const dy = (t.y || 0) - feetOf(origin);
+    const level = Math.abs(dy) <= 2;
+    const d = level ? dh : Math.hypot(dh, dy);
+    if (d > range || dh < 0.01) continue;
+    if (!level && Math.atan2(Math.abs(dy), dh) > AIM_RULES.lockMaxElev) continue;
+    if (grid && !lineOfSight(origin, chestOf(t), grid)) continue;
     const off = Math.abs(angleDiff(Math.atan2(dx, dz), yaw));
     const coneHere = d < 2.5 ? Math.max(cone, 1.2) : cone; // point blank: wider
     if (off > coneHere) continue;
@@ -396,11 +411,20 @@ export function rayHits(origin, yaw, targets, range, { pierce = 1, width = 0.75 
   return hits.slice(0, pierce).map((h) => h.t);
 }
 
+/** Vertical gap from a height to a body's band (0 inside it). */
+function bodyGap(y, t) {
+  const lo = t.y || 0;
+  const hi = lo + BODY_H;
+  return y < lo ? lo - y : y > hi ? y - hi : 0;
+}
+
+/** Bodies within a blast. V_51: in 3D when the centre has a height (a blast on a roof spares the street). */
 export function areaHits(center, targets, radius) {
   const out = [];
   for (const t of targets) {
     if (!t || t.dead) continue;
-    const d = Math.hypot(t.x - center.x, t.z - center.z);
+    const dh = Math.hypot(t.x - center.x, t.z - center.z);
+    const d = center.y == null ? dh : Math.hypot(dh, bodyGap(center.y, t));
     if (d <= radius) out.push({ t, falloff: 1 - 0.6 * (d / radius) });
   }
   return out;
@@ -416,7 +440,7 @@ export function boltChain(first, targets, chain = 1, hop = 6) {
     let bestD = hop;
     for (const t of targets) {
       if (!t || t.dead || out.includes(t)) continue;
-      const d = Math.hypot(t.x - last.x, t.z - last.z);
+      const d = Math.hypot(t.x - last.x, (t.y || 0) - (last.y || 0), t.z - last.z);
       if (d < bestD) { bestD = d; best = t; }
     }
     if (!best) break;
@@ -509,9 +533,10 @@ export function scopeZoom(w) {
 /** Melee swing: the aimed target, or everyone in the cone within reach for area weapons. */
 export function meleeHits(origin, yaw, targets, w, aimed) {
   const reach = reachOf(w);
-  if (!w.attrs.includes('area')) return aimed && Math.hypot(aimed.x - origin.x, aimed.z - origin.z) <= reach ? [aimed] : [];
+  const sameLevel = (t) => Math.abs((t.y || 0) - feetOf(origin)) <= 1.8; // V_51: no punching a roof from the street
+  if (!w.attrs.includes('area')) return aimed && sameLevel(aimed) && Math.hypot(aimed.x - origin.x, aimed.z - origin.z) <= reach ? [aimed] : [];
   return targets.filter((t) => {
-    if (!t || t.dead) return false;
+    if (!t || t.dead || !sameLevel(t)) return false;
     const d = Math.hypot(t.x - origin.x, t.z - origin.z);
     if (d > reach) return false;
     return d < 1.2 || Math.abs(angleDiff(Math.atan2(t.x - origin.x, t.z - origin.z), yaw)) <= COMBAT_RULES.meleeAreaCone;
@@ -524,7 +549,7 @@ export function ricochetTarget(from, targets, exclude = [], hop = COMBAT_RULES.r
   let bestD = hop;
   for (const t of targets) {
     if (!t || t.dead || exclude.includes(t) || t === from) continue;
-    const d = Math.hypot(t.x - from.x, t.z - from.z);
+    const d = Math.hypot(t.x - from.x, (t.y || 0) - (from.y || 0), t.z - from.z);
     if (d < bestD) { bestD = d; best = t; }
   }
   return best;

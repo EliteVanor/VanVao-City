@@ -65,7 +65,7 @@ const init = () => {
 
   // Guest walks into the sea, so the game itself switches to swimming.
   const sea = await guest.evaluate(async () => {
-    const L = await import('./js/world3d-logic.js?v=50');
+    const L = await import('./js/world3d-logic.js?v=51');
     const w = window.__punchFace.getWorld3D();
     let s = null;
     for (let x = 200; x < 260 && !s; x += 2) if (L.isWaterPoint(x, 40) && L.isWaterPoint(x + 8, 40)) s = { x: x + 4, z: 40 };
@@ -110,6 +110,38 @@ const init = () => {
   const fx26 = await host.evaluate(() => ({ ...window.__fx, hidden: ![...window.__punchFace.getWorld3D().remotePlayers.values()][0].mesh.root.visible }));
   await guest.evaluate(() => window.__punchFace.getWorld3D().combat._respawn());
   await host.waitForFunction(() => ![...window.__punchFace.getWorld3D().remotePlayers.values()][0].dead, null, { timeout: 15000 });
+
+  // V_51: PvP. Off by default (the guest cannot target the host); the host switches it on for the
+  // room; the guest's crosshair shot lands on the host's screen (the host checks and applies it);
+  // a knock-out credits the guest; the host switches it off again.
+  const guestShoot = () => guest.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const rp = [...w.remotePlayers.values()][0];
+    w.camera.position.set(w.player.x, (w.player.y || 0) + 1.62, w.player.z);
+    w.camera.lookAt(rp.x, (rp.y || 0) + 1.2, rp.z);
+    w.camera.updateMatrixWorld(true);
+    w.combat.cd = 0; w.combat.reloadT = 0;
+    w.combat.setTrigger(true);
+    w.combat.step(1 / 60);
+    w.combat.setTrigger(false);
+    return { aim: w.combat.aimTarget?.isPeer || false, hits: w.combat.stats.pvpHits || 0 };
+  });
+  await host.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.x = 0; w.player.z = 40; w.player.y = 0; w.combat.f = { ...w.combat.f, hp: w.combat.f.maxHp, armor: 0 }; });
+  await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.x = 0; w.player.z = 30; w.player.y = 0; w.combat.equip('pocket-pistol'); });
+  await guest.waitForFunction(() => { const rp = [...window.__punchFace.getWorld3D().remotePlayers.values()][0]; return rp && Math.hypot(rp.x, rp.z - 40) < 1; }, null, { timeout: 15000 });
+  const pvpOff = await guestShoot();
+  await host.evaluate(() => window.__punchFace.getWorld3D().setRoomPvp(true));
+  await guest.waitForFunction(() => window.__punchFace.getWorld3D().mp.pvp === true, null, { timeout: 15000 });
+  const pvpBtn = await guest.evaluate(() => { const b = document.getElementById('mp-pvp'); return { hidden: b.hidden, disabled: b.disabled, checked: b.getAttribute('aria-checked') }; });
+  const pvpOn = await guestShoot();
+  await host.waitForFunction(() => (window.__punchFace.getWorld3D().combat.stats.pvpTaken || 0) > 0, null, { timeout: 15000 });
+  const hostHurt = await host.evaluate(() => { const c = window.__punchFace.getWorld3D().combat; return { hp: c.f.hp, maxHp: c.f.maxHp }; });
+  await host.evaluate(() => { const c = window.__punchFace.getWorld3D().combat; c.f = { ...c.f, hp: 1, armor: 0 }; });
+  await guestShoot();
+  await guest.waitForFunction(() => (window.__punchFace.getWorld3D().combat.stats.pvpKills || 0) > 0, null, { timeout: 15000 });
+  const pvpKill = await host.evaluate(() => ({ dead: window.__punchFace.getWorld3D().combat.dead }));
+  await host.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.combat._respawn(); w.setRoomPvp(false); });
+  await guest.waitForFunction(() => window.__punchFace.getWorld3D().mp.pvp === false, null, { timeout: 15000 });
 
   // V_43: a pin the guest drops reaches the host (and clears for both).
   await guest.evaluate(() => window.__punchFace.getWorld3D().mapTap(((-40 + 325) * 260) / 720, ((60 + 315) * 260) / 720, 260));
@@ -213,6 +245,12 @@ const init = () => {
     assert.ok(c.cover, `${who} video covers the whole window`);
   }
   assert.ok(fx26.shot > 0 && fx26.carboom > 0 && fx26.die > 0, `host saw the guest's shot, car blast and death (${JSON.stringify(fx26)})`);
+  assert.equal(pvpOff.aim, false, 'PvP off: the host is not a target');
+  assert.equal(pvpOff.hits, 0);
+  assert.deepEqual(pvpBtn, { hidden: false, disabled: true, checked: 'true' }, 'the guest sees the room switch on, and cannot flip it');
+  assert.ok(pvpOn.aim && pvpOn.hits > 0, `PvP on: the guest aims at and hits the host (${JSON.stringify(pvpOn)})`);
+  assert.ok(hostHurt.hp < hostHurt.maxHp && hostHurt.maxHp >= 200, `the host took the hit (${JSON.stringify(hostHurt)})`);
+  assert.ok(pvpKill.dead, 'a hit at 1 HP knocks the host out, credited to the guest');
   assert.ok(Math.abs(pin43.x + 40) < 2 && Math.abs(pin43.z - 60) < 2, `host got the guest's pin (${JSON.stringify(pin43)})`);
   assert.ok(warp45.chips >= 1, 'guest sees a warp chip for the host');
   assert.ok(warp45.d < 4, `warp lands beside the host (${warp45.d.toFixed(1)} m)`);
@@ -223,7 +261,7 @@ const init = () => {
   assert.deepEqual(askState, { code, connected: false, url: '' }, 'the invite asks first, connects nothing, and drops ?room=');
   assert.equal(inviteJoined, code, 'Vào phòng joins the invited room');
   assert.deepEqual(errors, [], 'no page errors');
-  console.log(`co-op p2p ok: room ${code}, host saw the guest glide (y=${glide.y}) and swim (y=${swim.rootY}), their gun, shot, car blast and death (${JSON.stringify(fx26)}), both played the prize-3 video with sound (host t=${hostCinema.t.toFixed(1)}s), then leave; V_32: far prize refused, flood clipped to ${floodSeen.n}, invite asked then joined; V_43: pin shared and cleared; V_45: warp to friend`);
+  console.log(`co-op p2p ok: room ${code}, host saw the guest glide (y=${glide.y}) and swim (y=${swim.rootY}), their gun, shot, car blast and death (${JSON.stringify(fx26)}), both played the prize-3 video with sound (host t=${hostCinema.t.toFixed(1)}s), then leave; V_32: far prize refused, flood clipped to ${floodSeen.n}, invite asked then joined; V_43: pin shared and cleared; V_45: warp to friend; V_51: PvP switch, hit (host ${hostHurt.hp}/${hostHurt.maxHp}) and knock-out credit`);
   await browser.close();
   // The signaling server keeps websockets open, so close() alone would leave the process running.
   signal.close();

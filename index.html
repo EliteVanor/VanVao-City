@@ -12,9 +12,9 @@
   <meta property="og:image" content="https://vanvaocity.elitevanor.workers.dev/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=50">
+  <link rel="stylesheet" href="css/style.css?v=51">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=50"></script>
+  <script type="module" src="js/main.js?v=51"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -268,6 +268,7 @@
             <button id="mp-join" class="btn" type="button">🔗 Vào</button>
           </div>
           <ul id="mp-roster" class="mp-roster"></ul>
+          <button id="mp-pvp" class="btn mp-pvp" type="button" role="switch" aria-checked="false" hidden>⚔️ PvP: Tắt</button>
           <div id="mp-warp-wrap" hidden>
             <div class="mp-emote-title">🚀 Tới chỗ bạn chơi</div>
             <div id="mp-warp" class="w3d-fast-travel"></div>
@@ -430,6 +431,7 @@
 
     <div id="w3d-fx-layer" class="w3d-fx-layer" aria-hidden="true"></div>
     <div id="w3d-reticle" class="w3d-reticle" hidden aria-hidden="true"></div>
+    <div id="w3d-crosshair" class="w3d-crosshair" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div id="w3d-scope" class="w3d-scope" hidden aria-hidden="true"><span class="w3d-scope-zoom" id="w3d-scope-zoom"></span></div>
     <div id="w3d-hurt" class="w3d-hurt" aria-hidden="true"></div>
 

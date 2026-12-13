@@ -173,3 +173,42 @@ export function warpSpotNear(peer, { exit = null, isBlocked = () => false, groun
   }
   return { x: peer.x, y: ground(peer.x, peer.z), z: peer.z, yaw };
 }
+
+// === V_51: PvP between co-op friends ===
+// The host turns PvP on or off for the room. The shooter's screen finds the hit (like an NPC hit)
+// and sends { k: 'pvp', to, n, w }; the victim's screen checks it here and applies the damage.
+
+export const PVP_RULES = {
+  rangeSlackM: 10,   // the shooter's latest state lags a little behind where they shot from
+  dmgSlack: 1.15,
+  killCreditS: 10,   // a death this soon after a friend's hit counts as their knock-out
+};
+export const PVP_RATE = { perS: 24, burst: 30 }; // its own bucket: an 18 shots/s gun also sends shot fx
+
+/** Largest damage one packet may carry for a weapon: every pellet of one pull on one body. */
+export function pvpMaxHit(weapon) {
+  if (!weapon) return 0;
+  return Math.ceil((weapon.dmg || 0) * (weapon.pellets || 1) * PVP_RULES.dmgSlack) + 1;
+}
+
+/**
+ * The victim's check of a friend's hit. `me` and `shooter` are { x, y, z, dead, indoors };
+ * `weapon` comes from our own weapon table (never from the packet). Returns { ok, dmg, why }.
+ */
+export function pvpHit({ fx, myId, me, shooter, pvpOn, weapon, reach }) {
+  if (!pvpOn) return { ok: false, why: 'off' };
+  if (!fx || fx.to !== myId) return { ok: false, why: 'not-me' };
+  if (!me || me.dead || me.indoors) return { ok: false, why: 'safe' };
+  if (!shooter || shooter.dead || shooter.indoors) return { ok: false, why: 'shooter' };
+  if (!weapon) return { ok: false, why: 'weapon' };
+  const d = Math.hypot(me.x - shooter.x, (me.y || 0) - (shooter.y || 0), me.z - shooter.z);
+  if (d > (reach || 0) + (weapon.radius || 0) + PVP_RULES.rangeSlackM) return { ok: false, why: 'range' };
+  const dmg = Math.min(Number(fx.n) || 0, pvpMaxHit(weapon));
+  if (!(dmg > 0)) return { ok: false, why: 'dmg' };
+  return { ok: true, dmg };
+}
+
+/** Who gets the knock-out: the last friend who hit us, if that was recent enough. */
+export function pvpKiller(last, nowS) {
+  return last && nowS - last.at <= PVP_RULES.killCreditS ? last.by : null;
+}
