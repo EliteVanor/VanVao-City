@@ -3,7 +3,7 @@
 // within a small screen radius of it, else no lock (the shot goes where the crosshair points).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as A from '../js/world3d-aim-logic.js?v=52';
+import * as A from '../js/world3d-aim-logic.js?v=53';
 
 const cam = { x: 0, y: 3, z: 0 };
 const gun = { x: 0, y: 1.45, z: 2, feetY: 0 };
@@ -37,4 +37,8 @@ test('assist respects range, the part of the ray behind the player, and walls', 
   const grid = A.boxGrid([{ minX: -5, maxX: 5, minY: 0, maxY: 6, minZ: 15, maxZ: 20 }]);
   assert.equal(A.crosshairAssist(cam, fwd, gun, [t], 60, { maxAngle: max, grid }), null, 'hidden behind a building');
   assert.equal(A.crosshairAssist(cam, fwd, gun, [{ ...t, dead: true }], 60, { maxAngle: max }), null);
+});
+
+test('V_53: the lock radius is tight (owner: 45 px was too loose)', () => {
+  assert.ok(A.ASSIST_PX.mouse <= 20 && A.ASSIST_PX.touch <= 40, JSON.stringify(A.ASSIST_PX));
 });

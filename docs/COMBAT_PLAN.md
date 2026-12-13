@@ -367,3 +367,8 @@ Facts for the plan:
 
 - Owner report (screenshot): the lock ring sat on an NPC far from the crosshair and the shot still hit them. The V_23 soft lock-on looked about 29 degrees either side of the camera's facing. Ranged weapons now lock only onto a body within 45 px of the crosshair (80 px on touch), measured on screen so a scope narrows it; anything else gets no ring and the shot goes where the crosshair points. Melee keeps its short close-range lock, and anyone within 3 m in front still locks (in third person they sit below the crosshair).
 
+## What V_53 shipped
+
+- Owner: the V_52 lock radius was still too loose. It is now 20 px with a mouse (about the crosshair's own size) and 40 px on touch.
+- Owner: let the third-person view look up to the top of a building. On foot the camera may tilt up to about 49 degrees above level; as it tilts up it slides in toward the player so it never goes under the road or roof they stand on. Vehicle cameras keep the old limit (snapped back on boarding).
+

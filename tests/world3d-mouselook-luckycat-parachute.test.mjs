@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import {
   applyLookDelta, cameraPitchLimits, firstPersonLookDir, FIRST_PERSON_ENTRY_PITCH, LOOK_SENSITIVITY,
   stepPlayer, PLAYER_RULES,
-} from '../js/world3d-logic.js?v=52';
-import { planStreetLife, STREETLIFE_RULES } from '../js/world3d-streetlife-logic.js?v=52';
+} from '../js/world3d-logic.js?v=53';
+import { planStreetLife, STREETLIFE_RULES } from '../js/world3d-streetlife-logic.js?v=53';
 import {
   LUCKY_CAT_RULES, LUCKY_CAT_SPECIALS, planLuckyCats, findLuckyCatPickup, nearestLuckyCat,
   radarChimeInterval, luckyCatReward, sanitizeFoundCats,
-} from '../js/world3d-luckycat-logic.js?v=52';
+} from '../js/world3d-luckycat-logic.js?v=53';
 
 // ---------- first-person mouse-look (bug: the view did not follow the mouse) ----------
 
@@ -26,11 +26,11 @@ test('mouse-look drops the one-off huge jump browsers send right after locking',
   assert.notEqual(applyLookDelta({ yaw: 0.5, pitch: 0.1, dx: -640, mode: 'normal' }).yaw, 0.5);
 });
 
-test('first person can look far up and down; third person stays above the ground', () => {
+test('first person can look far up and down; a third-person vehicle camera stays above', () => {
   const fp = cameraPitchLimits('firstperson');
   assert.ok(fp.min <= -1.2 && fp.max >= 1.2);
   const tp = cameraPitchLimits('normal');
-  assert.ok(tp.min > 0);
+  assert.ok(cameraPitchLimits('normal', false, { vehicle: true }).min > 0); // V_53: on foot may look up (world3d-v53.test)
   assert.equal(applyLookDelta({ pitch: 0, dy: -10000, mode: 'firstperson' }).pitch, fp.min);
   assert.equal(applyLookDelta({ pitch: 0.3, dy: 10000, mode: 'normal' }).pitch, tp.max);
   assert.ok(Math.abs(FIRST_PERSON_ENTRY_PITCH) < 0.15, 'entering first person looks near the horizon');
