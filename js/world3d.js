@@ -17,6 +17,7 @@ import { Wrecks } from './world3d-wreck.js?v=51';
 import { vehicleDrivable } from './world3d-wreck-logic.js?v=51';
 import { SKINS } from './bodies.js?v=51';
 import { loadJSON, saveJSON } from './storage.js?v=51';
+import { shoulderOffset } from './world3d-aim-logic.js?v=51';
 import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=51';
 import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=51';
 import {
@@ -6283,12 +6284,19 @@ export class World3D {
         ? speedFeel(feelVeh.speed, feelVeh.maxSpeed, { boosting: Boolean(feelVeh.boosting), reducedMotion: this._reducedMotion })
         : null;
       const camDist = rig.dist + (this._speedFeel?.dist || 0);
-      const camTargetY = rig.targetY;
       const pitch = rig.pitch;
+      // V_51: over the shoulder while a weapon is in hand on foot, so the centre crosshair clears
+      // the player's head (shots follow the crosshair). Eases in and out; never into a wall.
+      const armed = orbitFocus === this.player && !indoors && !this.photoMode && this.cameraMode !== 'firstperson' && Boolean(this.combat?.armedOnFoot);
+      this._shoulderK = (this._shoulderK || 0) + ((armed ? 1 : 0) - (this._shoulderK || 0)) * Math.min(1, dt * 8);
+      let sh = shoulderOffset(this.cameraYaw, this._shoulderK);
+      if (sh && isPointInsideBuilding(orbitFocus.x + sh.x, rig.targetY + sh.y, orbitFocus.z + sh.z)) sh = null;
+      const focus = sh ? { x: orbitFocus.x + sh.x, y: orbitFocus.y, z: orbitFocus.z + sh.z } : orbitFocus;
+      const camTargetY = rig.targetY + (sh ? sh.y : 0);
 
-      let desiredX = orbitFocus.x + Math.sin(this.cameraYaw) * Math.cos(pitch) * camDist;
+      let desiredX = focus.x + Math.sin(this.cameraYaw) * Math.cos(pitch) * camDist;
       let desiredY = Math.max(0.8, camTargetY + Math.sin(pitch) * camDist);
-      let desiredZ = orbitFocus.z + Math.cos(this.cameraYaw) * Math.cos(pitch) * camDist;
+      let desiredZ = focus.z + Math.cos(this.cameraYaw) * Math.cos(pitch) * camDist;
       if (this.activeDoorBuilding) {
         desiredX = Math.max(-7.0, Math.min(7.0, desiredX));
         desiredY = Math.max(1.4, Math.min(INDOOR_CAMERA.maxY, desiredY));
@@ -6296,14 +6304,14 @@ export class World3D {
       } else if (!this.photoMode && !indoors && camDist > 2) {
         // Keep the camera out of walls: slide it in front of the first building in the way.
         const frac = cameraClearFraction(
-          orbitFocus.x, camTargetY, orbitFocus.z, desiredX, desiredY, desiredZ,
+          focus.x, camTargetY, focus.z, desiredX, desiredY, desiredZ,
           (x, y, z) => isPointInsideBuilding(x, y, z),
         );
         if (frac < 1) {
-          desiredX = orbitFocus.x + (desiredX - orbitFocus.x) * frac;
+          desiredX = focus.x + (desiredX - focus.x) * frac;
           // Lift a little as the camera slides in, so it peeks over the shoulder.
           desiredY = camTargetY + (desiredY - camTargetY) * frac + (1 - frac) * 0.7;
-          desiredZ = orbitFocus.z + (desiredZ - orbitFocus.z) * frac;
+          desiredZ = focus.z + (desiredZ - focus.z) * frac;
         }
       }
       if (this.combat?.scoped && !this.photoMode && this.cameraMode !== 'firstperson') {
@@ -6317,7 +6325,7 @@ export class World3D {
         this._camTarget.set(desiredX, desiredY, desiredZ);
         const lerpRate = this.photoMode ? 12 : 8;
         this.camera.position.lerp(this._camTarget, Math.min(1, dt * lerpRate));
-        this.camera.lookAt(orbitFocus.x, camTargetY, orbitFocus.z);
+        this.camera.lookAt(focus.x, camTargetY, focus.z);
       }
 
       // Smooth Nitro & Camera FOV kick (baseFov -> baseFov + 8 during boost!)

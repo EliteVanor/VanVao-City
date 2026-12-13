@@ -239,6 +239,9 @@ export class Combat {
     return Boolean(this.dead || w.activeDoorBuilding || w.inCar || w.ridingCar || w.ridingPeerId || w.photoMode || w.activeRide || w.cinemaOpen);
   }
 
+  /** V_51: a weapon in hand on foot, not scoped (the crosshair shows, the camera goes over the shoulder). */
+  get armedOnFoot() { return !C.handsEmpty(this.lo) && !this.blocked && !this.scoped; }
+
   blocksMove() { return this.dead || this.f.stun > 0; }
 
   moveMul() {
@@ -1442,7 +1445,10 @@ export class Combat {
       // V_51: centre crosshair while a weapon is in hand on foot (the scope draws its own).
       const w = this.w;
       const show = !C.handsEmpty(this.lo) && !this.blocked && !this.scoped && Boolean(w.running ?? true);
-      if (this.crosshair.hidden === show) this.crosshair.hidden = !show;
+      if (this.crosshair.hidden === show) {
+        this.crosshair.hidden = !show;
+        this.crosshair.parentElement?.classList.toggle('w3d-armed', show);
+      }
       const on = show && this.onCrosshair && Boolean(this.aimTarget);
       if (this.crosshair.classList.contains('on') !== on) this.crosshair.classList.toggle('on', on);
     }
