@@ -3,10 +3,10 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=52';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=53';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=52';
+} from './world3d-city-logic.js?v=53';
 
 export const WORLD = {
   minX: -320,
@@ -2920,7 +2920,7 @@ export function earnCash(balance, amount) {
 }
 
 // V_32: room codes live with the other co-op trust rules (one source of truth).
-export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=52';
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=53';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [
@@ -3103,10 +3103,21 @@ export function stepCameraZoom(zoom, dir, mode = 'normal', amount = 1) {
 }
 
 /** Góc ngẩng cho phép theo chế độ camera (một nguồn duy nhất). Dương = camera ở trên, nhìn xuống. */
-export function cameraPitchLimits(mode = 'normal', photoMode = false) {
+export function cameraPitchLimits(mode = 'normal', photoMode = false, { vehicle = false } = {}) {
   if (photoMode) return { min: -0.15, max: 1.25 };
   if (mode === 'firstperson') return { min: -1.25, max: 1.25 };
-  return { min: 0.14, max: 0.88 };
+  // V_53: on foot the third-person camera may look up (negative pitch) to the top of a building.
+  return { min: vehicle ? 0.14 : -0.85, max: 0.88 };
+}
+
+/**
+ * V_53: looking up from third person puts the camera low behind the player: shorten its distance
+ * so it stays `clear` metres above the floor the player stands on (never under a road or roof).
+ */
+export function lowPitchDist(dist, pitch, targetY, floorY = 0, clear = 0.45) {
+  if (!(pitch < 0)) return dist;
+  const room = targetY - floorY - clear;
+  return Math.max(1.2, Math.min(dist, room / -Math.sin(pitch)));
 }
 
 /** Góc ngẩng khi vừa vào góc nhìn thứ nhất: gần ngang tầm mắt, hơi nhìn xuống. */
@@ -3137,10 +3148,10 @@ export const LOOK_SENSITIVITY = { dragYaw: 0.0065, dragPitch: 0.0045, lockYaw: 0
  * Xoay camera theo độ dời chuột (dx, dy pixel). `locked` = đang khóa con trỏ (chuột tự do xoay).
  * Trả về { yaw, pitch } đã kẹp theo cameraPitchLimits.
  */
-export function applyLookDelta({ yaw = 0, pitch = 0.34, dx = 0, dy = 0, mode = 'normal', photoMode = false, locked = false } = {}) {
+export function applyLookDelta({ yaw = 0, pitch = 0.34, dx = 0, dy = 0, mode = 'normal', photoMode = false, locked = false, vehicle = false } = {}) {
   const sy = locked ? LOOK_SENSITIVITY.lockYaw : LOOK_SENSITIVITY.dragYaw;
   const sp = locked ? LOOK_SENSITIVITY.lockPitch : LOOK_SENSITIVITY.dragPitch;
-  const lim = cameraPitchLimits(mode, photoMode);
+  const lim = cameraPitchLimits(mode, photoMode, { vehicle });
   let ddx = Number.isFinite(dx) ? dx : 0;
   let ddy = Number.isFinite(dy) ? dy : 0;
   // Browsers sometimes report one huge jump right after the pointer locks: drop it.

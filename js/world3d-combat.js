@@ -3,17 +3,17 @@
 // and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadJSON, saveJSON } from './storage.js?v=52';
-import * as audio from './audio.js?v=52';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=52';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=52';
-import { buildingColliders } from './world3d-city-logic.js?v=52';
-import * as A from './world3d-aim-logic.js?v=52';
-import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=52';
-import * as C from './world3d-combat-logic.js?v=52';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=52';
-import * as G from './world3d-gear-logic.js?v=52';
-import * as C_FX from './world3d-wreck-logic.js?v=52';
+import { loadJSON, saveJSON } from './storage.js?v=53';
+import * as audio from './audio.js?v=53';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=53';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=53';
+import { buildingColliders } from './world3d-city-logic.js?v=53';
+import * as A from './world3d-aim-logic.js?v=53';
+import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=53';
+import * as C from './world3d-combat-logic.js?v=53';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=53';
+import * as G from './world3d-gear-logic.js?v=53';
+import * as C_FX from './world3d-wreck-logic.js?v=53';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
