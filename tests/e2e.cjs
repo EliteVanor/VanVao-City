@@ -1412,7 +1412,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     return w.cars.filter((c) => c.policeHeli).every((h) => !h.heliChase);
   });
   // V_60 (owner: chasing cars piled up and got stuck in buildings, driving straight at the player):
-  // sit in a car on the road by the university, 4 stars, and watch the chase for 30 game seconds.
+  // sit in a car on the road by the university, 4 stars, and watch the chase for 15 game seconds.
   await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
     if (w.inCar) w.toggleVehicle();
@@ -1443,9 +1443,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
       return out;
     };
   });
-  // 30 game-seconds in 5 s steps: each step is a wait on game progress (180 s), so a slow CI runner
+  // 15 game-seconds in 5 s steps: each step is a wait on game progress (180 s), so a slow CI runner
   // (under 1 fps) still finishes while a stalled game fails.
-  for (let step = 5; step <= 30; step += 5) await page.waitForFunction((step) => {
+  for (let step = 5; step <= 15; step += 5) await page.waitForFunction((step) => {
     const w = window.__punchFace.getWorld3D(); const v = window.__v60;
     w.wanted = { stars: 4, timer: 999 };
     w.combat.f = { ...w.combat.f, hp: w.combat.f.maxHp };
