@@ -330,6 +330,9 @@ export class Wrecks {
     }
     if (car.homeLoop) {
       car.ai = true;
+      // V_61: back on its own loop at its first corner (a chase may have moved it to another loop).
+      if (car.homeLoopName) Object.assign(car, { loop: car.homeLoopName, waypointIdx: car.homeWaypoint ?? 0 });
+      Object.assign(car, { rejoin: false, homeRoute: null, homeStuck: null });
       if (vehicleGetsNpcDriver(car)) this.w._seatNpcDriver?.(car);
     }
   }
