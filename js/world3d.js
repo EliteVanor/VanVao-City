@@ -69,7 +69,7 @@ import { mapToWorld, pinTap, pinReached, planRoute, nearestRoadPoint, needsRepla
 import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES } from './world3d-mp-logic.js?v=61';
 import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=61';
 import { packWeather, packEvent, packBall, sharesEventReward, nearestPlayer, wantedTarget, friendKicker, WORLD_SYNC } from './world3d-worldsync-logic.js?v=61';
-import { theftStars, theftStarsToAdd, helisFor, stationCarsFor, pickStationCars, stepHeliChase, WANTED_MAX, CHASE, chaseAim, mayRam, advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, pushApart, slotBehind, assignSlots, doorLocked, chaseAvoid, targetAirborne, holdAim, homeAim } from './world3d-police-logic.js?v=61';
+import { theftStars, theftStarsToAdd, helisFor, stationCarsFor, pickStationCars, stepHeliChase, WANTED_MAX, CHASE, chaseAim, mayRam, advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, pushApart, slotBehind, assignSlots, separateCars, doorLocked, chaseAvoid, targetAirborne, holdAim, homeAim } from './world3d-police-logic.js?v=61';
 import { startBoarding, stepBoarding, boardingProgress, ejectDue, boardPose } from './world3d-board-logic.js?v=61';
 import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=61';
 import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=61';
@@ -5747,6 +5747,23 @@ export class World3D {
           }
         }
       }
+    }
+    this._separateChasers();
+  }
+
+  /** V_61 (end of _stepTraffic): chasers in a crowd never end inside each other: a few symmetric passes, walls checked each time. */
+  _separateChasers() {
+    const list = (this._chasers || []).filter((c) => c.ai && c.chaseId && c !== this.inCar && !c.remoteDriverId && c.kind !== 'heli');
+    if (list.length < 2) return;
+    for (let pass = 0; pass < 3; pass++) {
+      const next = separateCars(list);
+      let moved = false;
+      list.forEach((c, i) => {
+        if (next[i].x === c.x && next[i].z === c.z) return;
+        const col = resolveBuildingCollisions(next[i].x, next[i].z, 1.9, BUILDINGS, c.y || 0, { solidEnterable: true });
+        c.x = col.x; c.z = col.z; moved = true;
+      });
+      if (!moved) break;
     }
   }
 

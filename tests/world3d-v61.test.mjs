@@ -185,3 +185,18 @@ test('V_61 boarding animation: walk to the door, pull the driver out, slide into
   assert.match(world, /_render\(\) \{\n\s+if \(this\._boarding\) this\._poseBoarding\(\);/);
   assert.match(world, /if \(r\.b && car\?\.npcDriver && ejectDue\(r\.b\)\)/);
 });
+
+test('V_61 a crowd of chasers is separated symmetrically: nobody ends inside another', async () => {
+  const { separateCars } = await import('../js/world3d-police-logic.js?v=61');
+  // six cars squeezed round one spot (the e2e crowd that left two 0.48 m apart)
+  let cars = [[0, 0], [1, 0.2], [0.4, 1.1], [-0.8, 0.5], [0.2, -1], [1.5, 1.4]].map(([x, z]) => ({ x, z }));
+  const minGap = (cs) => Math.min(...cs.flatMap((a, i) => cs.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.z - b.z))));
+  assert.ok(minGap(cars) < 1);
+  for (let k = 0; k < 6; k++) cars = separateCars(cars);
+  assert.ok(minGap(cars) > CHASE.bodyM * 0.8, `apart after a few passes (${minGap(cars).toFixed(2)} m)`);
+  const same = separateCars([{ x: 3, z: 3 }, { x: 3, z: 3 }]);
+  assert.ok(Math.abs(Math.hypot(same[0].x - same[1].x, same[0].z - same[1].z) - CHASE.bodyM) < 1e-6, 'two on one spot split to a car width');
+  const far = [{ x: 0, z: 0 }, { x: 10, z: 0 }];
+  assert.deepEqual(separateCars(far), far, 'cars apart stay put');
+  assert.match(world, /this\._separateChasers\(\);\n  \}/, 'runs at the end of _stepTraffic');
+});
