@@ -17,7 +17,13 @@ export const POLICE_RESPONSE = {
   shooters: [0, 2, 2, 2, 3, 4],
   carFireStars: 1, // a wanted player in a car is shot at from here
   officerCarRange: 26, // an officer on foot shoots at a stolen car this close
+  doorLockStars: 3, // V_61: from here the police chase you, and no door lets you in
 };
+
+/** V_61: a player chased by the police (3 stars and up) cannot hide in a building. */
+export function doorLocked(stars) {
+  return (stars || 0) >= POLICE_RESPONSE.doorLockStars;
+}
 
 export const HELI_CHASE = {
   height: 22, // metres above the ground it hovers at
@@ -138,7 +144,58 @@ export const CHASE = {
   // slot angles from the target's nose, in degrees: behind first, then its sides, then ahead
   slotDeg: [180, 135, -135, 90, -90, 45, -45, 0],
   arriveGain: 1.3, // slot speed = target speed + this x distance to the slot (stops when there)
+  sharePenalty: 3, // V_61: a road another chaser of the same target already takes costs this much more
+  airM: 4, // V_61: a target this high above the ground (or flying an aircraft) is out of a car's reach
+  holdM: 9, // V_61: ...so the car waits on the road below, this close to that road point
+  homeReachM: 6, // V_61: back from a chase, the road route ends this close to the lane entry
 };
+
+/**
+ * V_61: the roads other chasers of the same target already drive (their route edges), so this
+ * car plans a different way in. `others` are cars { chaseId, chaseRoute }.
+ */
+export function chaseAvoid(car, others) {
+  const out = new Set();
+  // Only cars ahead in a fixed order (ring slot, then id) count, so two cars never keep swapping roads.
+  const before = (o) => (o.chaseSlot ?? 0) < (car.chaseSlot ?? 0)
+    || ((o.chaseSlot ?? 0) === (car.chaseSlot ?? 0) && String(o.id) < String(car.id));
+  for (const o of others) {
+    if (o === car || o.chaseId !== car.chaseId || !before(o)) continue;
+    for (const e of o.chaseRoute?.edges || []) out.add(e);
+  }
+  return out;
+}
+
+/** V_61: is the target out of reach of a car (in an aircraft, or high above the ground)? */
+export function targetAirborne({ y = 0, ground = 0, aircraft = false } = {}) {
+  return aircraft || y - ground > CHASE.airM;
+}
+
+/**
+ * V_61: the target flies: wait on the road below it. hold { x, z } is the road point under the
+ * target, route { points, i } the road way there. Returns { x, z, mode: 'hold' | 'route', speed }.
+ */
+export function holdAim(car, hold, route) {
+  const d = Math.hypot(hold.x - car.x, hold.z - car.z);
+  if (d <= CHASE.holdM) return { x: hold.x, z: hold.z, mode: 'hold', speed: 0 };
+  const pts = route?.points;
+  const p = pts && pts.length > 1 ? pts[Math.min(route.i || 1, pts.length - 1)] : hold;
+  return { x: p.x, z: p.z, mode: 'route', speed: Math.min(CHASE.speed, 2 + (d - CHASE.holdM) * CHASE.arriveGain) };
+}
+
+/**
+ * V_61: after a chase, drive back along the road route to the lane entry. Returns the point to
+ * drive at and whether the route is done (then the car swings onto the lane as before).
+ */
+export function homeAim(car, route) {
+  const pts = route?.points || [];
+  if (pts.length < 2) return { done: true };
+  const i = advanceRoute(route, car);
+  const end = pts[pts.length - 1];
+  if (Math.hypot(end.x - car.x, end.z - car.z) <= CHASE.homeReachM) return { done: true, i };
+  const p = pts[i];
+  return { x: p.x, z: p.z, i, done: false };
+}
 
 /** Slot `i` near the target, turned by the target's heading. */
 export function chaseSlot(i, target) {

@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs';
 import {
   WANTED_MAX, POLICE_RESPONSE, HELI_CHASE, theftStars, stationCarsFor, shootersFor, heliWanted,
   policeMayFire, pickStationCars, stepHeliChase,
-} from '../js/world3d-police-logic.js?v=60';
-import { shotLineTarget, norm3 } from '../js/world3d-aim-logic.js?v=60';
-import { AIM_GLOW, glowLevel } from '../js/world3d-combat-logic.js?v=60';
-import { policeCarCanFire, POLICE_FIRE } from '../js/world3d-wreck-logic.js?v=60';
-import { addWantedStar, VEHICLE_SPECS, getGroundHeight, PLATFORMS } from '../js/world3d-logic.js?v=60';
+} from '../js/world3d-police-logic.js?v=61';
+import { shotLineTarget, norm3 } from '../js/world3d-aim-logic.js?v=61';
+import { AIM_GLOW, glowLevel } from '../js/world3d-combat-logic.js?v=61';
+import { policeCarCanFire, POLICE_FIRE } from '../js/world3d-wreck-logic.js?v=61';
+import { addWantedStar, VEHICLE_SPECS, getGroundHeight, PLATFORMS } from '../js/world3d-logic.js?v=61';
 
 const combat = readFileSync(new URL('../js/world3d-combat.js', import.meta.url), 'utf8');
 const world = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
@@ -104,5 +104,6 @@ test('V_59 the police helicopter: parked on the HQ helipad, circles the target h
 });
 
 test('V_59 a police car that ends a chase drives back onto its lane (not straight to an old waypoint)', () => {
-  assert.match(world, /if \(!chasing && car\.chaseId\) \{[\s\S]{0,200}nearestLaneEntry\(\{ \[car\.loop\]: pts \}, car\.x, car\.z\)/);
+  // V_61: the nearest lane of any loop (not only its old one), reached along the roads.
+  assert.match(world, /if \(!chasing && car\.chaseId\) \{[\s\S]{0,300}nearestLaneEntry\(trafficLanes\(car\.kind\), car\.x, car\.z\)[\s\S]{0,400}car\.homeRoute = /);
 });

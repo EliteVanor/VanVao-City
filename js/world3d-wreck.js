@@ -3,11 +3,11 @@
 // The rules are pure in world3d-wreck-logic.js; world3d.js and world3d-combat.js call the hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=60';
-import * as W from './world3d-wreck-logic.js?v=60';
-import * as PL from './world3d-police-logic.js?v=60';
-import { wreckChange } from './world3d-carsync-logic.js?v=60';
-import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=60';
+import * as audio from './audio.js?v=61';
+import * as W from './world3d-wreck-logic.js?v=61';
+import * as PL from './world3d-police-logic.js?v=61';
+import { wreckChange } from './world3d-carsync-logic.js?v=61';
+import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=61';
 
 const WR = W.WRECK_RULES;
 const CHAR_MAT = new THREE.MeshLambertMaterial({ color: '#2d2926' });

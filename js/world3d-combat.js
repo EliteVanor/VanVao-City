@@ -3,21 +3,21 @@
 // and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadJSON, saveJSON } from './storage.js?v=60';
-import * as audio from './audio.js?v=60';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=60';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=60';
-import { buildingColliders } from './world3d-city-logic.js?v=60';
-import * as A from './world3d-aim-logic.js?v=60';
-import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=60';
-import * as C from './world3d-combat-logic.js?v=60';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=60';
-import * as G from './world3d-gear-logic.js?v=60';
-import * as C_FX from './world3d-wreck-logic.js?v=60';
-import { CROWD } from './world3d-crowd-logic.js?v=60';
-import { npcFoe } from './world3d-npcsync-logic.js?v=60';
-import { wantedTarget } from './world3d-worldsync-logic.js?v=60';
-import { policeMayFire, POLICE_RESPONSE } from './world3d-police-logic.js?v=60';
+import { loadJSON, saveJSON } from './storage.js?v=61';
+import * as audio from './audio.js?v=61';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=61';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=61';
+import { buildingColliders } from './world3d-city-logic.js?v=61';
+import * as A from './world3d-aim-logic.js?v=61';
+import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=61';
+import * as C from './world3d-combat-logic.js?v=61';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=61';
+import * as G from './world3d-gear-logic.js?v=61';
+import * as C_FX from './world3d-wreck-logic.js?v=61';
+import { CROWD } from './world3d-crowd-logic.js?v=61';
+import { npcFoe } from './world3d-npcsync-logic.js?v=61';
+import { wantedTarget } from './world3d-worldsync-logic.js?v=61';
+import { policeMayFire, POLICE_RESPONSE } from './world3d-police-logic.js?v=61';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();

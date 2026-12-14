@@ -1,20 +1,20 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, rewardOpensCinema } from './game-logic.js?v=60';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=60';
-import { loadJSON, saveJSON } from './storage.js?v=60';
-import { loadFriendFace } from './face.js?v=60';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=60';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=60';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=60';
-import { Entrance } from './entrance.js?v=60';
-import { setBoil } from './crayon.js?v=60';
-import { loadRewards, RewardPopup } from './rewards.js?v=60';
-import { PrizeCinema } from './cinema.js?v=60';
-import { getBlob } from './storage.js?v=60';
-import * as audio from './audio.js?v=60';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=60';
-import { createArmory } from './world3d-armory.js?v=60';
+import { TOOLS, rewardOpensCinema } from './game-logic.js?v=61';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=61';
+import { loadJSON, saveJSON } from './storage.js?v=61';
+import { loadFriendFace } from './face.js?v=61';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=61';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=61';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=61';
+import { Entrance } from './entrance.js?v=61';
+import { setBoil } from './crayon.js?v=61';
+import { loadRewards, RewardPopup } from './rewards.js?v=61';
+import { PrizeCinema } from './cinema.js?v=61';
+import { getBlob } from './storage.js?v=61';
+import * as audio from './audio.js?v=61';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=61';
+import { createArmory } from './world3d-armory.js?v=61';
 
 const $ = (id) => document.getElementById(id);
 
@@ -198,15 +198,15 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=60'),
-      import('./world3d-logic.js?v=60'),
-      import('./world3d-events.js?v=60'),
-      import('./world3d-touch.js?v=60'),
+      import('./world3d.js?v=61'),
+      import('./world3d-logic.js?v=61'),
+      import('./world3d-events.js?v=61'),
+      import('./world3d-touch.js?v=61'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=60').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=61').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -286,14 +286,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=60')
+      import('./world3d-perf.js?v=61')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=60')
+      import('./world3d-touch-debug.js?v=61')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -1021,7 +1021,11 @@ function update3dHud(h) {
     }
   }
   const doorBtn = $('w3d-touch-door');
-  if (doorBtn) doorBtn.hidden = !(onFoot && (h.nearDoor || h.activeInterior));
+  if (doorBtn) {
+    doorBtn.hidden = !(onFoot && (h.nearDoor || h.activeInterior));
+    const locked = String(Boolean(h.nearDoor && !h.activeInterior && h.doorLocked)); // V_61
+    if (doorBtn.getAttribute('aria-disabled') !== locked) doorBtn.setAttribute('aria-disabled', locked);
+  }
 
   const actBtn = $('w3d-touch-act');
   if (actBtn) {
@@ -1084,7 +1088,11 @@ function update3dHud(h) {
   if (tip) tip.hidden = !onFoot;
 
   const prompt = $('w3d-prompt');
-  if (isPassenger) {
+  if (h.boarding) {
+    // V_61: getting into a car takes a moment.
+    prompt.hidden = false;
+    prompt.textContent = h.boarding.jack ? '🚗 Đang kéo tài xế ra khỏi xe…' : '🚪 Đang mở cửa xe…';
+  } else if (isPassenger) {
     const rideLabel = h.ridingPeer || h.ridingCar || 'Xe bạn';
     prompt.hidden = false;
     prompt.textContent = isTouchLayout
@@ -1117,6 +1125,10 @@ function update3dHud(h) {
     prompt.textContent = isTouchLayout
       ? '🚪 Chạm 🚪 hoặc đi vào thảm xanh để ra phố'
       : '🚪 Bấm F hoặc đi vào thảm xanh để ra phố';
+  } else if (h.nearDoor && h.doorLocked) {
+    // V_61: chased by the police: the doors stay shut.
+    prompt.hidden = false;
+    prompt.textContent = '🚨 Đang bị truy đuổi: cửa đóng, cắt đuôi cảnh sát trước!';
   } else if (h.nearDoor) {
     const doorLabel = h.nearDoor.label || h.nearDoor.name || 'Tòa nhà';
     prompt.hidden = false;
