@@ -372,3 +372,26 @@ export function assignSlots(cars, target) {
   });
   return out;
 }
+
+/**
+ * V_61: one symmetric pass that moves every overlapping pair of chasers apart, half each, to `bodyM`.
+ * `cars` are { x, z }; returns new { x, z } in the same order. Run a few passes (a crowd of six around
+ * the player used to leave one car inside another after the one-car-at-a-time pushApart).
+ */
+export function separateCars(cars, bodyM = CHASE.bodyM) {
+  const out = cars.map((c) => ({ x: c.x, z: c.z }));
+  for (let i = 0; i < out.length; i++) {
+    for (let j = i + 1; j < out.length; j++) {
+      const a = out[i];
+      const b = out[j];
+      const d = Math.hypot(b.x - a.x, b.z - a.z);
+      if (d >= bodyM) continue;
+      const ux = d > 1e-6 ? (b.x - a.x) / d : 1; // on one spot: split along x
+      const uz = d > 1e-6 ? (b.z - a.z) / d : 0;
+      const half = (bodyM - d) / 2;
+      a.x -= ux * half; a.z -= uz * half;
+      b.x += ux * half; b.z += uz * half;
+    }
+  }
+  return out;
+}
