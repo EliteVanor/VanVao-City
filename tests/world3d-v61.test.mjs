@@ -125,7 +125,7 @@ test('V_61 back from a chase: the road route to the nearest lane never runs thro
   }
   assert.ok(checked > 40, `${checked} spots`);
   assert.match(world, /const back = nearestLaneEntry\(trafficLanes\(car\.kind\), car\.x, car\.z\);/, 'any loop, not only the old one');
-  assert.match(world, /if \(!chasing && \(car\.homeRoute \|\| car\.entryPt \|\| car\.rejoin\)\) \{\n\s+const st = stepStuck\(/, 'stuck watch outside the chase too');
+  assert.match(world, /if \(!chasing && \(car\.homeRoute \|\| car\.entryPt \|\| car\.rejoin\)\) \{\n(\s+\/\/[^\n]*\n)?\s+const st = stepStuck\(/, 'stuck watch outside the chase too');
   assert.equal(advanceRoute({ points: [{ x: 0, z: 0 }, { x: 0, z: 3 }, { x: 0, z: 50 }], i: 1 }, { x: 0, z: 0 }), 2);
 });
 
@@ -200,7 +200,7 @@ test('V_61 a crowd of chasers is separated symmetrically: nobody ends inside ano
   assert.ok(Math.abs(Math.hypot(same[0].x - same[1].x, same[0].z - same[1].z) - CHASE.bodyM) < 1e-6, 'two on one spot split to a car width');
   const far = [{ x: 0, z: 0 }, { x: 10, z: 0 }];
   assert.deepEqual(separateCars(far), far, 'cars apart stay put');
-  assert.match(world, /this\._separateChasers\(\);\n  \}/, 'runs at the end of _stepTraffic');
+  assert.match(world, /this\._separatePolice\(\);\n  \}/, 'runs at the end of _stepTraffic');
 });
 
 test('V_61 a wreck respawn puts a car back on its own loop (a chase may have moved it to another)', () => {
@@ -208,4 +208,11 @@ test('V_61 a wreck respawn puts a car back on its own loop (a chase may have mov
   assert.match(world, /homeLoopName: aiActive \? loopName : null,[^\n]*\n\s+homeWaypoint: waypointIdx,/);
   assert.match(wreck, /if \(car\.homeLoopName\) Object\.assign\(car, \{ loop: car\.homeLoopName, waypointIdx: car\.homeWaypoint \?\? 0 \}\);/);
   assert.match(wreck, /Object\.assign\(car, \{ rejoin: false, homeRoute: null, homeStuck: null \}\);/);
+});
+
+test('V_61 police back from a chase never wait on each other forever', () => {
+  // CI: three cars ended a chase packed on one spot, each braking for the one "ahead": none moved for 25 s.
+  assert.match(world, /policeJam = Boolean\(car\.police && other\.police && Math\.abs\(other\.speed \|\| 0\) < 0\.5\);/);
+  assert.match(world, /want: shouldBrake && !policeJam \? 0 : CHASE\.speed/, 'a police jam counts as stuck, so it backs out');
+  assert.match(world, /const list = this\.cars\.filter\(\(c\) => c\.police && c\.ai && \(c\.chaseId \|\| c\.homeRoute \|\| c\.entryPt \|\| c\.rejoin\)/, 'cars driving home are separated too');
 });

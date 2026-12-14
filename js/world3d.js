@@ -5539,6 +5539,7 @@ export class World3D {
         const fx = Math.sin(car.yaw);
         const fz = Math.cos(car.yaw);
         let shouldBrake = false;
+        let policeJam = false; // V_61: held up by a stopped police car (cars back from a chase can pack up)
         if (!chasing && !this.activeDoorBuilding) {
           const pdx = this.player.x - car.x;
           const pdz = this.player.z - car.z;
@@ -5594,6 +5595,7 @@ export class World3D {
               const oSide = Math.abs(odx * fz - odz * fx);
               if (od < 9.5 && (odx * fx + odz * fz) > 2.2 && oSide < 1.7) {
                 shouldBrake = true;
+                policeJam = Boolean(car.police && other.police && Math.abs(other.speed || 0) < 0.5); // V_61
                 break;
               }
             }
@@ -5603,7 +5605,8 @@ export class World3D {
         // V_61: a car driving back onto its lane watches for being stuck too, and backs out.
         let backing = false;
         if (!chasing && (car.homeRoute || car.entryPt || car.rejoin)) {
-          const st = stepStuck(car.homeStuck, { speed: car.speed, want: shouldBrake ? 0 : CHASE.speed, hitWall: car.chaseHitWall, dt });
+          // Waiting behind a stopped police car counts as stuck too: two cars back from a chase used to wait on each other forever.
+          const st = stepStuck(car.homeStuck, { speed: car.speed, want: shouldBrake && !policeJam ? 0 : CHASE.speed, hitWall: car.chaseHitWall, dt });
           car.homeStuck = st.st;
           backing = st.reverse;
           if (backing) shouldBrake = false;
@@ -5750,12 +5753,14 @@ export class World3D {
         }
       }
     }
-    this._separateChasers();
+    this._separatePolice();
   }
 
-  /** V_61 (end of _stepTraffic): chasers in a crowd never end inside each other: a few symmetric passes, walls checked each time. */
-  _separateChasers() {
-    const list = (this._chasers || []).filter((c) => c.ai && c.chaseId && c !== this.inCar && !c.remoteDriverId && c.kind !== 'heli');
+  /** V_61 (end of _stepTraffic): police in a crowd (chasing, or driving home after) never end inside each other: a few symmetric passes, walls checked each time. */
+  _separatePolice() {
+    // Chasers, and police cars still driving home from a chase (they end it packed round the player).
+    const list = this.cars.filter((c) => c.police && c.ai && (c.chaseId || c.homeRoute || c.entryPt || c.rejoin)
+      && c !== this.inCar && !c.remoteDriverId && !c.net && c.kind !== 'heli' && c.kind !== 'plane' && c.kind !== 'boat');
     if (list.length < 2) return;
     for (let pass = 0; pass < 3; pass++) {
       const next = separateCars(list);
