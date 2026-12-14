@@ -23,6 +23,17 @@ const URL = process.argv[2] || 'http://localhost:8080/';
       if (d > 20000 || !ok) console.log(`[e2e ${Math.round((Date.now() - T0) / 1000)} s] ${ok ? 'slow' : 'failed'} wait ${Math.round(d / 1000)} s: ${String(fn).replace(/\s+/g, ' ').slice(0, 140)}`);
     }
   };
+  // V_60: a wait on a game state that takes many game-seconds. Each try is a 180 s wait on game
+  // progress; it tries again only while game time keeps moving, so a slow runner passes and a stalled game fails.
+  const waitGameState = async (pg, fn, arg) => {
+    for (let k = 0; ; k++) {
+      const e0 = await pg.evaluate(() => window.__punchFace.getWorld3D().elapsed);
+      try { return await pg.waitForFunction(fn, arg, { timeout: 180000 }); } catch (err) {
+        const e1 = await pg.evaluate(() => window.__punchFace.getWorld3D().elapsed);
+        if (k >= 3 || e1 - e0 < 2) throw err;
+      }
+    }
+  };
   const errors = [];
   const consoleErrors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -1382,7 +1393,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const v60heli4 = await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); const h2 = w.cars.find((c) => c.policeHeli && c.heliRank === 1); return { chase: Boolean(h2.heliChase), y: +(h2.y - h2.wkHome.y).toFixed(2) }; });
   assert.deepEqual(v60heli4, { chase: false, y: 0 }, `V_60: the second helicopter stayed home at 4 stars (${JSON.stringify(v60heli4)})`);
   await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.x = 60; w.player.z = -56; w.player.y = 0; w._snapCamera(); });
-  await page.waitForFunction(() => {
+  await waitGameState(page, () => {
     const w = window.__punchFace.getWorld3D();
     w.wanted = { stars: 5, timer: 999 };
     w.combat.f = { ...w.combat.f, hp: w.combat.f.maxHp };
@@ -1391,13 +1402,13 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     // both near the player, on opposite sides
     const d = hs.map((h) => Math.hypot(h.x - w.player.x, h.z - w.player.z));
     return d.every((x) => x < 22) && Math.hypot(hs[0].x - hs[1].x, hs[0].z - hs[1].z) > 24;
-  }, null, { timeout: 180000 });
-  await page.waitForFunction(() => {
+  });
+  await waitGameState(page, () => {
     const w = window.__punchFace.getWorld3D();
     w.wanted = { stars: 0, timer: 0 };
     w.combat.f = { ...w.combat.f, hp: w.combat.f.maxHp };
     return w.cars.filter((c) => c.policeHeli).every((h) => !h.heliChase && !h.npcDriver && Math.abs(h.y - h.wkHome.y) < 0.2);
-  }, null, { timeout: 180000 });
+  });
   // V_60 (owner: chasing cars piled up and got stuck in buildings, driving straight at the player):
   // sit in a car on the road by the university, 4 stars, and watch the chase for 30 game seconds.
   await page.evaluate(() => {
@@ -1430,13 +1441,15 @@ const URL = process.argv[2] || 'http://localhost:8080/';
       return out;
     };
   });
-  await page.waitForFunction(() => {
+  // 30 game-seconds in 5 s steps: each step is a wait on game progress (180 s), so a slow CI runner
+  // (under 1 fps) still finishes while a stalled game fails.
+  for (let step = 5; step <= 30; step += 5) await page.waitForFunction((step) => {
     const w = window.__punchFace.getWorld3D(); const v = window.__v60;
     w.wanted = { stars: 4, timer: 999 };
     w.combat.f = { ...w.combat.f, hp: w.combat.f.maxHp };
     if (v.car.wk) v.car.wk = { ...v.car.wk, hp: v.car.wk.max, state: 'ok', fuse: 0 };
-    return w.elapsed - v.rec.t0 >= 30;
-  }, null, { timeout: 180000 });
+    return w.elapsed - v.rec.t0 >= step;
+  }, step, { timeout: 180000 });
   const v60chase = await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D(); const v = window.__v60;
     w._stepTraffic = v.orig;
