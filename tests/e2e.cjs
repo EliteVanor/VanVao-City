@@ -1430,7 +1430,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     w.player.x = car.x; w.player.z = car.z; w.player.y = 0;
     w.toggleVehicle();
     w.wanted = { stars: 4, timer: 999 };
-    const rec = { t0: w.elapsed, stuck: new Map(), maxStuck: 0, minGap: Infinity, minHold: Infinity, near: new Set(), modes: {}, roads: new Map() };
+    const rec = { t0: w.elapsed, stuck: new Map(), maxStuck: 0, minGap: Infinity, minHold: Infinity, near: new Set(), modes: {} };
     window.__v60 = { rec, car, orig: w._stepTraffic };
     w._stepTraffic = function (dt, ...rest) {
       const out = window.__v60.orig.call(this, dt, ...rest);
@@ -1445,7 +1445,6 @@ const URL = process.argv[2] || 'http://localhost:8080/';
         if (d < 30) rec.near.add(c.id);
         if (c.chaseMode !== 'ram' && this.inCar) rec.minHold = Math.min(rec.minHold, d); // only a rammer touches the player's car
         rec.modes[c.chaseMode] = (rec.modes[c.chaseMode] || 0) + 1;
-        if (c.chaseMode === 'route' && c.chaseRoute?.edges?.length) rec.roads.set(c.id, c.chaseRoute.edges.join(' ')); // V_61
       }
       for (let i = 0; i < chasers.length; i++) for (let j = i + 1; j < chasers.length; j++) {
         rec.minGap = Math.min(rec.minGap, Math.hypot(chasers[i].x - chasers[j].x, chasers[i].z - chasers[j].z));
@@ -1465,7 +1464,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   const v60chase = await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D(); const v = window.__v60;
     w._stepTraffic = v.orig;
-    const r = { maxStuck: +v.rec.maxStuck.toFixed(2), minGap: +v.rec.minGap.toFixed(2), minHold: +v.rec.minHold.toFixed(2), near: v.rec.near.size, modes: v.rec.modes, carHp: v.car.wk?.hp, roads: new Set(v.rec.roads.values()).size };
+    const r = { maxStuck: +v.rec.maxStuck.toFixed(2), minGap: +v.rec.minGap.toFixed(2), minHold: +v.rec.minHold.toFixed(2), near: v.rec.near.size, modes: v.rec.modes, carHp: v.car.wk?.hp };
     // V_61: the chase ends; the chasers drive home along the roads (the player's car goes off the lane, out of their way).
     v.was = w.cars.filter((c) => c.police && c.ai && c.chaseId && !c.policeHeli).map((c) => c.id);
     w.wanted = { stars: 0, timer: 0 };
@@ -1532,7 +1531,24 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.ok(v60chase.minGap > 1.5, `V_60: chasing cars never sit inside each other (${JSON.stringify(v60chase)})`);
   assert.ok(v60chase.minHold > 3, `V_60: only a rammer touches the player's car (${JSON.stringify(v60chase)})`);
   assert.ok(v60chase.modes.route > 0 && (v60chase.modes.ram || 0) + (v60chase.modes.slot || 0) > 0, `V_60: they follow the road, then close in (${JSON.stringify(v60chase)})`);
-  assert.ok(v60chase.roads >= 2, `V_61: chasers come in along different roads (${JSON.stringify(v60chase)})`);
+  // V_61: three police cars far away plan their way in through the game's own chase code: each takes other roads.
+  // (Set up, not watched: on a slow runner most chasers start within the direct range and never plan a route.)
+  const v61roads = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    if (w.inCar) w.toggleVehicle();
+    w.player.x = 30; w.player.z = 108; w.player.y = 0;
+    const cops = w.cars.filter((c) => c.police && !c.policeHeli && c.kind === 'car').slice(0, 3);
+    const saved = cops.map((c) => ({ c, x: c.x, z: c.z, chaseId: c.chaseId, chaseSlot: c.chaseSlot, chaseRoute: c.chaseRoute, chaseStuck: c.chaseStuck }));
+    const starts = [[-150, -150], [-140, -160], [-160, -140]];
+    const prevChasers = w._chasers;
+    w._chasers = cops;
+    cops.forEach((c, i) => { c.x = starts[i][0]; c.z = starts[i][1]; c.chaseId = 'me'; c.chaseSlot = i; c.chaseRoute = null; });
+    const roads = cops.map((c) => { w._policeChaseAim(c, { id: 'me', me: true }, 0); return c.chaseRoute.edges.join(' '); });
+    saved.forEach((v) => Object.assign(v.c, { x: v.x, z: v.z, chaseId: v.chaseId, chaseSlot: v.chaseSlot, chaseRoute: v.chaseRoute, chaseStuck: v.chaseStuck }));
+    w._chasers = prevChasers;
+    return roads;
+  });
+  assert.ok(v61roads.length === 3 && v61roads.every(Boolean) && new Set(v61roads.map((r) => r.split(' ')[0])).size === 3, `V_61: chasers come in along different roads (${JSON.stringify(v61roads)})`);
 
   // V_29: the static city is merged by area. Shadow stand-ins cast only in the shadow pass, and after
   // all of the above (driving, day/night, weather, fights, wrecks, police fire) nothing that was
