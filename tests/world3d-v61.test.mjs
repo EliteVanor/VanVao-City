@@ -140,3 +140,48 @@ test('V_61 joining a lane at its entry point never skips a corner', () => {
   const ahead = (corner[0] - e.pt[0]) * (corner[0] - prev[0]) + (corner[1] - e.pt[1]) * (corner[1] - prev[1]);
   assert.ok(ahead > 0, 'the corner is ahead along the lane');
 });
+
+test('V_61 boarding animation: walk to the door, pull the driver out, slide into the seat', async () => {
+  const { BOARD_POSE, boardPose, ejectDue } = await import('../js/world3d-board-logic.js?v=61');
+  const seat = { x: 10, y: 0.9, z: 0, yaw: 0 }; // car faces +z; the driver's door is on its left (-x)
+  const start = { x: 6, y: 0, z: -1 };
+  const at = (jack, p) => {
+    const b = { jack, need: jack ? BOARD_RULES.jackS : BOARD_RULES.doorS, t: p * (jack ? BOARD_RULES.jackS : BOARD_RULES.doorS) };
+    return boardPose(b, seat, start, 0);
+  };
+  // starts where the player stands, ends in the seat facing ahead
+  const p0 = at(true, 0);
+  assert.ok(Math.hypot(p0.x - start.x, p0.z - start.z) < 1e-6);
+  for (const jack of [true, false]) {
+    const end = at(jack, 1);
+    assert.ok(Math.hypot(end.x - seat.x, end.z - seat.z) < 1e-6 && Math.abs(end.y - seat.y) < 1e-6, 'in the seat');
+    assert.ok(Math.abs(end.yaw - seat.yaw) < 1e-6, 'facing ahead');
+    assert.ok(end.legL < -1, 'legs up, sitting');
+  }
+  // at the door during the grab, on the car's left side, facing the seat
+  const grab = at(true, BOARD_POSE.reachEnd);
+  assert.ok(Math.abs(grab.x - (seat.x - BOARD_POSE.doorM)) < 1e-6 && Math.abs(grab.z - seat.z) < 1e-6, 'at the driver door');
+  assert.ok(Math.abs(grab.yaw - Math.PI / 2) < 1e-6, 'facing into the car');
+  assert.ok(grab.armR < -1.4, 'arms out');
+  // the yank leans back, away from the car
+  const pull = at(true, (BOARD_POSE.reachEnd + BOARD_POSE.pullEnd) / 2);
+  assert.equal(pull.phase, 'pull');
+  assert.ok(pull.lean < -0.2 && pull.x < grab.x, 'leans and steps back');
+  // phases in order, the body never jumps more than a stride between frames
+  for (const jack of [true, false]) {
+    let prev = at(jack, 0);
+    for (let i = 1; i <= 100; i++) {
+      const q = at(jack, i / 100);
+      assert.ok(Math.hypot(q.x - prev.x, q.z - prev.z) < 0.5, `smooth at ${i}%`);
+      prev = q;
+    }
+  }
+  // the driver is thrown out once, at the yank
+  const need = BOARD_RULES.jackS;
+  assert.equal(ejectDue({ jack: true, need, t: need * (BOARD_POSE.ejectAt - 0.01) }), false);
+  assert.equal(ejectDue({ jack: true, need, t: need * BOARD_POSE.ejectAt }), true);
+  assert.equal(ejectDue({ jack: true, ejected: true, need, t: need }), false);
+  assert.equal(ejectDue({ jack: false, need, t: need }), false);
+  assert.match(world, /_render\(\) \{\n\s+if \(this\._boarding\) this\._poseBoarding\(\);/);
+  assert.match(world, /if \(r\.b && car\?\.npcDriver && ejectDue\(r\.b\)\)/);
+});

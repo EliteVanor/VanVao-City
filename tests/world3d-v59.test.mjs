@@ -42,7 +42,7 @@ test('V_59 theft stars: a driven land car 1, a police vehicle 2, parked cars, bo
   assert.equal(theftStars({ kind: 'car', police: true }), 2, 'parked police car still counts');
   assert.equal(theftStars({ kind: 'heli', police: true, policeHeli: true }), 2);
   assert.equal(theftStars(null), 0);
-  assert.match(world, /theftStars\(near\)/); // V_60 caps it (theftStarsToAdd)
+  assert.match(world, /theftStars\((?:near|stolen)\)/); // V_60 caps it (theftStarsToAdd)
 });
 
 test('V_59 stars go to 5 and the police grow with them', () => {
