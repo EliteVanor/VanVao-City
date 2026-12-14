@@ -1245,6 +1245,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   // shoot at 3 stars, and shots at a player in a car hit the car.
   const shot26 = await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
+    // V_60: earlier fights can leave stars, and chasing police now hold a ring 10 m round the player,
+    // right on the line to a car 9 m away: clear the stars so no police car takes these shots.
+    w.wanted = { stars: 0, timer: 0 };
     const car = w.cars.find((c) => !c.ai && c.kind === 'car' && !c.police && (c.y || 0) < 0.5);
     window.__car26 = car;
     for (const n of w.npcs) if (Math.hypot(n.x - car.x, n.z - car.z) < 40) { n.x += 80; n.homeX = (n.homeX || 0) + 80; }
@@ -1257,7 +1260,13 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   assert.ok(shot26.props > 50, `smashable props registered (${shot26.props})`);
   await page.waitForFunction(() => { const w = window.__punchFace.getWorld3D(); return Math.abs(w.combat._aimYaw() - window.__car26.yaw) < 0.2; }, null, { timeout: 20000 });
   await page.evaluate(() => window.__punchFace.getWorld3D().combat.setTrigger(true));
-  await page.waitForFunction(() => window.__car26.wk.hp < window.__car26.wk.max, null, { timeout: 180000 });
+  await page.waitForFunction(() => window.__car26.wk.hp < window.__car26.wk.max, null, { timeout: 180000 }).catch(async (e) => {
+    console.log('V_26 shot diag', JSON.stringify(await page.evaluate(() => {
+      const w = window.__punchFace.getWorld3D(); const c = window.__car26;
+      return { stars: w.wanted?.stars, shots: w.combat.stats?.shots, near: w.cars.filter((o) => o !== c && Math.hypot(o.x - w.player.x, o.z - w.player.z) < 14).map((o) => `${o.id}${o.chaseId ? ' chasing' : ''}`), hp: c.wk.hp };
+    })));
+    throw e;
+  });
   await page.evaluate(() => window.__punchFace.getWorld3D().combat.setTrigger(false));
   await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D(); const car = window.__car26;
