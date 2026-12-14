@@ -70,7 +70,7 @@ import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES } from
 import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=61';
 import { packWeather, packEvent, packBall, sharesEventReward, nearestPlayer, wantedTarget, friendKicker, WORLD_SYNC } from './world3d-worldsync-logic.js?v=61';
 import { theftStars, theftStarsToAdd, helisFor, stationCarsFor, pickStationCars, stepHeliChase, WANTED_MAX, CHASE, chaseAim, mayRam, advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, pushApart, slotBehind, assignSlots, doorLocked, chaseAvoid, targetAirborne, holdAim, homeAim } from './world3d-police-logic.js?v=61';
-import { startBoarding, stepBoarding, boardingProgress } from './world3d-board-logic.js?v=61';
+import { startBoarding, stepBoarding, boardingProgress, ejectDue, boardPose } from './world3d-board-logic.js?v=61';
 import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=61';
 import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=61';
 import * as audio from './audio.js?v=61';
@@ -4091,10 +4091,36 @@ export class World3D {
       dead: this._deadLock() || !car || !vehicleDrivable(car.wk) || Boolean(this.inCar || this.ridingCar || this.activeDoorBuilding),
     });
     this._boarding = r.b;
-    if (!r.b && car) car._boardHold = false;
+    if (r.b && car?.npcDriver && ejectDue(r.b)) {
+      // V_61: the yank: the driver tumbles out now (the theft still counts when the player sits down).
+      car._jackedFrom = car.npcDriver;
+      this._ejectNpcDriver(car);
+      this._boarding = { ...r.b, ejected: true };
+    }
+    if (!r.b && car) {
+      car._boardHold = false;
+      // Gave up after throwing the driver out: the car stays where it stopped (the NPC takeover finds it later).
+      if (!r.done && car._jackedFrom && !car.npcDriver) { car.ai = false; car.speed = 0; car._jackedFrom = null; }
+    }
     if (r.done) this.toggleVehicle(car);
     else if (r.cancel === 'car') this.cb.onToast?.('🚗 Xe chạy mất rồi!');
     if (!r.b) this._emitHud();
+  }
+
+  /** V_61 (from _render): walk to the driver's door, pull the driver out or open it, slide in. Draw-only. */
+  _poseBoarding() {
+    const b = this._boarding;
+    const m = this.playerMesh;
+    const car = m && this.cars.find((c) => c.id === b.carId);
+    if (!car) return;
+    const pose = boardPose(b, getSeatWorldPos(car, 0), { x: this.player.x, y: this.player.y || 0, z: this.player.z }, this.elapsed);
+    m.root.position.set(pose.x, pose.y, pose.z);
+    m.root.rotation.set(pose.lean, pose.yaw, 0, 'YXZ');
+    m.root.scale.set(1, 1, 1);
+    m.armL.rotation.x = pose.armL; m.armR.rotation.x = pose.armR;
+    m.legL.rotation.x = pose.legL; m.legR.rotation.x = pose.legR;
+    m.body.position.y = 0;
+    this._boardPhase = pose.phase;
   }
 
   toggleVehicle(target = null) {
@@ -4166,7 +4192,9 @@ export class World3D {
 
     this.stuntState = createStuntState();
     // V_59: taking a driven car 1 star, a police vehicle 2; V_60: theft alone stops at 3 stars
-    const theft = theftStarsToAdd(this.wanted?.stars || 0, theftStars(near));
+    const stolen = near._jackedFrom && !near.npcDriver ? { ...near, npcDriver: near._jackedFrom } : near; // V_61: driver already thrown out
+    near._jackedFrom = null;
+    const theft = theftStarsToAdd(this.wanted?.stars || 0, theftStars(stolen));
     near.heliChase = false;
     if (near.npcDriver) this._ejectNpcDriver(near);
     this.player.swimming = false;
@@ -7629,6 +7657,7 @@ export class World3D {
   }
 
   _render() {
+    if (this._boarding) this._poseBoarding();
     bendKnees(this.playerMesh);
     for (const rp of this.remotePlayers.values()) bendKnees(rp.mesh);
     // V_39: the shake is laid on for the draw only, so the follow camera's lerp never sees it.

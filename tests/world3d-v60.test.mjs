@@ -19,7 +19,7 @@ test('V_60 stealing cars alone stops at 3 stars; other crimes still go higher', 
   assert.equal(theftStarsToAdd(4, 2), 0, 'already past the cap: nothing, and never a drop');
   assert.equal(theftStarsToAdd(0, 2), 2);
   assert.equal(theftStarsToAdd(0, 0), 0);
-  assert.match(world, /const theft = theftStarsToAdd\(this\.wanted\?\.stars \|\| 0, theftStars\(near\)\)/);
+  assert.match(world, /const theft = theftStarsToAdd\(this\.wanted\?\.stars \|\| 0, theftStars\(stolen\)\)/); // V_61: stolen = near, or near with the driver just thrown out
 });
 
 test('V_60 a second police helicopter at 5 stars, on the West station roof, circling opposite', () => {
