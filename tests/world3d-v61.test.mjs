@@ -214,5 +214,5 @@ test('V_61 police back from a chase never wait on each other forever', () => {
   // CI: three cars ended a chase packed on one spot, each braking for the one "ahead": none moved for 25 s.
   assert.match(world, /policeJam = Boolean\(car\.police && other\.police && Math\.abs\(other\.speed \|\| 0\) < 0\.5\);/);
   assert.match(world, /want: shouldBrake && !policeJam \? 0 : CHASE\.speed/, 'a police jam counts as stuck, so it backs out');
-  assert.match(world, /const list = this\.cars\.filter\(\(c\) => c\.police && c\.ai && \(c\.chaseId \|\| c\.homeRoute \|\| c\.entryPt \|\| c\.rejoin\)/, 'cars driving home are separated too');
+  assert.match(world, /const list = this\.cars\.filter\(\(c\) => c\.police && c\.ai\n\s+&& c !== this\.inCar/, 'every ground police car is separated (homeward and rejoined ones too)');
 });

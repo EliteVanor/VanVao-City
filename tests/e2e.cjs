@@ -1479,13 +1479,26 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   });
   // V_61 (owner: after a chase the police cars stayed stuck): 25 game-seconds later every former chaser is back in traffic.
   for (let step = 5; step <= 25; step += 5) await page.waitForFunction((step) => window.__punchFace.getWorld3D().elapsed - window.__v60.t1 >= step, step, { timeout: 180000 });
-  const v61home = await page.evaluate(() => {
+  const v61home = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
+    const segs = (await import('/js/world3d-city-logic.js?v=61')).roadSegments((await import('/js/world3d-logic.js?v=61')).WORLD);
+    const roadD = (x, z) => Math.min(...segs.map((g) => (g.axis === 'x'
+      ? (z >= g.min && z <= g.max ? Math.abs(x - g.at) : Infinity)
+      : (x >= g.min && x <= g.max ? Math.abs(z - g.at) : Infinity))));
     return window.__v60.was.map((id) => w.cars.find((c) => c.id === id)).filter((c) => c.wk?.state === 'ok' && c.ai)
-      .map((c) => ({ id: c.id, home: !c.homeRoute && !c.entryPt && !c.rejoin, v: +c.speed.toFixed(1), at: [Math.round(c.x), Math.round(c.z)] }));
+      .map((c) => {
+        const fx = Math.sin(c.yaw); const fz = Math.cos(c.yaw);
+        const ahead = w.cars.filter((o) => o !== c && Math.hypot(o.x - c.x, o.z - c.z) < 9.5 && (o.x - c.x) * fx + (o.z - c.z) * fz > 2.2).map((o) => o.id);
+        return { id: c.id, home: !c.homeRoute && !c.entryPt && !c.rejoin, v: +c.speed.toFixed(1), at: [Math.round(c.x), Math.round(c.z)],
+          road: +roadD(c.x, c.z).toFixed(1), wall: Boolean(c.chaseHitWall), braking: Boolean(c.braking), ahead };
+      });
   });
-  const v61lost = v61home.filter((c) => !c.home && Math.abs(c.v) < 2);
-  assert.ok(v61home.length >= 3 && v61lost.length === 0, `V_61: police cars are back on their lanes after the chase (${JSON.stringify(v61home)})`);
+  // The owner's bug: cars pinned on a building or a sidewalk. A car waiting on the road (behind traffic) is fine.
+  const v61lost = v61home.filter((c) => !c.home && Math.abs(c.v) < 2 && (c.road > 7 || c.wall));
+  const v61gap = Math.min(...v61home.flatMap((a, i) => v61home.slice(i + 1).map((b) => Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]))));
+  assert.ok(v61home.length >= 3 && v61lost.length === 0 && v61home.filter((c) => c.home).length >= v61home.length - 1,
+    `V_61: police cars are back on their lanes after the chase (${JSON.stringify(v61home)})`);
+  assert.ok(v61gap >= 2, `V_61: no two police cars sit on one spot after the chase (${v61gap.toFixed(1)} m, ${JSON.stringify(v61home)})`);
   // V_61: chased (3 stars and up) the doors stay shut; at 2 stars they open. The prompt says so.
   const v61door = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();

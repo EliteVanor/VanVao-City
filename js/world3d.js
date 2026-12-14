@@ -5756,10 +5756,10 @@ export class World3D {
     this._separatePolice();
   }
 
-  /** V_61 (end of _stepTraffic): police in a crowd (chasing, or driving home after) never end inside each other: a few symmetric passes, walls checked each time. */
+  /** V_61 (end of _stepTraffic): police cars on the road never end inside each other (a chase packs them round the player): a few symmetric passes, walls checked each time. */
   _separatePolice() {
-    // Chasers, and police cars still driving home from a chase (they end it packed round the player).
-    const list = this.cars.filter((c) => c.police && c.ai && (c.chaseId || c.homeRoute || c.entryPt || c.rejoin)
+    // Every ground police car on the road: two that rejoined traffic while packed used to stay merged.
+    const list = this.cars.filter((c) => c.police && c.ai
       && c !== this.inCar && !c.remoteDriverId && !c.net && c.kind !== 'heli' && c.kind !== 'plane' && c.kind !== 'boat');
     if (list.length < 2) return;
     for (let pass = 0; pass < 3; pass++) {
