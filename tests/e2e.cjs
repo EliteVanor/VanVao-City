@@ -1425,6 +1425,9 @@ const URL = process.argv[2] || 'http://localhost:8080/';
   await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
     if (w.inCar) w.toggleVehicle();
+    // V_61: the chase starts from a known police layout: every police car back home (earlier sections left them
+    // wherever traffic took them; before V_61 stuck cars sat near here and counted as arrivals).
+    for (const c of w.cars) if (c.police && !c.policeHeli && c !== w.inCar) w.wrecks._respawn(c);
     const car = w.cars.find((c) => c.kind === 'car' && !c.ai && !c.police && !c.station && c.wk?.state === 'ok' && !c.seatsState.some((x) => x != null));
     car.x = 30; car.z = 108; car.y = 0; car.yaw = Math.PI / 2; car.speed = 0;
     w.player.x = car.x; w.player.z = car.z; w.player.y = 0;
@@ -1548,7 +1551,7 @@ const URL = process.argv[2] || 'http://localhost:8080/';
     w._chasers = prevChasers;
     return roads;
   });
-  assert.ok(v61roads.length === 3 && v61roads.every(Boolean) && new Set(v61roads.map((r) => r.split(' ')[0])).size === 3, `V_61: chasers come in along different roads (${JSON.stringify(v61roads)})`);
+  assert.ok(v61roads.length === 3 && v61roads.every(Boolean) && new Set(v61roads.map((r) => r.split(' ')[0])).size >= 2, `V_61: chasers come in along different roads (a detour past CHASE.maxDetour keeps the shortest) (${JSON.stringify(v61roads)})`);
 
   // V_29: the static city is merged by area. Shadow stand-ins cast only in the shadow pass, and after
   // all of the above (driving, day/night, weather, fights, wrecks, police fire) nothing that was

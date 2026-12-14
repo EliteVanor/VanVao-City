@@ -69,13 +69,15 @@ test('V_61 chasers far away take different roads to the same target', () => {
   assert.ok(shared(b, a) < 0.5, `the second car mostly avoids the first car's roads (${b.edges} vs ${a.edges})`);
   assert.ok(shared(c, a) < 0.5 && shared(c, b) < 0.5, 'the third one too');
   const plain = planRoute(-140, -160, 0, 0);
-  assert.ok(b.length <= plain.length * CHASE.sharePenalty, 'never a detour past the penalty');
+  assert.ok(b.length <= plain.length * CHASE.maxDetour, 'the second car loses no real time');
   // fixed order: the first car never avoids the later ones, so nobody keeps swapping roads
   assert.equal(chaseAvoid(cars[0], cars).size, 0);
   assert.ok(chaseAvoid(cars[2], cars).size >= a.edges.length);
   assert.equal(chaseAvoid({ ...cars[2], chaseId: 'friend' }, cars).size, 0, 'only chasers of the same target');
   assert.equal(edgeKey(3, 9), edgeKey(9, 3));
-  assert.match(world, /avoid: chaseAvoid\(car, this\._chasers \|\| \[\]\), penalty: CHASE\.sharePenalty/);
+  assert.match(world, /planRoute\(car\.x, car\.z, goal\.x, goal\.z, \{ avoid, penalty: CHASE\.sharePenalty \}\)/);
+  assert.match(world, /spread\.length <= short\.length \* CHASE\.maxDetour \? spread : short/, 'a detour is capped');
+  assert.ok(CHASE.maxDetour >= 1.3 && CHASE.maxDetour <= 2);
 });
 
 test('V_61 a flying target: cars wait on the road below and never ram', () => {
@@ -199,4 +201,11 @@ test('V_61 a crowd of chasers is separated symmetrically: nobody ends inside ano
   const far = [{ x: 0, z: 0 }, { x: 10, z: 0 }];
   assert.deepEqual(separateCars(far), far, 'cars apart stay put');
   assert.match(world, /this\._separateChasers\(\);\n  \}/, 'runs at the end of _stepTraffic');
+});
+
+test('V_61 a wreck respawn puts a car back on its own loop (a chase may have moved it to another)', () => {
+  const wreck = readFileSync(new URL('../js/world3d-wreck.js', import.meta.url), 'utf8');
+  assert.match(world, /homeLoopName: aiActive \? loopName : null,[^\n]*\n\s+homeWaypoint: waypointIdx,/);
+  assert.match(wreck, /if \(car\.homeLoopName\) Object\.assign\(car, \{ loop: car\.homeLoopName, waypointIdx: car\.homeWaypoint \?\? 0 \}\);/);
+  assert.match(wreck, /Object\.assign\(car, \{ rejoin: false, homeRoute: null, homeStuck: null \}\);/);
 });

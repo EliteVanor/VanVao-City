@@ -145,6 +145,7 @@ export const CHASE = {
   slotDeg: [180, 135, -135, 90, -90, 45, -45, 0],
   arriveGain: 1.3, // slot speed = target speed + this x distance to the slot (stops when there)
   sharePenalty: 3, // V_61: a road another chaser of the same target already takes costs this much more
+  maxDetour: 1.5, // V_61: ...but never a way in longer than this times the shortest (it would arrive too late)
   airM: 4, // V_61: a target this high above the ground (or flying an aircraft) is out of a car's reach
   holdM: 9, // V_61: ...so the car waits on the road below, this close to that road point
   homeReachM: 6, // V_61: back from a chase, the road route ends this close to the lane entry

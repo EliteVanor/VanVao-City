@@ -1534,6 +1534,8 @@ export class World3D {
         homeX: startX,
         homeZ: startZ,
         homeLoop: aiActive,
+        homeLoopName: aiActive ? loopName : null, // V_61: a chase can move a car to another loop; a respawn puts it back
+        homeWaypoint: waypointIdx,
         idleS: 0,
         loop: loopName,
         entryPt: null,
@@ -6555,7 +6557,10 @@ export class World3D {
     if (!clear) {
       if (chaseNeedsReplan(car.chaseRoute, goal, this.elapsed)) {
         // V_61: roads the chasers ahead of it already take cost more, so they come in from different sides.
-        const r = planRoute(car.x, car.z, goal.x, goal.z, { avoid: chaseAvoid(car, this._chasers || []), penalty: CHASE.sharePenalty });
+        const avoid = chaseAvoid(car, this._chasers || []);
+        const spread = avoid.size ? planRoute(car.x, car.z, goal.x, goal.z, { avoid, penalty: CHASE.sharePenalty }) : null;
+        const short = !spread || spread.onRoad ? planRoute(car.x, car.z, goal.x, goal.z) : spread;
+        const r = spread && spread.length <= short.length * CHASE.maxDetour ? spread : short;
         car.chaseRoute = { points: r.points, i: 1, at: this.elapsed, edges: r.edges || [] };
       }
       car.chaseRoute.i = advanceRoute(car.chaseRoute, car);
