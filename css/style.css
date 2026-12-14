@@ -1498,3 +1498,22 @@ button, input, select { font: inherit; color: inherit; }
   .w3d-touch { bottom: calc(env(safe-area-inset-bottom) + var(--hb-block)); }
   .w3d-touch .w3d-joy-zone { bottom: calc(env(safe-area-inset-bottom) + var(--hb-block)); }
 }
+
+/* V_61: tablets in landscape (iPad) put the hearts, stamina and hotbar on the bottom edge like a PC.
+   The coarse-pointer rule above lifts .w3d-bottom-center 266 px for portrait phones, which left the
+   block floating mid-screen on an iPad. The thumb controls sit in the corners, so the centre is free. */
+@media (pointer: coarse) and (orientation: landscape) and (min-height: 501px) {
+  .w3d-bottom-center { bottom: calc(env(safe-area-inset-bottom) + 10px); max-width: min(560px, 46vw); }
+  .w3d-hotbar { --slot: 46px; }
+  .w3d-bottom-center .w3d-status { --ico: 12.5px; column-gap: 14px; }
+  .toast { bottom: calc(env(safe-area-inset-bottom) + 150px); }
+}
+
+/* V_61: on a PC the toast is a notification in the bottom-right corner, clear of the hearts and hotbar. */
+@media (pointer: fine) and (min-width: 761px) and (min-height: 501px) {
+  .toast { left: auto; right: calc(env(safe-area-inset-right) + 18px); bottom: 54px; max-width: min(400px, 32vw); font-size: 16px; text-align: left; transform: translateX(40px); }
+  .toast.show { transform: none; }
+}
+@media (pointer: fine) and (min-width: 761px) and (min-height: 501px) and (prefers-reduced-motion: reduce) {
+  .toast, .toast.show { transform: none; }
+}

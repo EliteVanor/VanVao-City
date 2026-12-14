@@ -1,0 +1,142 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  CHASE, POLICE_RESPONSE, doorLocked, chaseAvoid, targetAirborne, holdAim, homeAim, advanceRoute,
+} from '../js/world3d-police-logic.js?v=61';
+import { BOARD_RULES, boardDelay, startBoarding, stepBoarding, boardingProgress } from '../js/world3d-board-logic.js?v=61';
+import { planRoute, edgeKey } from '../js/world3d-gps-logic.js?v=61';
+import { trafficLanes, nearestLaneEntry, roadSegments } from '../js/world3d-city-logic.js?v=61';
+import { WORLD, BUILDINGS, resolveBuildingCollisions } from '../js/world3d-logic.js?v=61';
+
+const world = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
+const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+const touch = readFileSync(new URL('../js/world3d-touch.js', import.meta.url), 'utf8');
+
+test('V_61 doors lock from 3 stars: the police chase, no hiding indoors', () => {
+  assert.equal(POLICE_RESPONSE.doorLockStars, 3);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(doorLocked), [false, false, false, true, true, true]);
+  assert.equal(doorLocked(undefined), false);
+  assert.match(world, /this\._deadLock\(\)\) return false;\n\s+if \(doorLocked\(this\.wanted\?\.stars\)\)/, 'enterDoorBuilding refuses it');
+  assert.match(world, /doorLocked: doorLocked\(this\.wanted\?\.stars\)/, 'the HUD knows');
+  assert.match(main, /h\.nearDoor && h\.doorLocked/, 'the prompt says the door is shut');
+});
+
+test('V_61 getting into a car takes time: longer when a driver is pulled out', () => {
+  assert.equal(boardDelay({}), BOARD_RULES.doorS);
+  assert.equal(boardDelay({ npcDriver: { seed: 1 } }), BOARD_RULES.jackS);
+  assert.ok(BOARD_RULES.jackS >= 1 && BOARD_RULES.jackS <= 2, 'a carjack takes a second or two');
+  assert.ok(BOARD_RULES.doorS > 0 && BOARD_RULES.doorS < BOARD_RULES.jackS);
+  const car = { id: 'c1', x: 10, z: 0, npcDriver: {} };
+  const player = { x: 8, z: 0 };
+  let b = startBoarding(car, player);
+  assert.equal(b.jack, true);
+  let done = false;
+  let frames = 0;
+  while (!done && frames < 1000) {
+    const r = stepBoarding(b, { dt: 1 / 60, px: 8, pz: 0, cx: 10, cz: 0 });
+    assert.equal(r.cancel, null);
+    done = r.done; b = r.b; frames++;
+    if (!done) assert.ok(boardingProgress(b) < 1);
+  }
+  assert.ok(Math.abs(frames / 60 - BOARD_RULES.jackS) < 0.05, `about ${BOARD_RULES.jackS} s (${(frames / 60).toFixed(2)})`);
+  // cancels
+  const b0 = startBoarding(car, player);
+  assert.equal(stepBoarding(b0, { dt: 0.1, px: 8 + BOARD_RULES.walkAwayM + 0.1, pz: 0, cx: 10, cz: 0 }).cancel, 'walk');
+  assert.equal(stepBoarding(b0, { dt: 0.1, px: 8, pz: 0, cx: 10 + BOARD_RULES.carGoneM + 0.1, cz: 0 }).cancel, 'car');
+  assert.equal(stepBoarding(b0, { dt: 0.1, px: 8, pz: 0, cx: 10, cz: 0, dead: true }).cancel, 'dead');
+  assert.equal(stepBoarding(b0, { dt: -5, px: 8, pz: 0, cx: 10, cz: 0 }).b.t, 0, 'a negative dt never runs the clock back');
+  // wiring: the player's key and the touch button start the timer; scripts and exits stay instant
+  assert.match(world, /this\._stepPlayer\(dt, inp, curPal\);\n\s+this\._stepBoarding\(dt\);/);
+  assert.match(touch, /w3d-touch-car'\)\?\.addEventListener\('click', \(\) => getWorld3D\(\)\?\.useVehicle\?\.\(\)\)/);
+  assert.match(world, /if \(nearCar\) \{\n\s+this\.useVehicle\(\);/);
+  assert.match(world, /if \(car\._boardHold\) shouldBrake = true;/, 'the car stops while its driver is pulled out');
+});
+
+test('V_61 chasers far away take different roads to the same target', () => {
+  const target = { x: 0, z: 0 };
+  const starts = [[-150, -150], [-140, -160], [-160, -140]];
+  const cars = [];
+  starts.forEach(([x, z], i) => {
+    const car = { id: `p${i}`, x, z, chaseId: 'me', chaseSlot: i };
+    const r = planRoute(x, z, target.x, target.z, { avoid: chaseAvoid(car, cars), penalty: CHASE.sharePenalty });
+    assert.ok(r.onRoad && r.edges.length > 0);
+    car.chaseRoute = { edges: r.edges, points: r.points, length: r.length };
+    cars.push(car);
+  });
+  const [a, b, c] = cars.map((k) => k.chaseRoute);
+  const shared = (p, q) => p.edges.filter((e) => q.edges.includes(e)).length / p.edges.length;
+  assert.ok(shared(b, a) < 0.5, `the second car mostly avoids the first car's roads (${b.edges} vs ${a.edges})`);
+  assert.ok(shared(c, a) < 0.5 && shared(c, b) < 0.5, 'the third one too');
+  const plain = planRoute(-140, -160, 0, 0);
+  assert.ok(b.length <= plain.length * CHASE.sharePenalty, 'never a detour past the penalty');
+  // fixed order: the first car never avoids the later ones, so nobody keeps swapping roads
+  assert.equal(chaseAvoid(cars[0], cars).size, 0);
+  assert.ok(chaseAvoid(cars[2], cars).size >= a.edges.length);
+  assert.equal(chaseAvoid({ ...cars[2], chaseId: 'friend' }, cars).size, 0, 'only chasers of the same target');
+  assert.equal(edgeKey(3, 9), edgeKey(9, 3));
+  assert.match(world, /avoid: chaseAvoid\(car, this\._chasers \|\| \[\]\), penalty: CHASE\.sharePenalty/);
+});
+
+test('V_61 a flying target: cars wait on the road below and never ram', () => {
+  assert.equal(targetAirborne({ y: 0, ground: 0 }), false);
+  assert.equal(targetAirborne({ y: 12, ground: 10 }), false, 'on a roof is not flying');
+  assert.equal(targetAirborne({ y: 30, ground: 0 }), true);
+  assert.equal(targetAirborne({ aircraft: true }), true, 'a plane on the runway still counts: it can take off');
+  const hold = { x: 0, z: 0 };
+  assert.deepEqual(holdAim({ x: 3, z: 4 }, hold, null), { x: 0, z: 0, mode: 'hold', speed: 0 });
+  const far = holdAim({ x: 0, z: 100 }, hold, { points: [{ x: 0, z: 100 }, { x: 0, z: 50 }, hold], i: 1 });
+  assert.equal(far.mode, 'route');
+  assert.deepEqual([far.x, far.z], [0, 50]);
+  assert.ok(far.speed > 0 && far.speed <= CHASE.speed);
+});
+
+test('V_61 back from a chase: the road route to the nearest lane never runs through a building', () => {
+  // The bug: the car drove in a straight line to its OLD loop and pinned itself on a building.
+  const segs = roadSegments(WORLD);
+  const lanes = trafficLanes('car');
+  let checked = 0;
+  for (const seg of segs) {
+    for (let t = seg.min + 10; t < seg.max - 10; t += 25) {
+      for (const side of [-9, 9]) { // on the sidewalk, either side of the road
+        const x = seg.axis === 'x' ? seg.at + side : t; // axis 'x': the road is the line x = at
+        const z = seg.axis === 'x' ? t : seg.at + side;
+        const free = resolveBuildingCollisions(x, z, 1.9, BUILDINGS, 0, { solidEnterable: true, allowWater: true });
+        if (free.x !== x || free.z !== z) continue; // inside a building
+        const back = nearestLaneEntry(lanes, x, z);
+        const r = planRoute(x, z, back.pt[0], back.pt[1]);
+        const route = { points: r.points, i: 1 };
+        const car = { x, z };
+        for (let k = 0; k < 400; k++) {
+          const h = homeAim(car, route);
+          if (h.done) break;
+          route.i = h.i;
+          const dx = h.x - car.x; const dz = h.z - car.z; const d = Math.hypot(dx, dz) || 1;
+          car.x += (dx / d) * Math.min(d, 2); car.z += (dz / d) * Math.min(d, 2);
+          const col = resolveBuildingCollisions(car.x, car.z, 1.5, BUILDINGS, 0, { solidEnterable: true, allowWater: true });
+          assert.ok(Math.hypot(col.x - car.x, col.z - car.z) < 0.05, `from (${x}, ${z}) the way home hits a building at (${car.x.toFixed(1)}, ${car.z.toFixed(1)})`);
+        }
+        assert.ok(Math.hypot(back.pt[0] - car.x, back.pt[1] - car.z) <= CHASE.homeReachM + 2.5, `from (${x}, ${z}) it gets home`);
+        checked++;
+      }
+    }
+  }
+  assert.ok(checked > 40, `${checked} spots`);
+  assert.match(world, /const back = nearestLaneEntry\(trafficLanes\(car\.kind\), car\.x, car\.z\);/, 'any loop, not only the old one');
+  assert.match(world, /if \(!chasing && \(car\.homeRoute \|\| car\.entryPt \|\| car\.rejoin\)\) \{\n\s+const st = stepStuck\(/, 'stuck watch outside the chase too');
+  assert.equal(advanceRoute({ points: [{ x: 0, z: 0 }, { x: 0, z: 3 }, { x: 0, z: 50 }], i: 1 }, { x: 0, z: 0 }), 2);
+});
+
+test('V_61 joining a lane at its entry point never skips a corner', () => {
+  // The frame a car reached its entry point also counted as reaching its next corner, so it aimed at
+  // the corner after that and drove diagonally through the buildings (seen after every chase).
+  assert.match(world, /car\.entryPt = null; car\.rejoin = true; joinedNow = true;/);
+  assert.match(world, /if \(!chasing && !car\.entryPt && !joinedNow && dist < 5\.5\) \{\n\s+car\.waypointIdx = \(car\.waypointIdx \+ 1\) % pts\.length;/);
+  // the entry point lies on the segment that ends at waypointIdx, so that corner is still ahead
+  const lanes = trafficLanes('car');
+  const e = nearestLaneEntry(lanes, 35, 104);
+  const corner = lanes[e.loop][e.waypointIdx];
+  const prev = lanes[e.loop][(e.waypointIdx - 1 + lanes[e.loop].length) % lanes[e.loop].length];
+  const ahead = (corner[0] - e.pt[0]) * (corner[0] - prev[0]) + (corner[1] - e.pt[1]) * (corner[1] - prev[1]);
+  assert.ok(ahead > 0, 'the corner is ahead along the lane');
+});

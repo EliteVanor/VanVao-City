@@ -1,4 +1,4 @@
-import { inStickArea } from './world3d-touch-logic.js?v=60';
+import { inStickArea } from './world3d-touch-logic.js?v=61';
 
 // Mobile & Pointer Touch Controls for Mèowami City 3D.
 // Includes floating auto-sprint joystick, multi-style vehicle steering (arrows | wheel | stick)
@@ -327,7 +327,7 @@ export function createTouchController({
   $('w3d-touch-door')?.addEventListener('click', () => {
     onDoorAction?.();
   });
-  $('w3d-touch-car')?.addEventListener('click', () => getWorld3D()?.toggleVehicle?.());
+  $('w3d-touch-car')?.addEventListener('click', () => getWorld3D()?.useVehicle?.()); // V_61: boarding takes a moment
   $('w3d-touch-pass')?.addEventListener('click', () => getWorld3D()?.togglePassenger?.());
   $('w3d-touch-honk')?.addEventListener('click', () => getWorld3D()?.honk?.());
   $('w3d-touch-confetti')?.addEventListener('click', () => getWorld3D()?.fireConfetti?.());

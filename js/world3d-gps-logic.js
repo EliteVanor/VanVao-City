@@ -1,6 +1,6 @@
 // V_43: map pin (waypoint) and GPS route along the roads. Pure: no DOM, no three.js.
-import { WORLD } from './world3d-logic.js?v=60';
-import { roadSegments } from './world3d-city-logic.js?v=60';
+import { WORLD } from './world3d-logic.js?v=61';
+import { roadSegments } from './world3d-city-logic.js?v=61';
 
 /** The minimap and the full map draw the world at (x + ox) * W / span, (z + oz) * W / span. */
 export const MAP_FRAME = { ox: 325, oz: 315, span: 720 };
@@ -134,7 +134,7 @@ function shortestPath(nodeCount, adj, from, to) {
  * `direct: true` (boats, aircraft) or a short hop gives a straight line.
  * Returns { points: [{x, z}...], length, onRoad }.
  */
-export function planRoute(fx, fz, tx, tz, { direct = false, graph = defaultGraph() } = {}) {
+export function planRoute(fx, fz, tx, tz, { direct = false, graph = defaultGraph(), avoid = null, penalty = 1 } = {}) {
   const straight = Math.hypot(tx - fx, tz - fz);
   const line = { points: [{ x: fx, z: fz }, { x: tx, z: tz }], length: straight, onRoad: false };
   if (direct) return line;
@@ -146,7 +146,11 @@ export function planRoute(fx, fz, tx, tz, { direct = false, graph = defaultGraph
   // Add the two snap points as extra nodes that split their roads.
   const nodes = graph.nodes.slice();
   const adj = nodes.map(() => []);
-  for (const [u, v, w] of graph.edges) { adj[u].push([v, w]); adj[v].push([u, w]); }
+  // V_61: roads in `avoid` (edge keys from routeEdges) cost `penalty` times more, so chasers spread out.
+  for (const [u, v, w0] of graph.edges) {
+    const w = avoid?.has(edgeKey(u, v)) ? w0 * penalty : w0;
+    adj[u].push([v, w]); adj[v].push([u, w]);
+  }
   const addSnap = (snap) => {
     const id = nodes.length;
     nodes.push({ x: snap.x, z: snap.z });
@@ -187,7 +191,17 @@ export function planRoute(fx, fz, tx, tz, { direct = false, graph = defaultGraph
   }
   const last = points[points.length - 1];
   if (Math.hypot(tx - last.x, tz - last.z) > 0.5) points.push({ x: tx, z: tz });
-  return { points, length: a.dist + sp.length + b.dist, onRoad: true };
+  const base = graph.nodes.length;
+  const edges = [];
+  for (let i = 1; i < sp.path.length; i++) {
+    if (sp.path[i - 1] < base && sp.path[i] < base) edges.push(edgeKey(sp.path[i - 1], sp.path[i]));
+  }
+  return { points, length: avoid ? routeLength(points) : a.dist + sp.length + b.dist, onRoad: true, edges };
+}
+
+/** V_61: one key per road edge, the same either way along it. */
+export function edgeKey(u, v) {
+  return u < v ? `${u}-${v}` : `${v}-${u}`;
 }
 
 /** Length of a polyline. */
