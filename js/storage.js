@@ -29,7 +29,8 @@ function db() {
       const req = indexedDB.open(DB_NAME, 1);
       req.onupgradeneeded = () => req.result.createObjectStore(STORE);
       req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
+      // V_62: forget a failed open so the next call can try again (it stayed broken all session).
+      req.onerror = () => { dbPromise = null; reject(req.error); };
     });
   }
   return dbPromise;

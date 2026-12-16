@@ -1,7 +1,7 @@
 // Hệ thống Nhiệm Vụ Bút Sáp thuần túy cho Thành Phố Mèowami 3D.
 // Không phụ thuộc DOM hay Three.js; dùng chung dữ liệu địa danh từ world3d-logic.js.
 
-import { BUILDINGS, DISTRICTS, BUILDING_INTERACTIONS } from './world3d-logic.js?v=61';
+import { BUILDINGS, DISTRICTS, BUILDING_INTERACTIONS } from './world3d-logic.js?v=62';
 
 export const TASK_TYPES = ['delivery', 'taxi', 'checkpoint', 'treasure', 'secret_drop'];
 
@@ -102,14 +102,21 @@ function pickSpotAtDistance(pool, origin, minDist, maxDist, rand, exclude = []) 
   return sorted[0] || pool[0];
 }
 
+function savedCount(v) {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1e6, Math.floor(v))) : 0;
+}
+
 export function createTaskState(saved = null) {
   return {
     unlocked: Boolean(saved?.unlocked),
     activeTask: null,
-    completedCount: saved?.completedCount || 0,
-    streak: saved?.streak || 0,
-    bestStreak: saved?.bestStreak || 0,
-    unlockedAccessories: Array.isArray(saved?.unlockedAccessories) ? [...saved.unlockedAccessories] : [],
+    // V_62: saved counts are whole numbers (a string made `+ 1` concatenate).
+    completedCount: savedCount(saved?.completedCount),
+    streak: savedCount(saved?.streak),
+    bestStreak: savedCount(saved?.bestStreak),
+    unlockedAccessories: Array.isArray(saved?.unlockedAccessories)
+      ? saved.unlockedAccessories.filter((id) => TASK_MILESTONE_ACCESSORIES.some((m) => m.accessory === id))
+      : [],
   };
 }
 

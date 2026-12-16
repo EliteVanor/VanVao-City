@@ -6,7 +6,7 @@ import {
   vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, EJECT_TIMELINE,
   stepCameraZoom, CAMERA_ZOOM, computeCameraRig,
   INDOOR_CAMERA,
-} from '../js/world3d-logic.js?v=61';
+} from '../js/world3d-logic.js?v=62';
 
 const walkEast = (player, n, input = {}) => {
   let p = player;
@@ -59,7 +59,7 @@ test('npc drivers: ejected driver tumbles out the driver side, lands, shakes fis
   const car = { x: 0, y: 0, z: 0, yaw: 0, kind: 'car' };
   let st = createEjectedDriver(car, 3);
   assert.equal(st.phase, 'tumble');
-  assert.ok(st.vx < 0, 'flung to the left (driver door)');
+  assert.ok(st.vx > 0, 'flung to the left (driver door, local +x; V_62)');
   const seen = new Set();
   let landed = false;
   for (let t = 0; t < EJECT_TIMELINE.fade + 1; t += 0.05) {
@@ -95,7 +95,7 @@ test('camera rig: zoom scales third person only; first person and photo ignore i
 });
 
 test('camera wall pull-in: stops in front of the first blocked sample, untouched when clear', async () => {
-  const { cameraClearFraction, isPointInsideBuilding, BUILDINGS } = await import('../js/world3d-logic.js?v=61');
+  const { cameraClearFraction, isPointInsideBuilding, BUILDINGS } = await import('../js/world3d-logic.js?v=62');
   assert.equal(cameraClearFraction(0, 2, 0, 10, 4, 0, () => false), 1);
   const f = cameraClearFraction(0, 2, 0, 10, 4, 0, (x) => x > 5);
   assert.ok(f > 0.3 && f < 0.5, `fraction ${f}`);

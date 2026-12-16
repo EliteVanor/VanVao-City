@@ -3,21 +3,22 @@
 // and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadJSON, saveJSON } from './storage.js?v=61';
-import * as audio from './audio.js?v=61';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=61';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=61';
-import { buildingColliders } from './world3d-city-logic.js?v=61';
-import * as A from './world3d-aim-logic.js?v=61';
-import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=61';
-import * as C from './world3d-combat-logic.js?v=61';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=61';
-import * as G from './world3d-gear-logic.js?v=61';
-import * as C_FX from './world3d-wreck-logic.js?v=61';
-import { CROWD } from './world3d-crowd-logic.js?v=61';
-import { npcFoe } from './world3d-npcsync-logic.js?v=61';
-import { wantedTarget } from './world3d-worldsync-logic.js?v=61';
-import { policeMayFire, POLICE_RESPONSE } from './world3d-police-logic.js?v=61';
+import { loadJSON, saveJSON } from './storage.js?v=62';
+import * as audio from './audio.js?v=62';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=62';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=62';
+import { buildingColliders } from './world3d-city-logic.js?v=62';
+import * as A from './world3d-aim-logic.js?v=62';
+import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=62';
+import * as C from './world3d-combat-logic.js?v=62';
+import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=62';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=62';
+import * as G from './world3d-gear-logic.js?v=62';
+import * as C_FX from './world3d-wreck-logic.js?v=62';
+import { CROWD } from './world3d-crowd-logic.js?v=62';
+import { npcFoe } from './world3d-npcsync-logic.js?v=62';
+import { wantedTarget } from './world3d-worldsync-logic.js?v=62';
+import { policeMayFire, POLICE_RESPONSE } from './world3d-police-logic.js?v=62';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
@@ -495,7 +496,7 @@ export class Combat {
     this._poseArms();
     this._syncGun();
     this._syncVest();
-    this._updateDom();
+    this._updateDom(dt); // V_62: floaters age by game time, not by frame count
     if (this.scoped && this.blocked) this.scoped = false;
     if (this.lantern) this.lantern.glow.material.opacity = 0.28 + Math.sin(w.elapsed * 3.1) * 0.07;
     if (this.pierBulbs) this.pierBulbs.forEach((b, i) => { b.visible = Math.sin(w.elapsed * 4 + i) > -0.6; });
@@ -1079,15 +1080,8 @@ export class Combat {
       npc.x = col.x; npc.z = col.z;
       if (col.hit) npc.yaw += 0.9;
     }
-    if (npc.y > 0 || npc.vy > 0) {
-      npc.vy -= 22 * dt;
-      npc.y = Math.max(0, npc.y + npc.vy * dt);
-      if (npc.y === 0) npc.vy = 0;
-    }
-    if (npc.bubble) {
-      npc.bubbleTimer -= dt;
-      if (npc.bubbleTimer <= 0) { npc.mesh.root.remove(npc.bubble); npc.bubble = null; }
-    }
+    stepNpcHop(npc, dt);
+    stepNpcBubble(npc, dt);
     // pose
     npc.walkPhase += dt * (speed > 0 ? 12 : 3);
     const m = npc.mesh;
@@ -1463,7 +1457,15 @@ export class Combat {
     if (!pm?.torso) return;
     const want = this.gear.worn || null;
     if (this.vestFor === want && this.vestMesh?.parent === pm.torso) return;
-    if (this.vestMesh) { this.vestMesh.parent?.remove(this.vestMesh); this.vestMesh = null; }
+    if (this.vestMesh) {
+      this.vestMesh.parent?.remove(this.vestMesh);
+      // V_62: its boxes and the plate's material are its own: free them (crayon materials are shared).
+      this.vestMesh.traverse((o) => {
+        o.geometry?.dispose?.();
+        if (o.material && !o.material.userData?.shared) o.material.dispose();
+      });
+      this.vestMesh = null;
+    }
     this.vestFor = want;
     const a = G.ARMOR_BY_ID[want];
     if (!a) return;
@@ -1652,10 +1654,10 @@ export class Combat {
     return { x: (PROJ.x + 1) * 0.5 * cv.clientWidth, y: (1 - PROJ.y) * 0.5 * cv.clientHeight };
   }
 
-  _updateDom() {
+  _updateDom(dt = 1 / 60) {
     for (let i = this.floaters.length - 1; i >= 0; i--) {
       const f = this.floaters[i];
-      f.t += 1 / 60;
+      f.t += dt;
       const s = this._project(f.x, f.y + f.t * 1.4, f.z);
       if (!s || f.t > 0.85) { f.el.remove(); this.floaters.splice(i, 1); continue; }
       f.el.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) translate(-50%, -50%)`;

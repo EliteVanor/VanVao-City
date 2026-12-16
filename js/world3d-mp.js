@@ -4,20 +4,16 @@
 
 import {
   normalizeRoomCode, hostRoomCode, bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName,
-  remotePrizeAllowed, RATE_RULES, PVP_RATE,
-} from './world3d-mp-logic.js?v=61';
-import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=61';
-import { cleanPin } from './world3d-gps-logic.js?v=61';
-import { cleanStars, cleanWeather, cleanEvent, cleanEventDone, cleanBall, cleanPropKnock } from './world3d-worldsync-logic.js?v=61';
-import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=61';
-import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=61';
+  remotePrizeAllowed, RATE_RULES, PVP_RATE, ALLOWED_ACCESSORIES,
+} from './world3d-mp-logic.js?v=62';
+import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=62';
+import { cleanPin } from './world3d-gps-logic.js?v=62';
+import { cleanStars, cleanWeather, cleanEvent, cleanEventDone, cleanBall, cleanPropKnock } from './world3d-worldsync-logic.js?v=62';
+import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=62';
+import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=62';
 
 const PEER_PREFIX = 'vanngu-3d-';
 const ALLOWED_TOYS = new Set(['confetti', 'balloon', 'boombox', 'skate']);
-const ALLOWED_ACCESSORIES = new Set([
-  'none', 'crown', 'shades', 'cowboy', 'shark', 'halo', 'jetpack', 'cat_ears',
-  'butterfly_crown', 'star_wings',
-]);
 const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
 const PEER_EVENT_COOLDOWN_S = 0.3;
 let peerJsPromise = null;

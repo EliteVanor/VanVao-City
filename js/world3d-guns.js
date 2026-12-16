@@ -4,7 +4,7 @@
 // shading baked into vertex colours (Pixel Gun 3D look). Glowing pixels go in an unlit mesh.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { gunSprite, shade } from './world3d-gun-sprite.js?v=61';
+import { gunSprite, shade } from './world3d-gun-sprite.js?v=62';
 
 const SPRITES = new Map();
 const ICONS = new Map();
@@ -67,7 +67,34 @@ export function buildGunModel(w) {
   if (!SOLID_MAT) {
     SOLID_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     GLOW_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    SOLID_MAT.userData.shared = true;
+    GLOW_MAT.userData.shared = true;
   }
+  // V_62: one geometry set per weapon, shared by every copy (the player's hand, friends, NPCs,
+  // shop previews). Gun swaps used to build new GPU buffers each time and never free them.
+  let geo = GUN_GEO.get(w.id);
+  if (!geo) { geo = gunGeometry(w); GUN_GEO.set(w.id, geo); }
+  const g = new THREE.Group();
+  for (const [part, mat] of [[geo.solid, SOLID_MAT], [geo.glow, GLOW_MAT]]) {
+    if (!part) continue;
+    const m = new THREE.Mesh(part, mat);
+    m.castShadow = false;
+    g.add(m);
+  }
+  g.userData.voxel = geo.vox;
+  g.userData.tris = geo.tris;
+  // the bolt weapons fire from the orb / muzzle
+  const tip = new THREE.Object3D();
+  tip.position.set(0, 0, geo.tipZ);
+  g.add(tip);
+  g.userData.tip = tip;
+  return g;
+}
+
+/** Shared voxel geometry per weapon id (built once, never disposed). */
+const GUN_GEO = new Map();
+
+function gunGeometry(w) {
   const s = spriteOf(w);
   let minX = s.w; let maxX = 0;
   for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) if (s.cells[y][x]) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); }
@@ -95,24 +122,16 @@ export function buildGunModel(w) {
     pushQuad(tgt, col, [[hx, y0, z0], [hx, y1, z0], [hx, y1, z1], [hx, y0, z1]], FACE[4].k);
     pushQuad(tgt, col, [[-hx, y0, z0], [-hx, y0, z1], [-hx, y1, z1], [-hx, y1, z0]], FACE[5].k);
   }
-  const g = new THREE.Group();
-  for (const [arr, mat] of [[solid, SOLID_MAT], [glow, GLOW_MAT]]) {
+  const out = { solid: null, glow: null, vox, tris: (solid.pos.length + glow.pos.length) / 9, tipZ: (maxX - s.hold.x) * vox };
+  for (const [key, arr] of [['solid', solid], ['glow', glow]]) {
     if (!arr.pos.length) continue;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(arr.pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(arr.col, 3));
     geo.computeVertexNormals();
     geo.scale(vox, vox, vox);
-    const m = new THREE.Mesh(geo, mat);
-    m.castShadow = false;
-    g.add(m);
+    geo.userData.shared = true;
+    out[key] = geo;
   }
-  g.userData.voxel = vox;
-  g.userData.tris = (solid.pos.length + glow.pos.length) / 9;
-  // the bolt weapons fire from the orb / muzzle
-  const tip = new THREE.Object3D();
-  tip.position.set(0, 0, (maxX - s.hold.x) * vox);
-  g.add(tip);
-  g.userData.tip = tip;
-  return g;
+  return out;
 }

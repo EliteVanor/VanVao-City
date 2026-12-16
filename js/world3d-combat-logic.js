@@ -2,10 +2,10 @@
 // Weapons follow Pixel Gun 3D's mechanics (categories, fire modes, magazines, attributes) with our own
 // names, models and sounds.
 
-import { ARSENAL, vendorFor, RARITIES } from './world3d-arsenal-logic.js?v=61';
-import { lineOfSight, chestOf, BODY_H, AIM_RULES } from './world3d-aim-logic.js?v=61';
+import { ARSENAL, vendorFor, RARITIES } from './world3d-arsenal-logic.js?v=62';
+import { lineOfSight, chestOf, BODY_H, AIM_RULES } from './world3d-aim-logic.js?v=62';
 
-export { RARITIES, RARITY_NAMES, RARITY_COLORS, ATTRIBUTES, ATTRIBUTE_NAMES, vendorFor } from './world3d-arsenal-logic.js?v=61';
+export { RARITIES, RARITY_NAMES, RARITY_COLORS, ATTRIBUTES, ATTRIBUTE_NAMES, vendorFor } from './world3d-arsenal-logic.js?v=62';
 
 export const CATEGORIES = ['primary', 'backup', 'melee', 'special', 'sniper', 'heavy'];
 export const CATEGORY_NAMES = {
@@ -17,7 +17,8 @@ export const FIRE_MODES = ['melee', 'automatic', 'single', 'burst', 'charge', 's
 // dmg is per hit (per pellet for shotguns, per second for beams). rate = shots per second.
 // mag 0 means no ammo (melee, rod). reserve = spare ammo when bought. range in metres.
 export const WEAPONS = ARSENAL;
-export const WEAPON_BY_ID = Object.fromEntries(WEAPONS.map((w) => [w.id, w]));
+// V_62: no prototype, so an id from a save or a packet such as 'constructor' finds nothing.
+export const WEAPON_BY_ID = Object.assign(Object.create(null), Object.fromEntries(WEAPONS.map((w) => [w.id, w])));
 export const STARTER_WEAPONS = ['punch', 'rod', 'pocket-pistol'];
 
 export const COMBAT_RULES = {
@@ -101,7 +102,7 @@ export function newFighter(maxHp = COMBAT_RULES.maxHp) {
 
 /** Damage soaks armor first. Returns the new state plus how much HP was lost. */
 export function applyDamage(f, dmg, attrs = [], weapon = null) {
-  if (f.dead || dmg <= 0) return { f, lost: 0, killed: false };
+  if (f.dead || !(dmg > 0)) return { f, lost: 0, killed: false }; // V_62: NaN damage too (it left hp NaN)
   let left = dmg;
   let armor = f.armor;
   if (armor > 0) {
@@ -595,7 +596,8 @@ export function homingYaw(yaw, from, target, dt, turnRate = 3) {
   if (!target || target.dead) return yaw;
   const want = Math.atan2(target.x - from.x, target.z - from.z);
   const d = angleDiff(want, yaw);
-  const step = Math.max(-turnRate * dt, Math.min(turnRate * dt, d));
+  const t = Number.isFinite(dt) && dt > 0 ? turnRate * dt : 0; // V_62: a negative dt turned it away
+  const step = Math.max(-t, Math.min(t, d));
   return yaw + step;
 }
 

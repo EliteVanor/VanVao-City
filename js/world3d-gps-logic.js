@@ -1,6 +1,6 @@
 // V_43: map pin (waypoint) and GPS route along the roads. Pure: no DOM, no three.js.
-import { WORLD } from './world3d-logic.js?v=61';
-import { roadSegments } from './world3d-city-logic.js?v=61';
+import { WORLD } from './world3d-logic.js?v=62';
+import { roadSegments } from './world3d-city-logic.js?v=62';
 
 /** The minimap and the full map draw the world at (x + ox) * W / span, (z + oz) * W / span. */
 export const MAP_FRAME = { ox: 325, oz: 315, span: 720 };
@@ -46,9 +46,10 @@ export function pinTap(pin, x, z) {
 export function cleanPin(msg) {
   if (!msg || typeof msg !== 'object') return undefined;
   if (msg.clear === true) return null;
-  const x = Number(msg.x);
-  const z = Number(msg.z);
-  if (!Number.isFinite(x) || !Number.isFinite(z)) return undefined;
+  // V_62: numbers only (Number(null) and Number([5]) used to drop a pin anywhere, often at 0,0).
+  const x = msg.x;
+  const z = msg.z;
+  if (typeof x !== 'number' || typeof z !== 'number' || !Number.isFinite(x) || !Number.isFinite(z)) return undefined;
   return clampPin(x, z);
 }
 

@@ -1,7 +1,7 @@
 // V_25 (pure): stamina, the armor pieces sold at the gym kiosk, their perks, and the
 // Minecraft-style status rows (hearts, vests, bolts). No food, no hunger: see docs/COMBAT_PLAN.md.
 
-import { RARITIES, RARITY_NAMES } from './world3d-arsenal-logic.js?v=61';
+import { RARITIES, RARITY_NAMES } from './world3d-arsenal-logic.js?v=62';
 
 export const STAMINA_RULES = {
   max: 100,            // 10 bolts
@@ -40,7 +40,7 @@ export function stepStamina(st, { dt = 0, sprinting = false, jumped = false, swu
     idle = 0;
   } else {
     idle += dt;
-    if (idle >= R.refillDelayS) v = Math.min(st.max, v + R.refillPerS * Math.max(0.1, refillMul) * dt);
+    if (idle >= R.refillDelayS) v = Math.min(st.max, v + R.refillPerS * Math.max(0.1, Number.isFinite(refillMul) ? refillMul : 1) * dt);
   }
   if (v <= 0) exhausted = true;
   else if (exhausted && v >= st.max * R.unlockAt) exhausted = false;
@@ -49,7 +49,7 @@ export function stepStamina(st, { dt = 0, sprinting = false, jumped = false, swu
 
 /** Change the stamina cap (armor perks) and keep the same fill share. */
 export function withStaminaMax(st, max) {
-  if (st.max === max) return st;
+  if (st.max === max || !(Number.isFinite(max) && max > 0)) return st; // V_62: a bad cap keeps the old one
   const k = st.max > 0 ? st.v / st.max : 1;
   return { ...st, max, v: Math.min(max, k * max) };
 }
@@ -78,7 +78,8 @@ const RAW = [
 ];
 
 export const ARMOR_PIECES = RAW.map((a) => ({ ...a, price: a.police ? 250 : ARMOR_PRICE[a.rarity] }));
-export const ARMOR_BY_ID = Object.fromEntries(ARMOR_PIECES.map((a) => [a.id, a]));
+// V_62: no prototype, so a saved id such as 'constructor' finds nothing (it crashed the vest every frame).
+export const ARMOR_BY_ID = Object.assign(Object.create(null), Object.fromEntries(ARMOR_PIECES.map((a) => [a.id, a])));
 export const BASE_SOAK = 0.7;
 
 /** What a worn piece (or nothing) does to the player. */
@@ -145,8 +146,10 @@ export function wearArmor(gear, id) {
 
 /** 10 icons, each 'full', 'half' or 'empty', for value out of max (Minecraft style). */
 export function iconRow(value, max, icons = HUD_ICONS) {
-  const per = max / icons;
   const out = [];
+  // V_62: no max (0 or NaN) shows an empty row, not a full one.
+  if (!(max > 0) || !Number.isFinite(value)) { for (let i = 0; i < icons; i++) out.push('empty'); return out; }
+  const per = max / icons;
   for (let i = 0; i < icons; i++) {
     const left = value - i * per;
     out.push(left >= per - 1e-6 ? 'full' : left >= per / 2 - 1e-6 ? 'half' : 'empty');

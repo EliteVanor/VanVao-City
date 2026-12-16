@@ -1,7 +1,7 @@
 // V_32: co-op trust rules, pure (no DOM, no PeerJS). js/world3d-mp.js runs them.
 // A peer is a stranger with a code: everything it sends is checked against these limits.
 
-import { HEADSHOT_MUL } from './world3d-aim-logic.js?v=61';
+import { HEADSHOT_MUL } from './world3d-aim-logic.js?v=62';
 
 export const ROOM_RULES = {
   codeLen: 6,          // generated codes: 32^6 ≈ 1.07 billion, too many to guess by trying
@@ -214,4 +214,15 @@ export function pvpHit({ fx, myId, me, shooter, pvpOn, weapon, reach }) {
 /** Who gets the knock-out: the last friend who hit us, if that was recent enough. */
 export function pvpKiller(last, nowS) {
   return last && nowS - last.at <= PVP_RULES.killCreditS ? last.by : null;
+}
+
+/** Every accessory id a player can wear (co-op states and the saved choice are checked against it). */
+export const ALLOWED_ACCESSORIES = new Set([
+  'none', 'crown', 'shades', 'cowboy', 'shark', 'halo', 'jetpack', 'cat_ears',
+  'butterfly_crown', 'star_wings',
+]);
+
+/** V_62: a saved or received accessory id, or 'none'. */
+export function cleanAccessory(id) {
+  return typeof id === 'string' && ALLOWED_ACCESSORIES.has(id) ? id : 'none';
 }

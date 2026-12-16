@@ -1,4 +1,4 @@
-import { rewardOpensCinema } from './game-logic.js?v=61';
+import { rewardOpensCinema } from './game-logic.js?v=62';
 // Mèowami city layout rules (V_16): which way each building faces, where its door is,
 // its collision walls, civic stations and NPC jobs. Pure data and math: no DOM, no THREE.
 //
@@ -319,7 +319,7 @@ export function blockPatrolRoute(x0, z0, x1, z1, inset = 10.8) {
 /** Move a walker along a closed route at `speed`. Returns the new state with yaw facing the way it walks. */
 export function stepPatrol(state, route, speed, dt) {
   let { leg = 0, x, z } = state;
-  let left = speed * dt;
+  let left = speed * (Number.isFinite(dt) && dt > 0 ? dt : 0); // V_62: never backwards
   let yaw = state.yaw || 0;
   for (let guard = 0; guard < 8 && left > 0; guard++) {
     const [tx, tz] = route[(leg + 1) % route.length];

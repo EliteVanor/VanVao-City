@@ -19,6 +19,7 @@ export const TRIAL_RULES = {
   gateR: 9, // a car this close to a gate's centre passes it
   minSpeed: 3, // rolling start: below this the start line does nothing
   maxS: 180, // a lap that takes longer is dropped
+  minS: 3, // V_62: no real lap is faster (about 330 m); a saved best below it is junk
   rearmS: 4, // after an abort the start line waits this long
   leaveM: 60, // driving this far outside the course box aborts the lap
   sampleS: 0.1, // ghost sample period
@@ -105,7 +106,7 @@ export function trialResult(time, best) {
 /** Ghost pose at time t (seconds since the start): linear between samples, the shortest way round for yaw. */
 export function ghostAt(ghost, t, period = TRIAL_RULES.sampleS) {
   if (!Array.isArray(ghost) || !ghost.length) return null;
-  const f = Math.max(0, t) / period;
+  const f = (Number.isFinite(t) ? Math.max(0, t) : 0) / period;
   const i = Math.floor(f);
   if (i >= ghost.length - 1) {
     const g = ghost[ghost.length - 1];
@@ -123,10 +124,12 @@ export function ghostAt(ghost, t, period = TRIAL_RULES.sampleS) {
 export function cleanTrialSave(v) {
   if (!v || typeof v !== 'object') return null;
   const best = Number(v.best);
-  if (!(best > 0 && best <= TRIAL_RULES.maxS)) return null;
-  const ghost = Array.isArray(v.ghost)
-    ? v.ghost.slice(0, TRIAL_RULES.maxSamples + 1).filter((g) => Array.isArray(g) && g.length === 3 && g.every(Number.isFinite))
-    : [];
+  if (!(best >= TRIAL_RULES.minS && best <= TRIAL_RULES.maxS)) return null;
+  // V_62: one bad sample drops the whole ghost (filtering it out shifted every later sample 0.1 s early).
+  const raw = Array.isArray(v.ghost) ? v.ghost.slice(0, TRIAL_RULES.maxSamples + 1) : [];
+  const okSample = (g) => Array.isArray(g) && g.length === 3 && g.every(Number.isFinite)
+    && Math.abs(g[0]) <= 1000 && Math.abs(g[1]) <= 1000 && Math.abs(g[2]) <= 100;
+  const ghost = raw.every(okSample) ? raw : [];
   return { best, ghost };
 }
 

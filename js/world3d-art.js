@@ -2,10 +2,10 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=61';
-import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=61';
-import { facadePieces, shade } from './world3d-facade-logic.js?v=61';
-import { mergePieces } from './world3d-kit.js?v=61';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=62';
+import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=62';
+import { facadePieces, shade } from './world3d-facade-logic.js?v=62';
+import { mergePieces } from './world3d-kit.js?v=62';
 
 export const INK_HEX = 0x26221f;
 const INK_STR = '#26221f';
@@ -5075,6 +5075,8 @@ export function buildCafePatio3D(seed = 1) {
   canopy.position.y = 2.86;
   addInkOutline(canopy, 35);
   g.add(pole, canopy);
+  // V_62: the canopy hides while it stands between the camera and the player (VIEW_FADE).
+  g.userData.viewFade = canopy;
 
   // 2 cute crayon bistro chairs
   for (const sx of [-1.1, 1.1]) {

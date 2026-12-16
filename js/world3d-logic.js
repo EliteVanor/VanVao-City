@@ -3,10 +3,10 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=61';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=62';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=61';
+} from './world3d-city-logic.js?v=62';
 
 export const WORLD = {
   minX: -320,
@@ -1978,6 +1978,71 @@ export function resolvePropCollisions(x, z, r, grid, y = 0) {
   return { x, z, hit, kind };
 }
 
+/**
+ * V_62: props whose top part may hide the player from the camera (the camera only avoids
+ * buildings). Each kind lists the vertical band [y0, y1] and radius of that part; while the
+ * camera-to-player line passes through it, the runtime hides the prop's `userData.viewFade` mesh.
+ */
+export const VIEW_FADE = {
+  cafe: { r: 1.6, y0: 2.2, y1: 3.6 },
+};
+
+/** True when the segment A->B passes through the vertical cylinder (cx, cz, r) inside the band [y0, y1]. */
+export function segmentHitsCylinder(ax, ay, az, bx, by, bz, cx, cz, r, y0, y1) {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const fx = ax - cx;
+  const fz = az - cz;
+  const a = dx * dx + dz * dz;
+  const c = fx * fx + fz * fz - r * r;
+  let t0;
+  let t1;
+  if (a < 1e-9) {
+    if (c > 0) return false;
+    t0 = 0; t1 = 1;
+  } else {
+    const b = 2 * (fx * dx + fz * dz);
+    const disc = b * b - 4 * a * c;
+    if (disc < 0) return false;
+    const s = Math.sqrt(disc);
+    t0 = Math.max(0, (-b - s) / (2 * a));
+    t1 = Math.min(1, (-b + s) / (2 * a));
+    if (t0 > t1) return false;
+  }
+  // y is linear in t: the part of the segment inside the circle spans [yA, yB].
+  const yA = ay + (by - ay) * t0;
+  const yB = ay + (by - ay) * t1;
+  return Math.max(yA, yB) >= y0 && Math.min(yA, yB) <= y1;
+}
+
+/**
+ * The prop items (grid `src`) whose VIEW_FADE part lies on the line from the camera (a) to the
+ * player (b). Knocked props (`src.down`) are skipped. Writes into `out` and returns it.
+ */
+export function viewBlockingProps(a, b, grid, spec = VIEW_FADE, out = []) {
+  out.length = 0;
+  if (!grid?.cells?.size || !a || !b) return out;
+  if (![a.x, a.y, a.z, b.x, b.y, b.z].every(Number.isFinite)) return out;
+  const i0 = Math.floor((Math.min(a.x, b.x) - 2) / PROP_CELL);
+  const i1 = Math.floor((Math.max(a.x, b.x) + 2) / PROP_CELL);
+  const j0 = Math.floor((Math.min(a.z, b.z) - 2) / PROP_CELL);
+  const j1 = Math.floor((Math.max(a.z, b.z) + 2) / PROP_CELL);
+  // A long line (a teleport mid-lerp) would scan many cells: no fade then.
+  if ((i1 - i0 + 1) * (j1 - j0 + 1) > 16) return out;
+  for (let i = i0; i <= i1; i++) {
+    for (let j = j0; j <= j1; j++) {
+      const list = grid.cells.get(`${i},${j}`);
+      if (!list) continue;
+      for (const c of list) {
+        const f = spec[c.kind];
+        if (!f || c.src?.down) continue;
+        if (segmentHitsCylinder(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.z, f.r, f.y0, f.y1)) out.push(c.src);
+      }
+    }
+  }
+  return out;
+}
+
 /** Landing feedback: falls faster than this puff dust; the squash is full at `fullSquashSpeed`. */
 export const LANDING_FX = { minFallSpeed: 11, fullSquashSpeed: 22 };
 
@@ -2420,7 +2485,7 @@ export function stickThrottle(mag, rules = STICK_RESPONSE) {
 }
 
 export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms = PLATFORMS) {
-  const step = Math.min(dt, 0.05);
+  const step = clampDt(dt, 0.05);
   const speedMul = input.speedMul || 1;
   const jumpMul = input.jumpMul || 1;
   const wasSwimming = Boolean(player.swimming);
@@ -2530,7 +2595,7 @@ export function smoothSteer(current, target, dt, rules = STEER_FEEL) {
 export const NITRO_TAIL_DECEL = 9;
 
 export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) {
-  const step = Math.min(dt, 0.05);
+  const step = clampDt(dt, 0.05);
   const kind = car.kind || 'car';
   const isGround = kind !== 'heli' && kind !== 'plane' && kind !== 'boat';
 
@@ -2876,7 +2941,7 @@ export function compassArrow(dx, dz) {
 
 export function stepWanted(wanted, dt) {
   if (wanted.stars <= 0) return { stars: 0, timer: 0 };
-  const timer = wanted.timer - dt;
+  const timer = wanted.timer - clampDt(dt, Infinity);
   if (timer <= 0) {
     const nextStars = wanted.stars - 1;
     return { stars: nextStars, timer: nextStars > 0 ? PLAYER_RULES.wantedDecaySec * 0.6 : 0 };
@@ -2940,22 +3005,33 @@ export function getTimeOfDayPalette(phase) {
 /** Ví Bút Sáp Cash thuần túy. */
 export function spendCash(balance, price) {
   const p = Math.max(0, Number(price) || 0);
-  if (balance < p) return { ok: false, balance };
+  // V_62: a wallet that is not a number buys nothing (NaN < p is false, so it used to "pay").
+  if (!Number.isFinite(balance) || balance < p) return { ok: false, balance };
   return { ok: true, balance: balance - p };
 }
 
 /** V_31: a saved wallet that is not a finite number of 0 or more (a string, NaN, a hand edit) starts over. */
 export function cleanCash(raw) {
   const n = typeof raw === 'number' ? raw : NaN;
-  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : PLAYER_RULES.startingCash;
+  return Number.isFinite(n) && n >= 0 && n <= CASH_MAX ? Math.floor(n) : PLAYER_RULES.startingCash;
 }
 
+/** V_62: the wallet's ceiling, so it never reaches Infinity (saved as null, which reset it). */
+export const CASH_MAX = 1e12;
+
 export function earnCash(balance, amount) {
-  return Math.max(0, balance + Math.max(0, Number(amount) || 0));
+  const b = Number.isFinite(balance) ? balance : 0;
+  const a = Math.max(0, Number(amount) || 0);
+  return Math.min(CASH_MAX, Math.max(0, b + (Number.isFinite(a) ? a : 0)));
+}
+
+/** V_62: a frame time that is a finite number in [0, max] (NaN and negative times count as 0). */
+export function clampDt(dt, max = 0.05) {
+  return Number.isFinite(dt) && dt > 0 ? Math.min(dt, max) : 0;
 }
 
 // V_32: room codes live with the other co-op trust rules (one source of truth).
-export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=61';
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=62';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [
@@ -3060,9 +3136,9 @@ export function createEjectedDriver(car, seed = 0) {
   const cos = Math.cos(yaw);
   const sin = Math.sin(yaw);
   const seat = getSeatWorldPos(car, 0);
-  // Bên trái xe (cùng phía cửa lái mà người chơi bước ra).
-  const sideX = -cos;
-  const sideZ = sin;
+  // Bên trái xe (cùng phía cửa lái mà người chơi bước ra). V_62: bên trái là +x cục bộ = (cos, -sin).
+  const sideX = cos;
+  const sideZ = -sin;
   const jitter = ((seed * 9301 + 49297) % 233280) / 233280 - 0.5;
   const walkYaw = Math.atan2(sideX, sideZ) + jitter * 0.9;
   return {
