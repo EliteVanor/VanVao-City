@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
   createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, lookOwner, isLookFinger, lookFingerCount,
   classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_RULES, TOUCH_PLAY_SURFACE,
-} from '../js/world3d-touch-logic.js?v=62';
+} from '../js/world3d-touch-logic.js?v=63';
 
 const ROOT = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
@@ -136,8 +136,9 @@ test('V_40 look sensitivity is clamped to the slider range', () => {
 test('V_40 the world routes every touch finger through the router (capture phase) and drops all when none are left', () => {
   const src = read('js/world3d.js');
   assert.match(src, /window\.addEventListener\('pointerdown', \(e\) => \{\n      if \(e\.pointerType !== 'touch'\) return;\n      const role = this\._touchRole\(e\);/);
-  assert.match(src, /window\.addEventListener\('pointerup', liftFinger, true\);/);
-  assert.match(src, /window\.addEventListener\('pointercancel', liftFinger, true\);/);
+  // V_63: capture phase, now with the world's life signal.
+  assert.match(src, /window\.addEventListener\('pointerup', liftFinger, \{ capture: true, signal \}\);/);
+  assert.match(src, /window\.addEventListener\('pointercancel', liftFinger, \{ capture: true, signal \}\);/);
   assert.match(src, /e\.touches && e\.touches\.length === 0 && this\._fingers\.fingers\.size/);
   assert.doesNotMatch(src, /this\._pinch\b/, 'no second pinch tracker beside the router');
   assert.doesNotMatch(src, /_lookCandidates/, 'the V_39 single-slot adoption is gone');
@@ -163,7 +164,7 @@ test('V_40 no browser gesture can start from the play HUD (iOS pinch/pan cancel 
     assert.ok(css.includes(`${sel}, ${sel} *`) || css.includes(`${sel},`), `${sel} takes no browser gesture`);
   }
   const src = read('js/world3d.js');
-  assert.match(src, /window\.addEventListener\('touchmove', \(e\) => \{[\s\S]{0,260}e\.preventDefault\(\);\n    \}, \{ capture: true, passive: false \}\);/);
+  assert.match(src, /window\.addEventListener\('touchmove', \(e\) => \{[\s\S]{0,260}e\.preventDefault\(\);\n    \}, \{ capture: true, passive: false, signal \}\);/);
 });
 
 test('V_40 the foot follow camera on touch is a setting, off by default', () => {
