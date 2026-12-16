@@ -1,20 +1,20 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, rewardOpensCinema } from './game-logic.js?v=62';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=62';
-import { loadJSON, saveJSON } from './storage.js?v=62';
-import { loadFriendFace } from './face.js?v=62';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=62';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=62';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=62';
-import { Entrance } from './entrance.js?v=62';
-import { setBoil } from './crayon.js?v=62';
-import { loadRewards, RewardPopup } from './rewards.js?v=62';
-import { PrizeCinema } from './cinema.js?v=62';
-import { getBlob } from './storage.js?v=62';
-import * as audio from './audio.js?v=62';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=62';
-import { createArmory } from './world3d-armory.js?v=62';
+import { TOOLS, rewardOpensCinema } from './game-logic.js?v=63';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=63';
+import { loadJSON, saveJSON } from './storage.js?v=63';
+import { loadFriendFace } from './face.js?v=63';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=63';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=63';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=63';
+import { Entrance } from './entrance.js?v=63';
+import { setBoil } from './crayon.js?v=63';
+import { loadRewards, RewardPopup } from './rewards.js?v=63';
+import { PrizeCinema } from './cinema.js?v=63';
+import { getBlob } from './storage.js?v=63';
+import * as audio from './audio.js?v=63';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=63';
+import { createArmory } from './world3d-armory.js?v=63';
 
 const $ = (id) => document.getElementById(id);
 
@@ -185,6 +185,7 @@ $('enter-btn').addEventListener('click', async () => {
 $('btn-home').addEventListener('click', () => show('entrance'));
 
 let started3d = false;
+const wired3d = { phone: false, overlays: false };
 let launching3d = false;
 let logic3dMod = null;
 let events3dMod = null;
@@ -198,15 +199,15 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=62'),
-      import('./world3d-logic.js?v=62'),
-      import('./world3d-events.js?v=62'),
-      import('./world3d-touch.js?v=62'),
+      import('./world3d.js?v=63'),
+      import('./world3d-logic.js?v=63'),
+      import('./world3d-events.js?v=63'),
+      import('./world3d-touch.js?v=63'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=62').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=63').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -236,7 +237,9 @@ async function launch3dWorld(autoRoom = '') {
       // V_19: the task / event / hint dock starts closed every time the world opens.
       setDockOpen(false);
       applyGlyphs($('w3d-touch'));
-      touchCtrl = tmod.createTouchController({
+      // V_63: the page's own wiring is done once per page (its handlers reach the world through
+      // `world3d`), so a retry after a failed open never adds a second copy of a handler.
+      touchCtrl ||= tmod.createTouchController({
         $,
         getWorld3D: () => world3d,
         audio,
@@ -274,8 +277,8 @@ async function launch3dWorld(autoRoom = '') {
           }
         },
       });
-      wire3dPhone();
-      wire3dInteractiveOverlays();
+      if (!wired3d.phone) { wire3dPhone(); wired3d.phone = true; }
+      if (!wired3d.overlays) { wire3dInteractiveOverlays(); wired3d.overlays = true; }
       // V_31: only now is the world really built. A build that threw (no WebGL, lost GPU) used to
       // leave started3d true with world3d null, so every retry failed until a reload.
       started3d = true;
@@ -286,14 +289,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=62')
+      import('./world3d-perf.js?v=63')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=62')
+      import('./world3d-touch-debug.js?v=63')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -306,7 +309,9 @@ async function launch3dWorld(autoRoom = '') {
     }
   } catch (err) {
     console.error(err);
-    if (!started3d) { world3d = null; show('entrance'); }
+    // V_63: a world built but not finished (setup or wiring threw) is torn down, or its window
+    // listeners and renderer stayed alive under every retry.
+    if (!started3d) { try { world3d?.dispose(); } catch (e) { console.error(e); } world3d = null; show('entrance'); }
     toast('Không mở được thế giới 3D 😵');
   } finally {
     launching3d = false;

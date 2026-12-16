@@ -3,10 +3,10 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=62';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=63';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=62';
+} from './world3d-city-logic.js?v=63';
 
 export const WORLD = {
   minX: -320,
@@ -3031,7 +3031,7 @@ export function clampDt(dt, max = 0.05) {
 }
 
 // V_32: room codes live with the other co-op trust rules (one source of truth).
-export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=62';
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=63';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [
@@ -3289,7 +3289,45 @@ export const INDOOR_CAMERA = {
   spawnZ: 1.0,
   // Portrait phones see a narrow slice of the room: widen the view.
   portraitFovBoost: 12,
+  // V_63: the line from the camera to the worker passes at least this far (m) from the player,
+  // so the player's body never hides the worker; the camera turns around the worker at most maxTurn.
+  workerClearM: 0.8,
+  maxTurn: 0.7,
 };
+
+/**
+ * V_63: in a room, turn the camera around the worker (in the floor plane, same distance) when the
+ * player stands on the line from it to the worker, until that line clears the player by `clear`.
+ * Returns the camera's new x, z, how far it moved (0 when nothing hides the worker) and the side
+ * it turned to; pass that back as `prefer` so a player crossing the line never swings it across.
+ */
+export function roomViewClear(cam, player, target, { clear = INDOOR_CAMERA.workerClearM, maxTurn = INDOOR_CAMERA.maxTurn, prefer = 0 } = {}) {
+  const keep = { x: cam.x, z: cam.z, shift: 0, sign: 0 };
+  if (!target || !player) return keep;
+  const ax = cam.x - target.x;
+  const az = cam.z - target.z;
+  const len = Math.hypot(ax, az);
+  if (!(len > 1e-6)) return keep;
+  const px = player.x - target.x;
+  const pz = player.z - target.z;
+  const rp = Math.hypot(px, pz);
+  const along = (px * ax + pz * az) / len; // from the worker toward the camera
+  if (rp <= clear || along <= 0 || along >= len) return keep; // at the worker, beside or behind it, or behind the camera
+  const side = (pz * ax - px * az) / len; // along n (u turned +90°)
+  const thetaC = Math.atan2(az, ax);
+  const phiP = Math.atan2(pz, px);
+  // Turn away from the side the player is on; when on the line, toward the room centre.
+  if (Math.abs(side) >= clear) return keep;
+  const sign = prefer === 1 || prefer === -1 ? prefer
+    : side > 1e-6 ? -1 : side < -1e-6 ? 1 : ((-cam.x * az + cam.z * ax) > 0 ? -1 : 1);
+  let turn = phiP + sign * Math.asin(clear / rp) - thetaC;
+  turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+  turn = Math.max(-maxTurn, Math.min(maxTurn, turn));
+  const th = thetaC + turn;
+  const x = target.x + Math.cos(th) * len;
+  const z = target.z + Math.sin(th) * len;
+  return { x, z, shift: Math.hypot(x - cam.x, z - cam.z), sign };
+}
 
 export function computeCameraRig({
   photoMode = false, photoDist = 8.8, indoors = false, mode = 'normal',

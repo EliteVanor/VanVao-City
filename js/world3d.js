@@ -8,19 +8,19 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=62';
-import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=62';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=62';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=62';
-import { Combat } from './world3d-combat.js?v=62';
-import { Wrecks } from './world3d-wreck.js?v=62';
-import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=62';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=62';
-import { SKINS } from './bodies.js?v=62';
-import { loadJSON, saveJSON } from './storage.js?v=62';
-import { shoulderOffset, lineOfSight } from './world3d-aim-logic.js?v=62';
-import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=62';
-import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=62';
+import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=63';
+import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=63';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=63';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=63';
+import { Combat } from './world3d-combat.js?v=63';
+import { Wrecks } from './world3d-wreck.js?v=63';
+import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=63';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=63';
+import { SKINS } from './bodies.js?v=63';
+import { loadJSON, saveJSON } from './storage.js?v=63';
+import { shoulderOffset, lineOfSight } from './world3d-aim-logic.js?v=63';
+import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=63';
+import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=63';
 import {
   WORLD, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
   INTERIOR_THEMES, STREET_NPC_NAMES,
@@ -32,24 +32,24 @@ import {
   vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, cameraClearFraction, isPointInsideBuilding, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
   stepWanted, addWantedStar, FOLLOW_PAUSE_TRAVEL_PX, smoothSteer, addShake, stepShake, shakeOffset, crashShake, lerpAngle, vehicleCameraYaw, cameraFollowPaused, stepAbandonedCar, getTimeOfDayPalette, spendCash, earnCash, cleanCash, hiddenNpcStep, localDayKey, claimDailyGift, driftComboStart, stepDriftCombo,
-  pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA,
+  pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA, roomViewClear,
   buildPropGrid, resolvePropCollisions, viewBlockingProps, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=62';
+} from './world3d-logic.js?v=63';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved, roadSegments,
-} from './world3d-city-logic.js?v=62';
+} from './world3d-city-logic.js?v=63';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=62';
+} from './world3d-tasks.js?v=63';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall, SOCCER_GOAL_REWARD, EVENT_CONFIG,
-} from './world3d-events.js?v=62';
+} from './world3d-events.js?v=63';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -64,23 +64,23 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=62';
-import { WorldMultiplayer } from './world3d-mp.js?v=62';
-import { mapToWorld, pinTap, pinReached, planRoute, nearestRoadPoint, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=62';
-import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES, cleanAccessory } from './world3d-mp-logic.js?v=62';
-import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=62';
-import { packWeather, packEvent, packBall, sharesEventReward, nearestPlayer, wantedTarget, friendKicker, WORLD_SYNC } from './world3d-worldsync-logic.js?v=62';
-import { theftStars, theftStarsToAdd, helisFor, stationCarsFor, pickStationCars, stepHeliChase, WANTED_MAX, CHASE, chaseAim, mayRam, advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, pushApart, slotBehind, assignSlots, separateCars, doorLocked, chaseAvoid, targetAirborne, holdAim, homeAim } from './world3d-police-logic.js?v=62';
-import { startBoarding, stepBoarding, boardingProgress, ejectDue, boardPose } from './world3d-board-logic.js?v=62';
-import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=62';
-import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=62';
-import * as audio from './audio.js?v=62';
-import { buildOutsideVista3D } from './world3d-outside.js?v=62';
+} from './world3d-art.js?v=63';
+import { WorldMultiplayer } from './world3d-mp.js?v=63';
+import { mapToWorld, pinTap, pinReached, planRoute, nearestRoadPoint, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=63';
+import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES, cleanAccessory } from './world3d-mp-logic.js?v=63';
+import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=63';
+import { packWeather, packEvent, packBall, sharesEventReward, nearestPlayer, wantedTarget, friendKicker, WORLD_SYNC } from './world3d-worldsync-logic.js?v=63';
+import { theftStars, theftStarsToAdd, helisFor, stationCarsFor, pickStationCars, stepHeliChase, WANTED_MAX, CHASE, chaseAim, mayRam, advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, pushApart, slotBehind, assignSlots, separateCars, doorLocked, chaseAvoid, targetAirborne, holdAim, homeAim } from './world3d-police-logic.js?v=63';
+import { startBoarding, stepBoarding, boardingProgress, ejectDue, boardPose } from './world3d-board-logic.js?v=63';
+import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=63';
+import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=63';
+import * as audio from './audio.js?v=63';
+import { buildOutsideVista3D } from './world3d-outside.js?v=63';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=62';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=62';
+} from './world3d-weather-logic.js?v=63';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=63';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -89,14 +89,14 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=62';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=62';
-import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=62';
+} from './world3d-activities-logic.js?v=63';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=63';
+import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=63';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=62';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=62';
+} from './world3d-room-actions-logic.js?v=63';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=63';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -293,6 +293,9 @@ function isWorldSpotClear(x, z, {
 
 // Groups of moving or self-managed things (people, cats, activities, weather): never treated as static.
 const MOVER_GROUP_NAMES = new Set(['streetlife', 'lucky-cats', 'activities-system-3d', 'weather-system']);
+/** V_63: most game steps per drawn frame that tests may ask for (`world.simSteps`). */
+export const SIM_STEPS_MAX = 12;
+
 export class World3D {
   constructor(canvas, minimapCanvas, callbacks = {}) {
     this.canvas = canvas;
@@ -3355,6 +3358,8 @@ export class World3D {
   }
 
   _bindEvents() {
+    // V_63: every listener is tied to the world's life, so dispose() (a failed open) removes them all.
+    const { signal } = (this._life ||= new AbortController());
     this._onKeyDown = (e) => {
       if (!this.running) return;
       if (e.target.closest('input, textarea, dialog')) return;
@@ -3469,13 +3474,13 @@ export class World3D {
     };
     this._onKeyUp = (e) => this.keys.delete(e.key.toLowerCase());
     this._onBlur = () => this._clearInputs();
-    window.addEventListener('keydown', this._onKeyDown);
-    window.addEventListener('keyup', this._onKeyUp);
-    window.addEventListener('blur', this._onBlur);
+    window.addEventListener('keydown', this._onKeyDown, { signal });
+    window.addEventListener('keyup', this._onKeyUp, { signal });
+    window.addEventListener('blur', this._onBlur, { signal });
 
     document.addEventListener('pointerlockchange', () => {
       this.canvas.parentElement?.classList.toggle('w3d-locked', document.pointerLockElement === this.canvas);
-    });
+    }, { signal });
     this._coarsePointer = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     // V_27: mouse buttons follow the live button mask (e.buttons) on every event. A second button pressed
     // or released while another is held sends pointermove, not pointerdown/up, so the old per-event
@@ -3507,7 +3512,7 @@ export class World3D {
       this.lastPointer = { x: e.clientX, y: e.clientY };
       this._dragTravel = 0;
       audio.unlockAudio();
-    });
+    }, { signal });
     // V_40: the touch finger router. Window, capture phase: controls that stop a finger's pointerdown
     // (the joystick, hold buttons) still report it here, and every finger keeps its own role until it
     // lifts. A finger on the view looks; a finger on a button or the HUD looks once it slides (a hold
@@ -3521,14 +3526,14 @@ export class World3D {
       fingerLand(this._fingers, { id: e.pointerId, x: e.clientX, y: e.clientY, role, fallback: e.target === this.canvas ? 'canvas' : 'surface', stickFree: !this.cb.stickHeld?.() });
       this._syncTouchDrag();
       audio.unlockAudio();
-    }, true);
+    }, { capture: true, signal });
     window.addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'touch' || !this.running) return;
       const r = fingerMove(this._fingers, { id: e.pointerId, x: e.clientX, y: e.clientY });
       if (r.adopted) this._syncTouchDrag();
       if (r.zoom) this._touchZoom(r.zoom);
       if (r.dx || r.dy) this._dragLook(r.dx * this.lookSens, r.dy * this.lookSens);
-    }, true);
+    }, { capture: true, signal });
     const liftFinger = (e) => {
       if (e.pointerType !== 'touch') return;
       const { wasLook } = fingerLift(this._fingers, e.pointerId);
@@ -3541,8 +3546,8 @@ export class World3D {
       // V_39: a touch drag that really turned the view holds the follow camera off for a moment.
       if (was && !this.dragging && (this._dragTravel || 0) >= FOLLOW_PAUSE_TRAVEL_PX) this._lastDragEndAt = this.elapsed;
     };
-    window.addEventListener('pointerup', liftFinger, true);
-    window.addEventListener('pointercancel', liftFinger, true);
+    window.addEventListener('pointerup', liftFinger, { capture: true, signal });
+    window.addEventListener('pointercancel', liftFinger, { capture: true, signal });
     const noFingersLeft = (e) => {
       if (e.touches && e.touches.length === 0 && this._fingers.fingers.size) { fingerClear(this._fingers); this._syncTouchDrag(); }
     };
@@ -3551,9 +3556,9 @@ export class World3D {
       if (!this.running || !e.cancelable) return;
       const t = e.target;
       if (t === this.canvas || (t?.closest?.(TOUCH_PLAY_SURFACE) && !t.closest('.w3d-dock-body'))) e.preventDefault();
-    }, { capture: true, passive: false });
-    window.addEventListener('touchend', noFingersLeft, { capture: true, passive: true });
-    window.addEventListener('touchcancel', noFingersLeft, { capture: true, passive: true });
+    }, { capture: true, passive: false, signal });
+    window.addEventListener('touchend', noFingersLeft, { capture: true, passive: true, signal });
+    window.addEventListener('touchcancel', noFingersLeft, { capture: true, passive: true, signal });
     window.addEventListener('pointermove', (e) => {
       this._syncMouseButtons(e);
       if (this._rightPress && document.pointerLockElement === this.canvas) this._rightPress.moved = this._rightPress.moved || Math.abs(e.movementX) + Math.abs(e.movementY) > 2;
@@ -3573,7 +3578,7 @@ export class World3D {
       const dy = e.clientY - this.lastPointer.y;
       this.lastPointer = { x: e.clientX, y: e.clientY };
       this._dragLook(dx, dy);
-    });
+    }, { signal });
     const endDrag = (e) => {
       if (e.pointerType === 'mouse') {
         this._syncMouseButtons(e);
@@ -3585,8 +3590,8 @@ export class World3D {
         this.dragPointerId = null;
       }
     };
-    window.addEventListener('pointerup', endDrag);
-    window.addEventListener('pointercancel', endDrag);
+    window.addEventListener('pointerup', endDrag, { signal });
+    window.addEventListener('pointercancel', endDrag, { signal });
 
     this.canvas.addEventListener('wheel', (e) => {
       if (!this.running) return;
@@ -3598,7 +3603,7 @@ export class World3D {
       if (this.activeRide || !e.deltaY) return;
       // V_27: the wheel always moves the view (zoom, first person at the closest step); keys 1-6 pick slots.
       this.zoomCamera(Math.sign(e.deltaY), Math.min(2, Math.abs(e.deltaY) / 100 || 1));
-    }, { passive: false });
+    }, { passive: false, signal });
 
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(this.canvas);
@@ -4869,7 +4874,10 @@ export class World3D {
       const t0 = perf ? performance.now() : 0;
       try {
         perf?.beforeStep(dt, frameMs);
-        this._step(dt);
+        // V_63 (tests only): `simSteps` runs several game steps per drawn frame, each of the normal
+        // dt, so e2e waits on game time pass faster on swiftshader (a step is ~4 ms, a frame ~700 ms).
+        const steps = this.simSteps > 1 ? Math.min(SIM_STEPS_MAX, Math.floor(this.simSteps)) : 1;
+        for (let k = 0; k < steps; k++) this._step(dt);
         this._render();
       } catch (err) {
         if (!this._frameErrorLogged) { this._frameErrorLogged = true; console.error('World3D frame error', err); }
@@ -4919,6 +4927,19 @@ export class World3D {
     this._doorBusy = false;
     this.cb.onDoorFade?.(false);
     this._clearInputs();
+  }
+
+  /**
+   * V_63: drop a world that failed to open (setup or wiring threw): stop it, remove every listener
+   * and observer, and dispose the renderer (no context loss: the next try builds on the same canvas).
+   */
+  dispose() {
+    this.stop();
+    this._life?.abort();
+    this.ro?.disconnect();
+    this.mp?.leave?.(true);
+    this.renderer?.dispose();
+    this.disposed = true;
   }
 
   _readInput() {
@@ -7163,6 +7184,11 @@ export class World3D {
       let desiredY = Math.max(0.8, camTargetY + Math.sin(pitch) * camDist);
       let desiredZ = focus.z + Math.cos(this.cameraYaw) * Math.cos(pitch) * camDist;
       if (this.activeDoorBuilding) {
+        // V_63: the player's body never hides the worker: slide the camera to one side of them.
+        const npc = this.interiorState?.worker ? this.interiorState.npcPos : null;
+        const view = npc && !this.photoMode ? roomViewClear({ x: desiredX, z: desiredZ }, focus, npc, { prefer: this._roomViewSign }) : null;
+        if (view) { desiredX = view.x; desiredZ = view.z; }
+        this._roomViewSign = view?.sign || 0;
         desiredX = Math.max(-7.0, Math.min(7.0, desiredX));
         desiredY = Math.max(1.4, Math.min(INDOOR_CAMERA.maxY, desiredY));
         desiredZ = Math.max(-6.0, Math.min(6.1, desiredZ));
