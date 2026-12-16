@@ -3,7 +3,7 @@
 // thú cưng sáp màu đi theo, dịch chuyển nhanh 8 khu vực, và Sổ Tay Sinh Vật (Critterpedia).
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { WORLD, clampToWorld, isWaterPoint } from './world3d-logic.js?v=61';
+import { WORLD, clampToWorld, isWaterPoint } from './world3d-logic.js?v=62';
 
 function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
@@ -1301,32 +1301,42 @@ export const COLLECTION_ACCESSORIES = [
   { at: 10, accessory: 'star_wings', name: '✨ Cánh Sao Sáp' },
 ];
 
+/** V_62: a saved count: a finite whole number of 0 or more (1e999 parses as Infinity). */
+function savedTally(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(0, Math.min(1e6, Math.floor(n))) : 0;
+}
+
 export function createCollectionState(saved = null) {
+  // V_62: only real species ids count (junk keys unlocked the milestone accessories).
+  const fishIds = new Set(FISH_SPECIES.map((s) => s.id));
+  const critterIds = new Set(CRITTER_SPECIES.map((s) => s.id));
+  const accIds = new Set(COLLECTION_ACCESSORIES.map((m) => m.accessory));
   const fish = {};
   if (saved?.fish && typeof saved.fish === 'object') {
     for (const [id, entry] of Object.entries(saved.fish)) {
-      if (!entry) continue;
+      if (!entry || !fishIds.has(id)) continue;
       fish[id] = {
-        count: Math.max(0, Number(entry.count) || 0),
-        bestCm: Math.max(0, Number(entry.bestCm) || 0),
+        count: savedTally(entry.count),
+        bestCm: Math.max(0, Math.min(1000, Number(entry.bestCm) || 0)),
       };
     }
   }
   const critters = {};
   if (saved?.critters && typeof saved.critters === 'object') {
     for (const [id, entry] of Object.entries(saved.critters)) {
-      if (!entry) continue;
-      critters[id] = { count: Math.max(0, Number(entry.count) || 0) };
+      if (!entry || !critterIds.has(id)) continue;
+      critters[id] = { count: savedTally(entry.count) };
     }
   }
   return {
     fish,
     critters,
-    landmarks: Array.isArray(saved?.landmarks) ? [...new Set(saved.landmarks)] : [],
-    balloonsPopped: Math.max(0, Number(saved?.balloonsPopped) || 0),
-    fireworksLaunched: Math.max(0, Number(saved?.fireworksLaunched) || 0),
+    landmarks: Array.isArray(saved?.landmarks) ? [...new Set(saved.landmarks.filter((id) => typeof id === 'string'))] : [],
+    balloonsPopped: savedTally(saved?.balloonsPopped),
+    fireworksLaunched: savedTally(saved?.fireworksLaunched),
     unlockedAccessories: Array.isArray(saved?.unlockedAccessories)
-      ? [...new Set(saved.unlockedAccessories)]
+      ? [...new Set(saved.unlockedAccessories.filter((id) => accIds.has(id)))]
       : [],
   };
 }

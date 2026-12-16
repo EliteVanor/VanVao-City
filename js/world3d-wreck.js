@@ -3,11 +3,11 @@
 // The rules are pure in world3d-wreck-logic.js; world3d.js and world3d-combat.js call the hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=61';
-import * as W from './world3d-wreck-logic.js?v=61';
-import * as PL from './world3d-police-logic.js?v=61';
-import { wreckChange } from './world3d-carsync-logic.js?v=61';
-import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=61';
+import * as audio from './audio.js?v=62';
+import * as W from './world3d-wreck-logic.js?v=62';
+import * as PL from './world3d-police-logic.js?v=62';
+import { wreckChange, carBoomAllowed } from './world3d-carsync-logic.js?v=62';
+import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=62';
 
 const WR = W.WRECK_RULES;
 const CHAR_MAT = new THREE.MeshLambertMaterial({ color: '#2d2926' });
@@ -283,6 +283,13 @@ export class Wrecks {
     const car = this.w.cars.find((c) => c.id === fx.car);
     if (!car?.wk || this.w._ownsCar?.(car)) {
       if (!car) this.blastFx({ x: fx.x, y: fx.y, z: fx.z }, fx.r, { sound });
+      return;
+    }
+    // V_62: only the car's owner (its driver, else the host) may blow it up on other screens.
+    // The host is accepted too: it settles a car whose driver has just stepped out.
+    const mp = this.w.mp;
+    if (!carBoomAllowed(fx.id, this.w._carOwner?.(car), { connected: Boolean(mp?.connected), hostId: mp?.hostId })) {
+      this.blastFx({ x: fx.x, y: fx.y, z: fx.z }, fx.r, { sound });
       return;
     }
     this.applyOwnerWreck(car, { hp: 0, state: 'wreck', fuse: 0 }, { boom: true });

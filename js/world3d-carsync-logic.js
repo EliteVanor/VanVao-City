@@ -35,6 +35,16 @@ export function carOwner(car, { connected = false, isHost = false, myId = null, 
   return isHost ? 'me' : (hostId || 'host');
 }
 
+/**
+ * V_62: may a peer's 'carboom' wreck this car here? Only its owner (the driver, else the host)
+ * may; the host is always accepted because it settles a car whose driver has just stepped out.
+ * Solo, or with no sender id, it is our own event.
+ */
+export function carBoomAllowed(from, owner, { connected = false, hostId = null } = {}) {
+  if (!connected || !from) return true;
+  return from === owner || from === hostId;
+}
+
 /** One car as a compact row: [id, x, y, z, yaw, speed, hp, state, fuse, flags]. flags: 1 NPC at the wheel. */
 export function packCar(car) {
   const wk = car.wk || {};

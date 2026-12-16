@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   TRIAL_COURSE, TRIAL_RULES, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap,
-} from '../js/world3d-trial-logic.js?v=61';
-import { roadSegments } from '../js/world3d-city-logic.js?v=61';
-import { WORLD } from '../js/world3d-logic.js?v=61';
-import { nearestRoadPoint } from '../js/world3d-gps-logic.js?v=61';
+} from '../js/world3d-trial-logic.js?v=62';
+import { roadSegments } from '../js/world3d-city-logic.js?v=62';
+import { WORLD } from '../js/world3d-logic.js?v=62';
+import { nearestRoadPoint } from '../js/world3d-gps-logic.js?v=62';
 
 // Drive a fake car along straight legs through every point of the lap at `speed` m/s.
 function driveLap(st, speed = 20, dt = 0.05) {
@@ -70,7 +70,9 @@ test('V_50 records, saves and labels', () => {
   assert.equal(trialResult(29, 30).record, true);
   assert.equal(cleanTrialSave({ best: 'x' }), null);
   assert.equal(cleanTrialSave({ best: 999 }), null);
-  assert.deepEqual(cleanTrialSave({ best: 30, ghost: [[1, 2, 3], [1, 'a', 2], 5] }), { best: 30, ghost: [[1, 2, 3]] });
+  // V_62: one bad sample drops the whole ghost (filtering shifted later samples in time); clean ghosts stay.
+  assert.deepEqual(cleanTrialSave({ best: 30, ghost: [[1, 2, 3], [1, 'a', 2], 5] }), { best: 30, ghost: [] });
+  assert.deepEqual(cleanTrialSave({ best: 30, ghost: [[1, 2, 3], [4, 5, 6]] }), { best: 30, ghost: [[1, 2, 3], [4, 5, 6]] });
   assert.equal(formatLap(63.456), '1:03.4');
   assert.equal(formatLap(9.95), '0:09.9');
   const y = ghostAt([[0, 0, 3.1], [0, 0, -3.1]], 0.05).yaw;

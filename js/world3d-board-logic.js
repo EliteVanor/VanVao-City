@@ -74,7 +74,9 @@ export function boardPose(b, seat, start, t = 0) {
   const p = boardingProgress(b);
   const c = Math.cos(seat.yaw || 0);
   const s = Math.sin(seat.yaw || 0);
-  const door = { x: seat.x - c * BOARD_POSE.doorM, z: seat.z + s * BOARD_POSE.doorM };
+  // V_62: the car's left is local +x, world (cos, -sin): the driver's seat (local x +0.45) is there.
+  // The door used to be on -x, the passenger side, so the body slid in across the passenger seat.
+  const door = { x: seat.x + c * BOARD_POSE.doorM, z: seat.z - s * BOARD_POSE.doorM };
   const face = Math.atan2(seat.x - door.x, seat.z - door.z);
   const walkEnd = b.jack ? BOARD_POSE.reachEnd : BOARD_POSE.openEnd;
   const inStart = b.jack ? BOARD_POSE.pullEnd : BOARD_POSE.openEnd;
@@ -91,7 +93,7 @@ export function boardPose(b, seat, start, t = 0) {
     // both hands in, then a hard yank backwards
     const k = (p - BOARD_POSE.reachEnd) / (BOARD_POSE.pullEnd - BOARD_POSE.reachEnd);
     const yank = Math.sin(clamp01(k) * Math.PI);
-    return { x: door.x - c * 0.35 * yank, y: start.y, z: door.z + s * 0.35 * yank, yaw: face, // a step back, away from the car
+    return { x: door.x + c * 0.35 * yank, y: start.y, z: door.z - s * 0.35 * yank, yaw: face, // a step back, away from the car
       armL: -1.5 + 1.1 * k, armR: -1.5 + 1.1 * k, legL: -0.35 * yank, legR: 0.35 * yank, lean: -0.32 * yank, phase: 'pull' };
   }
   // slide in: from the door onto the seat, legs up, turning to face ahead

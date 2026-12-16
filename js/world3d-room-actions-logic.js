@@ -8,7 +8,7 @@
 //   counter     : the worker. Opens the shop panel, whose "help" button starts the timing game.
 // The timing game is one game for every kind: a marker sweeps a bar, press when it is in the
 // green zone, three rounds. Each kind gives it its own verb and emoji.
-import { ROOM, PLAYER_RADIUS, resolveInteriorMove } from './world3d-interior-logic.js?v=61';
+import { ROOM, PLAYER_RADIUS, resolveInteriorMove } from './world3d-interior-logic.js?v=62';
 
 export const ROOM_ACTION_RULES = {
   reach: 1.4,          // how close to a spot the prompt shows (m)
@@ -146,11 +146,17 @@ export function createTimingGame(kind, seed = 1, rules = TIMING_GAME) {
 /** Move the marker; it bounces between the ends of the bar. */
 export function stepTimingGame(g, dt, rules = TIMING_GAME) {
   if (!g || g.done) return g;
-  let pos = g.pos + g.dir * rules.speeds[g.round] * Math.max(0, dt || 0);
+  // V_62: a bounded dt and a closed-form bounce (dt = Infinity used to loop forever).
+  const step = Math.min(1, Math.max(0, Number.isFinite(dt) ? dt : 0));
+  let pos = g.pos + g.dir * rules.speeds[g.round] * step;
   let dir = g.dir;
-  while (pos > 1 || pos < 0) {
-    if (pos > 1) { pos = 2 - pos; dir = -1; }
-    if (pos < 0) { pos = -pos; dir = 1; }
+  if (pos > 1 || pos < 0) {
+    const m = ((pos % 2) + 2) % 2; // position along a 0..2 round trip
+    const back = m > 1;
+    pos = back ? 2 - m : m;
+    // Moving forward after the fold means rising (dir 1); the fold flips it.
+    const rising = (g.dir > 0) !== back;
+    dir = rising ? 1 : -1;
   }
   return { ...g, pos, dir };
 }

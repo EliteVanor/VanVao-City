@@ -5,8 +5,8 @@
 // rewards stay personal: a guest who stands in a finished event's ring (or by the pitch for a goal)
 // gets the reward on their own screen.
 
-import { WEATHER_MODES } from './world3d-weather-logic.js?v=61';
-import { STREET_EVENT_TYPES, EVENT_CONFIG } from './world3d-events.js?v=61';
+import { WEATHER_MODES } from './world3d-weather-logic.js?v=62';
+import { STREET_EVENT_TYPES, EVENT_CONFIG } from './world3d-events.js?v=62';
 
 export const WORLD_SYNC = {
   rewardPadM: 4, // a guest this close to a finished event's ring shares the reward
@@ -31,6 +31,8 @@ export function packWeather(ws) {
 
 export function cleanWeather(raw) {
   if (!Array.isArray(raw) || raw.length < 4) return null;
+  // V_62: indexes only (a string such as 'length' or 'constructor' used to pick a non-mode).
+  if (!Number.isInteger(raw[0]) || !Number.isInteger(raw[1])) return null;
   const mode = WEATHER_MODES[raw[0]];
   const active = WEATHER_KINDS[raw[1]];
   if (!mode || !active) return null;
