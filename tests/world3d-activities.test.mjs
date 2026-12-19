@@ -11,7 +11,7 @@ import {
   clampToWorld,
   resolveBuildingCollisions,
   getDistrictAt,
-} from '../js/world3d-logic.js?v=63';
+} from '../js/world3d-logic.js?v=64';
 import {
   FISHING_SPOTS,
   FISH_SPECIES,
@@ -46,14 +46,14 @@ import {
   recordFirework,
   recordLandmarkVisit,
   getCollectionSummary,
-} from '../js/world3d-activities-logic.js?v=63';
+} from '../js/world3d-activities-logic.js?v=64';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // === 1. SPATIAL SAFETY: BOUNDS, LAND (!isWaterPoint), AND ZERO BUILDING COLLISION ===
 
-test('every FISHING_SPOTS, SCENIC_RIDES, FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, and critter spawn is in bounds, !isWaterPoint, and clear of all 180 BUILDINGS', () => {
-  assert.equal(FISHING_SPOTS.length, 6);
+test('every FISHING_SPOTS, SCENIC_RIDES, FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, and critter spawn is in bounds, !isWaterPoint, and clear of all 200 BUILDINGS', () => {
+  assert.equal(FISHING_SPOTS.length, 8);
   for (const spot of FISHING_SPOTS) {
     assert.equal(isWaterPoint(spot.x, spot.z), false, `fishing spot ${spot.id} must be on walkable ground`);
     const clamped = clampToWorld(spot.x, spot.z, 0.72, { allowWater: false });
@@ -72,7 +72,7 @@ test('every FISHING_SPOTS, SCENIC_RIDES, FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, 
     assert.equal(col.hit, false, `ride ${ride.id} collides with a building`);
   }
 
-  assert.equal(FAST_TRAVEL_SPOTS.length, 8);
+  assert.equal(FAST_TRAVEL_SPOTS.length, 12);
   const expectedDistricts = [
     'trung-tam',
     'bai-bien',
@@ -82,6 +82,10 @@ test('every FISHING_SPOTS, SCENIC_RIDES, FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, 
     'pho-dem',
     'san-bay',
     'dam-lay',
+    'ha-noi',
+    'hue-hoi-an',
+    'sai-gon',
+    'ha-long',
   ];
   assert.deepEqual(FAST_TRAVEL_SPOTS.map((s) => s.district), expectedDistricts);
   for (const ft of FAST_TRAVEL_SPOTS) {

@@ -5,8 +5,8 @@
 // rewards stay personal: a guest who stands in a finished event's ring (or by the pitch for a goal)
 // gets the reward on their own screen.
 
-import { WEATHER_MODES } from './world3d-weather-logic.js?v=63';
-import { STREET_EVENT_TYPES, EVENT_CONFIG } from './world3d-events.js?v=63';
+import { WEATHER_MODES } from './world3d-weather-logic.js?v=64';
+import { STREET_EVENT_TYPES, EVENT_CONFIG } from './world3d-events.js?v=64';
 
 export const WORLD_SYNC = {
   rewardPadM: 4, // a guest this close to a finished event's ring shares the reward
@@ -56,7 +56,7 @@ export function cleanEvent(raw) {
   const cfg = EVENT_CONFIG[type];
   return {
     id, type, emoji: cfg.emoji, title: cfg.title, description: cfg.description,
-    x: num(x, -500, 500), y: 0, z: num(z, -500, 500), yaw: num(yaw, -50, 50),
+    x: num(x, -500, 500), y: 0, z: num(z, -500, 640), yaw: num(yaw, -50, 50),
     radius: cfg.radius, timeLeft: num(timeLeft, 0, cfg.timeLimitSec), timeLimitSec: cfg.timeLimitSec,
     progress: num(progress, 0, cfg.targetProgress), targetProgress: cfg.targetProgress, rewardCash: cfg.rewardCash,
   };
@@ -67,7 +67,7 @@ export function cleanEventDone(msg) {
   if (!msg || typeof msg !== 'object') return null;
   if (typeof msg.id !== 'string' || !/^[\w-]{1,40}$/.test(msg.id) || !STREET_EVENT_TYPES.includes(msg.type)) return null;
   const cfg = EVENT_CONFIG[msg.type];
-  return { id: msg.id, type: msg.type, x: num(msg.x, -500, 500), z: num(msg.z, -500, 500), r: cfg.radius, reward: cfg.rewardCash };
+  return { id: msg.id, type: msg.type, x: num(msg.x, -500, 500), z: num(msg.z, -500, 640), r: cfg.radius, reward: cfg.rewardCash };
 }
 
 /** Does this player share a finished event's reward? */
@@ -99,7 +99,7 @@ export function packBall(s) {
 export function cleanBall(raw) {
   if (!Array.isArray(raw) || raw.length < 6 || !raw.slice(0, 6).every((v) => typeof v === 'number' && Number.isFinite(v))) return null;
   return {
-    x: num(raw[0], -500, 500), z: num(raw[1], -500, 500), vx: num(raw[2], -60, 60), vz: num(raw[3], -60, 60),
+    x: num(raw[0], -500, 500), z: num(raw[1], -500, 640), vx: num(raw[2], -60, 60), vz: num(raw[3], -60, 60),
     goals: Math.max(0, Math.min(1e6, raw[4] | 0)), celebrateTimer: num(raw[5], 0, 10),
   };
 }
@@ -117,7 +117,7 @@ export function cleanPropKnock(msg, count = WORLD_SYNC.maxProps) {
   if (!Number.isInteger(msg.i) || msg.i < 0 || msg.i >= count) return null;
   const vals = [msg.cx, msg.cz, msg.cyaw, msg.spd];
   if (!vals.every((v) => typeof v === 'number' && Number.isFinite(v))) return null;
-  return { i: msg.i, carX: num(msg.cx, -500, 500), carZ: num(msg.cz, -500, 500), carYaw: num(msg.cyaw, -50, 50), speed: num(msg.spd, -80, 80) };
+  return { i: msg.i, carX: num(msg.cx, -500, 500), carZ: num(msg.cz, -500, 640), carYaw: num(msg.cyaw, -50, 50), speed: num(msg.spd, -80, 80) };
 }
 
 // ---- police ----

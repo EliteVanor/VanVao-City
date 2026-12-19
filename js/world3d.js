@@ -8,19 +8,19 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=63';
-import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=63';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=63';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=63';
-import { Combat } from './world3d-combat.js?v=63';
-import { Wrecks } from './world3d-wreck.js?v=63';
-import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=63';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=63';
-import { SKINS } from './bodies.js?v=63';
-import { loadJSON, saveJSON } from './storage.js?v=63';
-import { shoulderOffset, lineOfSight } from './world3d-aim-logic.js?v=63';
-import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=63';
-import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=63';
+import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=64';
+import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=64';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=64';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=64';
+import { Combat } from './world3d-combat.js?v=64';
+import { Wrecks } from './world3d-wreck.js?v=64';
+import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=64';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=64';
+import { SKINS } from './bodies.js?v=64';
+import { loadJSON, saveJSON } from './storage.js?v=64';
+import { shoulderOffset, lineOfSight } from './world3d-aim-logic.js?v=64';
+import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=64';
+import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=64';
 import {
   WORLD, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
   INTERIOR_THEMES, STREET_NPC_NAMES,
@@ -35,21 +35,21 @@ import {
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA, roomViewClear,
   buildPropGrid, resolvePropCollisions, viewBlockingProps, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=63';
+} from './world3d-logic.js?v=64';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved, roadSegments,
-} from './world3d-city-logic.js?v=63';
+} from './world3d-city-logic.js?v=64';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=63';
+} from './world3d-tasks.js?v=64';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall, SOCCER_GOAL_REWARD, EVENT_CONFIG,
-} from './world3d-events.js?v=63';
+} from './world3d-events.js?v=64';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -64,23 +64,25 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=63';
-import { WorldMultiplayer } from './world3d-mp.js?v=63';
-import { mapToWorld, pinTap, pinReached, planRoute, nearestRoadPoint, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=63';
-import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES, cleanAccessory } from './world3d-mp-logic.js?v=63';
-import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=63';
-import { packWeather, packEvent, packBall, sharesEventReward, nearestPlayer, wantedTarget, friendKicker, WORLD_SYNC } from './world3d-worldsync-logic.js?v=63';
-import { theftStars, theftStarsToAdd, helisFor, stationCarsFor, pickStationCars, stepHeliChase, WANTED_MAX, CHASE, chaseAim, mayRam, advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, pushApart, slotBehind, assignSlots, separateCars, doorLocked, chaseAvoid, targetAirborne, holdAim, homeAim } from './world3d-police-logic.js?v=63';
-import { startBoarding, stepBoarding, boardingProgress, ejectDue, boardPose } from './world3d-board-logic.js?v=63';
-import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=63';
-import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=63';
-import * as audio from './audio.js?v=63';
-import { buildOutsideVista3D } from './world3d-outside.js?v=63';
+} from './world3d-art.js?v=64';
+import { WorldMultiplayer } from './world3d-mp.js?v=64';
+import { mapToWorld, pinTap, pinReached, planRoute, nearestRoadPoint, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=64';
+import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES, cleanAccessory } from './world3d-mp-logic.js?v=64';
+import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=64';
+import { packWeather, packEvent, packBall, sharesEventReward, nearestPlayer, wantedTarget, friendKicker, WORLD_SYNC } from './world3d-worldsync-logic.js?v=64';
+import { theftStars, theftStarsToAdd, helisFor, stationCarsFor, pickStationCars, stepHeliChase, WANTED_MAX, CHASE, chaseAim, mayRam, advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, pushApart, slotBehind, assignSlots, separateCars, doorLocked, chaseAvoid, targetAirborne, holdAim, homeAim } from './world3d-police-logic.js?v=64';
+import { startBoarding, stepBoarding, boardingProgress, ejectDue, boardPose } from './world3d-board-logic.js?v=64';
+import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=64';
+import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=64';
+import * as audio from './audio.js?v=64';
+import { buildOutsideVista3D } from './world3d-outside.js?v=64';
+import { buildVietnamWorld3D } from './world3d-vietnam.js?v=64';
+import { isInVietnamLandmark, VIETNAM_KARSTS } from './world3d-vietnam-logic.js?v=64';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=63';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=63';
+} from './world3d-weather-logic.js?v=64';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=64';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -89,14 +91,14 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=63';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=63';
-import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=63';
+} from './world3d-activities-logic.js?v=64';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=64';
+import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=64';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=63';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=63';
+} from './world3d-room-actions-logic.js?v=64';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=64';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -194,6 +196,7 @@ const INTERSECTIONS = [
   [0, 0], [112, 0], [-112, 0], [0, -112], [0, 112],
   [112, -112], [112, 112], [-112, -112], [168, 0], [-224, 0],
   [168, -112], [168, 112], [0, 224], [112, 224],
+  [0, 336], [112, 336], [-112, 336], [0, 448], [112, 448],
 ];
 
 const NPC_PALETTE = [
@@ -229,7 +232,7 @@ const PUFF_GEO = new THREE.SphereGeometry(0.32, 6, 5);
 /** V_25: skating is a toy ride, not a sprint: it costs no stamina. */
 function onSkateStamina(toy) { return Boolean(toy?.skateActive || (toy?.speedMultiplier || 1) > 1); }
 
-/** Check whether a world (x, z) point is free of roads, water, all 180 buildings, doorways, and landmarks. */
+/** Check whether a world (x, z) point is free of roads, water, all 200 buildings, doorways, and landmarks. */
 function isWorldSpotClear(x, z, {
   margin = 2.4,
   avoidRoads = true,
@@ -241,14 +244,12 @@ function isWorldSpotClear(x, z, {
   if (isWaterPoint(x, z)) return false;
 
   if (avoidRoads) {
-    for (const rx of WORLD.roadsX) {
-      const zMin = rx === 168 ? -276 : -232;
-      const zMax = rx === -224 ? 120 : rx === 168 ? 232 : 296;
-      if (z >= zMin - 2 && z <= zMax + 2 && Math.abs(x - rx) < 8.4 + margin) return false;
-    }
-    for (const rz of WORLD.roadsZ) {
-      const xMin = rz === 224 ? -120 : -300;
-      if (x >= xMin - 2 && x <= 178 && Math.abs(z - rz) < 8.4 + margin) return false;
+    for (const seg of roadSegments(WORLD)) {
+      if (seg.axis === 'x') {
+        if (z >= seg.min - 2 && z <= seg.max + 2 && Math.abs(x - seg.at) < 8.4 + margin) return false;
+      } else if (x >= seg.min - 2 && x <= seg.max + 2 && Math.abs(z - seg.at) < 8.4 + margin) {
+        return false;
+      }
     }
   }
 
@@ -264,6 +265,7 @@ function isWorldSpotClear(x, z, {
   if (x >= 177 && x <= 196 && z >= -44 && z <= 24) return false; // Boardwalk court & gym
   if (x >= 208 && x <= 288 && z >= -128 && z <= -96) return false; // Roller Coaster + Ferris Wheel
   if (Math.hypot(x - 194, z - 42) < 5.5 || Math.hypot(x - 194, z + 56) < 5.5) return false; // Lifeguard towers
+  if (isInVietnamLandmark(x, z, margin)) return false;
 
   for (const p of PLATFORMS) {
     if (p.roof) continue; // V_18 roofs: props near buildings are fine
@@ -667,7 +669,7 @@ export class World3D {
       ...this.npcs.map((n) => n.mesh?.root),
       ...(this.shopWorkers || []).map((w) => w.mesh?.root || w.root),
       this.taskVisualGroup, this.trialGroup, this.streetEventGroup, this.ferris?.group, this.rollerCoaster,
-      this.observatory, this.cruiseShip, this.soccerBallMesh, this.parachuteMesh,
+      this.observatory, this.cruiseShip, this._vietnamAnimGroup, this.soccerBallMesh, this.parachuteMesh,
       ...(this.buildingLodItems || []).map((it) => it.detailGroup),
       ...(this._vistaRoots || []), ...(this.clouds || []), this.ocean, this.shoreFoam,
     ].filter(Boolean));
@@ -851,13 +853,13 @@ export class World3D {
     this._propItems = [];
     const ext = this.exteriorGroup;
 
-    // 1. Expanded Mainland Grass (500m x 620m: x = -320..180, z = -310..310)
+    // 1. Expanded Mainland Grass (500m x 870m: x = -320..180, z = -310..560)
     const grass = new THREE.Mesh(
-      new THREE.PlaneGeometry(500, 620),
+      new THREE.PlaneGeometry(500, 870),
       new THREE.MeshToonMaterial({ map: crayonTexture('#8fd16a', 1, { border: false, repeat: 44 }) }),
     );
     grass.rotation.x = -Math.PI / 2;
-    grass.position.set(-70, 0, 0);
+    grass.position.set(-70, 0, 125);
     grass.receiveShadow = true;
     ext.add(grass);
 
@@ -944,11 +946,11 @@ export class World3D {
 
     // 5. Golden Ocean Beach (x = 178..208; ocean & animated shore foam are provided by outsideVista)
     const beach = new THREE.Mesh(
-      new THREE.PlaneGeometry(30, 620),
+      new THREE.PlaneGeometry(30, 870),
       new THREE.MeshToonMaterial({ map: crayonTexture('#ffe28a', 2, { border: false, repeat: 24 }) }),
     );
     beach.rotation.x = -Math.PI / 2;
-    beach.position.set(193, 0.03, 0);
+    beach.position.set(193, 0.03, 125);
     beach.receiveShadow = true;
     ext.add(beach);
 
@@ -1067,9 +1069,10 @@ export class World3D {
     };
 
     for (const bx of [-168, -56, 56]) {
-      for (const bz of [-168, -56, 56, 168]) {
+      for (const bz of [-168, -56, 56, 168, 392, 504]) {
         if ((bx === 56 && bz === 56) || (bx === 56 && bz === 168)) continue;
         if (bx === -168 && (bz === -168 || bz === 168)) continue;
+        if (bx === -168 && bz >= 392) continue; // Hồ Hoàn Kiếm & Chùa Một Cột / Khuê Văn Các keep their own paved stone shores
         const sw = new THREE.Mesh(swGeo, sidewalkMat);
         sw.position.set(bx, 0.07, bz);
         sw.receiveShadow = true;
@@ -1078,7 +1081,7 @@ export class World3D {
       }
     }
     const swEastGeo = new THREE.BoxGeometry(36, 0.14, 92);
-    for (const bz of [-168, -56, 56, 168]) {
+    for (const bz of [-168, -56, 56, 168, 392, 504]) {
       const swEast = new THREE.Mesh(swEastGeo, sidewalkMat);
       swEast.position.set(140, 0.07, bz);
       swEast.receiveShadow = true;
@@ -1104,41 +1107,44 @@ export class World3D {
 
     const dashQuads = [];
 
-    // North-South Avenues (`WORLD.roadsX`)
-    for (const rx of WORLD.roadsX) {
-      const zMin = rx === 168 ? -276 : -232;
-      const zMax = rx === -224 ? 120 : rx === 168 ? 232 : 296;
-      const len = zMax - zMin;
-      const cz = (zMin + zMax) / 2;
-      const road = new THREE.Mesh(new THREE.PlaneGeometry(WORLD.roadWidth, len), roadMat);
-      road.rotation.x = -Math.PI / 2;
-      road.position.set(rx, 0.04, cz);
-      road.receiveShadow = true;
-      ext.add(road);
+    // Road Grid (single source of truth: roadSegments(WORLD))
+    for (const seg of roadSegments(WORLD)) {
+      const len = seg.max - seg.min;
+      const mid = (seg.min + seg.max) / 2;
+      if (seg.axis === 'x') {
+        const road = new THREE.Mesh(new THREE.PlaneGeometry(WORLD.roadWidth, len), roadMat);
+        road.rotation.x = -Math.PI / 2;
+        road.position.set(seg.at, 0.04, mid);
+        road.receiveShadow = true;
+        ext.add(road);
 
-      for (let z = zMin + 6; z <= zMax - 6; z += 9) {
-        if (WORLD.roadsZ.some((rz) => Math.abs(z - rz) < 10)) continue;
-        dashQuads.push([rx, 0.06, z, 0.45, 3.6]);
+        for (let z = seg.min + 6; z <= seg.max - 6; z += 9) {
+          if (WORLD.roadsZ.some((rz) => Math.abs(z - rz) < 10)) continue;
+          dashQuads.push([seg.at, 0.06, z, 0.45, 3.6]);
+        }
+      } else {
+        const road = new THREE.Mesh(new THREE.PlaneGeometry(len, WORLD.roadWidth), roadMat);
+        road.rotation.x = -Math.PI / 2;
+        road.position.set(mid, 0.05, seg.at);
+        road.receiveShadow = true;
+        ext.add(road);
+
+        for (let x = seg.min + 6; x <= seg.max - 6; x += 9) {
+          if (WORLD.roadsX.some((rx) => Math.abs(x - rx) < 10)) continue;
+          dashQuads.push([x, 0.07, seg.at, 3.6, 0.45]);
+        }
       }
     }
 
-    // East-West Streets (`WORLD.roadsZ`)
-    for (const rz of WORLD.roadsZ) {
-      const xMin = rz === 224 ? -120 : -300;
-      const xMax = 176;
-      const len = xMax - xMin;
-      const cx = (xMin + xMax) / 2;
-      const road = new THREE.Mesh(new THREE.PlaneGeometry(len, WORLD.roadWidth), roadMat);
-      road.rotation.x = -Math.PI / 2;
-      road.position.set(cx, 0.05, rz);
-      road.receiveShadow = true;
-      ext.add(road);
-
-      for (let x = xMin + 6; x <= xMax - 6; x += 9) {
-        if (WORLD.roadsX.some((rx) => Math.abs(x - rx) < 10)) continue;
-        dashQuads.push([x, 0.07, rz, 3.6, 0.45]);
-      }
-    }
+    // V_64: 10 Iconic Vietnamese Popular Places (static group frozen, animated group skipped from batching/cull)
+    const vn = buildVietnamWorld3D(this.nightGlowList);
+    this._vietnamAnimGroup = vn.animatedGroup;
+    this._vietnamJunkBoats = vn.junkBoats;
+    this._vietnamLanterns = vn.floatingLanterns;
+    this._frozenRoots = this._frozenRoots || [];
+    freezeStatic(vn.staticGroup);
+    this._frozenRoots.push(vn.staticGroup);
+    ext.add(vn.staticGroup, vn.animatedGroup);
 
     // White Crosswalks + Synced Dual-Axis Traffic Lights at Major Intersections!
     // V_57: a zebra on all four sides, on the sidewalk line where walkers cross (CROWD.sidewalkM).
@@ -1221,7 +1227,7 @@ export class World3D {
 
     this.buildingLodItems = [];
     this.friendBillboards = [];
-    this._frozenRoots = [];
+    this._frozenRoots = this._frozenRoots || [];
     this._batchStats = { before: 0, after: 0 };
     BUILDINGS.forEach((b, i) => {
       const mesh = buildBuilding3D(b, i, this.nightGlowList);
@@ -6990,6 +6996,18 @@ export class World3D {
     if (this.rollerCoaster) this.rollerCoaster.update(this.elapsed);
     if (this.observatory) this.observatory.update(this.elapsed);
     if (this.cruiseShip) this.cruiseShip.position.y = 0.1 + Math.sin(this.elapsed * 1.4) * 0.18;
+    if (this._vietnamJunkBoats) {
+      for (const jb of this._vietnamJunkBoats) {
+        jb.mesh.position.y = jb.baseY + Math.sin(this.elapsed * 1.3 + jb.phase) * 0.16;
+        jb.mesh.rotation.z = Math.sin(this.elapsed * 0.9 + jb.phase) * 0.03;
+      }
+    }
+    if (this._vietnamLanterns) {
+      for (const fl of this._vietnamLanterns) {
+        fl.mesh.position.y = fl.baseY + Math.sin(this.elapsed * 2.0 + fl.phase) * 0.05;
+        fl.mesh.position.z = fl.baseZ + Math.sin(this.elapsed * 0.7 + fl.phase) * 0.45;
+      }
+    }
   }
 
   /** V_47 (from _step) 9. Co-Op Network Tick (multi-seat, interiors, accessories, driven vehicle state + Nitro/Drift flags!) */
@@ -7530,9 +7548,9 @@ export class World3D {
     base.width = W;
     base.height = H;
     const g = base.getContext('2d');
-    const scale = W / 720; // fits -320..385 X and -310..310 Z
-    const mx = (wx) => (wx + 325) * scale;
-    const mz = (wz) => (wz + 315) * scale;
+    const scale = W / MAP_FRAME.span;
+    const mx = (wx) => (wx + MAP_FRAME.ox) * scale;
+    const mz = (wz) => (wz + MAP_FRAME.oz) * scale;
 
     // Ocean base
     g.fillStyle = '#56ccf2';
@@ -7586,23 +7604,78 @@ export class World3D {
     g.fillStyle = '#fbf7ec';
     g.fillRect(mx(316), mz(161), 16 * scale, 44 * scale);
 
+    // V_64: Hồ Hoàn Kiếm, Đảo Ngọc Sơn, Tháp Rùa, Cầu Thê Húc & Sông Hoài
+    g.fillStyle = '#2f9e84';
+    g.fillRect(mx(WORLD.hoanKiemLake.minX), mz(WORLD.hoanKiemLake.minZ), (WORLD.hoanKiemLake.maxX - WORLD.hoanKiemLake.minX) * scale, (WORLD.hoanKiemLake.maxZ - WORLD.hoanKiemLake.minZ) * scale);
+    g.fillStyle = '#7ec85c';
+    g.fillRect(mx(-204), mz(376), 28 * scale, 32 * scale);
+    g.fillRect(mx(-242), mz(388), 20 * scale, 20 * scale);
+    g.fillStyle = '#e03a2e';
+    g.fillRect(mx(-178), mz(389), 30 * scale, 6 * scale);
+    g.fillStyle = '#d4b986';
+    g.fillRect(mx(-236), mz(394), 8 * scale, 8 * scale);
+    // Chùa Một Cột + Khuê Văn Các
+    g.fillStyle = '#46b8b0';
+    g.fillRect(mx(-285), mz(491), 26 * scale, 26 * scale);
+    g.fillStyle = '#c9342b';
+    g.fillRect(mx(-277), mz(499), 10 * scale, 10 * scale);
+    g.fillStyle = '#d8ccb8';
+    g.fillRect(mx(-192), mz(487), 48 * scale, 46 * scale);
+    g.fillStyle = '#d43428';
+    g.fillRect(mx(-173), mz(499), 10 * scale, 10 * scale);
+    // Ngọ Môn Huế & Sông Hoài Hội An
+    g.fillStyle = '#b55343';
+    g.fillRect(mx(-78), mz(382), 44 * scale, 20 * scale);
+    g.fillStyle = '#f1c40f';
+    g.fillRect(mx(-64), mz(387), 16 * scale, 10 * scale);
+    g.fillStyle = '#2b8fa8';
+    g.fillRect(mx(-95), mz(497), 78 * scale, 14 * scale);
+    g.fillStyle = '#a84232';
+    g.fillRect(mx(-60), mz(491), 8 * scale, 26 * scale);
+    // Chợ Bến Thành, Landmark 81, Nhà Thờ Đức Bà, Tháp Bitexco
+    g.fillStyle = '#f5dca0';
+    g.fillRect(mx(36), mz(378), 40 * scale, 28 * scale);
+    g.fillStyle = '#5ba4d9';
+    g.fillRect(mx(43), mz(495), 26 * scale, 26 * scale);
+    g.fillStyle = '#b84432';
+    g.fillRect(mx(129), mz(375), 22 * scale, 34 * scale);
+    g.fillStyle = '#4f9fe0';
+    g.fillRect(mx(132), mz(496), 16 * scale, 16 * scale);
+    g.fillStyle = '#ffe14d';
+    g.beginPath();
+    g.arc(mx(128), mz(504), 8 * scale, 0, Math.PI * 2);
+    g.fill();
+    // Cầu Vàng, Đảo Hạ Long, Cầu Tàu & Hòn Trống Mái / núi đá vôi
+    g.fillStyle = '#ffd84a';
+    g.fillRect(mx(WORLD.goldenBridge.minX), mz(WORLD.goldenBridge.minZ + 2), (WORLD.goldenBridge.maxX - WORLD.goldenBridge.minX) * scale, 12 * scale);
+    g.fillStyle = '#ffe599';
+    g.fillRect(mx(WORLD.haLongIsland.minX), mz(WORLD.haLongIsland.minZ), (WORLD.haLongIsland.maxX - WORLD.haLongIsland.minX) * scale, (WORLD.haLongIsland.maxZ - WORLD.haLongIsland.minZ) * scale);
+    g.fillStyle = '#84d168';
+    g.fillRect(mx(WORLD.haLongIsland.minX + 7), mz(WORLD.haLongIsland.minZ + 7), (WORLD.haLongIsland.maxX - WORLD.haLongIsland.minX - 14) * scale, (WORLD.haLongIsland.maxZ - WORLD.haLongIsland.minZ - 14) * scale);
+    g.fillStyle = '#b57b45';
+    g.fillRect(mx(WORLD.haLongDock.minX), mz(WORLD.haLongDock.minZ), (WORLD.haLongDock.maxX - WORLD.haLongDock.minX) * scale, (WORLD.haLongDock.maxZ - WORLD.haLongDock.minZ) * scale);
+    g.fillStyle = '#4ca852';
+    for (const k of VIETNAM_KARSTS) {
+      g.beginPath();
+      g.arc(mx(k.x), mz(k.z), k.r * scale, 0, Math.PI * 2);
+      g.fill();
+    }
+
     // Sân Vận Động Mèowami
     g.fillStyle = '#59c959';
     g.fillRect(mx(39), mz(169), 34 * scale, 22 * scale);
 
-    // Roads
+    // Roads (single source of truth: roadSegments(WORLD))
     g.fillStyle = '#6b6770';
-    for (const rx of WORLD.roadsX) {
-      const zMin = rx === 168 ? -276 : -232;
-      const zMax = rx === -224 ? 120 : rx === 168 ? 232 : 296;
-      g.fillRect(mx(rx - 8), mz(zMin), 16 * scale, (zMax - zMin) * scale);
-    }
-    for (const rz of WORLD.roadsZ) {
-      const xMin = rz === 224 ? -120 : -300;
-      g.fillRect(mx(xMin), mz(rz - 8), (176 - xMin) * scale, 16 * scale);
+    for (const seg of roadSegments(WORLD)) {
+      if (seg.axis === 'x') {
+        g.fillRect(mx(seg.at - 8), mz(seg.min), 16 * scale, (seg.max - seg.min) * scale);
+      } else {
+        g.fillRect(mx(seg.min), mz(seg.at - 8), (seg.max - seg.min) * scale, 16 * scale);
+      }
     }
 
-    // All 180 Buildings (walk-in enterable highlighted in gold!)
+    // All 200 Buildings (walk-in enterable highlighted in gold!)
     for (const b of BUILDINGS) {
       g.fillStyle = b.color;
       g.strokeStyle = b.enterable ? '#ffe14d' : '#26221f';

@@ -1,9 +1,9 @@
 // V_43: map pin (waypoint) and GPS route along the roads. Pure: no DOM, no three.js.
-import { WORLD } from './world3d-logic.js?v=63';
-import { roadSegments } from './world3d-city-logic.js?v=63';
+import { WORLD } from './world3d-logic.js?v=64';
+import { roadSegments } from './world3d-city-logic.js?v=64';
 
 /** The minimap and the full map draw the world at (x + ox) * W / span, (z + oz) * W / span. */
-export const MAP_FRAME = { ox: 325, oz: 315, span: 720 };
+export const MAP_FRAME = { ox: 410, oz: 325, span: 900 };
 
 /** V_48: route colour by what it leads to (pin purple, task cyan like its beam, prize gold). */
 export const NAV_COLORS = { pin: '#c77dff', task: '#4df5ff', prize: '#ffd84a', trial: '#ff944d' };
@@ -219,7 +219,7 @@ export function needsReplan(last, x, z, now) {
 }
 
 /** V_43: the minimap is a radar: zoomed in and centred on the player (north up). */
-export const RADAR = { zoom: 2.6, edgePx: 10 };
+export const RADAR = { zoom: 3.2, edgePx: 10 };
 
 /**
  * Where world points land on a map canvas: px = (x + ox) * k + offX. The full map shows the

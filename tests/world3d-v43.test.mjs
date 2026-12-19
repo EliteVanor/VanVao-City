@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {
   MAP_FRAME, GPS_RULES, mapToWorld, worldToMap, clampPin, pinTap, pinReached,
   nearestRoadPoint, buildRoadGraph, planRoute, routeLength, needsReplan,
-} from '../js/world3d-gps-logic.js?v=63';
-import { WORLD } from '../js/world3d-logic.js?v=63';
-import { roadSegments } from '../js/world3d-city-logic.js?v=63';
+} from '../js/world3d-gps-logic.js?v=64';
+import { WORLD } from '../js/world3d-logic.js?v=64';
+import { roadSegments } from '../js/world3d-city-logic.js?v=64';
 
 const SEGS = roadSegments(WORLD);
 const onRoad = (p) => SEGS.some((s) => (s.axis === 'x'
@@ -20,9 +20,14 @@ test('V_43 map pixels and world points round-trip on any canvas size', () => {
       assert.ok(Math.abs(back.x - x) < 1e-9 && Math.abs(back.z - z) < 1e-9);
     }
   }
-  // Same frame as the map renderer: (x + 325) * W / 720.
-  assert.equal(worldToMap(-325, -315, 720).x, 0);
-  assert.equal(MAP_FRAME.span, 720);
+  // Same frame as the map renderer: (x + 410) * W / 900.
+  assert.equal(worldToMap(-410, -325, 900).x, 0);
+  assert.equal(worldToMap(-410, -325, 900).y, 0);
+  assert.equal(MAP_FRAME.span, 900);
+  for (const [x, z] of [[WORLD.minX, WORLD.minZ], [WORLD.oceanMaxX, WORLD.minZ], [WORLD.minX, WORLD.maxZ], [WORLD.oceanMaxX, WORLD.maxZ]]) {
+    const p = worldToMap(x, z, 520);
+    assert.ok(p.x >= 0 && p.x <= 520 && p.y >= 0 && p.y <= 520, `corner (${x},${z}) inside map (${p.x.toFixed(1)}, ${p.y.toFixed(1)})`);
+  }
 });
 
 test('V_43 a pin stays inside the world; tapping the pin again clears it', () => {
@@ -107,7 +112,7 @@ test('V_43 replanning waits for movement or time', () => {
 });
 
 test('V_43 the radar centres the player and keeps far blips on its rim', async () => {
-  const { mapView, clampBlip, RADAR } = await import('../js/world3d-gps-logic.js?v=63');
+  const { mapView, clampBlip, RADAR } = await import('../js/world3d-gps-logic.js?v=64');
   const v = mapView(156, 156, RADAR.zoom, -150, 80);
   const px = (-150 + MAP_FRAME.ox) * v.k + v.offX;
   const py = (80 + MAP_FRAME.oz) * v.k + v.offY;
@@ -125,7 +130,7 @@ test('V_43 the radar centres the player and keeps far blips on its rim', async (
 });
 
 test('V_43 co-op pin packets are cleaned', async () => {
-  const { cleanPin } = await import('../js/world3d-gps-logic.js?v=63');
+  const { cleanPin } = await import('../js/world3d-gps-logic.js?v=64');
   assert.equal(cleanPin({ clear: true }), null);
   assert.equal(cleanPin({ x: 'a', z: 2 }), undefined);
   assert.equal(cleanPin(null), undefined);
@@ -135,6 +140,6 @@ test('V_43 co-op pin packets are cleaned', async () => {
 });
 
 test('V_48 every goal kind has a route colour', async () => {
-  const { NAV_COLORS } = await import('../js/world3d-gps-logic.js?v=63');
+  const { NAV_COLORS } = await import('../js/world3d-gps-logic.js?v=64');
   for (const k of ['pin', 'task', 'prize']) assert.match(NAV_COLORS[k], /^#[0-9a-f]{6}$/i);
 });
