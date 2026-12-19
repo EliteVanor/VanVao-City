@@ -15,7 +15,7 @@ import {
   badgeSprite,
   signTexture,
   buildSeagull3D,
-} from './world3d-art.js?v=63';
+} from './world3d-art.js?v=64';
 
 const INK_STR = '#26221f';
 const PAPER_STR = '#fbf7ec';
@@ -751,18 +751,18 @@ function buildOceanAndTerrain(targetGroup) {
   const oceanSkirtMat = new THREE.MeshToonMaterial({
     map: crayonTexture('#1f88b8', 12, { border: false, repeat: 88 }),
   });
-  const oceanSkirt = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), oceanSkirtMat);
+  const oceanSkirt = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), oceanSkirtMat);
   oceanSkirt.rotation.x = -Math.PI / 2;
-  oceanSkirt.position.set(350, -0.35, 0);
+  oceanSkirt.position.set(350, -0.35, 125);
   oceanSkirt.receiveShadow = false;
   targetGroup.add(oceanSkirt);
 
   const oceanMat = new THREE.MeshToonMaterial({
     map: crayonTexture('#46c7f0', 3, { border: false, repeat: 44 }),
   });
-  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(420, 960), oceanMat);
+  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(460, 1400), oceanMat);
   ocean.rotation.x = -Math.PI / 2;
-  ocean.position.set(415, -0.05, 0);
+  ocean.position.set(425, -0.05, 125);
   ocean.receiveShadow = false;
   targetGroup.add(ocean);
 
@@ -774,10 +774,10 @@ function buildOceanAndTerrain(targetGroup) {
     map: crayonTexture('#82c85e', 15, { border: false, repeat: 32 }),
   });
 
-  // West (-1050..-320, z=-1050..1050)
-  const westMeadow = new THREE.Mesh(new THREE.PlaneGeometry(730, 2100), meadowMat);
+  // West (-1050..-320, z=-1075..1325)
+  const westMeadow = new THREE.Mesh(new THREE.PlaneGeometry(730, 2400), meadowMat);
   westMeadow.rotation.x = -Math.PI / 2;
-  westMeadow.position.set(-685, -0.04, 0);
+  westMeadow.position.set(-685, -0.04, 125);
   targetGroup.add(westMeadow);
 
   // North (-320..180, z=-1050..-310)
@@ -786,10 +786,10 @@ function buildOceanAndTerrain(targetGroup) {
   northMeadow.position.set(-70, -0.04, -680);
   targetGroup.add(northMeadow);
 
-  // South (-320..180, z=310..1050)
+  // South (-320..180, z=560..1300)
   const southMeadow = new THREE.Mesh(new THREE.PlaneGeometry(500, 740), meadowNorthSouthMat);
   southMeadow.rotation.x = -Math.PI / 2;
-  southMeadow.position.set(-70, -0.04, 680);
+  southMeadow.position.set(-70, -0.04, 930);
   targetGroup.add(southMeadow);
 
   // Seamless sandy coastline extension North & South of playable beach (x=180..205)
@@ -802,20 +802,20 @@ function buildOceanAndTerrain(targetGroup) {
   sandNorth.position.set(192.5, -0.01, -680);
   const sandSouth = new THREE.Mesh(sandSkirtGeo, sandSkirtMat);
   sandSouth.rotation.x = -Math.PI / 2;
-  sandSouth.position.set(192.5, -0.01, 680);
+  sandSouth.position.set(192.5, -0.01, 930);
   targetGroup.add(sandNorth, sandSouth);
 
   // Multi-layer Animated Shore Foam (3 staggered translucent wave strips at x=204..207)
   const foamTex = createFoamStripTexture();
   const shoreFoam = new THREE.Group();
-  shoreFoam.position.set(205, 0, 0);
+  shoreFoam.position.set(205, 0, 125);
   const shoreWaveStrips = [];
   const waveConfigs = [
     { width: 3.4, baseX: -0.2, y: 0.056, baseOp: 0.78, phase: 0.0 },
     { width: 2.6, baseX: 0.6, y: 0.062, baseOp: 0.62, phase: 2.1 },
     { width: 2.1, baseX: 1.4, y: 0.068, baseOp: 0.48, phase: 4.2 },
   ];
-  const waveGeo = new THREE.PlaneGeometry(1, 880);
+  const waveGeo = new THREE.PlaneGeometry(1, 1180);
   for (const wc of waveConfigs) {
     const mat = new THREE.MeshBasicMaterial({
       map: foamTex,
@@ -833,7 +833,7 @@ function buildOceanAndTerrain(targetGroup) {
   }
   targetGroup.add(shoreFoam);
 
-  // Foam Collars around Đảo Đôi Mèo Con (keysNorth: x=248..348 z=-58..22; keysSouth: x=256..352 z=48..120)
+  // Foam Collars around Đảo Đôi Mèo Con & Đảo Hạ Long
   const islandFoamGroup = new THREE.Group();
   const islandFoamStrips = [];
   const collarMat = new THREE.MeshBasicMaterial({
@@ -878,6 +878,7 @@ function buildOceanAndTerrain(targetGroup) {
   };
   addRectFoamCollar(248, 348, -58, 22, false, false);
   addRectFoamCollar(256, 352, 48, 120, false, false);
+  addRectFoamCollar(258, 356, 364, 444, false, false);
   targetGroup.add(islandFoamGroup);
 
   // Shimmering Sun/Moon Water Reflections (InstancedMesh of 28 translucent horizontal shimmer bars)
@@ -958,23 +959,23 @@ function buildMountainsAndWaterfall(targetGroup) {
   const midSpecs = [];
   const farSpecs = [];
 
-  // Helper to place mountain chains strictly outside WORLD bounds (x < -350 or z < -345 or z > 335) and west of ocean (x + r < 175)
+  // Helper to place mountain chains strictly outside WORLD bounds (x < -348 or z < -352 or z > 595) and west of ocean (x + r < 172)
   const isClearForMountain = (x, z, r) => {
     if (x + r * 0.85 > 172) return false;
-    if (x + r * 0.85 > -348 && z + r * 0.85 > -352 && z - r * 0.85 < 342) return false;
+    if (x + r * 0.85 > -348 && z + r * 0.85 > -352 && z - r * 0.85 < 595) return false;
     if (Math.hypot(x + 356, z + 90) < 34 + r * 0.45) return false;
     if (Math.hypot(x + 35, z + 315) < 30 + r * 0.55) return false;
     return true;
   };
 
-  const pushArcRing = (list, count, rxBase, rzBase, xOff, jitter, minH, maxH, minR, maxR) => {
+  const pushArcRing = (list, count, rxBase, rzBase, xOff, zOff, jitter, minH, maxH, minR, maxR) => {
     for (let i = 0; i < count; i++) {
       // Wrap South (0.42*PI) -> SW -> West (PI) -> NW -> North (1.58*PI)
       const u = i / Math.max(1, count - 1);
       const ang = Math.PI * (0.42 + u * 1.16);
       const dJit = (mRand() - 0.5) * jitter;
       const x = Math.cos(ang) * (rxBase + dJit) + xOff;
-      const z = Math.sin(ang) * (rzBase + dJit);
+      const z = Math.sin(ang) * (rzBase + dJit) + zOff;
       const h = minH + mRand() * (maxH - minH);
       const rad = minR + mRand() * (maxR - minR);
       if (!isClearForMountain(x, z, rad)) continue;
@@ -984,14 +985,14 @@ function buildMountainsAndWaterfall(targetGroup) {
     }
   };
 
-  pushArcRing(nearSpecs, 34, 360, 415, -75, 28, 20, 44, 34, 50);
-  pushArcRing(midSpecs, 32, 480, 520, -90, 44, 46, 92, 52, 78);
-  pushArcRing(farSpecs, 28, 630, 660, -105, 58, 88, 155, 76, 112);
+  pushArcRing(nearSpecs, 40, 360, 540, -75, 125, 28, 20, 44, 34, 50);
+  pushArcRing(midSpecs, 36, 480, 645, -90, 125, 44, 46, 92, 52, 78);
+  pushArcRing(farSpecs, 32, 630, 785, -105, 125, 58, 88, 155, 76, 112);
 
-  // Extra scenic foothills framing Sunset Hills, North Runway & South-West
+  // Extra scenic foothills framing Sunset Hills, North Runway & Southern Vietnam expansion
   for (const [x, z, h, r] of [
-    [-405, -240, 34, 40], [-415, 35, 36, 42], [-405, 210, 32, 40],
-    [-210, -405, 36, 42], [55, -408, 32, 40], [-220, 398, 34, 42], [45, 398, 28, 36],
+    [-405, -240, 34, 40], [-415, 35, 36, 42], [-405, 210, 32, 40], [-405, 430, 34, 42],
+    [-210, -405, 36, 42], [55, -408, 32, 40], [-220, 655, 34, 42], [45, 655, 28, 36],
   ]) {
     if (isClearForMountain(x, z, r)) {
       nearSpecs.push({ x, z, h, r, rxScale: 1.0, rzScale: 0.9, yaw: mRand() * 6 });
@@ -1064,12 +1065,12 @@ function buildMountainsAndWaterfall(targetGroup) {
     const u = pRand();
     const ang = Math.PI * (0.43 + u * 1.14);
     const distX = 335 + pRand() * 105;
-    const distZ = 365 + pRand() * 105;
+    const distZ = 490 + pRand() * 105;
     const x = Math.cos(ang) * distX - 55;
-    const z = Math.sin(ang) * distZ;
+    const z = Math.sin(ang) * distZ + 125;
     // Stay strictly outside WORLD bounds, west of coast, and clear of waterfall / sign
     if (x > 160) continue;
-    if (x > -340 && z > -352 && z < 340) continue;
+    if (x > -340 && z > -352 && z < 595) continue;
     if (Math.hypot(x + 356, z + 90) < 28) continue;
     if (Math.hypot(x + 35, z + 315) < 36) continue;
 
@@ -1474,19 +1475,19 @@ function buildArchipelago(targetGroup, nightGlowList) {
   palmFrondInst.instanceMatrix.needsUpdate = true;
   targetGroup.add(palmTrunkInst, palmFrondInst);
 
-  // 4) Distant Bay City Skyline Silhouette across far southern bay (x=230..540, z=490..560)
+  // 4) Distant Bay City Skyline Silhouette across far southern bay (x=230..540, z=740..810)
   const bayLand = new THREE.Mesh(
     new THREE.BoxGeometry(360, 1.4, 95),
     crayonMat('#6ea87e', 81, { border: false }),
   );
-  bayLand.position.set(385, 0.3, 528);
+  bayLand.position.set(385, 0.3, 778);
   targetGroup.add(bayLand);
 
   const skyTowers = [];
   const skRand = seededRand(9090);
   const skylineCols = ['#9eb8e2', '#b8a8de', '#e2b2cf', '#8ecbd8', '#c6b4e6'];
   for (let x = 236; x <= 536; x += 16) {
-    const z = 496 + skRand() * 58;
+    const z = 746 + skRand() * 58;
     const w = 10 + skRand() * 11;
     const d = 10 + skRand() * 11;
     const h = 28 + skRand() * 56;

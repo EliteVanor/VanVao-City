@@ -2,7 +2,7 @@
 // Sự Kiện Đường Phố Động (Dynamic Street Events) và Bài Đăng MeoGram thuần túy.
 // Hoàn toàn không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { PLATFORMS, getGroundHeight, getDistrictAt, resolveBuildingCollisions, clampToWorld } from './world3d-logic.js?v=63';
+import { PLATFORMS, getGroundHeight, getDistrictAt, resolveBuildingCollisions, clampToWorld } from './world3d-logic.js?v=64';
 
 // === 1. BÁNH XE ĐỒ CHƠI BÚT SÁP (4 MÓN ĐỒ CHƠI THÂN THIỆN) ===
 
@@ -320,6 +320,10 @@ export const STREET_EVENT_SPOTS = [
   { x: -168, z: -150, landmark: 'Sân Trung Tâm Nhào Lộn' },
   { x: 0, z: 112, landmark: 'Cổng Khu Đại Học' },
   { x: 112, z: 112, landmark: 'Đại Lộ Khu Đông Nam' },
+  { x: -144, z: 392, landmark: 'Bờ Đông Hồ Hoàn Kiếm' },
+  { x: -56, z: 354, landmark: 'Quảng Trường Ngọ Môn Huế' },
+  { x: 56, z: 422, landmark: 'Quảng Trường Chợ Bến Thành' },
+  { x: 192, z: 400, landmark: 'Chân Cầu Vàng Đà Nẵng' },
 ];
 
 export const EVENT_CONFIG = {

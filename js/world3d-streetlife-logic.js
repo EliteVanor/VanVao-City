@@ -1,7 +1,8 @@
 // Phố Mèo street life: pure placement + state machines (no DOM, no Three.js).
 // Parked scooter rows, sidewalk plastic-stool cafés, Saigon-style power lines with perched birds,
 // plaza pigeon flocks that scatter, ocean sun glints and beach footprints.
-import { WORLD } from './world3d-logic.js?v=63';
+import { WORLD } from './world3d-logic.js?v=64';
+import { roadSegments } from './world3d-city-logic.js?v=64';
 
 /** Small deterministic PRNG so the city looks the same on every visit (and in tests). */
 export function makeRng(seed = 1) {
@@ -14,18 +15,14 @@ export function makeRng(seed = 1) {
   };
 }
 
-/** Road spans copied from the road builder: x-roads run along z, z-roads run along x. */
+/** Road spans shared with the road builder (single source of truth): x-roads run along z, z-roads run along x. */
 export function roadSpans() {
-  const spans = [];
-  for (const rx of WORLD.roadsX) {
-    const zMin = rx === 168 ? -276 : -232;
-    const zMax = rx === -224 ? 120 : rx === 168 ? 232 : 296;
-    spans.push({ axis: 'z', at: rx, from: zMin, to: zMax });
-  }
-  for (const rz of WORLD.roadsZ) {
-    spans.push({ axis: 'x', at: rz, from: rz === 224 ? -120 : -300, to: 176 });
-  }
-  return spans;
+  return roadSegments(WORLD).map((s) => ({
+    axis: s.axis === 'x' ? 'z' : 'x',
+    at: s.at,
+    from: s.min,
+    to: s.max,
+  }));
 }
 
 const nearIntersection = (axis, along, gap = 14) => {
@@ -41,8 +38,8 @@ function sidewalkPoint(span, along, side, offset) {
   return { x: along, z: span.at + side * offset, roadYaw: Math.PI / 2, outYaw: side > 0 ? 0 : Math.PI };
 }
 
-/** Street-life density (one source of truth). V_11: scooter rows cut to about a quarter of V_10. */
-export const STREETLIFE_RULES = { scooterRowChance: 0.12, scooterRowMin: 2, scooterRowMax: 4, cafeChance: 0.13 };
+/** Street-life density (one source of truth). V_64: tuned for expanded southern roads so scooters stay under 260. */
+export const STREETLIFE_RULES = { scooterRowChance: 0.085, scooterRowMin: 2, scooterRowMax: 4, cafeChance: 0.12 };
 
 export const SCOOTER_COLORS = ['#ff5d73', '#4da3ff', '#ffe14d', '#a3e47d', '#ff9ad5', '#fffdf5', '#8f7cff', '#ff9a3c'];
 

@@ -1,7 +1,7 @@
 // Hệ thống Nhiệm Vụ Bút Sáp thuần túy cho Thành Phố Mèowami 3D.
 // Không phụ thuộc DOM hay Three.js; dùng chung dữ liệu địa danh từ world3d-logic.js.
 
-import { BUILDINGS, DISTRICTS, BUILDING_INTERACTIONS } from './world3d-logic.js?v=63';
+import { BUILDINGS, DISTRICTS, BUILDING_INTERACTIONS } from './world3d-logic.js?v=64';
 
 export const TASK_TYPES = ['delivery', 'taxi', 'checkpoint', 'treasure', 'secret_drop'];
 
@@ -59,6 +59,11 @@ const OPEN_ROUTE_SPOTS = [
   { x: -112, y: 0, z: -224, landmark: 'Cổng Sân Bay Meo Air' },
   { x: 60, y: 0, z: -272, landmark: 'Đường Băng Meo Air' },
   { x: -130, y: 0, z: -272, landmark: 'Đầu Đường Băng Meo Air' },
+  { x: -144, y: 0, z: 392, landmark: 'Bờ Đông Hồ Hoàn Kiếm' },
+  { x: -56, y: 0, z: 354, landmark: 'Quảng Trường Ngọ Môn Huế' },
+  { x: 56, y: 0, z: 422, landmark: 'Quảng Trường Chợ Bến Thành' },
+  { x: 192, y: 0, z: 400, landmark: 'Cầu Vàng Đà Nẵng' },
+  { x: 302, y: 0, z: 454, landmark: 'Cầu Tàu Vịnh Hạ Long' },
 ];
 
 const TREASURE_SPOTS = [
@@ -74,6 +79,11 @@ const TREASURE_SPOTS = [
   { x: -252, y: 0, z: 0, landmark: 'Đỉnh Đồi Hoàng Hôn' },
   { x: -145, y: 0, z: 132, landmark: 'Bến Đầm Lầy Cá Sấu Xanh' },
   { x: 192, y: 0, z: -14, landmark: 'Bãi Biển Mèo Vàng' },
+  { x: -144, y: 0, z: 392, landmark: 'Cầu Thê Húc Hồ Hoàn Kiếm' },
+  { x: -56, y: 0, z: 354, landmark: 'Ngọ Môn Huế' },
+  { x: 56, y: 0, z: 422, landmark: 'Chợ Bến Thành' },
+  { x: 192, y: 0, z: 400, landmark: 'Cầu Vàng Đà Nẵng' },
+  { x: 302, y: 0, z: 454, landmark: 'Vịnh Hạ Long' },
   ...BUILDING_TASK_SPOTS.slice(0, 12),
 ];
 

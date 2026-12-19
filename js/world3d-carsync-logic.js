@@ -65,7 +65,7 @@ export function cleanCarRow(row) {
   for (const i of [1, 2, 3, 4, 5, 6, 8]) if (typeof row[i] !== 'number' || !Number.isFinite(row[i])) return null;
   return {
     id,
-    x: num(row[1], -420, 440), y: num(row[2], -5, 120), z: num(row[3], -420, 420),
+    x: num(row[1], -420, 440), y: num(row[2], -5, 120), z: num(row[3], -420, 640),
     yaw: num(row[4], -100, 100), speed: num(row[5], -100, 100),
     hp: num(row[6], 0, 1000), state: st, fuse: num(row[8], 0, 30),
     npc: row[9] === 1,

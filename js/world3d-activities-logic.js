@@ -3,7 +3,7 @@
 // thú cưng sáp màu đi theo, dịch chuyển nhanh 8 khu vực, và Sổ Tay Sinh Vật (Critterpedia).
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { WORLD, clampToWorld, isWaterPoint } from './world3d-logic.js?v=63';
+import { WORLD, clampToWorld, isWaterPoint } from './world3d-logic.js?v=64';
 
 function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
@@ -91,6 +91,26 @@ export const FISHING_SPOTS = [
     castZ: 148,
     zone: 'swamp',
     name: 'Bến Gỗ Đầm Lầy',
+  },
+  {
+    id: 'hoan-kiem-shore',
+    x: -144,
+    y: 0,
+    z: 404,
+    castX: -158,
+    castZ: 404,
+    zone: 'park',
+    name: 'Bờ Đông Hồ Hoàn Kiếm',
+  },
+  {
+    id: 'ha-long-dock',
+    x: 302,
+    y: 0,
+    z: 454,
+    castX: 302,
+    castZ: 474,
+    zone: 'ocean',
+    name: 'Cầu Tàu Vịnh Hạ Long',
   },
 ];
 
@@ -1284,6 +1304,38 @@ export const FAST_TRAVEL_SPOTS = [
     x: -142,
     y: 0,
     z: 132,
+  },
+  {
+    id: 'ha-noi',
+    name: '🐢 Hồ Gươm & Phố Cổ Hà Nội',
+    district: 'ha-noi',
+    x: -144,
+    y: 0,
+    z: 392,
+  },
+  {
+    id: 'hue-hoi-an',
+    name: '🏯 Ngọ Môn Huế & Hội An',
+    district: 'hue-hoi-an',
+    x: -56,
+    y: 0,
+    z: 354,
+  },
+  {
+    id: 'sai-gon',
+    name: '🏙️ Chợ Bến Thành Sài Gòn',
+    district: 'sai-gon',
+    x: 56,
+    y: 0,
+    z: 422,
+  },
+  {
+    id: 'ha-long',
+    name: '🐉 Cầu Vàng & Vịnh Hạ Long',
+    district: 'ha-long',
+    x: 192,
+    y: 0,
+    z: 400,
   },
 ];
 

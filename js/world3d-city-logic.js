@@ -1,4 +1,4 @@
-import { rewardOpensCinema } from './game-logic.js?v=63';
+import { rewardOpensCinema } from './game-logic.js?v=64';
 // Mèowami city layout rules (V_16): which way each building faces, where its door is,
 // its collision walls, civic stations and NPC jobs. Pure data and math: no DOM, no THREE.
 //
@@ -145,7 +145,7 @@ export function roadSegments(world) {
   const segs = [];
   for (const rx of world.roadsX) {
     const zMin = rx === 168 ? -276 : -232;
-    const zMax = rx === -224 ? 120 : rx === 168 ? 232 : 296;
+    const zMax = rx === -224 ? 120 : 536;
     segs.push({ axis: 'x', at: rx, min: zMin, max: zMax });
   }
   for (const rz of world.roadsZ) {
@@ -282,6 +282,8 @@ const THEME_JOBS = {
 const DISTRICT_JOBS = {
   'dai-hoc': ['student', 'student', 'student'], 'cang-meowami': ['worker', 'worker'], 'san-bay': ['worker', 'office'],
   'pho-dem': ['vendor', 'chef'], 'trung-tam': ['office', 'office'], 'bai-bien': ['vendor'],
+  'ha-noi': ['vendor', 'chef', 'elder'], 'hue-hoi-an': ['vendor', 'chef', 'elder'],
+  'sai-gon': ['office', 'vendor', 'chef'], 'ha-long': ['vendor', 'worker'],
 };
 
 /**
@@ -413,6 +415,9 @@ export const TRAFFIC_LOOP_CENTERS = {
   westLoop: [[-224, 0], [-112, 0], [-112, -112], [-224, -112]],
   southLoop: [[0, 112], [-112, 112], [-112, 0], [0, 0]],
   hotelLoop: [[112, 0], [112, -112], [0, -112], [0, 0]],
+  saigonLoop: [[0, 336], [112, 336], [112, 448], [0, 448]],
+  heritageLoop: [[-112, 224], [0, 224], [0, 448], [-112, 448]],
+  coastalSouthLoop: [[112, 224], [168, 224], [168, 448], [112, 448]],
 };
 
 /** How far right of the road centre each kind of vehicle drives (roads are 16 m wide). */
