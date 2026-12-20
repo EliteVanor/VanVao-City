@@ -1630,7 +1630,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   assert.deepEqual(v29.audit, [], 'v29: nothing merged changed after the merge');
   // V_44: building shells and facade kits are frozen (no per-frame matrix work); none of them moved.
   const v44 = await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); let frozen = 0; for (const r of w._frozenRoots) r.traverse((o) => { if (!o.matrixAutoUpdate) frozen++; }); return { frozen, roots: w._frozenRoots.length, audit: w.frozenAudit() }; });
-  assert.ok(v44.roots === 201 && v44.frozen > 5000, `v44: buildings and Vietnam landmarks frozen (${JSON.stringify({ roots: v44.roots, frozen: v44.frozen })})`);
+  assert.ok(v44.roots === 202 && v44.frozen > 5000, `v44: buildings, Vietnam landmarks, and region static props frozen (${JSON.stringify({ roots: v44.roots, frozen: v44.frozen })})`);
   assert.deepEqual(v44.audit, [], 'v44: no frozen building part moved');
   // V_49: a turning drift shows the live combo chip, then banks cash and the DRIFT banner.
   const v49 = await page.evaluate(() => {
