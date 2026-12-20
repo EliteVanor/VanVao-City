@@ -8,21 +8,21 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=66';
-import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=66';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=66';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=66';
-import { Combat } from './world3d-combat.js?v=66';
-import { Wrecks } from './world3d-wreck.js?v=66';
-import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=66';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=66';
-import { SKINS } from './bodies.js?v=66';
-import { loadJSON, saveJSON } from './storage.js?v=66';
-import { shoulderOffset, lineOfSight } from './world3d-aim-logic.js?v=66';
-import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=66';
-import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=66';
+import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=67';
+import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=67';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=67';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=67';
+import { Combat } from './world3d-combat.js?v=67';
+import { Wrecks } from './world3d-wreck.js?v=67';
+import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=67';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=67';
+import { SKINS } from './bodies.js?v=67';
+import { loadJSON, saveJSON } from './storage.js?v=67';
+import { shoulderOffset, lineOfSight } from './world3d-aim-logic.js?v=67';
+import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=67';
+import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=67';
 import {
-  WORLD, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
+  WORLD, DISTRICTS, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
   INTERIOR_THEMES, STREET_NPC_NAMES,
   getDistrictAt, getGroundHeight, isWaterPoint, isOceanSwimPoint, resolveBuildingCollisions,
   stepPlayer, stepVehicle, findNearestCar, findInteriorBuilding,
@@ -35,21 +35,21 @@ import {
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA, roomViewClear,
   buildPropGrid, resolvePropCollisions, viewBlockingProps, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=66';
+} from './world3d-logic.js?v=67';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved, roadSegments,
-} from './world3d-city-logic.js?v=66';
+} from './world3d-city-logic.js?v=67';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=66';
+} from './world3d-tasks.js?v=67';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall, SOCCER_GOAL_REWARD, EVENT_CONFIG,
-} from './world3d-events.js?v=66';
+} from './world3d-events.js?v=67';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -64,25 +64,30 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=66';
-import { WorldMultiplayer } from './world3d-mp.js?v=66';
-import { mapToWorld, pinTap, pinReached, planRoute, nearestRoadPoint, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=66';
-import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES, cleanAccessory } from './world3d-mp-logic.js?v=66';
-import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=66';
-import { packWeather, packEvent, packBall, sharesEventReward, nearestPlayer, wantedTarget, friendKicker, WORLD_SYNC } from './world3d-worldsync-logic.js?v=66';
-import { theftStars, theftStarsToAdd, helisFor, stationCarsFor, pickStationCars, stepHeliChase, WANTED_MAX, CHASE, chaseAim, mayRam, advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, pushApart, slotBehind, assignSlots, separateCars, doorLocked, chaseAvoid, targetAirborne, holdAim, homeAim } from './world3d-police-logic.js?v=66';
-import { startBoarding, stepBoarding, boardingProgress, ejectDue, boardPose } from './world3d-board-logic.js?v=66';
-import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=66';
-import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=66';
-import * as audio from './audio.js?v=66';
-import { buildOutsideVista3D } from './world3d-outside.js?v=66';
-import { buildVietnamWorld3D } from './world3d-vietnam.js?v=66';
-import { isInVietnamLandmark, VIETNAM_KARSTS, VIETNAM_PRECINCT_NPCS, resolveVietnamCollisions } from './world3d-vietnam-logic.js?v=66';
+} from './world3d-art.js?v=67';
+import { WorldMultiplayer } from './world3d-mp.js?v=67';
+import { mapToWorld, pinTap, pinReached, planRoute, nearestRoadPoint, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=67';
+import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES, cleanAccessory } from './world3d-mp-logic.js?v=67';
+import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=67';
+import { packWeather, packEvent, packBall, sharesEventReward, nearestPlayer, wantedTarget, friendKicker, WORLD_SYNC } from './world3d-worldsync-logic.js?v=67';
+import { theftStars, theftStarsToAdd, helisFor, stationCarsFor, pickStationCars, stepHeliChase, WANTED_MAX, CHASE, chaseAim, mayRam, advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, pushApart, slotBehind, assignSlots, separateCars, doorLocked, chaseAvoid, targetAirborne, holdAim, homeAim } from './world3d-police-logic.js?v=67';
+import { startBoarding, stepBoarding, boardingProgress, ejectDue, boardPose } from './world3d-board-logic.js?v=67';
+import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=67';
+import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=67';
+import * as audio from './audio.js?v=67';
+import { buildOutsideVista3D } from './world3d-outside.js?v=67';
+import { buildVietnamWorld3D } from './world3d-vietnam.js?v=67';
+import { isInVietnamLandmark, VIETNAM_KARSTS, VIETNAM_PRECINCT_NPCS, resolveVietnamCollisions } from './world3d-vietnam-logic.js?v=67';
+import {
+  REGION_BEACONS, REGION_THEMES, getRegionTheme, stepRegionMix, blendRegionAtmosphere,
+  cleanUnlockedBeacons, activateRegionBeacon, findNearestBeacon, stepRegionBanner,
+} from './world3d-regions-logic.js?v=67';
+import { buildRegionWorld3D } from './world3d-regions.js?v=67';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=66';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=66';
+} from './world3d-weather-logic.js?v=67';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=67';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -91,21 +96,21 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=66';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=66';
+} from './world3d-activities-logic.js?v=67';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=67';
 import {
   ROOM, buildingFloorLayout, buildingFloorCount,
   floorRoomId, resolveInteriorMove, PLAYER_RADIUS,
-} from './world3d-interior-logic.js?v=66';
+} from './world3d-interior-logic.js?v=67';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=66';
+} from './world3d-room-actions-logic.js?v=67';
 import {
   buildingExteriorSeats, propSeatsFor, streetCafeSeats, landmarkWorldSeats,
   createWorldSpotGrid, queryWorldSpotGrid,
-} from './world3d-seats-logic.js?v=66';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=66';
+} from './world3d-seats-logic.js?v=67';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=67';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -391,6 +396,13 @@ export class World3D {
     this.timePhase = 0.14;
     this.lastSkyKey = '';
     this.nightFactor = 0;
+    // V_67: Regional atmosphere blend, arrival banner state & saved unlocked Waypoint Beacons
+    this.unlockedBeacons = new Set(cleanUnlockedBeacons(loadJSON('w3d-beacons', [])));
+    this._regionMix = { fromId: 'trung-tam', toId: 'trung-tam', t: 1 };
+    this._regionBannerState = { lastId: null, seenAt: Object.create(null), settled: false };
+    this._lastRegionAudioId = 'trung-tam';
+    this._lastRegionQuantKey = '';
+    this._lastRegionMoteRgb = null;
 
     this.baseFov = 58;
     this.cameraMode = 'normal';
@@ -683,7 +695,7 @@ export class World3D {
       ...this.npcs.map((n) => n.mesh?.root),
       ...(this.shopWorkers || []).map((w) => w.mesh?.root || w.root),
       this.taskVisualGroup, this.trialGroup, this.streetEventGroup, this.ferris?.group, this.rollerCoaster,
-      this.observatory, this.cruiseShip, this._vietnamAnimGroup, this.soccerBallMesh, this.parachuteMesh,
+      this.observatory, this.cruiseShip, this._vietnamAnimGroup, this._regionsSys?.animatedGroup, this.soccerBallMesh, this.parachuteMesh,
       ...(this.buildingLodItems || []).map((it) => it.detailGroup),
       ...(this._vistaRoots || []), ...(this.clouds || []), this.ocean, this.shoreFoam,
     ].filter(Boolean));
@@ -1159,6 +1171,17 @@ export class World3D {
     freezeStatic(vn.staticGroup);
     this._frozenRoots.push(vn.staticGroup);
     ext.add(vn.staticGroup, vn.animatedGroup);
+
+    // V_67: All 16 regional biomes, 12 threshold border gates, signature props & 16 Waypoint Beacons
+    this._regionsSys = buildRegionWorld3D(this.nightGlowList, {
+      getGroundHeight: (x, z) => getGroundHeight(x, 0, z, PLATFORMS),
+      isSpotClear: (x, z, o) => isWorldSpotClear(x, z, o),
+    });
+    this._regionsSys.syncBeaconColors(this.unlockedBeacons);
+    this._regionsSys.updateBeacons(0, this.unlockedBeacons, this._reducedMotion);
+    freezeStatic(this._regionsSys.staticGroup);
+    this._frozenRoots.push(this._regionsSys.staticGroup);
+    ext.add(this._regionsSys.staticGroup, this._regionsSys.animatedGroup);
 
     // White Crosswalks + Synced Dual-Axis Traffic Lights at Major Intersections!
     // V_57: a zebra on all four sides, on the sidewalk line where walkers cross (CROWD.sidewalkM).
@@ -5129,12 +5152,24 @@ export class World3D {
   }
 
   _applyTimeOfDay(force = false) {
-    const pal = getTimeOfDayPalette(this.timePhase);
+    const basePal = getTimeOfDayPalette(this.timePhase);
+    const reg = blendRegionAtmosphere(basePal, this._regionMix);
+    const pal = {
+      ...basePal,
+      skyTop: reg.skyTop,
+      skyHorizon: reg.skyHorizon,
+      fog: reg.fog,
+      sunColor: reg.sunColor,
+      hemiSky: reg.hemiSky,
+      hemiGround: reg.hemiGround,
+    };
+    this._lastRegionMoteRgb = reg.moteRgb;
+    this._lastRegionQuantKey = reg.quantKey;
     this.nightFactor = pal.nightFactor || 0;
     const atmos = getWeatherAtmosphere(this.weatherState, pal);
     this._lastAtmos = atmos;
 
-    const key = `${pal.mode}|${pal.skyTop}|${pal.skyHorizon}|${this.weatherState.active}|${Math.round(atmos.rainbowAlpha * 100)}|${atmos.fogNear}|${atmos.puddleBoost}`;
+    const key = `${pal.mode}|${pal.skyTop}|${pal.skyHorizon}|${this.weatherState.active}|${Math.round(atmos.rainbowAlpha * 100)}|${atmos.fogNear}|${atmos.puddleBoost}|${reg.quantKey}`;
     if (!force && key === this.lastSkyKey) return;
     this.lastSkyKey = key;
 
@@ -5142,7 +5177,7 @@ export class World3D {
     this.outsideVista?.setRainbowAlpha?.(atmos.rainbowAlpha);
 
     this.scene.fog.color.set(pal.fog);
-    const fog = fogForDevice(atmos.fogNear, atmos.fogFar, this._isMobile);
+    const fog = fogForDevice(atmos.fogNear * reg.fogNearMul, atmos.fogFar * reg.fogNearMul, this._isMobile);
     this.scene.fog.near = fog.near;
     this.scene.fog.far = fog.far;
     this.sunLight.color.set(pal.sunColor);
@@ -5235,6 +5270,7 @@ export class World3D {
     this._stepToys(dt);
     this._stepActivities(dt);
     this._stepAmbient(dt);
+    this._stepRegions(dt);
     this._stepNetwork(dt);
     this._stepCamera(dt);
     this._stepHud(dt);
@@ -7185,6 +7221,80 @@ export class World3D {
     }
   }
 
+  /** V_67 (from _step): smooth regional atmosphere lerp, arrival banner, audio motif & beacons. */
+  _stepRegions(dt) {
+    const refPos = this.getWorldAnchorPos();
+    const district = this.activeDoorBuilding
+      ? getDistrictAt(this.activeDoorBuilding.x, this.activeDoorBuilding.z)
+      : getDistrictAt(refPos.x, refPos.z);
+    const dId = district?.id || 'trung-tam';
+
+    // 1. Advance smooth sky/fog/light blend across region borders
+    this._regionMix = stepRegionMix(this._regionMix, dId, dt);
+    const qStep = Math.round(this._regionMix.t * 16);
+    const nextQKey = `${this._regionMix.fromId}>${this._regionMix.toId}:${qStep}`;
+    if (nextQKey !== this._lastRegionQuantKey) {
+      this._applyTimeOfDay();
+    }
+
+    // 2. Sync regional music motif immediately on district switch
+    if (dId !== this._lastRegionAudioId) {
+      this._lastRegionAudioId = dId;
+      audio.setRegionTheme(dId);
+    }
+
+    // 3. Debounced region arrival banner + synthesized arrival chime
+    const bannerRes = stepRegionBanner(this._regionBannerState, dId, this.elapsed, {
+      indoors: Boolean(this.activeDoorBuilding),
+    });
+    this._regionBannerState = bannerRes.state;
+    if (bannerRes.trigger) {
+      audio.playRegionChime(dId);
+      this.cb.onRegionEnter?.({
+        ...bannerRes.trigger,
+        unlockedCount: this.unlockedBeacons.size,
+        totalBeacons: REGION_BEACONS.length,
+      });
+    }
+
+    // 4. Animate all 16 Waypoint / Protocol Beacons (3 draw calls total)
+    this._regionsSys?.updateBeacons?.(this.elapsed, this.unlockedBeacons, this._reducedMotion);
+  }
+
+  /** V_67: Activate the nearest Waypoint / Protocol Beacon within interaction range. */
+  activateNearbyBeacon() {
+    if (this.activeDoorBuilding || this.inCar || this.ridingCar || this.activeRide || this._deadLock?.()) return false;
+    const beacon = findNearestBeacon(this.player.x, this.player.z);
+    if (!beacon) return false;
+    const res = activateRegionBeacon([...this.unlockedBeacons], beacon.id);
+    if (!res.isNew) {
+      this.cb.onToast?.(`⚡ Trụ ${beacon.name} đã kết nối (${res.count}/${res.total}) • Mở điện thoại (P) để dịch chuyển!`);
+      return false;
+    }
+    this.unlockedBeacons = new Set(res.unlocked);
+    saveJSON('w3d-beacons', res.unlocked);
+    this.cash = earnCash(this.cash, res.reward);
+    saveJSON('w3d-cash', this.cash);
+    this._regionsSys?.syncBeaconColors?.(this.unlockedBeacons);
+    this._regionsSys?.updateBeacons?.(this.elapsed, this.unlockedBeacons, this._reducedMotion);
+
+    const ft = FAST_TRAVEL_SPOTS.find((s) => s.district === beacon.district);
+    if (ft && !this.collection.landmarks.includes(ft.id)) {
+      const visitRes = recordLandmarkVisit(this.collection, ft.id);
+      if (visitRes.isNew) {
+        this.collection = visitRes.state;
+        this._saveCollection();
+      }
+    }
+    audio.playRegionChime(beacon.district);
+    audio.play('pickup');
+    this.shake?.(0.28);
+    this._showLocalBubble(`⚡ +💵 ${res.reward}!`);
+    this.cb.onToast?.(`⚡ Kích hoạt Trụ ${beacon.name}! (+💵 ${res.reward} • ${res.count}/${res.total})`);
+    this._emitHud();
+    return true;
+  }
+
   /** V_47 (from _step) 9. Co-Op Network Tick (multi-seat, interiors, accessories, driven vehicle state + Nitro/Drift flags!) */
   /** V_56: connected as a guest (the host runs the shared world). */
   _isGuest() { return Boolean(this.mp?.connected && !this.mp.isHost); }
@@ -7455,6 +7565,7 @@ export class World3D {
       nightFactor: this.nightFactor,
       weather: this.weatherState.active,
       reducedMotion: this._reducedMotion,
+      regionMoteRgb: this._lastRegionMoteRgb,
     });
 
     this.outsideVista?.update?.(dt, this.elapsed, {
@@ -7687,7 +7798,20 @@ export class World3D {
         : null,
       petId: this.petId,
       collection: getCollectionSummary(this.collection),
-      district,
+      district: district ? {
+        ...district,
+        code: getRegionTheme(district.id).code,
+        accent: getRegionTheme(district.id).accent,
+        badgeBg: getRegionTheme(district.id).badgeBg,
+        badgeFg: getRegionTheme(district.id).badgeFg,
+      } : null,
+      nearBeacon: (() => {
+        if (!onFoot || this.activeDoorBuilding || this.activeRide) return null;
+        const nb = findNearestBeacon(this.player.x, this.player.z);
+        return nb ? { id: nb.id, name: nb.name, district: nb.district, unlocked: this.unlockedBeacons.has(nb.id) } : null;
+      })(),
+      beaconsUnlocked: this.unlockedBeacons.size,
+      beaconsTotal: REGION_BEACONS.length,
       peersCount: this.remotePlayers.size,
       peers: [...this.remotePlayers.values()].map((rp) => ({ id: rp.id, name: rp.name || 'Bạn chơi' })),
       mpRoom: Boolean(this.mp?.connected), mpHost: Boolean(this.mp?.isHost), pvp: Boolean(this.mp?.pvp),
@@ -7736,6 +7860,19 @@ export class World3D {
     // Mainland Grass
     g.fillStyle = '#9be077';
     g.fillRect(mx(WORLD.minX), mz(WORLD.minZ), (WORLD.beachStartX - WORLD.minX) * scale, (WORLD.maxZ - WORLD.minZ) * scale);
+
+    // V_67: Subtle regional biome tint & dashed sector border for all 16 districts
+    g.save();
+    g.setLineDash([Math.max(3, 6 * scale), Math.max(2, 4 * scale)]);
+    g.lineWidth = Math.max(1.0, 1.5 * scale);
+    for (const d of DISTRICTS) {
+      const rt = getRegionTheme(d.id);
+      g.fillStyle = rt.mapFill;
+      g.fillRect(mx(d.minX), mz(d.minZ), (d.maxX - d.minX) * scale, (d.maxZ - d.minZ) * scale);
+      g.strokeStyle = rt.mapBorder;
+      g.strokeRect(mx(d.minX), mz(d.minZ), (d.maxX - d.minX) * scale, (d.maxZ - d.minZ) * scale);
+    }
+    g.restore();
 
     // Đồi Hoàng Hôn (West)
     g.fillStyle = '#7ec85c';
@@ -8005,6 +8142,59 @@ export class World3D {
       g.beginPath();
       g.arc(pp.x, pp.y - r * 1.6, r * 0.4, 0, Math.PI * 2);
       g.fill();
+    }
+
+    // V_67: All 16 Waypoint / Protocol Beacons (diamond markers) + full-map region sector labels
+    if (!radar) {
+      g.save();
+      g.setLineDash([4, 3]);
+      g.lineWidth = 1.1;
+      g.font = 'bold 10px Pangolin, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      for (const d of DISTRICTS) {
+        const rt = getRegionTheme(d.id);
+        const rx = mx(d.minX);
+        const rz = mz(d.minZ);
+        const rw = (d.maxX - d.minX) * view.k;
+        const rh = (d.maxZ - d.minZ) * view.k;
+        g.strokeStyle = rt.mapBorder;
+        g.strokeRect(rx, rz, rw, rh);
+        const label = `${d.icon} ${rt.code}`;
+        const lx = rx + rw * 0.5;
+        const ly = rz + Math.min(12, rh * 0.22);
+        g.lineWidth = 2.6;
+        g.lineJoin = 'round';
+        g.miterLimit = 2;
+        g.strokeStyle = 'rgba(251, 247, 236, 0.92)';
+        g.setLineDash([]);
+        g.strokeText(label, lx, ly);
+        g.fillStyle = rt.badgeFg;
+        g.fillText(label, lx, ly);
+        g.setLineDash([4, 3]);
+        g.lineWidth = 1.1;
+      }
+      g.restore();
+    }
+    for (const b of REGION_BEACONS) {
+      const rt = getRegionTheme(b.district);
+      const on = this.unlockedBeacons.has(b.id);
+      const bb = blip(b.x, b.z);
+      const sz = (radar ? 4.2 : 4.8) * (on ? 1.15 : 0.92);
+      g.save();
+      g.translate(bb.x, bb.y);
+      g.beginPath();
+      g.moveTo(0, -sz);
+      g.lineTo(sz * 0.78, 0);
+      g.lineTo(0, sz);
+      g.lineTo(-sz * 0.78, 0);
+      g.closePath();
+      g.fillStyle = on ? rt.accent : '#eef2f6';
+      g.fill();
+      g.lineWidth = on ? 1.5 : 1.1;
+      g.strokeStyle = '#26221f';
+      g.stroke();
+      g.restore();
     }
 
     // Local Player Arrow

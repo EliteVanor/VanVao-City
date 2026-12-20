@@ -2,7 +2,7 @@
 // Tối ưu hiệu năng: tối đa 4 draw calls (InstancedMesh & Points), 0 cấp phát bộ nhớ trong update().
 
 import * as THREE from '../vendor/three.module.min.js';
-import { WEATHER_META } from './world3d-weather-logic.js?v=66';
+import { WEATHER_META } from './world3d-weather-logic.js?v=67';
 
 const PETAL_COLORS = ['#ffb3d9', '#ffd1e8', '#ffe4f2', '#fbf7ec', '#ffd6ba', '#ff99c8'];
 const RAIN_COLORS = ['#e8fbff', '#cff5ff', '#b3edff', '#ffffff'];
@@ -518,9 +518,18 @@ export function buildWeatherSystem3D(exteriorGroup, { isMobile = false, reducedM
         const sunGlow = 0.38 + 0.62 * wave;
         const glow = sunGlow + (fireflyGlow - sunGlow) * fireflyMix;
 
-        moteColArray[idx] = (moteSunR[i] + (moteFireflyR[i] - moteSunR[i]) * fireflyMix) * glow;
-        moteColArray[idx + 1] = (moteSunG[i] + (moteFireflyG[i] - moteSunG[i]) * fireflyMix) * glow;
-        moteColArray[idx + 2] = (moteSunB[i] + (moteFireflyB[i] - moteSunB[i]) * fireflyMix) * glow;
+        let rr = moteSunR[i] + (moteFireflyR[i] - moteSunR[i]) * fireflyMix;
+        let rg = moteSunG[i] + (moteFireflyG[i] - moteSunG[i]) * fireflyMix;
+        let rb = moteSunB[i] + (moteFireflyB[i] - moteSunB[i]) * fireflyMix;
+        const rm = ctx?.regionMoteRgb;
+        if (rm && rm.length === 3) {
+          rr += (rm[0] - rr) * 0.4;
+          rg += (rm[1] - rg) * 0.4;
+          rb += (rm[2] - rb) * 0.4;
+        }
+        moteColArray[idx] = rr * glow;
+        moteColArray[idx + 1] = rg * glow;
+        moteColArray[idx + 2] = rb * glow;
       }
 
       motePosAttr.needsUpdate = true;

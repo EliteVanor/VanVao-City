@@ -15,6 +15,34 @@ export function resolveAcMood({ timeMode, weather } = {}) {
   return 'day';
 }
 
+// V_67: Regional musical motifs (pure WebAudio synthesis; zero external assets).
+// Mapped to all 16 districts using pentatonic/major/lydian/dorian scales & cozy instruments.
+const REGION_MUSIC_RAW = {
+  'trung-tam':    { group: 'metro',   instrument: 'rhodes',  scale: [72, 74, 76, 79, 83], chime: [72, 76, 79] },
+  'khu-bu-sap':   { group: 'pastel',  instrument: 'celesta', scale: [74, 76, 78, 81, 83], chime: [74, 78, 81] },
+  'pho-dem':      { group: 'lantern', instrument: 'guitar',  scale: [69, 72, 74, 76, 79], chime: [69, 72, 76] },
+  'san-bay':      { group: 'aero',    instrument: 'rhodes',  scale: [72, 74, 79, 81, 84], chime: [72, 79, 84] },
+  'san-dua':      { group: 'race',    instrument: 'marimba', scale: [67, 71, 74, 76, 79], chime: [67, 74, 79] },
+  'doi-hoang-hon':{ group: 'sunset',  instrument: 'celesta', scale: [70, 74, 77, 79, 82], chime: [70, 74, 79] },
+  'bai-bien':     { group: 'ocean',   instrument: 'marimba', scale: [72, 74, 76, 79, 81], chime: [72, 76, 81] },
+  'ben-giai-tri': { group: 'pastel',  instrument: 'celesta', scale: [72, 76, 79, 81, 84], chime: [72, 76, 84] },
+  'dao-doi':      { group: 'ocean',   instrument: 'marimba', scale: [74, 76, 79, 81, 86], chime: [74, 79, 86] },
+  'dam-lay':      { group: 'swamp',   instrument: 'rhodes',  scale: [65, 68, 70, 72, 75], chime: [65, 70, 75] },
+  'dai-hoc':      { group: 'campus',  instrument: 'guitar',  scale: [69, 71, 74, 76, 81], chime: [69, 74, 76] },
+  'cang-meowami': { group: 'aero',    instrument: 'marimba', scale: [67, 69, 72, 74, 79], chime: [67, 72, 79] },
+  'ha-noi':       { group: 'hanoi',   instrument: 'guitar',  scale: [62, 64, 67, 69, 71], chime: [62, 67, 74] }, // Ngũ cung Bắc Bộ (D-E-G-A-B)
+  'hue-hoi-an':   { group: 'hue',     instrument: 'guitar',  scale: [64, 67, 69, 71, 74], chime: [64, 69, 76] }, // Âm sắc cung đình Huế / Hội An
+  'sai-gon':      { group: 'saigon',  instrument: 'rhodes',  scale: [72, 74, 76, 79, 81], chime: [72, 76, 79] }, // Major-9th rộn ràng Sài Gòn
+  'ha-long':      { group: 'halong',  instrument: 'celesta', scale: [67, 69, 71, 74, 79], chime: [67, 74, 79] }, // Âm hưởng biển ngọc Hạ Long
+};
+
+export const REGION_MUSIC_THEMES = Object.create(null);
+for (const id of Object.keys(REGION_MUSIC_RAW)) REGION_MUSIC_THEMES[id] = REGION_MUSIC_RAW[id];
+
+export function getRegionMusicTheme(districtId) {
+  return (typeof districtId === 'string' && REGION_MUSIC_THEMES[districtId]) || REGION_MUSIC_THEMES['trung-tam'];
+}
+
 // 16 bars x 8 eighth-notes = 128 steps per arrangement.
 // Chords hold 16 bar-level voicings matching Math.floor(step / 8).
 const AC_ARRANGEMENTS = {
@@ -251,6 +279,7 @@ export function createAcBgmEngine(ctx, destGain, noiseBuf) {
   const nBuf = ensureNoiseBuffer(ctx, noiseBuf);
   const activeNodes = new Set();
   let stopped = false;
+  let activeRegionId = 'trung-tam';
 
   const engineOut = ctx.createGain();
   engineOut.gain.value = 1;
@@ -647,6 +676,19 @@ export function createAcBgmEngine(ctx, destGain, noiseBuf) {
     const bas = arr.bass[s];
     const chd = arr.chords[bar] || arr.chords[0];
 
+    // V_67: subtle regional accent motif on sparse beats (zero clash with cozy chords)
+    if (beat === 4 && (bar === 3 || bar === 7 || bar === 11 || bar === 15)) {
+      const rTheme = getRegionMusicTheme(activeRegionId);
+      const note = rTheme.scale[(bar + 1) % rTheme.scale.length];
+      const f = midiToFreq(note);
+      if (f > 0) {
+        if (rTheme.instrument === 'celesta') playCelesta(f, t, stepSec * 2.2, 0.24);
+        else if (rTheme.instrument === 'guitar') playNylonGuitar(f, t, stepSec * 2.0, 0.26);
+        else if (rTheme.instrument === 'marimba') playMarimba(f, t, stepSec * 1.4, 0.26);
+        else playRhodes(f, t, stepSec * 2.0, 0.22);
+      }
+    }
+
     if (arr.id === 'day') {
       if (mel) {
         playNylonGuitar(midiToFreq(mel), t, stepSec * 1.9, 0.72);
@@ -716,6 +758,26 @@ export function createAcBgmEngine(ctx, destGain, noiseBuf) {
     if (isOdd) playCozyPerc('shaker', t, 0.38);
   }
 
+  function setRegionTheme(districtId) {
+    if (typeof districtId === 'string' && REGION_MUSIC_THEMES[districtId]) {
+      activeRegionId = districtId;
+    }
+  }
+
+  function playRegionArrivalChime(districtId = activeRegionId) {
+    armEngine();
+    const theme = getRegionMusicTheme(districtId);
+    const now = safeTime((ctx.currentTime || 0) + 0.02);
+    theme.chime.forEach((note, idx) => {
+      const f = midiToFreq(note);
+      if (f <= 0) return;
+      const at = now + idx * 0.11;
+      if (theme.instrument === 'guitar') playNylonGuitar(f, at, 0.78, 0.34);
+      else if (theme.instrument === 'marimba') playMarimba(f, at, 0.56, 0.34);
+      else playCelesta(f, at, 0.86, 0.3);
+    });
+  }
+
   function stop() {
     if (stopped && activeNodes.size === 0) return;
     stopped = true;
@@ -743,6 +805,8 @@ export function createAcBgmEngine(ctx, destGain, noiseBuf) {
     playCelesta,
     playCozyPerc,
     scheduleStep,
+    setRegionTheme,
+    playRegionArrivalChime,
     stop,
   };
 }

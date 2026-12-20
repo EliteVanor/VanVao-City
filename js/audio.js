@@ -3,12 +3,14 @@
 
 import {
   getAcArrangement,
+  getRegionMusicTheme,
+  midiToFreq,
   resolveAcMood,
   formatNowPlaying,
   createAcBgmEngine,
   createAmbientSoundscape,
-} from './bgm-ac.js?v=66';
-import { loadJSON, saveJSON } from './storage.js?v=66';
+} from './bgm-ac.js?v=67';
+import { loadJSON, saveJSON } from './storage.js?v=67';
 
 let ctx = null;
 let master = null;
@@ -636,6 +638,7 @@ let ambientEnabled = savedAmbient == null ? true : Boolean(savedAmbient);
 
 const bgmMoodContext = { timeMode: 'day', weather: 'sunny', nearWater: false };
 let currentAcMood = resolveAcMood(bgmMoodContext);
+let currentRegionId = 'trung-tam';
 
 function getTargetBgmGain() {
   const active = enabled && bgmWanted && radioStation !== 'off' && !isDocHidden();
@@ -667,6 +670,38 @@ export function setBgmMood(opts = {}) {
 }
 
 export function getBgmMood() { return currentAcMood; }
+
+export function setRegionTheme(districtId) {
+  if (typeof districtId !== 'string' || !districtId) return;
+  currentRegionId = districtId;
+  acEngine?.setRegionTheme?.(districtId);
+}
+
+export function getRegionThemeId() { return currentRegionId; }
+
+export function playRegionChime(districtId = currentRegionId) {
+  if (!enabled || bgmDucked || isDocHidden() || !ctx || ctx.state !== 'running') return;
+  if (radioStation === 'ac' && acEngine?.playRegionArrivalChime) {
+    acEngine.playRegionArrivalChime(districtId);
+    return;
+  }
+  const theme = getRegionMusicTheme(districtId);
+  const now = ctx.currentTime + 0.02;
+  theme.chime.forEach((n, idx) => {
+    const f = midiToFreq(n);
+    if (f <= 0) return;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = theme.instrument === 'marimba' ? 'sine' : 'triangle';
+    o.frequency.setValueAtTime(f, now + idx * 0.11);
+    g.gain.setValueAtTime(0.0001, now + idx * 0.11);
+    g.gain.linearRampToValueAtTime(0.11, now + idx * 0.11 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.11 + 0.65);
+    o.connect(g).connect(master);
+    o.start(now + idx * 0.11);
+    o.stop(now + idx * 0.11 + 0.7);
+  });
+}
 
 export function setBgmVolume(v) {
   bgmVolume = normalizeVolume(v);
@@ -715,7 +750,10 @@ function scheduleBgm() {
   if (bgmNextTime < ctx.currentTime) bgmNextTime = ctx.currentTime + 0.05;
 
   if (radioStation === 'ac') {
-    if (!acEngine) acEngine = createAcBgmEngine(ctx, bgmGain, noise());
+    if (!acEngine) {
+      acEngine = createAcBgmEngine(ctx, bgmGain, noise());
+      acEngine.setRegionTheme?.(currentRegionId);
+    }
     const arr = getAcArrangement(currentAcMood);
     const stepSec = 60 / arr.bpm / 2;
     while (bgmNextTime < ctx.currentTime + 0.22) {
