@@ -6,9 +6,9 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {
   crayonMat, crayonTexture, canvasTexture, addInkOutline, badgeSprite, signTexture,
-} from './world3d-art.js?v=65';
-import { VIETNAM_WORLD_BOXES, VIETNAM_KARSTS, VIETNAM_JUNK_BOATS } from './world3d-vietnam-logic.js?v=65';
-import { batchStaticMeshes } from './world3d-batch.js?v=65';
+} from './world3d-art.js?v=66';
+import { VIETNAM_WORLD_BOXES, VIETNAM_KARSTS, VIETNAM_JUNK_BOATS } from './world3d-vietnam-logic.js?v=66';
+import { batchStaticMeshes } from './world3d-batch.js?v=66';
 
 function makeGlowMat(color, nightGlowList, minOp = 0.28, maxOp = 0.96) {
   const mat = new THREE.MeshBasicMaterial({
@@ -63,6 +63,170 @@ function addRamp(parent, x0, x1, z0, z1, y0, y1, axis, mat, outline = true, thic
   if (outline) addInkOutline(mesh, 32);
   parent.add(mesh);
   return mesh;
+}
+
+// === V_66: Reusable precinct helpers (walls, gates, courtyards, lanterns, benches, stalls) ===
+
+function addWallSeg(parent, x0, z0, x1, z1, h, thick, wallMat, capMat = null, { crenellated = false } = {}) {
+  const dx = x1 - x0;
+  const dz = z1 - z0;
+  const len = Math.hypot(dx, dz);
+  if (len < 0.2) return;
+  const horiz = Math.abs(dx) >= Math.abs(dz);
+  const w = horiz ? len : thick;
+  const d = horiz ? thick : len;
+  const cx = (x0 + x1) * 0.5;
+  const cz = (z0 + z1) * 0.5;
+  addBox(parent, w, h, d, wallMat, cx, h * 0.5, cz, { outline: true });
+  if (capMat) {
+    addBox(parent, horiz ? w + 0.2 : w + 0.35, 0.32, horiz ? d + 0.35 : d + 0.2, capMat, cx, h + 0.16, cz, { outline: false });
+  }
+  if (crenellated && capMat) {
+    const step = 4.2;
+    const count = Math.floor(len / step);
+    for (let i = 0; i <= count; i++) {
+      const t = count ? i / count : 0.5;
+      const mx = x0 + dx * t;
+      const mz = z0 + dz * t;
+      addBox(parent, horiz ? 1.8 : thick + 0.12, 0.65, horiz ? thick + 0.12 : 1.8, wallMat, mx, h + 0.62, mz, { outline: false });
+    }
+  }
+}
+
+/**
+ * Cổng tam quan / cổng thành / cổng quảng trường có 2 trụ đối xứng, mái ngói (hoặc dầm hiện đại),
+ * và biển hiệu tên cổng rõ ràng. `rotY = 0` hướng dọc trục Z, `Math.PI / 2` hướng dọc trục X.
+ */
+function addGateArch(parent, x, z, {
+  span = 10, h = 5.4, pillarW = 1.6, pillarMat, roofMat, trimMat = null,
+  signText = null, signBg = '#ffe14d', signFg = '#9e1f19', rotY = 0,
+  style = 'tiled', glowMat = null,
+} = {}) {
+  const grp = new THREE.Group();
+  grp.position.set(x, 0, z);
+  grp.rotation.y = rotY;
+  const hs = span * 0.5;
+  for (const s of [-1, 1]) {
+    addBox(grp, pillarW, h, pillarW, pillarMat, s * hs, h * 0.5, 0);
+    if (trimMat) addBox(grp, pillarW + 0.45, 0.55, pillarW + 0.45, trimMat, s * hs, 0.28, 0, { outline: false });
+    if (glowMat) {
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 7, 5), glowMat);
+      bulb.position.set(s * hs, h * 0.72, pillarW * 0.62);
+      grp.add(bulb);
+    }
+  }
+  const beamW = span + pillarW + 1.4;
+  if (style === 'modern') {
+    addBox(grp, beamW, 1.0, pillarW + 0.5, roofMat, 0, h + 0.45, 0);
+    if (trimMat) addBox(grp, beamW + 0.4, 0.26, pillarW + 0.7, trimMat, 0, h + 1.08, 0, { outline: false });
+    if (glowMat) addBox(grp, beamW - 0.6, 0.16, 0.2, glowMat, 0, h - 0.05, pillarW * 0.5 + 0.18, { outline: false });
+  } else {
+    // Mái ngói cong 2 tầng kiểu Tam Quan / Cổng Thành cổ
+    addBox(grp, beamW, 0.9, pillarW + 0.6, trimMat || pillarMat, 0, h + 0.2, 0);
+    addBox(grp, beamW + 1.6, 0.55, pillarW + 2.2, roofMat, 0, h + 0.95, 0);
+    addBox(grp, beamW * 0.66, 0.5, pillarW + 1.4, roofMat, 0, h + 1.55, 0);
+    if (trimMat) addBox(grp, beamW * 0.48, 0.34, 0.36, trimMat, 0, h + 1.98, 0, { outline: false });
+    if (style === 'triple') {
+      for (const s of [-1, 1]) {
+        addBox(grp, 1.8, 0.4, 1.8, roofMat, s * hs, h + 1.5, 0, { outline: false });
+      }
+    }
+  }
+  if (signText) {
+    const sMat = new THREE.MeshBasicMaterial({ map: signTexture(signText, signBg, signFg) });
+    const sW = Math.min(beamW * 0.72, 7.6);
+    const sH = 1.45;
+    for (const dir of [1, -1]) {
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(sW, sH), sMat);
+      plane.position.set(0, style === 'modern' ? h + 0.48 : h - 0.08, dir * (pillarW * 0.5 + 0.42));
+      if (dir < 0) plane.rotation.y = Math.PI;
+      grp.add(plane);
+    }
+  }
+  parent.add(grp);
+}
+
+function addLanternString(parent, x0, z0, x1, z1, y, lMats, count = 7) {
+  const ropeMat = crayonMat('#2b2320', 601, { border: false });
+  const dx = x1 - x0;
+  const dz = z1 - z0;
+  const len = Math.hypot(dx, dz);
+  const rope = new THREE.Mesh(new THREE.BoxGeometry(len, 0.06, 0.06), ropeMat);
+  rope.position.set((x0 + x1) * 0.5, y, (z0 + z1) * 0.5);
+  rope.rotation.y = -Math.atan2(dz, dx);
+  parent.add(rope);
+  for (let i = 1; i < count; i++) {
+    const t = i / count;
+    const lx = x0 + dx * t;
+    const lz = z0 + dz * t;
+    const sag = Math.sin(t * Math.PI) * 0.65;
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.38, 7, 5), lMats[i % lMats.length]);
+    orb.position.set(lx, y - 0.38 - sag, lz);
+    parent.add(orb);
+  }
+}
+
+function addCourtyardTree(parent, x, z, trunkMat, leafMat, scale = 1.0, kind = 'round') {
+  addCyl(parent, 0.26 * scale, 0.38 * scale, 3.2 * scale, 6, trunkMat, x, 1.6 * scale, z, { outline: true });
+  if (kind === 'palm') {
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      addBox(parent, 0.72 * scale, 0.14 * scale, 2.5 * scale, leafMat,
+        x + Math.sin(a) * 1.15 * scale, 3.25 * scale, z + Math.cos(a) * 1.15 * scale,
+        { ry: a, rx: 0.38, outline: false });
+    }
+  } else {
+    addCyl(parent, 1.45 * scale, 2.25 * scale, 2.6 * scale, 7, leafMat, x, 3.9 * scale, z, { outline: true });
+  }
+}
+
+function addParkBench(parent, x, z, woodMat, legMat, rotY = 0) {
+  const b = new THREE.Group();
+  b.position.set(x, 0, z);
+  b.rotation.y = rotY;
+  addBox(b, 2.6, 0.14, 0.65, woodMat, 0, 0.62, 0, { outline: false });
+  addBox(b, 2.6, 0.55, 0.14, woodMat, 0, 0.96, -0.26, { outline: false });
+  for (const sx of [-1.0, 1.0]) addBox(b, 0.16, 0.62, 0.58, legMat, sx, 0.31, 0, { outline: false });
+  parent.add(b);
+}
+
+function addIncenseBurner(parent, x, z, bronzeMat, glowMat) {
+  addCyl(parent, 0.95, 1.25, 0.38, 8, crayonMat('#b5aa98', 602), x, 0.25, z, { outline: false });
+  addCyl(parent, 0.65, 0.55, 0.95, 8, bronzeMat, x, 0.92, z, { outline: true });
+  const ember = new THREE.Mesh(new THREE.SphereGeometry(0.32, 7, 5), glowMat);
+  ember.position.set(x, 1.5, z);
+  parent.add(ember);
+}
+
+function addMarketStall(parent, x, z, woodMat, roofMat, glowMat, rotY = 0) {
+  const s = new THREE.Group();
+  s.position.set(x, 0, z);
+  s.rotation.y = rotY;
+  addBox(s, 4.4, 0.95, 2.1, woodMat, 0, 0.55, 0);
+  for (const [px, pz] of [[-2.0, -0.85], [2.0, -0.85], [-2.0, 0.85], [2.0, 0.85]]) {
+    addBox(s, 0.16, 2.8, 0.16, woodMat, px, 1.4, pz, { outline: false });
+  }
+  addBox(s, 4.9, 0.32, 2.8, roofMat, 0, 2.95, 0, { rx: 0.14 });
+  if (glowMat) {
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 5), glowMat);
+    bulb.position.set(0, 2.55, 0.9);
+    s.add(bulb);
+  }
+  parent.add(s);
+}
+
+function addBollardRow(parent, x0, z0, x1, z1, count, mat, glowMat = null) {
+  for (let i = 0; i < count; i++) {
+    const t = count > 1 ? i / (count - 1) : 0.5;
+    const bx = x0 + (x1 - x0) * t;
+    const bz = z0 + (z1 - z0) * t;
+    addCyl(parent, 0.16, 0.2, 0.85, 6, mat, bx, 0.45, bz, { outline: false });
+    if (glowMat) {
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 4), glowMat);
+      cap.position.set(bx, 0.95, bz);
+      parent.add(cap);
+    }
+  }
 }
 
 function createClockFaceTexture() {
@@ -279,6 +443,28 @@ function buildHoanKiem(staticGroup, nightGlowList) {
   addInkOutline(nib, 30);
   g.add(nib);
 
+  // V_66: Lát đá dạo quanh bờ Đông & Bắc/Nam + Cổng Tam Quan Đền Ngọc Sơn + ghế đá
+  const paveMat = crayonMat('#dfd7c8', 603, { border: false });
+  const benchWood = crayonMat('#8c5a36', 604);
+  const ironMat = crayonMat('#2e2b2b', 605);
+  addBox(g, 14, 0.14, 72, paveMat, -142, 0.06, 394, { outline: false });
+  addBox(g, lw + 12, 0.14, 9, paveMat, cx, 0.06, L.minZ - 5, { outline: false });
+  addBox(g, lw + 12, 0.14, 9, paveMat, cx, 0.06, L.maxZ + 5, { outline: false });
+  addGateArch(g, -146, 392, {
+    span: 10, h: 4.8, pillarW: 1.5, pillarMat: vermilion, roofMat: jadeRoof, trimMat: goldMat,
+    signText: 'ĐỀN NGỌC SƠN', signBg: '#ffe14d', signFg: '#b8251e', rotY: Math.PI / 2,
+    style: 'triple', glowMat: warmGlow,
+  });
+  for (const [bx, bz, ry] of [[-256, 353, 0], [-222, 353, 0], [-182, 353, 0], [-256, 435, Math.PI], [-200, 435, Math.PI]]) {
+    addParkBench(g, bx, bz, benchWood, ironMat, ry);
+  }
+  for (const [lx, lz] of [[-266, 357.5], [-216, 357.5], [-164, 357.5], [-266, 430.5], [-216, 430.5], [-164, 430.5]]) {
+    addCyl(g, 0.08, 0.11, 3.6, 5, ironMat, lx, 1.8, lz, { outline: false });
+    const lOrb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 7, 5), warmGlow);
+    lOrb.position.set(lx, 3.7, lz);
+    g.add(lOrb);
+  }
+
   const badge = badgeSprite('🐢 THÁP RÙA • HỒ GƯƠM', { bg: '#c8ffd8', size: 3.4, fontSize: 32, depthTest: true });
   badge.position.set(-232, 16.5, 398);
   g.add(badge);
@@ -293,11 +479,12 @@ function buildOnePillarPagoda(staticGroup, nightGlowList) {
   const cx = -272;
   const cz = 504;
 
-  // Hồ sen vuông
+  // Hồ sen vuông (nâng mặt nước lên 0.145 để nổi rõ trên nền sân đá 0.08)
+  addBox(g, 41, 0.14, 45, crayonMat('#e2d7c2', 606, { border: false }), -271, 0.04, 505.5, { outline: false });
   const pondMat = new THREE.MeshToonMaterial({ map: crayonTexture('#46b8b0', 430, { border: false, repeat: 5 }) });
   const pond = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), pondMat);
   pond.rotation.x = -Math.PI / 2;
-  pond.position.set(cx, 0.045, cz);
+  pond.position.set(cx, 0.145, cz);
   g.add(pond);
 
   const curbMat = crayonMat('#dcd5c7', 431);
@@ -310,8 +497,8 @@ function buildOnePillarPagoda(staticGroup, nightGlowList) {
   const leafMat = crayonMat('#4ea84e', 432);
   const lotusMat = crayonMat('#ff7eb6', 433);
   for (const [ox, oz] of [[-8, -7], [8, -6], [-9, 7], [7, 8], [-2, 9], [9, 1], [-8, 0], [3, -9]]) {
-    addCyl(g, 1.2, 1.2, 0.08, 8, leafMat, cx + ox, 0.09, cz + oz, { outline: false, shadow: false });
-    if (ox % 2 === 0) addCyl(g, 0.25, 0.55, 0.45, 6, lotusMat, cx + ox, 0.3, cz + oz, { outline: true, shadow: false });
+    addCyl(g, 1.2, 1.2, 0.08, 8, leafMat, cx + ox, 0.17, cz + oz, { outline: false, shadow: false });
+    if (ox % 2 === 0) addCyl(g, 0.25, 0.55, 0.45, 6, lotusMat, cx + ox, 0.38, cz + oz, { outline: true, shadow: false });
   }
 
   // Trụ đá trung tâm & kèo gỗ tỏa cánh hoa sen
@@ -332,7 +519,8 @@ function buildOnePillarPagoda(staticGroup, nightGlowList) {
   addRamp(g, cx - 3, cx + 3, 490, 498, 0, 3.8, 'z', redWood);
   // Gian thờ gỗ
   addBox(g, 7.2, 3.6, 7.2, redWood, cx, 5.6, cz);
-  addBox(g, 2.2, 2.4, 0.35, makeGlowMat('#ffe17a', nightGlowList, 0.3, 0.96), cx, 5.1, cz - 3.65, { outline: false });
+  const warmGlow = makeGlowMat('#ffe17a', nightGlowList, 0.3, 0.96);
+  addBox(g, 2.2, 2.4, 0.35, warmGlow, cx, 5.1, cz - 3.65, { outline: false });
   // Mái cong 2 tầng
   addBox(g, 10.6, 0.65, 10.6, roofMat, cx, 7.65, cz);
   addBox(g, 8.2, 0.55, 8.2, roofMat, cx, 8.5, cz);
@@ -342,6 +530,22 @@ function buildOnePillarPagoda(staticGroup, nightGlowList) {
   addInkOutline(spireRoof, 28);
   g.add(spireRoof);
   addCyl(g, 0.14, 0.42, 1.3, 6, goldMat, cx, 11.8, cz);
+
+  // V_66: Tường bao chùa + Cổng Tam Quan + Lư hương đồng + 2 cây bồ đề
+  const wallMat = crayonMat('#f0dfb8', 607);
+  addWallSeg(g, -291, 483.5, -291, 527.5, 2.2, 0.95, wallMat, roofMat);
+  addWallSeg(g, -251, 483.5, -251, 527.5, 2.2, 0.95, wallMat, roofMat);
+  addWallSeg(g, -291, 527.5, -251, 527.5, 2.2, 0.95, wallMat, roofMat);
+  addWallSeg(g, -291, 483.5, -277, 483.5, 2.2, 0.95, wallMat, roofMat);
+  addWallSeg(g, -267, 483.5, -251, 483.5, 2.2, 0.95, wallMat, roofMat);
+  addGateArch(g, -272, 483.5, {
+    span: 10, h: 4.6, pillarW: 1.4, pillarMat: redWood, roofMat, trimMat: goldMat,
+    signText: 'CHÙA MỘT CỘT', signBg: '#ffe14d', signFg: '#9e1f19',
+    style: 'triple', glowMat: warmGlow,
+  });
+  addIncenseBurner(g, -272, 487.8, crayonMat('#7c5a36', 608), warmGlow);
+  addCourtyardTree(g, -286, 520, crayonMat('#6d4c32', 609), crayonMat('#4e9e4a', 610), 1.15);
+  addCourtyardTree(g, -256, 520, crayonMat('#6d4c32', 609), crayonMat('#4e9e4a', 610), 1.15);
 
   const badge = badgeSprite('🪷 CHÙA MỘT CỘT', { bg: '#ffe6f2', size: 3.1, fontSize: 32, depthTest: true });
   badge.position.set(cx, 14.5, cz);
@@ -358,7 +562,7 @@ function buildKhueVanCac(staticGroup, nightGlowList) {
   const cz = 504;
 
   // Sân gạch cổ & Giếng Thiên Quang
-  addBox(g, 48, 0.16, 46, crayonMat('#d8ccb8', 440), cx, 0.08, cz + 6, { outline: false });
+  addBox(g, 55, 0.16, 59, crayonMat('#d8ccb8', 440), cx, 0.08, 510.5, { outline: false });
   const poolMat = new THREE.MeshToonMaterial({ map: crayonTexture('#3baea0', 441, { border: false, repeat: 6 }) });
   const well = new THREE.Mesh(new THREE.PlaneGeometry(14, 12), poolMat);
   well.rotation.x = -Math.PI / 2;
@@ -371,11 +575,12 @@ function buildKhueVanCac(staticGroup, nightGlowList) {
   addBox(g, 0.9, 0.45, 12, curbMat, cx - 7.4, 0.25, cz + 20);
   addBox(g, 0.9, 0.45, 12, curbMat, cx + 7.4, 0.25, cz + 20);
 
-  // 4 Bia Tiến Sĩ trên lưng rùa đá
+  // 8 Bia Tiến Sĩ trên lưng rùa đá hai bên giếng Thiên Quang
   const steleMat = crayonMat('#7d7770', 443);
-  for (const [sx, sz] of [[-14, 18], [-14, 24], [14, 18], [14, 24]]) {
-    addBox(g, 2.2, 0.7, 3.0, crayonMat('#68645d', 444), cx + sx, 0.45, cz + sz);
-    addBox(g, 1.5, 2.6, 0.45, steleMat, cx + sx, 2.0, cz + sz);
+  const turtleBaseMat = crayonMat('#68645d', 444);
+  for (const [sx, sz] of [[-14, 14], [-14, 18.5], [-14, 23], [-14, 27.5], [14, 14], [14, 18.5], [14, 23], [14, 27.5]]) {
+    addBox(g, 2.1, 0.65, 2.6, turtleBaseMat, cx + sx, 0.42, cz + sz);
+    addBox(g, 1.4, 2.4, 0.42, steleMat, cx + sx, 1.9, cz + sz);
   }
 
   // 4 trụ gạch trắng phía dưới (mở thông thoáng)
@@ -424,6 +629,26 @@ function buildKhueVanCac(staticGroup, nightGlowList) {
   addInkOutline(peak, 28);
   g.add(peak);
   addBox(g, 4.0, 0.45, 0.45, goldMat, cx, 13.8, cz);
+
+  // V_66: Tường gạch đỏ son Văn Miếu + Cổng Văn Miếu Môn + Bia Hạ Mã + Lư hương + Cây sân
+  const vmWallMat = crayonMat('#b54b3a', 611);
+  addWallSeg(g, -195.5, 481.5, -195.5, 539.5, 2.6, 1.0, vmWallMat, roofMat);
+  addWallSeg(g, -141.5, 481.5, -141.5, 539.5, 2.6, 1.0, vmWallMat, roofMat);
+  addWallSeg(g, -195.5, 539.5, -141.5, 539.5, 2.6, 1.0, vmWallMat, roofMat);
+  addWallSeg(g, -195.5, 481.5, -173, 481.5, 2.6, 1.0, vmWallMat, roofMat);
+  addWallSeg(g, -163, 481.5, -141.5, 481.5, 2.6, 1.0, vmWallMat, roofMat);
+  addGateArch(g, -168, 481.5, {
+    span: 10, h: 5.2, pillarW: 1.5, pillarMat: redLacquer, roofMat, trimMat: goldMat,
+    signText: 'VĂN MIẾU MÔN', signBg: '#ffe14d', signFg: '#8c1d18',
+    style: 'triple', glowMat: glowGold,
+  });
+  // Hai bia Hạ Mã bên ngoài cổng
+  for (const hx of [-178, -158]) {
+    addBox(g, 1.1, 2.1, 0.45, steleMat, hx, 1.1, 478.2);
+  }
+  addIncenseBurner(g, -168, 490.5, crayonMat('#7c5a36', 612), glowGold);
+  addCourtyardTree(g, -189, 491, crayonMat('#6d4c32', 613), crayonMat('#4e9e4a', 614), 1.1);
+  addCourtyardTree(g, -148, 491, crayonMat('#6d4c32', 613), crayonMat('#4e9e4a', 614), 1.1);
 
   const badge = badgeSprite('📜 KHUÊ VĂN CÁC • VĂN MIẾU', { bg: '#fff0cc', size: 3.3, fontSize: 30, depthTest: true });
   badge.position.set(cx, 16.5, cz);
@@ -515,6 +740,55 @@ function buildNgoMonHue(staticGroup, nightGlowList) {
   sign.position.set(cx, 4.8, cz - 10.15);
   sign.rotation.y = Math.PI;
   g.add(sign);
+
+  // V_66: Quần thể Hoàng Thành Huế — sân gạch cung đình, tường thành răng cưa, 4 lầu canh góc,
+  // Cổng Bắc / Cổng Nam, Kỳ Đài cờ hoàng gia và dãy Cửu Đỉnh đồng
+  addBox(g, 55, 0.04, 79, crayonMat('#d4a782', 615, { border: false }), cx, 0.15, 393, { outline: false });
+  addBox(g, 9.2, 0.05, 78, crayonMat('#dfd2bc', 616, { border: false }), cx, 0.158, 393, { outline: false });
+  // Tường thành gạch đỏ có răng cưa (chừa cổng Bắc & Nam 10m tại x = -61..-51)
+  addWallSeg(g, -83.5, 353.5, -83.5, 432.5, 3.0, 1.1, brickMat, stoneMat, { crenellated: true });
+  addWallSeg(g, -28.5, 353.5, -28.5, 432.5, 3.0, 1.1, brickMat, stoneMat, { crenellated: true });
+  addWallSeg(g, -83.5, 353.5, -61, 353.5, 3.0, 1.1, brickMat, stoneMat, { crenellated: true });
+  addWallSeg(g, -51, 353.5, -28.5, 353.5, 3.0, 1.1, brickMat, stoneMat, { crenellated: true });
+  addWallSeg(g, -83.5, 432.5, -61, 432.5, 3.0, 1.1, brickMat, stoneMat, { crenellated: true });
+  addWallSeg(g, -51, 432.5, -28.5, 432.5, 3.0, 1.1, brickMat, stoneMat, { crenellated: true });
+  // 4 chòi canh góc Hoàng Thành
+  for (const [tx, tz] of [[-83.5, 353.5], [-28.5, 353.5], [-83.5, 432.5], [-28.5, 432.5]]) {
+    addBox(g, 3.6, 4.8, 3.6, brickMat, tx, 2.4, tz);
+    addBox(g, 4.6, 0.55, 4.6, yellowTile, tx, 5.0, tz);
+    const tCap = new THREE.Mesh(new THREE.ConeGeometry(3.0, 1.8, 4), yellowTile);
+    tCap.position.set(tx, 6.1, tz);
+    tCap.rotation.y = Math.PI / 4;
+    addInkOutline(tCap, 28);
+    g.add(tCap);
+  }
+  // Cổng Hoàng Thành Bắc & Cổng Điện Thái Hòa Nam
+  addGateArch(g, cx, 353.5, {
+    span: 10, h: 5.4, pillarW: 1.8, pillarMat: brickMat, roofMat: yellowTile, trimMat: goldMat,
+    signText: 'HOÀNG THÀNH HUẾ', signBg: '#9e1f19', signFg: '#ffe14d',
+    style: 'triple', glowMat: warmGlow,
+  });
+  addGateArch(g, cx, 432.5, {
+    span: 10, h: 5.2, pillarW: 1.7, pillarMat: brickMat, roofMat: greenTile, trimMat: goldMat,
+    signText: 'ĐIỆN THÁI HÒA', signBg: '#9e1f19', signFg: '#ffe14d',
+    style: 'tiled', glowMat: warmGlow,
+  });
+  // Kỳ Đài cờ vàng đỏ bên sân Nam & Cửu Đỉnh đồng tượng trưng
+  const bronzeMat = crayonMat('#6e5538', 617);
+  addBox(g, 3.8, 1.4, 3.8, stoneMat, cx, 0.7, 421.5);
+  addCyl(g, 0.16, 0.24, 14, 7, goldMat, cx, 8.2, 421.5, { outline: false });
+  addBox(g, 4.2, 2.4, 0.14, crayonMat('#e02f28', 618), cx + 2.2, 13.6, 421.5, { outline: false });
+  addBox(g, 1.1, 1.1, 0.18, goldMat, cx + 2.2, 13.6, 421.5, { outline: false });
+  for (const ix of [-68, -62, -50, -44]) {
+    addIncenseBurner(g, ix, 410.5, bronzeMat, warmGlow);
+  }
+  // Cờ phướn đỏ vàng dọc Hoàng Đạo
+  for (const bz of [363, 416]) {
+    for (const bx of [-63, -49]) {
+      addCyl(g, 0.08, 0.1, 5.2, 5, redCol, bx, 2.6, bz, { outline: false });
+      addBox(g, 1.1, 2.4, 0.08, yellowTile, bx + (bx < cx ? -0.6 : 0.6), 4.1, bz, { outline: false });
+    }
+  }
 
   const badge = badgeSprite('🏯 NGỌ MÔN • KINH THÀNH HUẾ', { bg: '#fff3b8', size: 3.6, fontSize: 30, depthTest: true });
   badge.position.set(cx, 17.5, cz);
@@ -608,6 +882,32 @@ function buildHoiAnBridge(staticGroup, animatedGroup, nightGlowList) {
     floatingLanterns.push({ mesh: holder, baseY: 0.21, baseZ: z, phase: i * 0.9 });
   }
 
+  // V_66: Lát đá cuội phố cổ vàng ấm + Cổng Phố Cổ + lan can gỗ đầu phố Bắc
+  // + dây đèn lồng chéo trên cao + 4 sạp Chợ Đêm Hội An phía Nam
+  addBox(g, 82, 0.03, 76, crayonMat('#e6c98a', 619, { border: false }), cx, 0.148, 504, { outline: false });
+  addWallSeg(g, -82, 463, -62, 463, 1.5, 0.9, ochreMat, roofMat);
+  addWallSeg(g, -50, 463, -30, 463, 1.5, 0.9, ochreMat, roofMat);
+  addGateArch(g, cx, 463, {
+    span: 12, h: 4.9, pillarW: 1.4, pillarMat: woodMat, roofMat, trimMat: ochreMat,
+    signText: 'PHỐ CỔ HỘI AN', signBg: '#ffe14d', signFg: '#8c2d19',
+    glowMat: lMats[1],
+  });
+  // Dây đèn lồng lụa chéo rực rỡ phía trên đại lộ từ cổng vào Chùa Cầu và bên Chợ Đêm
+  for (const lz of [473, 482, 521, 532]) {
+    for (const sx of [-70, -42]) {
+      addCyl(g, 0.09, 0.12, 5.4, 5, woodMat, sx, 2.7, lz, { outline: false });
+    }
+    addLanternString(g, -70, lz, -42, lz, 5.3, lMats, 8);
+  }
+  addLanternString(g, -70, 473, -42, 482, 5.6, lMats, 7);
+  addLanternString(g, -42, 473, -70, 482, 5.6, lMats, 7);
+  // 4 sạp gỗ mái ngói Chợ Đêm Hội An phía Nam Sông Hoài + ghế gỗ
+  for (const [sx, sz, ry] of [[-78, 532, Math.PI / 2], [-34, 532, -Math.PI / 2], [-66, 544, Math.PI], [-46, 544, Math.PI]]) {
+    addMarketStall(g, sx, sz, woodMat, roofMat, lMats[Math.abs(sx) % lMats.length], ry);
+  }
+  addParkBench(g, -64, 517, woodMat, stoneMat, Math.PI);
+  addParkBench(g, -48, 517, woodMat, stoneMat, Math.PI);
+
   const badge = badgeSprite('🏮 CHÙA CẦU HỘI AN', { bg: '#ffe1cc', size: 3.3, fontSize: 32, depthTest: true });
   badge.position.set(cx, 10.5, cz);
   g.add(badge);
@@ -680,6 +980,31 @@ function buildBenThanhMarket(staticGroup, nightGlowList) {
   }
   addCyl(g, 0.2, 0.35, 1.4, 6, goldMat, cx, 24.0, cz + 12.2);
 
+  // V_66: Quảng trường Chợ Bến Thành — nền đá cát, bùng binh hoa, Cổng Bắc/Nam và sạp hàng sọc màu
+  addBox(g, 56, 0.04, 80, crayonMat('#e6d7b8', 620, { border: false }), cx, 0.148, 392, { outline: false });
+  // Bùng binh hoa nhỏ phía Nam tháp đồng hồ
+  addCyl(g, 4.4, 4.8, 0.28, 12, crayonMat('#dfd7c8', 621), cx, 0.26, 419.5, { outline: false });
+  addCyl(g, 3.3, 3.5, 0.32, 12, crayonMat('#5eb555', 622), cx, 0.34, 419.5, { outline: false });
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    addCyl(g, 0.45, 0.45, 0.38, 6, awningMats[i % awningMats.length], cx + Math.cos(a) * 1.9, 0.48, 419.5 + Math.sin(a) * 1.9, { outline: false });
+  }
+  addGateArch(g, cx, 431, {
+    span: 14, h: 5.4, pillarW: 1.5, pillarMat: creamWall, roofMat, trimMat: goldMat,
+    signText: 'CHỢ BẾN THÀNH', signBg: '#c9342b', signFg: '#ffe14d', glowMat: lantern,
+  });
+  addGateArch(g, cx, 353, {
+    span: 14, h: 5.4, pillarW: 1.5, pillarMat: creamWall, roofMat, trimMat: goldMat,
+    signText: 'CHỢ BẾN THÀNH', signBg: '#c9342b', signFg: '#ffe14d', glowMat: lantern,
+  });
+  // 4 sạp chợ nhỏ hai bên hông sân chợ (tránh cửa Bắc/Nam & bùng binh)
+  for (const [sx, sz, col, ry] of [
+    [39, 418, awningMats[0], 0], [73, 418, awningMats[1], 0],
+    [39, 366, awningMats[2], Math.PI], [73, 366, awningMats[3], Math.PI],
+  ]) {
+    addMarketStall(g, sx, sz, crayonMat('#b57b45', 623), col, lantern, ry);
+  }
+
   const badge = badgeSprite('🕰️ CHỢ BẾN THÀNH', { bg: '#fff0c2', size: 3.4, fontSize: 32, depthTest: true });
   badge.position.set(cx, 26.8, cz + 12.2);
   g.add(badge);
@@ -740,6 +1065,33 @@ function buildLandmark81(staticGroup, nightGlowList) {
   beacon.position.set(cx, 82.2, cz);
   g.add(beacon);
 
+  // V_66: Công viên SkyPark Landmark 81 — cổng thép hiện đại, hai hồ phản chiếu LED cyan, hàng dừa & trụ đèn
+  addBox(g, 56, 0.04, 72, crayonMat('#85cf69', 624, { border: false }), cx, 0.146, 502, { outline: false });
+  addBox(g, 14, 0.05, 36, crayonMat('#e4eaf2', 625, { border: false }), cx, 0.154, 482, { outline: false });
+  addGateArch(g, cx, 466, {
+    span: 14, h: 6.0, pillarW: 1.5, pillarMat: crayonMat('#354559', 626), roofMat: crayonMat('#e8f4ff', 627),
+    trimMat: crayonMat('#4df5ff', 628), signText: 'LANDMARK 81 • SKYPARK', signBg: '#1c2b4a', signFg: '#4df5ff',
+    style: 'modern', glowMat: ledCyan,
+  });
+  for (const px of [38, 74]) {
+    const curbMat = crayonMat('#e8eef5', 630);
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(10, 16), new THREE.MeshToonMaterial({ map: crayonTexture('#46c6ea', 629, { border: false, repeat: 4 }) }));
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.set(px, 0.195, 480);
+    g.add(pool);
+    addBox(g, 11.2, 0.36, 0.6, curbMat, px, 0.28, 472, { outline: false });
+    addBox(g, 11.2, 0.36, 0.6, curbMat, px, 0.28, 488, { outline: false });
+    addBox(g, 0.6, 0.36, 15.4, curbMat, px - 5.3, 0.28, 480, { outline: false });
+    addBox(g, 0.6, 0.36, 15.4, curbMat, px + 5.3, 0.28, 480, { outline: false });
+  }
+  const trunkM = crayonMat('#7a5438', 631);
+  const palmM = crayonMat('#58c456', 632);
+  for (const [tx, tz] of [[32, 470], [80, 470], [32, 526], [80, 526], [42, 536], [70, 536]]) {
+    addCourtyardTree(g, tx, tz, trunkM, palmM, 1.25, 'palm');
+  }
+  addBollardRow(g, 34, 466, 46, 466, 4, crayonMat('#354559', 626), ledCyan);
+  addBollardRow(g, 66, 466, 78, 466, 4, crayonMat('#354559', 626), ledCyan);
+
   const badge = badgeSprite('🏙️ LANDMARK 81', { bg: '#d6f5ff', size: 4.2, fontSize: 34, depthTest: true });
   badge.position.set(cx, 86, cz);
   g.add(badge);
@@ -797,6 +1149,37 @@ function buildNotreDameSaigon(staticGroup, nightGlowList) {
 
   for (const px of [-6.4, 0, 6.4]) {
     addBox(g, 3.0, 5.2, 0.45, darkPortal, cx + px, 2.6, cz + 15.85, { outline: false });
+  }
+
+  // V_66: Công Trường Công Xã Paris — lát gạch đỏ kem, hàng rào sắt uốn trụ gạch chừa cổng Bắc/Nam/Tây,
+  // bồn hoa & tượng đài đá cẩm thạch (140, 420), đèn cổ & ghế công viên
+  const fenceIron = crayonMat('#353940', 633);
+  const warmLamp = makeGlowMat('#ffe9a8', nightGlowList, 0.3, 0.96);
+  addBox(g, 31, 0.04, 78, crayonMat('#d8b29c', 634, { border: false }), cx, 0.146, 392, { outline: false });
+  addBox(g, 16, 0.05, 16, crayonMat('#efe5d2', 635, { border: false }), cx, 0.152, 420, { outline: false });
+  // Hàng rào bao quanh (thấp 1.7m, chừa cổng Tây z=388..396, Bắc x=136..144, Nam x=135..145)
+  addWallSeg(g, 124.5, 353, 124.5, 388, 1.5, 0.45, fenceIron, trimStone);
+  addWallSeg(g, 124.5, 396, 124.5, 431, 1.5, 0.45, fenceIron, trimStone);
+  addWallSeg(g, 155.5, 353, 155.5, 431, 1.5, 0.45, fenceIron, trimStone);
+  addWallSeg(g, 124.5, 353, 136, 353, 1.5, 0.45, fenceIron, trimStone);
+  addWallSeg(g, 144, 353, 155.5, 353, 1.5, 0.45, fenceIron, trimStone);
+  addWallSeg(g, 124.5, 431, 135, 431, 1.5, 0.45, fenceIron, trimStone);
+  addWallSeg(g, 145, 431, 155.5, 431, 1.5, 0.45, fenceIron, trimStone);
+  addGateArch(g, cx, 431, {
+    span: 10, h: 4.8, pillarW: 1.3, pillarMat: brickRed, roofMat: spireGrey, trimMat: trimStone,
+    signText: 'CÔNG TRƯỜNG ĐỨC BÀ', signBg: '#fff5e0', signFg: '#8c2d19', glowMat: warmLamp,
+  });
+  // Đài kỷ niệm đá cẩm thạch chính giữa bồn hoa trước nhà thờ (140, 420 — chừa vòng r=2.8m cho đàn bồ câu)
+  addCyl(g, 2.1, 2.4, 0.45, 10, crayonMat('#58b55c', 636), cx, 0.35, 420, { outline: false });
+  addBox(g, 1.8, 2.2, 1.8, trimStone, cx, 1.45, 420);
+  addCyl(g, 0.55, 0.72, 1.6, 8, crayonMat('#f7f2e6', 637), cx, 3.35, 420);
+  addParkBench(g, 129, 419, crayonMat('#7c5234', 638), fenceIron, Math.PI / 2);
+  addParkBench(g, 151, 419, crayonMat('#7c5234', 638), fenceIron, -Math.PI / 2);
+  for (const [lx, lz] of [[129, 412], [151, 412], [129, 427], [151, 427]]) {
+    addCyl(g, 0.08, 0.1, 3.8, 5, fenceIron, lx, 1.9, lz, { outline: false });
+    const lOrb = new THREE.Mesh(new THREE.SphereGeometry(0.3, 7, 5), warmLamp);
+    lOrb.position.set(lx, 3.9, lz);
+    g.add(lOrb);
   }
 
   const badge = badgeSprite('⛪ NHÀ THỜ ĐỨC BÀ', { bg: '#ffdcd6', size: 3.4, fontSize: 32, depthTest: true });
@@ -860,6 +1243,30 @@ function buildBitexcoTower(staticGroup, nightGlowList) {
     b.position.set(128 + Math.cos(a) * 8.4, 36.35, cz + Math.sin(a) * 8.4);
     g.add(b);
   }
+
+  // V_66: Phố Đi Bộ Nguyễn Huệ — Bitexco: nền đá hoa cương sáng, dải đèn cyan, cổng chào hiện đại,
+  // đài phun nước hoa sen ánh sáng (140, 479), trụ chắn và ghế gỗ
+  const steelMat = crayonMat('#354559', 639);
+  addBox(g, 32, 0.04, 78, crayonMat('#dce3ec', 640, { border: false }), cx, 0.146, 502, { outline: false });
+  for (const sx of [130, 150]) {
+    addBox(g, 0.28, 0.05, 58, crownGlow, sx, 0.172, 496, { outline: false });
+  }
+  addGateArch(g, cx, 465, {
+    span: 12, h: 5.4, pillarW: 1.4, pillarMat: steelMat, roofMat: finMat,
+    trimMat: crayonMat('#4df5ff', 641), signText: 'PHỐ ĐI BỘ • BITEXCO', signBg: '#1c2b4a', signFg: '#4df5ff',
+    style: 'modern', glowMat: crownGlow,
+  });
+  // Đài phun nước hoa sen ánh sáng
+  addCyl(g, 4.6, 5.0, 0.55, 14, finMat, cx, 0.35, 479, { outline: false });
+  addCyl(g, 3.8, 3.8, 0.12, 14, new THREE.MeshToonMaterial({ map: crayonTexture('#46c6ea', 642, { border: false, repeat: 4 }) }), cx, 0.65, 479, { outline: false });
+  addCyl(g, 0.9, 1.5, 1.2, 8, crayonMat('#ff9ebb', 643), cx, 1.1, 479, { outline: true });
+  const fGlow = new THREE.Mesh(new THREE.SphereGeometry(0.45, 7, 5), crownGlow);
+  fGlow.position.set(cx, 1.95, 479);
+  g.add(fGlow);
+  addBollardRow(g, 126, 465, 132, 465, 3, steelMat, crownGlow);
+  addBollardRow(g, 148, 465, 154, 465, 3, steelMat, crownGlow);
+  addParkBench(g, 129, 479, crayonMat('#8c5a36', 644), steelMat, Math.PI / 2);
+  addParkBench(g, 151, 479, crayonMat('#8c5a36', 644), steelMat, -Math.PI / 2);
 
   const badge = badgeSprite('🪷 THÁP BITEXCO • HELIPAD', { bg: '#d4ecff', size: 3.8, fontSize: 32, depthTest: true });
   badge.position.set(cx, 58.5, cz);
@@ -953,6 +1360,55 @@ function buildGoldenBridgeAndHaLong(staticGroup, animatedGroup, nightGlowList) {
   tiTopRoof.position.set(324, 9.6, 384);
   addInkOutline(tiTopRoof, 28);
   g.add(tiTopRoof);
+
+  // V_66: Cổng Bà Nà Hills (phía Tây Cầu Vàng) + Cổng Đảo Ti Tốp + đường gỗ nối cầu tàu +
+  // cổng bến thuyền Hạ Long + hàng dừa & chòi lá bãi biển + phao đèn dẫn luồng
+  const limeStone = crayonMat('#e2dac8', 645);
+  const teakWood = crayonMat('#9a6235', 646);
+  const tileRed = crayonMat('#b53d2e', 647);
+  // Quảng trường vào Cầu Vàng (x = 182..198, z = 386..414)
+  addBox(g, 16, 0.14, 28, limeStone, 190, 0.06, 400, { outline: false });
+  addGateArch(g, 194, 400, {
+    span: 14, h: 5.4, pillarW: 1.5, pillarMat: limeStone, roofMat: goldRail, trimMat: flowerMat,
+    signText: 'CẦU VÀNG • BÀ NÀ HILLS', signBg: '#fff3b0', signFg: '#7d4d0a', rotY: Math.PI / 2,
+    style: 'tiled', glowMat: globeMat,
+  });
+  for (const bz of [389.5, 410.5]) {
+    addBox(g, 7.2, 0.75, 2.2, mossMat, 187.5, 0.45, bz, { outline: false });
+    addBox(g, 6.2, 0.48, 1.4, flowerMat, 187.5, 0.92, bz, { outline: false });
+  }
+  // Quầy vé nhỏ phía Tây Nam cổng
+  addBox(g, 3.2, 2.8, 3.2, limeStone, 182.5, 1.4, 411.5);
+  addBox(g, 4.0, 0.45, 4.0, goldDeck, 182.5, 3.0, 411.5);
+  // Cổng chào Đảo Ti Tốp phía Đông Cầu Vàng (x = 264, z = 400)
+  addGateArch(g, 264, 400, {
+    span: 14, h: 4.8, pillarW: 1.4, pillarMat: teakWood, roofMat: tileRed, trimMat: goldDeck,
+    signText: 'ĐẢO TI TỐP • HẠ LONG', signBg: '#c8f8ff', signFg: '#1c4d5e', rotY: Math.PI / 2,
+    style: 'triple', glowMat: globeMat,
+  });
+  // Đường lát gỗ nối đầu cầu -> trung tâm đảo -> cầu tàu (ghép sát cạnh, không đè nhau)
+  addBox(g, 42, 0.08, 6.5, teakWood, 285, 0.39, 400, { outline: false });
+  addBox(g, 6.5, 0.08, 38.75, teakWood, 302, 0.39, 422.625, { outline: false });
+  // Cổng bến thuyền Cầu Tàu Hạ Long (302, 442)
+  addGateArch(g, 302, 442, {
+    span: 12, h: 4.5, pillarW: 1.2, pillarMat: teakWood, roofMat: tileRed, trimMat: goldDeck,
+    signText: 'BẾN VỊNH HẠ LONG', signBg: '#c8f8ff', signFg: '#1c4d5e',
+    glowMat: globeMat,
+  });
+  // Hàng dừa nhiệt đới & ghế nghỉ trên Đảo Ti Tốp
+  const hlPalmLeaf = crayonMat('#4fb550', 648);
+  for (const [tx, tz] of [[274, 424], [286, 430], [340, 430], [344, 384], [298, 376]]) {
+    addCourtyardTree(g, tx, tz, teakWood, hlPalmLeaf, 1.2, 'palm');
+  }
+  addParkBench(g, 294, 412, teakWood, limeStone, Math.PI / 2);
+  addParkBench(g, 310, 412, teakWood, limeStone, -Math.PI / 2);
+  // Phao đèn dẫn luồng vịnh Hạ Long
+  for (const [bx, bz] of [[284, 466], [320, 466], [284, 488], [320, 488]]) {
+    addCyl(g, 0.55, 0.72, 0.9, 6, crayonMat('#e5322d', 649), bx, 0.35, bz, { outline: false });
+    const bOrb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 5), globeMat);
+    bOrb.position.set(bx, 1.05, bz);
+    g.add(bOrb);
+  }
 
   // --- CÁC ĐẢO ĐÁ VÔI & HÒN TRỐNG MÁI ---
   const rockMat = crayonMat('#7d827e', 521, { border: false });

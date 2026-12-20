@@ -2,12 +2,12 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=65';
-import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=65';
-import { facadePieces, shade } from './world3d-facade-logic.js?v=65';
-import { mergePieces } from './world3d-kit.js?v=65';
-import { ROOM } from './world3d-interior-logic.js?v=65';
-import { walkInInteriorPlan } from './world3d-seats-logic.js?v=65';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=66';
+import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=66';
+import { facadePieces, shade } from './world3d-facade-logic.js?v=66';
+import { mergePieces } from './world3d-kit.js?v=66';
+import { ROOM } from './world3d-interior-logic.js?v=66';
+import { walkInInteriorPlan } from './world3d-seats-logic.js?v=66';
 
 export const INK_HEX = 0x26221f;
 const INK_STR = '#26221f';
@@ -2174,6 +2174,19 @@ function addJobGear(root, armR, job, hatColor) {
       add(cone, 0, 2.42, 0);
       break;
     }
+    case 'imperial': {
+      const cone = new THREE.Mesh(getConeGeo(0.72, 0.42, 12), crayonMat(hatColor, 2));
+      addInkOutline(cone, 35);
+      add(cone, 0, 2.38, 0);
+      add(detailCyl(0.06, 0.14, 0.28, 6, '#ffd84a', 1, {}, false), 0, 2.66, 0);
+      add(tiny(0.66, 0.1, 0.66, '#b82924'), 0, 2.21, 0);
+      break;
+    }
+    case 'turban': {
+      add(detailCyl(0.46, 0.48, 0.24, 12, hatColor, 1, {}, false), 0, 2.28, 0);
+      add(tiny(0.56, 0.07, 0.56, '#ffd84a'), 0, 2.18, 0);
+      break;
+    }
     default:
       break;
   }
@@ -2207,6 +2220,33 @@ function addJobGear(root, armR, job, hatColor) {
       case 'tie': add(tiny(0.1, 0.5, 0.03, '#e5322d'), 0, 1.2, 0.24); break;
       case 'briefcase': add(detailBox(0.5, 0.36, 0.14, '#5a3c26', 1), 0, -0.48, 0.05, armR); break;
       case 'cane': add(detailCyl(0.04, 0.04, 1.0, 5, '#8b5e3c', 1, {}, false), 0, -0.6, 0.12, armR); break;
+      case 'gold_sash': {
+        const sash = tiny(0.18, 0.96, 0.5, '#ffd84a');
+        sash.rotation.z = 0.55;
+        add(sash, 0, 1.12, 0.01);
+        break;
+      }
+      case 'robe':
+        add(tiny(0.84, 0.72, 0.52, job.shirt || '#2b5876'), 0, 0.56, 0);
+        add(tiny(0.86, 0.08, 0.54, '#ffd84a'), 0, 0.25, 0);
+        break;
+      case 'halberd':
+        add(detailCyl(0.04, 0.045, 2.55, 6, '#9e2620', 1, {}, false), 0.1, 0.38, 0.18, armR);
+        add(tiny(0.24, 0.48, 0.05, '#ffd84a'), 0.1, 1.62, 0.18, armR);
+        add(tiny(0.18, 0.12, 0.08, '#e5322d'), 0.1, 1.36, 0.18, armR);
+        break;
+      case 'scroll': {
+        const sc = detailCyl(0.07, 0.07, 0.5, 8, '#fff2c2', 1, {}, false);
+        sc.rotation.z = Math.PI / 2;
+        add(sc, 0, -0.35, 0.18, armR);
+        break;
+      }
+      case 'hand_lantern': {
+        add(detailCyl(0.02, 0.02, 0.28, 4, '#26221f', 1, {}, false), 0, -0.42, 0.2, armR);
+        const bulb = new THREE.Mesh(getSphereGeo(0.18, 8, 6), getBasicMat('#ff5b5c'));
+        add(bulb, 0, -0.62, 0.2, armR);
+        break;
+      }
       default: break;
     }
   }
@@ -3195,6 +3235,41 @@ export function buildBuilding3D(bWorld, indexOrGlow = 0, nightGlowList = null) {
     );
     mural.rotation.y = side * (Math.PI / 2);
     detailGroup.add(mural);
+  }
+
+  // V_66: Vietnam precinct architectural accents matching surrounding landmarks
+  if (b.vnTheme && !isHotel) {
+    if (b.vnTheme === 'hanoi' || b.vnTheme === 'hue' || b.vnTheme === 'hoian') {
+      const pitchH = Math.min(4.6, Math.max(2.6, Math.min(b.w, b.d) * 0.42));
+      const ridgeCol = b.vnTheme === 'hue' ? '#ffd84a' : (b.vnTheme === 'hoian' ? '#f0c44d' : '#c9342b');
+      const ridge = detailBox(Math.min(b.w * 0.56, 6.2), 0.36, 0.42, ridgeCol, roofSeed, {}, false);
+      ridge.position.set(0, b.h + pitchH - 0.15, 0);
+      g.add(ridge);
+      if (b.vnTheme === 'hoian') {
+        const frieze = detailBox(b.w + 0.36, 0.45, b.d + 0.36, '#7d3d28', roofSeed, {}, false);
+        frieze.position.y = b.h - 0.18;
+        g.add(frieze);
+      }
+      // Door-flanking silk lanterns (warm night glow, zero outline overhead)
+      const lanCol = b.vnTheme === 'hoian' ? '#ff5b5c' : (b.vnTheme === 'hue' ? '#ffe14d' : '#ff7b3b');
+      const lanMat = getBasicMat(lanCol);
+      for (const sx of [-2.4, 2.4]) {
+        const orb = new THREE.Mesh(getSphereGeo(0.28, 7, 5), lanMat);
+        orb.position.set(sx, 3.2, b.d / 2 + 0.55);
+        detailGroup.add(orb);
+      }
+    } else if (b.vnTheme === 'saigon_modern') {
+      const strip = new THREE.Mesh(getBoxGeo(b.w + 0.3, 0.28, b.d + 0.3), getBasicMat('#4df5ff'));
+      strip.position.y = b.h - 0.35;
+      g.add(strip);
+    } else if (b.vnTheme === 'halong') {
+      const lanMat = getBasicMat('#ffe17a');
+      for (const sx of [-2.6, 2.6]) {
+        const orb = new THREE.Mesh(getSphereGeo(0.26, 7, 5), lanMat);
+        orb.position.set(sx, 3.1, b.d / 2 + 0.55);
+        detailGroup.add(orb);
+      }
+    }
   }
 
   // Rooftop Label Signboard (kept visible on root for clear landmark navigation)

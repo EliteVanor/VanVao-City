@@ -1,4 +1,4 @@
-import { rewardOpensCinema } from './game-logic.js?v=65';
+import { rewardOpensCinema } from './game-logic.js?v=66';
 // Mèowami city layout rules (V_16): which way each building faces, where its door is,
 // its collision walls, civic stations and NPC jobs. Pure data and math: no DOM, no THREE.
 //
@@ -267,6 +267,22 @@ export const NPC_JOBS = {
     name: 'Cư dân lớn tuổi', shirt: '#c9b38a', pants: '#6b5a4a', hat: '#b9b2a6', hatShape: 'none', extras: ['cane'],
     lines: ['Ngày xưa phố này toàn ruộng…', 'Đi chậm thôi con!', 'Tập dưỡng sinh không?'],
   },
+  imperial_guard: {
+    name: 'Cấm vệ quân', shirt: '#b82924', pants: '#3a2420', hat: '#e6b83a', hatShape: 'imperial', extras: ['gold_sash', 'belt', 'halberd'],
+    lines: ['Hoàng Thành nghiêm trang, giữ trật tự nhé!', 'Đi ngay cổng chính để vào sân Ngọ Môn!', 'Cấm vệ canh gác ngày đêm!'],
+  },
+  scholar: {
+    name: 'Nhà nho', shirt: '#2b5876', pants: '#f5ecd7', hat: '#26221f', hatShape: 'turban', extras: ['robe', 'scroll'],
+    lines: ['Hiền tài là nguyên khí của quốc gia!', 'Bia tiến sĩ lưu danh ngàn đời!', 'Khuê Văn Các soi bóng giếng Thiên Quang!'],
+  },
+  heritage_keeper: {
+    name: 'Người giữ phố cổ', shirt: '#d98a2b', pants: '#4a3728', hat: '#e8c070', hatShape: 'conical', extras: ['gold_sash', 'hand_lantern'],
+    lines: ['Giữ gìn mái ngói rêu phong nhé bạn!', 'Chiều tối đèn lồng lung linh cả con phố!', 'Mời ghé tham quan di tích cổ!'],
+  },
+  security_guard: {
+    name: 'Bảo vệ khu vực', shirt: '#eef5fc', pants: '#1c2b4a', hat: '#1c2b4a', hatShape: 'cap', extras: ['badge', 'belt', 'radio'],
+    lines: ['Chào mừng quý khách tới tham quan!', 'Cần chỉ đường cứ hỏi mình nha!', 'Khu vực luôn an toàn và sạch đẹp!'],
+  },
 };
 
 export const NPC_JOB_IDS = Object.keys(NPC_JOBS);
@@ -282,8 +298,8 @@ const THEME_JOBS = {
 const DISTRICT_JOBS = {
   'dai-hoc': ['student', 'student', 'student'], 'cang-meowami': ['worker', 'worker'], 'san-bay': ['worker', 'office'],
   'pho-dem': ['vendor', 'chef'], 'trung-tam': ['office', 'office'], 'bai-bien': ['vendor'],
-  'ha-noi': ['vendor', 'chef', 'elder'], 'hue-hoi-an': ['vendor', 'chef', 'elder'],
-  'sai-gon': ['office', 'vendor', 'chef'], 'ha-long': ['vendor', 'worker'],
+  'ha-noi': ['vendor', 'chef', 'scholar', 'heritage_keeper'], 'hue-hoi-an': ['vendor', 'heritage_keeper', 'imperial_guard', 'elder'],
+  'sai-gon': ['office', 'vendor', 'security_guard', 'chef'], 'ha-long': ['vendor', 'security_guard', 'heritage_keeper'],
 };
 
 /**

@@ -17,11 +17,11 @@ import {
   stepWanted, addWantedStar, getTimeOfDayPalette,
   normalizeRoomCode, generateRoomCode, isWaterPoint, spendCash, earnCash,
   NPC_FACE_VARIANTS, pickNpcFaceVariant,
-} from '../js/world3d-logic.js?v=65';
-import { doorPoint } from '../js/world3d-city-logic.js?v=65';
-import { TASK_TYPES, generateRandomTask } from '../js/world3d-tasks.js?v=65';
-import { TOY_ITEMS, STREET_EVENT_TYPES, STREET_EVENT_SPOTS, spawnStreetEvent } from '../js/world3d-events.js?v=65';
-import { DEFAULT_REWARDS } from '../js/defaults.js?v=65';
+} from '../js/world3d-logic.js?v=66';
+import { doorPoint } from '../js/world3d-city-logic.js?v=66';
+import { TASK_TYPES, generateRandomTask } from '../js/world3d-tasks.js?v=66';
+import { TOY_ITEMS, STREET_EVENT_TYPES, STREET_EVENT_SPOTS, spawnStreetEvent } from '../js/world3d-events.js?v=66';
+import { DEFAULT_REWARDS } from '../js/defaults.js?v=66';
 
 // === 1. MAP EXPANSION & 12 DISTRICTS ===
 
