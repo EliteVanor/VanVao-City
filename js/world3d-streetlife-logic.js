@@ -1,8 +1,8 @@
 // Phố Mèo street life: pure placement + state machines (no DOM, no Three.js).
 // Parked scooter rows, sidewalk plastic-stool cafés, Saigon-style power lines with perched birds,
 // plaza pigeon flocks that scatter, ocean sun glints and beach footprints.
-import { WORLD } from './world3d-logic.js?v=65';
-import { roadSegments } from './world3d-city-logic.js?v=65';
+import { WORLD } from './world3d-logic.js?v=66';
+import { roadSegments } from './world3d-city-logic.js?v=66';
 
 /** Small deterministic PRNG so the city looks the same on every visit (and in tests). */
 export function makeRng(seed = 1) {
@@ -131,6 +131,7 @@ export const PIGEON_PLAZAS = [
   { x: 28, z: -26, count: 8, rMin: 1.5, rMax: 6.5 }, // VIP pink carpet plaza
   { x: 188, z: 110, count: 7, rMin: 1.0, rMax: 5.0 }, // beach sand
   { x: -56, z: 56, count: 7, rMin: 1.0, rMax: 6.0 },
+  { x: 140, z: 420, count: 10, rMin: 2.8, rMax: 6.2 }, // Công Trường Công Xã Paris — Nhà Thờ Đức Bà
 ];
 
 export const PIGEON_RULES = { scareRadius: 5.5, flyTime: 5.5, settleTime: 1.2, height: 7 };

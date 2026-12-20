@@ -9,7 +9,7 @@
 //   'cx' cylinder lying along local x (water tanks, pipes)
 // `glow` pieces are drawn with the night-glow material (lit windows, lamps, signs).
 
-import { localDims } from './world3d-city-logic.js?v=65';
+import { localDims } from './world3d-city-logic.js?v=66';
 
 /** Small stable hash → 0..1, so every player sees the same details. */
 export function hash01(...n) {
@@ -167,7 +167,11 @@ export function facadePieces(b) {
       boxOn(f, u, y + winH / 2 + 0.3, 0.32, winW + 0.7, 0.12, 0.64, accent);
     } else if (arch === 'villa' || arch === 'shophouse') {
       if (f === 'F' || (f !== 'B' && hash01(seed, idx, 7) < 0.5)) {
-        const sc = arch === 'villa' ? (seed % 2 ? '#3fa34d' : '#4da6ff') : accent;
+        const sc = b.vnTheme === 'hanoi' || b.vnTheme === 'saigon_colonial'
+          ? '#2d6b45'
+          : (b.vnTheme === 'hue' || b.vnTheme === 'hoian')
+            ? '#7d3d28'
+            : (arch === 'villa' ? (seed % 2 ? '#3fa34d' : '#4da6ff') : accent);
         for (const s of [-1, 1]) {
           boxOn(f, u + s * (winW / 2 + 0.36), y, 0.14, 0.62, winH + 0.2, 0.08, sc);
           for (let k = -2; k <= 2; k++) boxOn(f, u + s * (winW / 2 + 0.36), y + k * winH * 0.18, 0.19, 0.5, 0.05, 0.03, shade(sc, 0.75));
@@ -181,8 +185,9 @@ export function facadePieces(b) {
       boxOn(f, u, y + winH / 2 + 0.3, 0.14, winW + 0.6, 0.18, 0.26, trim);
       boxOn(f, u, y + winH / 2 + 0.5, 0.14, winW * 0.5, 0.18, 0.24, trim);
     }
-    // AC unit hanging under some windows (Vietnam street classic)
-    if (row.upper && f !== 'F' && arch !== 'civic' && hash01(seed, idx, row.floor, 3) < 0.28) {
+    // AC unit hanging under some windows (skip on Huế/Hội An heritage buildings)
+    const noAc = b.vnTheme === 'hue' || b.vnTheme === 'hoian';
+    if (!noAc && row.upper && f !== 'F' && arch !== 'civic' && hash01(seed, idx, row.floor, 3) < 0.28) {
       boxOn(f, u + winW * 0.55, y - winH / 2 - 0.62, 0.38, 0.95, 0.62, 0.48, '#efeee8');
       boxOn(f, u + winW * 0.55, y - winH / 2 - 0.62, 0.63, 0.6, 0.4, 0.03, DARK_METAL);
       boxOn(f, u + winW * 0.55, y - winH / 2 - 0.98, 0.3, 0.9, 0.06, 0.5, DARK_METAL);
