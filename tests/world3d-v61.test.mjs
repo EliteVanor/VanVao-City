@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   CHASE, POLICE_RESPONSE, doorLocked, chaseAvoid, targetAirborne, holdAim, homeAim, advanceRoute,
-} from '../js/world3d-police-logic.js?v=64';
-import { BOARD_RULES, boardDelay, startBoarding, stepBoarding, boardingProgress } from '../js/world3d-board-logic.js?v=64';
-import { planRoute, edgeKey } from '../js/world3d-gps-logic.js?v=64';
-import { trafficLanes, nearestLaneEntry, roadSegments } from '../js/world3d-city-logic.js?v=64';
-import { WORLD, BUILDINGS, resolveBuildingCollisions } from '../js/world3d-logic.js?v=64';
+} from '../js/world3d-police-logic.js?v=65';
+import { BOARD_RULES, boardDelay, startBoarding, stepBoarding, boardingProgress } from '../js/world3d-board-logic.js?v=65';
+import { planRoute, edgeKey } from '../js/world3d-gps-logic.js?v=65';
+import { trafficLanes, nearestLaneEntry, roadSegments } from '../js/world3d-city-logic.js?v=65';
+import { WORLD, BUILDINGS, resolveBuildingCollisions } from '../js/world3d-logic.js?v=65';
 
 const world = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
@@ -17,7 +17,7 @@ test('V_61 doors lock from 3 stars: the police chase, no hiding indoors', () => 
   assert.equal(POLICE_RESPONSE.doorLockStars, 3);
   assert.deepEqual([0, 1, 2, 3, 4, 5].map(doorLocked), [false, false, false, true, true, true]);
   assert.equal(doorLocked(undefined), false);
-  assert.match(world, /this\._deadLock\(\)\) return false;\n\s+if \(doorLocked\(this\.wanted\?\.stars\)\)/, 'enterDoorBuilding refuses it');
+  assert.match(world, /this\._deadLock\(\)\) return false;\n\s+if \((?:!isWalkInUpper && )?doorLocked\(this\.wanted\?\.stars\)\)/, 'enterDoorBuilding refuses it');
   assert.match(world, /doorLocked: doorLocked\(this\.wanted\?\.stars\)/, 'the HUD knows');
   assert.match(main, /h\.nearDoor && h\.doorLocked/, 'the prompt says the door is shut');
 });
@@ -144,7 +144,7 @@ test('V_61 joining a lane at its entry point never skips a corner', () => {
 });
 
 test('V_61 boarding animation: walk to the door, pull the driver out, slide into the seat', async () => {
-  const { BOARD_POSE, boardPose, ejectDue } = await import('../js/world3d-board-logic.js?v=64');
+  const { BOARD_POSE, boardPose, ejectDue } = await import('../js/world3d-board-logic.js?v=65');
   const seat = { x: 10, y: 0.9, z: 0, yaw: 0 }; // car faces +z; the driver's door is on its left (-x)
   const start = { x: 6, y: 0, z: -1 };
   const at = (jack, p) => {
@@ -190,7 +190,7 @@ test('V_61 boarding animation: walk to the door, pull the driver out, slide into
 });
 
 test('V_61 a crowd of chasers is separated symmetrically: nobody ends inside another', async () => {
-  const { separateCars } = await import('../js/world3d-police-logic.js?v=64');
+  const { separateCars } = await import('../js/world3d-police-logic.js?v=65');
   // six cars squeezed round one spot (the e2e crowd that left two 0.48 m apart)
   let cars = [[0, 0], [1, 0.2], [0.4, 1.1], [-0.8, 0.5], [0.2, -1], [1.5, 1.4]].map(([x, z]) => ({ x, z }));
   const minGap = (cs) => Math.min(...cs.flatMap((a, i) => cs.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.z - b.z))));

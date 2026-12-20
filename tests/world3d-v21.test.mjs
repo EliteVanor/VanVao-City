@@ -3,11 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   TRAFFIC_LOOP_CENTERS, LANE_OFFSETS, laneLoop, trafficLane, trafficLanes, laneSideOffset, nearestLaneEntry, detailItemMoved,
-} from '../js/world3d-city-logic.js?v=64';
-import { WORLD, VEHICLE_SPECS, PLAYER_RULES, vehicleGetsNpcDriver, kneeBend, seatedRootY, SEAT_FIT } from '../js/world3d-logic.js?v=64';
+} from '../js/world3d-city-logic.js?v=65';
+import { WORLD, VEHICLE_SPECS, PLAYER_RULES, vehicleGetsNpcDriver, kneeBend, seatedRootY, SEAT_FIT } from '../js/world3d-logic.js?v=65';
 import {
   spawnPresentBalloon, stepPresentBalloon, stepBalloonGroundHold, BALLOON_GROUND_POP,
-} from '../js/world3d-activities-logic.js?v=64';
+} from '../js/world3d-activities-logic.js?v=65';
 
 test('every traffic segment drives on the right half of its road (Vietnam drives on the right)', () => {
   for (const kind of ['car', 'bike']) {
@@ -94,7 +94,7 @@ test('gift balloon: stepping out drains progress; cars and high feet do not coun
 });
 
 test('phones skip far vehicles and build facade kits closer than desktops', async () => {
-  const { DETAIL_CULL, BUILDING_LOD, isVehicleInRange } = await import('../js/world3d-logic.js?v=64');
+  const { DETAIL_CULL, BUILDING_LOD, isVehicleInRange } = await import('../js/world3d-logic.js?v=65');
   assert.ok(DETAIL_CULL.mobileCarDist < DETAIL_CULL.desktopCarDist);
   assert.equal(isVehicleInRange((DETAIL_CULL.mobileCarDist + 1) ** 2, true), false);
   assert.equal(isVehicleInRange((DETAIL_CULL.mobileCarDist + 1) ** 2, false), true);
@@ -103,7 +103,7 @@ test('phones skip far vehicles and build facade kits closer than desktops', asyn
 });
 
 test('phone fog ends inside the far clip, and the shrunken sky dome fits too', async () => {
-  const { PHONE_VIEW, fogForDevice } = await import('../js/world3d-logic.js?v=64');
+  const { PHONE_VIEW, fogForDevice } = await import('../js/world3d-logic.js?v=65');
   for (const [n, f] of [[280, 1180], [260, 1120], [155, 660], [220, 980]]) {
     const ph = fogForDevice(n, f, true);
     assert.ok(ph.far <= PHONE_VIEW.cameraFar - 20, `fog ${ph.far} ends before the far clip`);
@@ -114,11 +114,11 @@ test('phone fog ends inside the far clip, and the shrunken sky dome fits too', a
 });
 
 // ---------- room actions ----------
-import { INTERIOR_KINDS, interiorLayout, ROOM, PLAYER_RADIUS } from '../js/world3d-interior-logic.js?v=64';
+import { INTERIOR_KINDS, interiorLayout, ROOM, PLAYER_RADIUS } from '../js/world3d-interior-logic.js?v=65';
 import {
   ROOM_GAMES, ROOM_FUN, ROOM_ACTION_RULES, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, TIMING_GAME,
-} from '../js/world3d-room-actions-logic.js?v=64';
+} from '../js/world3d-room-actions-logic.js?v=65';
 
 /** Walkable 0.25 m cells reachable from the exit mat (circle of PLAYER_RADIUS against the colliders). */
 function reachableCells(colliders) {
@@ -172,7 +172,7 @@ test('every seat, bed and fun spot can be reached on foot from the door, in full
 });
 
 test('standing up puts you outside the furniture and inside the room', () => {
-  for (const kind of ['restaurant', 'hospital', 'lounge', 'dorm', 'spa']) {
+  for (const kind of Object.keys(INTERIOR_KINDS)) {
     const L = interiorLayout(kind, 5);
     for (const s of L.spots) {
       const p = standUpPoint(s, L.colliders);
@@ -240,7 +240,7 @@ test('timing game marker bounces inside the bar and zones stay inside it', () =>
 });
 
 test('co-op: a friend sitting or napping in a room shows that pose; junk values are dropped', async () => {
-  const { remotePose } = await import('../js/world3d-logic.js?v=64');
+  const { remotePose } = await import('../js/world3d-logic.js?v=65');
   assert.equal(remotePose({ roomPose: 'sit' }), 'sit');
   assert.equal(remotePose({ roomPose: 'sleep' }), 'sleep');
   assert.equal(remotePose({ roomPose: 'fly' }), 'walk');
@@ -295,46 +295,52 @@ test('a seated body rests its thighs on the seat, and its feet near the floor on
   assert.ok(footY > -0.05 && footY < 0.12, `feet at ${footY.toFixed(2)} m`);
 });
 
-// ---------- two floors ----------
-import { UPPER_FLOORS, buildingFloorLayout, floorRoomId, STAIRS } from '../js/world3d-interior-logic.js?v=64';
-import { BUILDINGS } from '../js/world3d-logic.js?v=64';
+// ---------- multi-floor ----------
+import { UPPER_FLOORS, buildingFloorLayout, buildingFloorCount, floorRoomId, STAIRS } from '../js/world3d-interior-logic.js?v=65';
+import { BUILDINGS } from '../js/world3d-logic.js?v=65';
 
-test('two-floor buildings: stairs on both floors, reachable, clear of furniture', () => {
+test('multi-floor buildings: stairs on every floor, reachable, clear of furniture', () => {
   assert.ok(Object.keys(UPPER_FLOORS).length >= 5);
   for (const id of Object.keys(UPPER_FLOORS)) {
     const b = BUILDINGS.find((x) => x.id === id);
     assert.ok(b && b.doorEnterable, `${id} is an enterable building`);
-    for (const floor of [1, 2]) {
+    const total = buildingFloorCount(b);
+    assert.ok(total >= 2, `${id} has at least 2 floors`);
+    for (let floor = 1; floor <= total; floor++) {
       for (const lite of [false, true]) {
         const L = buildingFloorLayout(b, floor, { lite });
         assert.equal(L.floor, floor);
         assert.ok(L.stairs, `${id} floor ${floor} has stairs`);
-        assert.equal(L.stairs.dir, floor === 1 ? 'up' : 'down');
         const st = L.spots.filter((s) => s.type === 'stairs');
-        assert.equal(st.length, 1, `${id} floor ${floor} has one stairs spot`);
+        const want = (floor > 1 ? 1 : 0) + (floor < total ? 1 : 0);
+        assert.equal(st.length, want, `${id} floor ${floor}/${total} has ${want} stairs spot(s)`);
         const cells = reachableCells(L.colliders);
-        assert.ok(cells.some(([x, z]) => Math.hypot(x - st[0].x, z - st[0].z) <= 0.6), `${id} floor ${floor} stairs reachable from the door`);
-        // The stairs collider is the last one; it overlaps no furniture collider.
-        const sc = L.colliders[L.colliders.length - 1];
-        for (const c of L.colliders.slice(0, -1)) {
-          const hit = c.minX < sc.maxX && c.maxX > sc.minX && c.minZ < sc.maxZ && c.maxZ > sc.minZ;
-          assert.ok(!hit, `${id} floor ${floor}: stairs overlap furniture`);
+        for (const s of st) {
+          assert.ok(cells.some(([x, z]) => Math.hypot(x - s.x, z - s.z) <= 0.6), `${id} floor ${floor} ${s.dir} stairs reachable from the door`);
+          assert.ok(L.colliders.every((c) => !(s.x > c.minX && s.x < c.maxX && s.z > c.minZ && s.z < c.maxZ)));
         }
-        // The spot to stand on is outside every collider.
-        assert.ok(L.colliders.every((c) => !(st[0].x > c.minX && st[0].x < c.maxX && st[0].z > c.minZ && st[0].z < c.maxZ)));
+        // The stairs colliders are appended last; none overlap furniture colliders.
+        const stCols = L.colliders.slice(-want);
+        const furnCols = L.colliders.slice(0, -want);
+        for (const sc of stCols) {
+          for (const c of furnCols) {
+            const hit = c.minX < sc.maxX && c.maxX > sc.minX && c.minZ < sc.maxZ && c.maxZ > sc.minZ;
+            assert.ok(!hit, `${id} floor ${floor}: stairs overlap furniture`);
+          }
+        }
       }
+      assert.equal(floorRoomId(id, floor), floor === 1 ? id : `${id}#${floor}`);
     }
-    assert.equal(floorRoomId(id, 1), id);
-    assert.equal(floorRoomId(id, 2), `${id}#2`);
   }
   // A one-floor building gets no stairs.
-  const plain = BUILDINGS.find((x) => x.doorEnterable && !UPPER_FLOORS[x.id]);
+  const plain = BUILDINGS.find((x) => x.doorEnterable && buildingFloorCount(x) === 1);
+  assert.ok(plain, 'at least one single-floor door-enterable building exists');
   assert.equal(buildingFloorLayout(plain, 1).stairs, null);
   assert.ok(STAIRS.rise * STAIRS.steps < 2.5);
 });
 
 test('spot HUD: every spot type has an emoji, a label and a verb', async () => {
-  const { spotHud } = await import('../js/world3d-room-actions-logic.js?v=64');
+  const { spotHud } = await import('../js/world3d-room-actions-logic.js?v=65');
   assert.equal(spotHud(null), null);
   for (const sp of [{ type: 'sit' }, { type: 'sleep' }, { type: 'fun' }, { type: 'stairs', dir: 'up' }, { type: 'stairs', dir: 'down' }]) {
     const h = spotHud(sp, 'cafe');
@@ -344,7 +350,7 @@ test('spot HUD: every spot type has an emoji, a label and a verb', async () => {
 });
 
 test('a cat visits after you sit a while: waits, walks in from the door, pays once, settles beside you', async () => {
-  const { stepCatVisit, CAT_VISIT, catVisitTarget } = await import('../js/world3d-room-actions-logic.js?v=64');
+  const { stepCatVisit, CAT_VISIT, catVisitTarget } = await import('../js/world3d-room-actions-logic.js?v=65');
   for (const kind of ['cafe', 'hotel', 'dorm', 'home']) {
     const L = interiorLayout(kind, 5);
     for (const spot of L.spots.filter((s) => s.type === 'sit' || s.type === 'sleep').slice(0, 4)) {
@@ -371,7 +377,7 @@ test('a cat visits after you sit a while: waits, walks in from the door, pays on
 });
 
 test('lying down: head on the pillow, whole body inside the room, on every bed', async () => {
-  const { lyingRoot, LIE_FIT } = await import('../js/world3d-logic.js?v=64');
+  const { lyingRoot, LIE_FIT } = await import('../js/world3d-logic.js?v=65');
   let beds = 0;
   for (const kind of Object.keys(INTERIOR_KINDS)) {
     for (const seed of [5, 4242]) {
@@ -407,7 +413,7 @@ test('lying down: head on the pillow, whole body inside the room, on every bed',
 });
 
 test('lying down: legs lie flat on the mattress, knees straight', async () => {
-  const { LIE_FIT } = await import('../js/world3d-logic.js?v=64');
+  const { LIE_FIT } = await import('../js/world3d-logic.js?v=65');
   assert.equal(LIE_FIT.legs, 0, 'hips straight, so the legs lie along the bed');
   assert.equal(kneeBend(LIE_FIT.legs), 0, 'knees straight');
 });

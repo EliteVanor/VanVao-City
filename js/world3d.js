@@ -8,19 +8,19 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=64';
-import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=64';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=64';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=64';
-import { Combat } from './world3d-combat.js?v=64';
-import { Wrecks } from './world3d-wreck.js?v=64';
-import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=64';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=64';
-import { SKINS } from './bodies.js?v=64';
-import { loadJSON, saveJSON } from './storage.js?v=64';
-import { shoulderOffset, lineOfSight } from './world3d-aim-logic.js?v=64';
-import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=64';
-import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=64';
+import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=65';
+import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=65';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=65';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=65';
+import { Combat } from './world3d-combat.js?v=65';
+import { Wrecks } from './world3d-wreck.js?v=65';
+import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=65';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=65';
+import { SKINS } from './bodies.js?v=65';
+import { loadJSON, saveJSON } from './storage.js?v=65';
+import { shoulderOffset, lineOfSight } from './world3d-aim-logic.js?v=65';
+import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=65';
+import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=65';
 import {
   WORLD, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
   INTERIOR_THEMES, STREET_NPC_NAMES,
@@ -35,21 +35,21 @@ import {
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA, roomViewClear,
   buildPropGrid, resolvePropCollisions, viewBlockingProps, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=64';
+} from './world3d-logic.js?v=65';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved, roadSegments,
-} from './world3d-city-logic.js?v=64';
+} from './world3d-city-logic.js?v=65';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=64';
+} from './world3d-tasks.js?v=65';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall, SOCCER_GOAL_REWARD, EVENT_CONFIG,
-} from './world3d-events.js?v=64';
+} from './world3d-events.js?v=65';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -64,25 +64,25 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=64';
-import { WorldMultiplayer } from './world3d-mp.js?v=64';
-import { mapToWorld, pinTap, pinReached, planRoute, nearestRoadPoint, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=64';
-import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES, cleanAccessory } from './world3d-mp-logic.js?v=64';
-import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=64';
-import { packWeather, packEvent, packBall, sharesEventReward, nearestPlayer, wantedTarget, friendKicker, WORLD_SYNC } from './world3d-worldsync-logic.js?v=64';
-import { theftStars, theftStarsToAdd, helisFor, stationCarsFor, pickStationCars, stepHeliChase, WANTED_MAX, CHASE, chaseAim, mayRam, advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, pushApart, slotBehind, assignSlots, separateCars, doorLocked, chaseAvoid, targetAirborne, holdAim, homeAim } from './world3d-police-logic.js?v=64';
-import { startBoarding, stepBoarding, boardingProgress, ejectDue, boardPose } from './world3d-board-logic.js?v=64';
-import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=64';
-import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=64';
-import * as audio from './audio.js?v=64';
-import { buildOutsideVista3D } from './world3d-outside.js?v=64';
-import { buildVietnamWorld3D } from './world3d-vietnam.js?v=64';
-import { isInVietnamLandmark, VIETNAM_KARSTS } from './world3d-vietnam-logic.js?v=64';
+} from './world3d-art.js?v=65';
+import { WorldMultiplayer } from './world3d-mp.js?v=65';
+import { mapToWorld, pinTap, pinReached, planRoute, nearestRoadPoint, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=65';
+import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES, cleanAccessory } from './world3d-mp-logic.js?v=65';
+import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=65';
+import { packWeather, packEvent, packBall, sharesEventReward, nearestPlayer, wantedTarget, friendKicker, WORLD_SYNC } from './world3d-worldsync-logic.js?v=65';
+import { theftStars, theftStarsToAdd, helisFor, stationCarsFor, pickStationCars, stepHeliChase, WANTED_MAX, CHASE, chaseAim, mayRam, advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, pushApart, slotBehind, assignSlots, separateCars, doorLocked, chaseAvoid, targetAirborne, holdAim, homeAim } from './world3d-police-logic.js?v=65';
+import { startBoarding, stepBoarding, boardingProgress, ejectDue, boardPose } from './world3d-board-logic.js?v=65';
+import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=65';
+import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=65';
+import * as audio from './audio.js?v=65';
+import { buildOutsideVista3D } from './world3d-outside.js?v=65';
+import { buildVietnamWorld3D } from './world3d-vietnam.js?v=65';
+import { isInVietnamLandmark, VIETNAM_KARSTS } from './world3d-vietnam-logic.js?v=65';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=64';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=64';
+} from './world3d-weather-logic.js?v=65';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=65';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -91,14 +91,21 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=64';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=64';
-import { buildingFloorLayout, upperFloorFor, floorRoomId, resolveInteriorMove, PLAYER_RADIUS } from './world3d-interior-logic.js?v=64';
+} from './world3d-activities-logic.js?v=65';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=65';
+import {
+  ROOM, buildingFloorLayout, buildingFloorCount,
+  floorRoomId, resolveInteriorMove, PLAYER_RADIUS,
+} from './world3d-interior-logic.js?v=65';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=64';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=64';
+} from './world3d-room-actions-logic.js?v=65';
+import {
+  buildingExteriorSeats, propSeatsFor, streetCafeSeats, landmarkWorldSeats,
+  createWorldSpotGrid, queryWorldSpotGrid,
+} from './world3d-seats-logic.js?v=65';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=65';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -565,6 +572,12 @@ export class World3D {
         this.wrecks.addProp(it.kind, it, { parts: parts[it.kind][i], yaw: src.yaw || 0, onDown: (d) => { src.down = d; } });
       }
     }
+    // V_64: register Vietnamese sidewalk plastic-stool café seats & finalize the outdoor spatial grid.
+    if (!this._worldSpots) this._worldSpots = landmarkWorldSeats();
+    for (const c of this.streetLife?.plan?.cafes || []) {
+      this._worldSpots.push(...streetCafeSeats(c, c));
+    }
+    this._worldSpotGrid = createWorldSpotGrid(this._worldSpots, 16);
     this.luckyCats = buildLuckyCats3D(this.exteriorGroup, {
       isClear: (x, z) => !isWaterPoint(x, z) && isWorldSpotClear(x, z, { margin: 2.2, avoidRoads: true, avoidDoors: true }),
     });
@@ -1228,9 +1241,11 @@ export class World3D {
     this.buildingLodItems = [];
     this.friendBillboards = [];
     this._frozenRoots = this._frozenRoots || [];
+    this._worldSpots = landmarkWorldSeats();
     this._batchStats = { before: 0, after: 0 };
     BUILDINGS.forEach((b, i) => {
       const mesh = buildBuilding3D(b, i, this.nightGlowList);
+      this._worldSpots.push(...buildingExteriorSeats(b, mesh.userData?.roofInfo));
       // V_21: one draw per material instead of ~110 small meshes and outlines per building.
       const skip = new Set([mesh.userData?.detailGroup].filter(Boolean));
       const st = batchStaticMeshes(mesh, { skip, transparent: true });
@@ -1302,7 +1317,9 @@ export class World3D {
       if (!isWorldSpotClear(kx, kz, { margin: 2.4, placed: placedProps, minPlacedGap: 8.0 })) continue;
       const kiosk = buildFoodKiosk3D(kioskCount + 1, this.nightGlowList);
       kiosk.position.set(kx, 0, kz);
-      this._propItems.push({ kind: 'kiosk', x: kx, z: kz, obj: kiosk });
+      const kioskItem = { kind: 'kiosk', x: kx, z: kz, obj: kiosk };
+      this._propItems.push(kioskItem);
+      this._worldSpots.push(...propSeatsFor('kiosk', kx, kz, rot, kioskItem));
       kiosk.rotation.y = rot;
       ext.add(kiosk);
       this.kiosks.push({ x: kx, z: kz });
@@ -1318,8 +1335,11 @@ export class World3D {
             if (!isWorldSpotClear(kx, z, { margin: 2.4, placed: placedProps, minPlacedGap: 10.0 })) continue;
             const kiosk = buildFoodKiosk3D(kioskCount + 1, this.nightGlowList);
             kiosk.position.set(kx, 0, z);
-            this._propItems.push({ kind: 'kiosk', x: kx, z: z, obj: kiosk });
-            kiosk.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+            const rot = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+            const kioskItem = { kind: 'kiosk', x: kx, z: z, obj: kiosk };
+            this._propItems.push(kioskItem);
+            this._worldSpots.push(...propSeatsFor('kiosk', kx, z, rot, kioskItem));
+            kiosk.rotation.y = rot;
             ext.add(kiosk);
             this.kiosks.push({ x: kx, z });
             placedProps.push([kx, z]);
@@ -1348,8 +1368,11 @@ export class World3D {
       if (!isWorldSpotClear(px, pz, { margin: 2.0, placed: placedProps, minPlacedGap: 5.2 })) continue;
       const patio = buildCafePatio3D(patioCount + 1);
       patio.position.set(px, 0, pz);
-      this._propItems.push({ kind: 'cafe', x: px, z: pz, obj: patio });
-      patio.rotation.y = (patioCount * 0.8) % (Math.PI * 2);
+      const rot = (patioCount * 0.8) % (Math.PI * 2);
+      const patioItem = { kind: 'cafe', x: px, z: pz, obj: patio };
+      this._propItems.push(patioItem);
+      this._worldSpots.push(...propSeatsFor('patio', px, pz, rot, patioItem));
+      patio.rotation.y = rot;
       ext.add(patio);
       placedProps.push([px, pz]);
       this._patioSpots.push([px, pz]);
@@ -1363,7 +1386,9 @@ export class World3D {
             if (!isWorldSpotClear(x, pz, { margin: 2.0, placed: placedProps, minPlacedGap: 6.5 })) continue;
             const patio = buildCafePatio3D(patioCount + 1);
             patio.position.set(x, 0, pz);
-            this._propItems.push({ kind: 'cafe', x: x, z: pz, obj: patio });
+            const patioItem = { kind: 'cafe', x: x, z: pz, obj: patio };
+            this._propItems.push(patioItem);
+            this._worldSpots.push(...propSeatsFor('patio', x, pz, 0, patioItem));
             ext.add(patio);
             placedProps.push([x, pz]);
             this._patioSpots.push([x, pz]);
@@ -1401,7 +1426,9 @@ export class World3D {
       if (!isWorldSpotClear(bx, bz, { margin: 1.2, avoidRoads: false, placed: placedProps, minPlacedGap: 3.0 })) continue;
       const bench = buildStreetBench3D(Math.abs(bx) + Math.abs(bz));
       bench.position.set(bx, 0, bz);
-      this._propItems.push({ kind: 'bench', x: bx, z: bz, obj: bench });
+      const benchItem = { kind: 'bench', x: bx, z: bz, obj: bench };
+      this._propItems.push(benchItem);
+      this._worldSpots.push(...propSeatsFor('bench', bx, bz, rot, benchItem));
       bench.rotation.y = rot;
       ext.add(bench);
       placedProps.push([bx, bz]);
@@ -1465,6 +1492,7 @@ export class World3D {
       const umb = buildUmbrella(umbrellaColors[i % umbrellaColors.length], i * 11 + 2);
       umb.position.set(ux, 0, uz);
       ext.add(umb);
+      this._worldSpots.push(...propSeatsFor('umbrella', ux, uz, 0, null));
     });
   }
 
@@ -2474,6 +2502,8 @@ export class World3D {
 
   boardScenicRide(rideId = null) {
     if (this.activeDoorBuilding || this.photoMode || this._deadLock()) return false;
+    if (this.roomSeat) this.standUp();
+    this._nearRoomSpot = null;
     if (this.fishingState.phase !== 'idle') this.cancelFishing({ silent: true });
     if (this.inCar || this.ridingCar || this.ridingPeerId) this.toggleVehicle();
     const ride = (rideId ? SCENIC_RIDES.find((r) => r.id === rideId) : null)
@@ -2733,19 +2763,21 @@ export class World3D {
     this.scene.add(this.playerMesh.root);
   }
 
-  /** Enter a door-enterable building into its dedicated 3D interior room. */
-  async enterDoorBuilding(buildingOrId) {
+  /** Enter a door-enterable building (or floor 2+ of a walk-in building via its interior stairs). */
+  async enterDoorBuilding(buildingOrId, startFloor = 1) {
     const b = typeof buildingOrId === 'string'
       ? BUILDINGS.find((x) => x.id === buildingOrId)
       : buildingOrId;
-    if (!b || !b.doorEnterable || this.activeDoorBuilding || this._doorBusy || this._deadLock()) return false;
-    if (doorLocked(this.wanted?.stars)) {
+    const isWalkInUpper = Boolean(b && b.enterable && !b.doorEnterable && startFloor >= 2);
+    if (!b || (!b.doorEnterable && !isWalkInUpper) || this.activeDoorBuilding || this._doorBusy || this._deadLock()) return false;
+    if (!isWalkInUpper && doorLocked(this.wanted?.stars)) {
       // V_61: chased by the police (3 stars and up): no hiding indoors.
       this.cb.onToast?.('🚨 Cảnh sát đang truy đuổi, không vào nhà được! Cắt đuôi trước đã.');
       audio.play('bonk');
       return false;
     }
 
+    if (this.roomSeat) this.standUp();
     if (this.fishingState.phase !== 'idle') this.cancelFishing({ silent: true });
     if (this.activeRide) this.exitScenicRide();
     if (this.inCar || this.ridingCar || this.ridingPeerId) {
@@ -2754,7 +2786,9 @@ export class World3D {
 
     const token = ++this._doorToken;
     this._doorBusy = true;
-    this.exteriorReturnPos = exitPose(b, 2.2);
+    this.exteriorReturnPos = isWalkInUpper
+      ? { x: this.player.x, y: this.player.y || 0, z: this.player.z, yaw: this.player.yaw || 0 }
+      : exitPose(b, 2.2);
 
     try {
       this.cb.onDoorFade?.(true);
@@ -2770,23 +2804,34 @@ export class World3D {
       this.interiorGlowList = [];
       this.stuntState = createStuntState();
 
-      const interaction = this._buildRoom(b, 1);
+      const interaction = this._buildRoom(b, startFloor);
+      let sx = 0;
+      let sz = INDOOR_CAMERA.spawnZ;
+      if (this.roomFloor >= 2) {
+        const st = this.roomSpots.find((sp) => sp.type === 'stairs' && sp.dir === 'down')
+          || this.roomSpots.find((sp) => sp.type === 'stairs');
+        if (st) {
+          const placed = resolveInteriorMove(st.x, st.z + 0.3, this.interiorState?.colliders || [], PLAYER_RADIUS, ROOM.walk);
+          sx = placed.x;
+          sz = placed.z;
+        }
+      }
 
       this.exteriorGroup.visible = false;
       this.interiorGroup.visible = true;
 
       this.player = {
         ...this.player,
-        x: 0,
+        x: sx,
         y: 0,
-        z: INDOOR_CAMERA.spawnZ,
+        z: sz,
         vy: 0,
         yaw: Math.PI,
         moving: false,
         speed: 0,
       };
       if (this.playerMesh) {
-        this.playerMesh.root.position.set(0, 0, INDOOR_CAMERA.spawnZ);
+        this.playerMesh.root.position.set(sx, 0, sz);
         this.playerMesh.root.rotation.y = Math.PI;
         this.playerMesh.root.scale.set(1, 1, 1);
         this.playerMesh.legL.rotation.x = 0;
@@ -2798,7 +2843,9 @@ export class World3D {
       this._applyTimeOfDay(true);
       this._snapCamera();
 
-      this.cb.onToast?.(`🚪 Chào mừng vào ${interaction.name || b.label}!`);
+      this.cb.onToast?.(this.roomFloor >= 2
+        ? `⬆ Lên ${interaction.name || b.label}!`
+        : `🚪 Chào mừng vào ${interaction.name || b.label}!`);
       this._emitHud();
       return true;
     } finally {
@@ -2810,14 +2857,14 @@ export class World3D {
   }
 
   /**
-   * Build one floor of a building's room (V_20 furnishing, V_21 floors) and make it active.
+   * Build one floor of a building's room (V_20 furnishing, V_21/V_64 multi-floor) and make it active.
    * Returns the building's interaction, named for the floor.
    */
   _buildRoom(b, floor = 1) {
     const base = getBuildingInteraction(b.id) || {};
     // V_20: each building is furnished for what it is (hospital, nail spa, phở shop, ...).
     const layout = buildingFloorLayout(b, floor, { lite: this._isMobile });
-    const interaction = layout.floor === 2 ? { ...base, name: layout.floorName } : base;
+    const interaction = layout.floor >= 2 ? { ...base, name: layout.floorName } : base;
     this.interiorState = buildInteriorRoom3D(layout.palette, b, interaction, this.interiorGlowList, { furnished: true, job: layout.job });
     const furnished = buildInteriorLayout3D(this.interiorState.group, layout, { makeSign: getSignMat });
     this.interiorState.layout = layout;
@@ -2840,10 +2887,20 @@ export class World3D {
     return floorRoomId(this.activeDoorBuilding?.id || null, this.roomFloor || 1);
   }
 
-  /** V_21: take the stairs to the other floor of a two-floor building. */
-  async changeFloor() {
+  /** V_21/V_64: take the stairs to another floor (or back down to a walk-in building's ground floor). */
+  async changeFloor(targetFloor = null) {
     const b = this.activeDoorBuilding;
-    if (!b || this._doorBusy || !upperFloorFor(b.id)) return false;
+    if (!b || this._doorBusy) return false;
+    const total = buildingFloorCount(b);
+    if (total < 2) return false;
+    const prevFloor = this.roomFloor || 1;
+    let nextFloor = targetFloor ?? (prevFloor < total ? prevFloor + 1 : prevFloor - 1);
+    if (b.enterable && !b.doorEnterable && nextFloor <= 1) {
+      return this.exitDoorBuilding();
+    }
+    nextFloor = Math.max(1, Math.min(total, nextFloor));
+    if (nextFloor === prevFloor) return false;
+    const goingUp = nextFloor > prevFloor;
     const token = ++this._doorToken;
     this._doorBusy = true;
     try {
@@ -2859,17 +2916,23 @@ export class World3D {
         disposeTransientGroup(child);
       }
       this.interiorGlowList = [];
-      const interaction = this._buildRoom(b, this.roomFloor === 2 ? 1 : 2);
-      // Arrive at the stairs of the new floor, facing into the room.
-      const st = this.roomSpots.find((sp) => sp.type === 'stairs') || { x: 0, z: INDOOR_CAMERA.spawnZ };
-      this.player = { ...this.player, x: st.x, y: 0, z: st.z + 0.3, vy: 0, yaw: Math.PI, moving: false, speed: 0 };
+      const interaction = this._buildRoom(b, nextFloor);
+      // Arrive at the matching return stairs of the new floor, facing into the room.
+      const matchDir = goingUp ? 'down' : 'up';
+      const st = this.roomSpots.find((sp) => sp.type === 'stairs' && sp.dir === matchDir)
+        || this.roomSpots.find((sp) => sp.type === 'stairs')
+        || { x: 0, z: INDOOR_CAMERA.spawnZ };
+      const placed = resolveInteriorMove(st.x, st.z + 0.3, this.interiorState?.colliders || [], PLAYER_RADIUS, ROOM.walk);
+      this.player = { ...this.player, x: placed.x, y: 0, z: placed.z, vy: 0, yaw: Math.PI, moving: false, speed: 0 };
       if (this.playerMesh) {
         this.playerMesh.root.position.set(this.player.x, 0, this.player.z);
         this.playerMesh.root.rotation.set(0, Math.PI, 0, 'XYZ');
       }
       this._applyTimeOfDay(true);
       this._snapCamera();
-      this.cb.onToast?.(this.roomFloor === 2 ? `⬆ Lên ${interaction.name}!` : `⬇ Xuống tầng 1: ${interaction.name || b.label}`);
+      this.cb.onToast?.(goingUp
+        ? `⬆ Lên ${interaction.name}!`
+        : (this.roomFloor === 1 ? `⬇ Xuống tầng 1: ${interaction.name || b.label}` : `⬇ Xuống ${interaction.name}!`));
       this._emitHud();
       return true;
     } finally {
@@ -2909,6 +2972,7 @@ export class World3D {
 
   /** V_31: respawn calls this so the player leaves every place they can be in before the teleport. */
   leaveAllPlaces() {
+    if (this.roomSeat) this.standUp();
     if (this.inCar || this.ridingCar || this.ridingPeerId) this.toggleVehicle();
     if (this.activeRide) this.exitScenicRide();
     if (this.activeDoorBuilding) this._resetInteriorImmediate();
@@ -2920,6 +2984,7 @@ export class World3D {
    * map and could still be reeled in), a half-done carjack, and a stunt in progress.
    */
   _endTransientActions() {
+    if (this.roomSeat) this.standUp();
     if (this.fishingState.phase !== 'idle') this.cancelFishing({ silent: true });
     if (this._boarding) {
       const car = this.cars.find((c) => c.id === this._boarding.carId);
@@ -3013,20 +3078,43 @@ export class World3D {
     this._roomCooldowns.set(`${this._roomId() || ''}:${kind}`, this.elapsed + secs);
   }
 
-  /** The room action under the player's thumb: stand up, or use the spot they are next to. */
+  /** The seat/spot action under the player's thumb: stand up, use a room spot, sit outdoors, or climb walk-in stairs. */
   roomAction() {
-    if (!this.activeDoorBuilding || !this.interiorState) return false;
-    if (this.timingGame) return this.pressTimingGame();
+    if (this.activeDoorBuilding && this.interiorState) {
+      if (this.timingGame) return this.pressTimingGame();
+      if (this.roomSeat) { this.standUp(); return true; }
+      const spot = this._nearRoomSpot;
+      if (!spot) return false;
+      if (spot.type === 'fun') return this._useFunSpot();
+      if (spot.type === 'stairs') { this.changeFloor(spot.toFloor); return true; }
+      this.roomSeat = { spot, rest: null };
+      this.player = { ...this.player, x: spot.x, z: spot.z, y: spot.y ?? 0, vy: 0, yaw: spot.yaw, moving: false, speed: 0 };
+      audio.play('pop');
+      this.cb.onToast?.(spot.type === 'sleep'
+        ? '😴 Chợp mắt một chút… (đi để dậy)'
+        : '🪑 Ngồi nghỉ một chút… (đi để đứng dậy)');
+      this._emitHud();
+      return true;
+    }
+    if (this.inCar || this.ridingCar || this.ridingPeerId || this.activeRide || this._deadLock()) return false;
     if (this.roomSeat) { this.standUp(); return true; }
     const spot = this._nearRoomSpot;
     if (!spot) return false;
-    if (spot.type === 'fun') return this._useFunSpot();
-    if (spot.type === 'stairs') { this.changeFloor(); return true; }
-    this.roomSeat = { spot, rest: null };
-    this.player = { ...this.player, x: spot.x, z: spot.z, y: 0, vy: 0, yaw: spot.yaw, moving: false, speed: 0 };
+    if (spot.type === 'stairs' && spot.buildingId) {
+      this.enterDoorBuilding(spot.buildingId, spot.toFloor || 2);
+      return true;
+    }
+    if (spot.prop?.down) return false;
+    this.roomSeat = {
+      spot,
+      rest: null,
+      outdoor: true,
+      returnPos: { x: this.player.x, y: this.player.y || 0, z: this.player.z },
+    };
+    this.player = { ...this.player, x: spot.x, y: spot.y ?? 0, z: spot.z, vy: 0, yaw: spot.yaw, moving: false, speed: 0 };
     audio.play('pop');
-    this.cb.onToast?.(spot.type === 'sleep'
-      ? '😴 Chợp mắt một chút… (đi để dậy)'
+    this.cb.onToast?.(spot.recline
+      ? '🏖️ Nằm nghỉ thư giãn… (đi để đứng dậy)'
       : '🪑 Ngồi nghỉ một chút… (đi để đứng dậy)');
     this._emitHud();
     return true;
@@ -3035,6 +3123,23 @@ export class World3D {
   standUp() {
     const seat = this.roomSeat;
     if (!seat) return;
+    if (seat.outdoor) {
+      const sp = seat.spot;
+      const rx = seat.returnPos ? seat.returnPos.x : sp.x + Math.sin(sp.yaw || 0) * 0.85;
+      const rz = seat.returnPos ? seat.returnPos.z : sp.z + Math.cos(sp.yaw || 0) * 0.85;
+      const baseY = seat.returnPos?.y ?? sp.groundY ?? 0;
+      const ry = getGroundHeight(rx, baseY + 0.5, rz, PLATFORMS);
+      this.roomSeat = null;
+      this.player = { ...this.player, x: rx, y: Math.max(sp.groundY ?? 0, ry), z: rz, vy: 0 };
+      if (this.playerMesh) {
+        this.playerMesh.root.position.set(this.player.x, this.player.y, this.player.z);
+        this.playerMesh.root.rotation.set(0, this.player.yaw || 0, 0, 'XYZ');
+        this.playerMesh.root.scale.set(1, 1, 1);
+        this.playerMesh.body.position.y = 0;
+      }
+      this._emitHud();
+      return;
+    }
     this._removeRoomCat();
     const p = standUpPoint(seat.spot, this.interiorState?.colliders || []);
     this.roomSeat = null;
@@ -3102,10 +3207,14 @@ export class World3D {
     return true;
   }
 
-  /** Per frame inside a room while seated: hold the pose, rest, stand up on any move. Returns true when seated. */
+  /** Per frame while seated (indoors or outdoors): hold the pose, rest, stand up on any move or smashed prop. Returns true when seated. */
   _tickRoomSeat(inp, dt) {
     const seat = this.roomSeat;
     if (!seat) return false;
+    if (seat.outdoor && (seat.spot.prop?.down || this._deadLock() || this.inCar || this.ridingCar || this.ridingPeerId || this.activeRide)) {
+      this.standUp();
+      return false;
+    }
     if (Math.hypot(inp.forward || 0, inp.right || 0) > 0.35 || inp.jump) {
       this.standUp();
       return false;
@@ -3129,7 +3238,7 @@ export class World3D {
     if (m) {
       applyRoomPose(m, sleeping ? 'sleep' : 'sit', sp.x, sp.y, sp.z, sp.yaw, this.elapsed, sp);
     }
-    this._tickRoomCat(seat, dt);
+    if (!seat.outdoor) this._tickRoomCat(seat, dt);
     return true;
   }
 
@@ -3412,11 +3521,25 @@ export class World3D {
         }
 
         if (!this.inCar && !this.ridingCar && !this.ridingPeerId) {
+          if (this.roomSeat) {
+            this.standUp();
+            return;
+          }
           if (this.combat?.nearVendor()) {
             this.cb.onOpenShop?.(this.combat.vendorInteraction());
             return;
           }
           const nearShop = findNearestShop(this.player.x, this.player.z, this.player.y);
+          if (this._nearRoomSpot?.type === 'stairs') {
+            const stairD = Math.hypot(this._nearRoomSpot.x - this.player.x, this._nearRoomSpot.z - this.player.z);
+            const shopD = nearShop?.workerPos
+              ? Math.hypot(nearShop.workerPos.x - this.player.x, nearShop.workerPos.z - this.player.z)
+              : Infinity;
+            if (stairD < shopD) {
+              this.roomAction();
+              return;
+            }
+          }
           if (nearShop) {
             this.cb.onOpenShop?.(getBuildingInteraction(nearShop.id) || nearShop);
             return;
@@ -3455,6 +3578,10 @@ export class World3D {
           const nearKiosk = this.findNearestKiosk(this.player.x, this.player.z, this.player.y);
           if (nearKiosk) {
             this.buyStreetSnack();
+            return;
+          }
+          if (this._nearRoomSpot) {
+            this.roomAction();
             return;
           }
         }
@@ -4170,6 +4297,8 @@ export class World3D {
   toggleVehicle(target = null) {
     this._steer = 0; // V_39: every car starts with the wheel centred
     if (this.activeDoorBuilding || this.activeRide) return;
+    if (this.roomSeat) this.standUp();
+    this._nearRoomSpot = null;
 
     if (this.ridingCar || this.ridingPeerId) {
       const car = this.ridingCar;
@@ -5325,6 +5454,8 @@ export class World3D {
       if (car.kind === 'bike' || car.kind === 'plane') {
         car.mesh.chassis.rotation.z = inp.right * 0.28 * Math.min(1, Math.abs(car.speed) / 10);
       }
+    } else if (!this.activeDoorBuilding && this.roomSeat && this._tickRoomSeat(inp, dt)) {
+      // V_64: seated outdoors or inside a walk-in building: hold pose and rest until moving or jumping.
     } else {
       if (this.fishingState.phase !== 'idle' && (Math.abs(inp.forward) > 0.12 || Math.abs(inp.right) > 0.12)) {
         this.cancelFishing();
@@ -5387,6 +5518,13 @@ export class World3D {
         }
       }
       this.player = next;
+      const nearSpot = (!next.swimming && !next.parachute && !this._deadLock() && this.fishingState.phase === 'idle')
+        ? queryWorldSpotGrid(this._worldSpotGrid, next.x, next.y || 0, next.z, 2.3, 1.4)
+        : null;
+      if (nearSpot !== this._nearRoomSpot) {
+        this._nearRoomSpot = nearSpot;
+        this._emitHud();
+      }
 
       if (this.playerMesh) {
         this.playerMesh.root.position.set(this.player.x, this.player.y, this.player.z);
@@ -7207,9 +7345,9 @@ export class World3D {
         const view = npc && !this.photoMode ? roomViewClear({ x: desiredX, z: desiredZ }, focus, npc, { prefer: this._roomViewSign }) : null;
         if (view) { desiredX = view.x; desiredZ = view.z; }
         this._roomViewSign = view?.sign || 0;
-        desiredX = Math.max(-7.0, Math.min(7.0, desiredX));
+        desiredX = Math.max(-(ROOM.halfW - 1.0), Math.min(ROOM.halfW - 1.0, desiredX));
         desiredY = Math.max(1.4, Math.min(INDOOR_CAMERA.maxY, desiredY));
-        desiredZ = Math.max(-6.0, Math.min(6.1, desiredZ));
+        desiredZ = Math.max(-(ROOM.halfD - 1.0), Math.min(ROOM.halfD - 0.9, desiredZ));
       } else if (!this.photoMode && !indoors && camDist > 2) {
         // Keep the camera out of walls: slide it in front of the first building in the way.
         const frac = cameraClearFraction(
@@ -7474,7 +7612,9 @@ export class World3D {
         : null,
       nearInteriorExit,
       // V_21: room actions
-      nearRoomSpot: spotHud(this._nearRoomSpot, this.interiorState?.layout?.kind),
+      nearRoomSpot: (this.inCar || this.ridingCar || this.ridingPeerId || this.activeRide || this.fishingState.phase !== 'idle')
+        ? null
+        : spotHud(this._nearRoomSpot, this.interiorState?.layout?.kind),
       roomSeated: this.roomSeat ? this.roomSeat.spot.type : null,
       nearNpcForRide,
       passengerCount,

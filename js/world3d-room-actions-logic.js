@@ -8,7 +8,7 @@
 //   counter     : the worker. Opens the shop panel, whose "help" button starts the timing game.
 // The timing game is one game for every kind: a marker sweeps a bar, press when it is in the
 // green zone, three rounds. Each kind gives it its own verb and emoji.
-import { ROOM, PLAYER_RADIUS, resolveInteriorMove } from './world3d-interior-logic.js?v=64';
+import { ROOM, PLAYER_RADIUS, resolveInteriorMove } from './world3d-interior-logic.js?v=65';
 
 export const ROOM_ACTION_RULES = {
   reach: 1.4,          // how close to a spot the prompt shows (m)
@@ -94,13 +94,26 @@ export function nearestRoomSpot(spots, x, z, reach = ROOM_ACTION_RULES.reach, fu
   return best;
 }
 
-/** Where you end up when you stand up from a seat or bed: in front of it, outside the furniture. */
+/** Where you end up when you stand up from a seat or bed: outside the furniture and inside the room. */
 export function standUpPoint(spot, colliders = []) {
-  const ahead = spot.type === 'sleep' ? 0 : 0.85;
-  const side = spot.type === 'sleep' ? 1.1 : 0;
-  const x = spot.x + Math.sin(spot.yaw) * ahead + Math.cos(spot.yaw) * side;
-  const z = spot.z + Math.cos(spot.yaw) * ahead - Math.sin(spot.yaw) * side;
-  return resolveInteriorMove(x, z, colliders, PLAYER_RADIUS, ROOM.walk);
+  const clear = (p) => p.x >= ROOM.walk.minX && p.x <= ROOM.walk.maxX
+    && p.z >= ROOM.walk.minZ && p.z <= ROOM.walk.maxZ
+    && colliders.every((c) => {
+      const nx = Math.max(c.minX, Math.min(c.maxX, p.x));
+      const nz = Math.max(c.minZ, Math.min(c.maxZ, p.z));
+      return Math.hypot(p.x - nx, p.z - nz) >= PLAYER_RADIUS - 0.01;
+    });
+  const s = Math.sin(spot.yaw || 0);
+  const c = Math.cos(spot.yaw || 0);
+  const tries = spot.type === 'sleep'
+    ? [[0, 1.1], [0, -1.1], [1.1, 0], [-1.1, 0], [0.95, 1.1], [-0.95, 1.1]]
+    : [[0.85, 0], [-0.85, 0], [0, 0.95], [0, -0.95], [1.2, 0], [-1.2, 0], [0, 1.3], [0, -1.3], [-0.85, 0.85], [-0.85, -0.85], [0.85, 0.85], [0.85, -0.85]];
+  for (const [ahead, side] of tries) {
+    const p = { x: spot.x + s * ahead + c * side, z: spot.z + c * ahead - s * side };
+    if (clear(p)) return p;
+  }
+  const [ahead, side] = tries[0];
+  return resolveInteriorMove(spot.x + s * ahead + c * side, spot.z + c * ahead - s * side, colliders, PLAYER_RADIUS, ROOM.walk);
 }
 
 /** Resting: after `restS` seconds seated, give the buff (once per sit, if the room's cooldown is over). */
@@ -174,17 +187,44 @@ export function pressTimingGame(g, rules = TIMING_GAME) {
   return { ...g, hits, results, round, lastHit: hit, pos: 0, dir: 1, zone: zoneFor(round, g.seed, rules) };
 }
 
-/** V_21: what the HUD shows for a spot: its button emoji, the button label and the prompt verb. */
+/** V_21 / V_64: what the HUD shows for a spot: its button emoji, the button label and the prompt verb. */
 export function spotHud(spot, kind = 'shop') {
   if (!spot) return null;
   switch (spot.type) {
     case 'sleep': return { type: 'sleep', emoji: '😴', label: 'Nằm nghỉ', verb: 'nằm nghỉ' };
-    case 'sit': return { type: 'sit', emoji: '🪑', label: 'Ngồi xuống', verb: 'ngồi nghỉ' };
-    case 'stairs': return spot.dir === 'down'
-      ? { type: 'stairs', emoji: '⬇️', label: 'Xuống tầng 1', verb: 'xuống tầng 1' }
-      : { type: 'stairs', emoji: '⬆️', label: 'Lên tầng 2', verb: 'lên tầng 2' };
+    case 'sit': return { type: 'sit', emoji: '🪑', label: spot.label || 'Ngồi xuống', verb: spot.verb || 'ngồi nghỉ' };
+    case 'stairs': {
+      const down = spot.dir === 'down';
+      const target = Number.isInteger(spot.toFloor) ? spot.toFloor : (down ? 1 : 2);
+      return down
+        ? { type: 'stairs', dir: 'down', toFloor: target, emoji: '⬇️', label: `Xuống tầng ${target}`, verb: `xuống tầng ${target}` }
+        : { type: 'stairs', dir: 'up', toFloor: target, emoji: '⬆️', label: `Lên tầng ${target}`, verb: `lên tầng ${target}` };
+    }
     default: return { type: 'fun', emoji: (ROOM_FUN[kind] || ROOM_FUN.shop)[0], label: 'Thử món đồ đặc biệt', verb: 'thử ngay' };
   }
+}
+
+/**
+ * V_64: nearest usable exterior seat or walk-in building staircase within `reach` and vertical `maxDy`.
+ * Skips knocked-down smashable street props (`spot.prop?.down` or `spot.active && !spot.active()`).
+ */
+export function findNearestWorldSpot(spots, x, y, z, reach = 1.65, maxDy = 1.6) {
+  let best = null;
+  let bestD = reach;
+  const py = Number.isFinite(y) ? y : 0;
+  for (const s of spots || []) {
+    if (s.prop?.down) continue;
+    if (typeof s.active === 'function' && !s.active()) continue;
+    const baseY = Number.isFinite(s.groundY) ? s.groundY : Math.max(0, (s.y || 0) - 0.6);
+    if (Math.abs(py - baseY) > maxDy) continue;
+    const r = s.reach || reach;
+    const d = Math.hypot(s.x - x, s.z - z);
+    if (d <= r && d <= bestD) {
+      best = s;
+      bestD = d;
+    }
+  }
+  return best;
 }
 
 // ---------------------------------------------------------------------------
