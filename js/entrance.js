@@ -1,10 +1,10 @@
 // The entrance: a crayon field under a blue sky, with five animals dancing on the grass.
 // Every animal wears the friend's face, fitted to its head. Tap an animal and it jumps.
 
-import { crayon, blob, scribbleLine, setBoil, INK } from './crayon.js?v=67';
-import { paintDay, sun } from './backgrounds.js?v=67';
-import { animalHead } from './face.js?v=67';
-import * as audio from './audio.js?v=67';
+import { crayon, blob, scribbleLine, setBoil, INK } from './crayon.js?v=68';
+import { paintDay, sun } from './backgrounds.js?v=68';
+import { animalHead } from './face.js?v=68';
+import * as audio from './audio.js?v=68';
 
 const ANIMALS = [
   { kind: 'pig', color: '#f7a8c4', dark: '#d9779c' },

@@ -1,20 +1,21 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, rewardOpensCinema } from './game-logic.js?v=67';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=67';
-import { loadJSON, saveJSON } from './storage.js?v=67';
-import { loadFriendFace } from './face.js?v=67';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=67';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=67';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=67';
-import { Entrance } from './entrance.js?v=67';
-import { setBoil } from './crayon.js?v=67';
-import { loadRewards, RewardPopup } from './rewards.js?v=67';
-import { PrizeCinema } from './cinema.js?v=67';
-import { getBlob } from './storage.js?v=67';
-import * as audio from './audio.js?v=67';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=67';
-import { createArmory } from './world3d-armory.js?v=67';
+import { TOOLS, rewardOpensCinema } from './game-logic.js?v=68';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=68';
+import { loadJSON, saveJSON } from './storage.js?v=68';
+import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=68';
+import { loadFriendFace } from './face.js?v=68';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=68';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=68';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=68';
+import { Entrance } from './entrance.js?v=68';
+import { setBoil } from './crayon.js?v=68';
+import { loadRewards, RewardPopup } from './rewards.js?v=68';
+import { PrizeCinema } from './cinema.js?v=68';
+import { getBlob } from './storage.js?v=68';
+import * as audio from './audio.js?v=68';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=68';
+import { createArmory } from './world3d-armory.js?v=68';
 
 const $ = (id) => document.getElementById(id);
 
@@ -150,6 +151,7 @@ Promise.all([friend, fontsReady]).then(([f]) => { if (f) entrance.setFace(f.face
 audio.startBgm();
 const unlockOnce = () => {
   audio.unlockAudio();
+  protectSaves(); // V_68
   audio.startBgm();
   document.removeEventListener('pointerdown', unlockOnce, true);
   document.removeEventListener('keydown', unlockOnce, true);
@@ -199,15 +201,15 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=67'),
-      import('./world3d-logic.js?v=67'),
-      import('./world3d-events.js?v=67'),
-      import('./world3d-touch.js?v=67'),
+      import('./world3d.js?v=68'),
+      import('./world3d-logic.js?v=68'),
+      import('./world3d-events.js?v=68'),
+      import('./world3d-touch.js?v=68'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=67').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=68').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -296,14 +298,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=67')
+      import('./world3d-perf.js?v=68')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=67')
+      import('./world3d-touch-debug.js?v=68')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -359,6 +361,68 @@ function confirmInvite(rawCode) {
   dlg.oncancel = (e) => { e.preventDefault(); done(false); };
   if (!dlg.open) dlg.showModal();
 }
+// V_68: ask the browser once per load to keep this site's storage (Safari otherwise may delete it after
+// about a week away), then show where that leaves the player's progress.
+let persistAsked = false;
+function protectSaves() {
+  if (persistAsked) return;
+  persistAsked = true;
+  requestPersist().then((state) => {
+    const line = $('w3d-save-status');
+    if (line) line.textContent = persistLine(state);
+  });
+}
+
+function setupSaveCode() {
+  const copyBtn = $('w3d-save-copy');
+  const pasteBtn = $('w3d-save-paste');
+  const box = $('w3d-save-box');
+  const area = $('w3d-save-code');
+  const applyBtn = $('w3d-save-apply');
+  if (!copyBtn || !pasteBtn || !box || !area || !applyBtn || copyBtn.dataset.wired) return;
+  copyBtn.dataset.wired = '1';
+  let armed = 0;
+  const applyLabel = '♻️ Dùng mã này (thay tiến trình hiện tại)';
+  const disarm = () => { armed = 0; applyBtn.textContent = applyLabel; };
+  const openBox = (forPaste) => {
+    box.hidden = false;
+    applyBtn.hidden = !forPaste;
+    pasteBtn.setAttribute('aria-expanded', String(forPaste));
+    disarm();
+  };
+  copyBtn.addEventListener('click', async () => {
+    const entries = collectSave(localStorage);
+    const code = encodeSaveCode(entries, Date.now());
+    openBox(false);
+    area.value = code;
+    let copied = false;
+    try { await navigator.clipboard.writeText(code); copied = true; } catch { /* the box below still holds it */ }
+    area.focus();
+    area.select();
+    toast(copied ? `📋 Đã copy mã lưu (${Object.keys(entries).length} mục). Dán vào ghi chú để cất nhé!` : '📋 Mã lưu ở trong ô: giữ để chọn rồi copy');
+  });
+  pasteBtn.addEventListener('click', () => {
+    openBox(true);
+    area.value = '';
+    area.focus();
+  });
+  area.addEventListener('input', disarm);
+  applyBtn.addEventListener('click', () => {
+    const res = decodeSaveCode(area.value);
+    if (!res.ok) { toast(saveCodeError(res.reason)); disarm(); return; }
+    // Two presses, because the code replaces everything saved on this device.
+    if (!armed) {
+      armed = 1;
+      applyBtn.textContent = `⚠️ Bấm lần nữa để thay bằng ${res.count} mục trong mã`;
+      return;
+    }
+    world3d?.stop?.();
+    applySave(localStorage, res.entries);
+    toast('♻️ Đã khôi phục tiến trình, đang tải lại...');
+    setTimeout(() => location.reload(), 700);
+  });
+}
+
 $('enter-3d-btn').addEventListener('click', () => launch3dWorld());
 $('w3d-btn-home').addEventListener('click', () => {
   exitPhotoModeUI();
@@ -1977,6 +2041,8 @@ function wire3dPhone() {
     sensSlider.value = String(Math.round((world3d?.lookSens ?? 1) * 100));
     sensSlider.addEventListener('input', () => world3d?.setLookSens?.(Number(sensSlider.value) / 100));
   }
+  // V_68: copy all progress as one text code, paste it back (here or on another device).
+  setupSaveCode();
   const followBtn = $('w3d-foot-follow');
   if (followBtn) {
     const syncFollow = (on) => { followBtn.classList.toggle('active', on); followBtn.setAttribute('aria-pressed', String(on)); };

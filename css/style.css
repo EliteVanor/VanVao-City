@@ -670,6 +670,10 @@ button, input, select { font: inherit; color: inherit; }
 .w3d-pane.active { display: flex; }
 
 .mp-status { padding: 6px 10px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; font-size: 14px; }
+/* V_68: save code box (the code is long: it wraps and scrolls inside the box) */
+.w3d-save-box { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.w3d-save-box[hidden] { display: none; }
+.w3d-save-code { width: 100%; min-height: 64px; max-height: 120px; padding: 6px 10px; border: 2.5px solid var(--ink); border-radius: 12px; background: #fff; font: 12px/1.3 ui-monospace, Menlo, monospace; word-break: break-all; resize: vertical; user-select: text; -webkit-user-select: text; }
 #w3d-now-playing { background: var(--grain), #eefaf1; font-size: 13.5px; line-height: 1.25; }
 .w3d-bgm-row { justify-content: space-between; gap: 8px; }
 .w3d-vol-wrap {

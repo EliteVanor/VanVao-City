@@ -12,9 +12,9 @@
   <meta property="og:image" content="https://vanvaocity.elitevanor.workers.dev/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=67">
+  <link rel="stylesheet" href="css/style.css?v=68">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=67"></script>
+  <script type="module" src="js/main.js?v=68"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -380,6 +380,17 @@
               <input id="w3d-look-sens" type="range" min="40" max="250" step="5" value="100" aria-label="Độ nhạy vuốt xoay camera">
             </label>
             <button id="w3d-foot-follow" class="chip-sm" aria-pressed="false" type="button">🏃 Camera tự quay theo khi chạy</button>
+          </div>
+          <!-- V_68: copy all progress as one text code and paste it back (Safari can clear site data) -->
+          <div class="mp-emote-title">💾 Lưu tiến trình</div>
+          <div id="w3d-save-status" class="mp-status" role="status" aria-live="polite">⚠️ Trình duyệt có thể xoá tiến trình nếu lâu không chơi. Hãy copy mã lưu và cất vào ghi chú.</div>
+          <div class="mp-row">
+            <button id="w3d-save-copy" class="btn primary-btn" type="button">📋 Copy mã lưu</button>
+            <button id="w3d-save-paste" class="btn" type="button" aria-expanded="false" aria-controls="w3d-save-box">📥 Dán mã lưu</button>
+          </div>
+          <div id="w3d-save-box" class="w3d-save-box" hidden>
+            <textarea id="w3d-save-code" class="w3d-save-code" rows="3" spellcheck="false" autocomplete="off" aria-label="Mã lưu tiến trình"></textarea>
+            <button id="w3d-save-apply" class="btn danger" type="button" hidden>♻️ Dùng mã này (thay tiến trình hiện tại)</button>
           </div>
         </div>
 
