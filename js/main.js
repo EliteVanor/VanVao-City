@@ -1,20 +1,20 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, rewardOpensCinema } from './game-logic.js?v=64';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=64';
-import { loadJSON, saveJSON } from './storage.js?v=64';
-import { loadFriendFace } from './face.js?v=64';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=64';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=64';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=64';
-import { Entrance } from './entrance.js?v=64';
-import { setBoil } from './crayon.js?v=64';
-import { loadRewards, RewardPopup } from './rewards.js?v=64';
-import { PrizeCinema } from './cinema.js?v=64';
-import { getBlob } from './storage.js?v=64';
-import * as audio from './audio.js?v=64';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=64';
-import { createArmory } from './world3d-armory.js?v=64';
+import { TOOLS, rewardOpensCinema } from './game-logic.js?v=65';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=65';
+import { loadJSON, saveJSON } from './storage.js?v=65';
+import { loadFriendFace } from './face.js?v=65';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=65';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=65';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=65';
+import { Entrance } from './entrance.js?v=65';
+import { setBoil } from './crayon.js?v=65';
+import { loadRewards, RewardPopup } from './rewards.js?v=65';
+import { PrizeCinema } from './cinema.js?v=65';
+import { getBlob } from './storage.js?v=65';
+import * as audio from './audio.js?v=65';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=65';
+import { createArmory } from './world3d-armory.js?v=65';
 
 const $ = (id) => document.getElementById(id);
 
@@ -199,15 +199,15 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=64'),
-      import('./world3d-logic.js?v=64'),
-      import('./world3d-events.js?v=64'),
-      import('./world3d-touch.js?v=64'),
+      import('./world3d.js?v=65'),
+      import('./world3d-logic.js?v=65'),
+      import('./world3d-events.js?v=65'),
+      import('./world3d-touch.js?v=65'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=64').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=65').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -260,12 +260,14 @@ async function launch3dWorld(autoRoom = '') {
         },
         onContextAction: () => {
           if (!world3d) return;
-          if (inInteriorRoom && (currentNearRoomSpot || currentRoomSeated)) {
+          if (currentRoomSeated) {
             world3d.roomAction?.();
           } else if (currentFishingPhase === 'waiting' || currentFishingPhase === 'bite') {
             world3d.reelFishing?.();
           } else if (currentActiveRide) {
             world3d.exitScenicRide?.();
+          } else if (inInteriorRoom && currentNearRoomSpot) {
+            world3d.roomAction?.();
           } else if (currentNearRide) {
             world3d.boardScenicRide?.(currentNearRide.id);
           } else if (currentNearFishingSpot) {
@@ -274,6 +276,8 @@ async function launch3dWorld(autoRoom = '') {
             world3d.catchNearbyCritter?.();
           } else if (currentNearFireworkStand) {
             world3d.launchFireworks?.();
+          } else if (currentNearRoomSpot) {
+            world3d.roomAction?.();
           }
         },
       });
@@ -289,14 +293,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=64')
+      import('./world3d-perf.js?v=65')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=64')
+      import('./world3d-touch-debug.js?v=65')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -1039,11 +1043,14 @@ function update3dHud(h) {
       actBtn.hidden = false;
       setGlyph(actBtn, 'hook');
       actBtn.setAttribute('aria-label', currentFishingPhase === 'bite' ? 'Giật cần câu ngay' : 'Kéo cần câu');
-    } else if (inInteriorRoom && (currentRoomSeated || currentNearRoomSpot)) {
+    } else if (currentRoomSeated) {
       actBtn.hidden = false;
-      setGlyph(actBtn, currentRoomSeated ? 'stand' : roomSpotGlyph(currentNearRoomSpot));
-      actBtn.setAttribute('aria-label', currentRoomSeated ? 'Đứng dậy'
-        : currentNearRoomSpot.label);
+      setGlyph(actBtn, 'stand');
+      actBtn.setAttribute('aria-label', 'Đứng dậy');
+    } else if (inInteriorRoom && currentNearRoomSpot) {
+      actBtn.hidden = false;
+      setGlyph(actBtn, roomSpotGlyph(currentNearRoomSpot));
+      actBtn.setAttribute('aria-label', currentNearRoomSpot.label);
     } else if (currentActiveRide) {
       actBtn.hidden = false;
       setGlyph(actBtn, 'exit');
@@ -1064,6 +1071,10 @@ function update3dHud(h) {
       actBtn.hidden = false;
       setGlyph(actBtn, 'burst');
       actBtn.setAttribute('aria-label', 'Bắn pháo hoa bãi biển');
+    } else if (onFoot && currentNearRoomSpot) {
+      actBtn.hidden = false;
+      setGlyph(actBtn, roomSpotGlyph(currentNearRoomSpot));
+      actBtn.setAttribute('aria-label', currentNearRoomSpot.label);
     } else {
       actBtn.hidden = true;
     }

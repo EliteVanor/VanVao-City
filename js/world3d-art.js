@@ -2,10 +2,12 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=64';
-import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=64';
-import { facadePieces, shade } from './world3d-facade-logic.js?v=64';
-import { mergePieces } from './world3d-kit.js?v=64';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=65';
+import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=65';
+import { facadePieces, shade } from './world3d-facade-logic.js?v=65';
+import { mergePieces } from './world3d-kit.js?v=65';
+import { ROOM } from './world3d-interior-logic.js?v=65';
+import { walkInInteriorPlan } from './world3d-seats-logic.js?v=65';
 
 export const INK_HEX = 0x26221f;
 const INK_STR = '#26221f';
@@ -2251,6 +2253,25 @@ export function buildUmbrella(color, seed = 1) {
   top.castShadow = true;
   addInkOutline(top, 35);
   g.add(pole, top);
+
+  // V_64: twin colorful beach loungers matching propSeatsFor('umbrella')
+  const loungerColors = ['#fffdf5', '#ffe14d', '#7ce8c8', '#ff9ebb'];
+  for (const [idx, lx] of [[-1.35, 0], [1.35, 1]]) {
+    const col = loungerColors[(Math.abs(seed) + idx) % loungerColors.length];
+    const base = detailBox(0.86, 0.16, 1.85, '#c9935b', 1);
+    base.position.set(lx, 0.24, 0.4);
+    const pad = detailBox(0.78, 0.1, 1.78, col, idx + 1);
+    pad.position.set(lx, 0.36, 0.4);
+    const back = detailBox(0.78, 0.1, 0.62, col, idx + 1);
+    back.position.set(lx, 0.54, -0.32);
+    back.rotation.x = 0.62;
+    for (const lz of [-0.35, 1.15]) {
+      const leg = detailBox(0.72, 0.2, 0.14, '#8a5a3a', 1);
+      leg.position.set(lx, 0.1, lz);
+      g.add(leg);
+    }
+    g.add(base, pad, back);
+  }
   return g;
 }
 
@@ -2687,10 +2708,33 @@ export function buildBuilding3D(bWorld, indexOrGlow = 0, nightGlowList = null) {
     counter.position.set(0, 0.72, -b.d * 0.12);
     detailGroup.add(counter);
 
-    for (const sx of [-b.w * 0.32, b.w * 0.32]) {
-      const shelf = detailBox(1.8, 2.2, 1.2, '#ffe14d', sx > 0 ? 1 : 2);
-      shelf.position.set(sx, 1.2, -b.d * 0.34);
-      detailGroup.add(shelf);
+    // Left-back display shelf only (back-right corner holds the V_64 staircase to Floor 2).
+    const shelf = detailBox(1.8, 2.2, 1.2, '#ffe14d', 2);
+    shelf.position.set(-b.w * 0.32, 1.2, -b.d * 0.34);
+    detailGroup.add(shelf);
+
+    // V_64: themed walk-in furnishings, sittable chairs/benches/stools & stairs to Floor 2
+    const plan = walkInInteriorPlan(bWorld);
+    if (plan) {
+      for (const bx of plan.boxes) {
+        const m = detailBox(bx.w, bx.h, bx.d, bx.color, bx.seed || 1, {}, false);
+        m.position.set(bx.lx, bx.ly, bx.lz);
+        detailGroup.add(m);
+      }
+      for (const cy of plan.cyls) {
+        const m = detailCyl(cy.rt, cy.rb, cy.h, cy.segs || 8, cy.color, cy.seed || 1, {}, false);
+        m.position.set(cy.lx, cy.ly, cy.lz);
+        detailGroup.add(m);
+      }
+      if (plan.stairs) {
+        const sSign = new THREE.Mesh(
+          getPlaneGeo(2.0, 0.58),
+          getSignMat(plan.stairs.label, plan.stairs.color || '#ffe14d', INK_STR),
+        );
+        sSign.position.set(plan.stairs.lx, plan.stairs.ly, plan.stairs.lz);
+        addInkOutline(sSign);
+        detailGroup.add(sSign);
+      }
     }
 
     const matGlow = new THREE.Mesh(
@@ -3338,21 +3382,23 @@ export function buildBuilding3D(bWorld, indexOrGlow = 0, nightGlowList = null) {
     g.add(halo);
   }
 
+  g.userData.roofInfo = { roofBaseY, roofW, roofD };
   return g;
 }
 
 /**
- * Build a cozy self-contained 16m × 14m × 5.8m 3D interior room for any door-enterable building!
+ * Build a cozy self-contained 22m × 18m × 6.2m 3D interior room for any door-enterable building!
  * Supports 14 distinct themes:
  *   'cafe', 'shop', 'home', 'office', 'arcade', 'civic', 'beach', 'observatory',
  *   'bakery', 'gym', 'cinema', 'studio', 'rooftop_lounge', 'clinic'.
  */
 export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowList = null, opts = {}) {
   // V_20: this builds the shell only (floor, walls, lamp, door, title, worker); world3d-interior.js furnishes it.
+  // V_64: expanded hall driven directly by ROOM (22 x 18 x 6.2).
   const group = new THREE.Group();
-  const W = 16;
-  const D = 14;
-  const H = 5.8;
+  const W = ROOM.halfW * 2;
+  const D = ROOM.halfD * 2;
+  const H = ROOM.height;
 
   const THEME_PALETTES = {
     cafe: { floor: '#fff3db', wall: '#ffe0c8', trim: '#ff9ebb', ceil: '#fff9ef', lamp: '#fff3a1' },
@@ -3382,7 +3428,7 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
       matCache.set('bakeryFloorMat', floorMat);
     }
   } else {
-    floorMat = crayonMat(pal.floor, 1, { border: false, repeat: theme === 'arcade' ? 1 : 4 });
+    floorMat = crayonMat(pal.floor, 1, { border: false, repeat: theme === 'arcade' ? 1 : 5 });
   }
   const floor = new THREE.Mesh(getPlaneGeo(W, D), floorMat);
   floor.rotation.x = -Math.PI / 2;
@@ -3421,41 +3467,52 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
   trimE.position.set(W / 2 - 0.08, 0.18, 0);
   group.add(trimN, trimW, trimE);
 
-  // Warm hanging ceiling lamp
-  const cord = cyl(0.05, 0.05, 0.9, 6, '#3a3538', 1);
-  cord.position.set(0, H - 0.45, 0);
-  const shade = new THREE.Mesh(getConeGeo(0.95, 0.55, 10), crayonMat(pal.trim, 2));
-  shade.position.set(0, H - 0.95, 0);
-  addInkOutline(shade, 35);
-  const bulbMat = getNightGlowMat(pal.lamp, nightGlowList, { opacity: 0.9, minOpacity: 0.72, maxOpacity: 1.0 });
-  const bulb = new THREE.Mesh(getSphereGeo(0.28, 8, 6), bulbMat);
-  bulb.position.set(0, H - 1.22, 0);
-  group.add(cord, shade, bulb);
+  // Ceiling crossbeams framing the expanded 22 m hall
+  for (const bx of [-5.6, 5.6]) {
+    const beam = box(0.32, 0.28, D - 0.4, pal.trim, 1);
+    beam.position.set(bx, H - 0.14, 0);
+    group.add(beam);
+  }
 
-  // South exit doorway frame at z = 6.4..6.85 + glowing green exit mat at z = 5.4
+  // Warm hanging ceiling lamps (center + twin wing lamps for the wider hall)
+  const bulbMat = getNightGlowMat(pal.lamp, nightGlowList, { opacity: 0.9, minOpacity: 0.72, maxOpacity: 1.0 });
+  for (const lx of [-5.6, 0, 5.6]) {
+    const s = lx === 0 ? 1 : 0.78;
+    const cord = cyl(0.05 * s, 0.05 * s, 0.9, 6, '#3a3538', 1);
+    cord.position.set(lx, H - 0.45, 0);
+    const shade = new THREE.Mesh(getConeGeo(0.95 * s, 0.55 * s, 10), crayonMat(pal.trim, 2));
+    shade.position.set(lx, H - 0.95, 0);
+    addInkOutline(shade, 35);
+    const bulb = new THREE.Mesh(getSphereGeo(0.28 * s, 8, 6), bulbMat);
+    bulb.position.set(lx, H - 1.22, 0);
+    group.add(cord, shade, bulb);
+  }
+
+  // South exit doorway frame at z = ROOM.halfD - 0.35 + glowing green exit mat at ROOM.exit.z
+  const frameZ = ROOM.halfD - 0.35;
   const frameL = box(0.38, 3.4, 0.38, pal.trim, 1);
-  frameL.position.set(-1.45, 1.7, 6.65);
+  frameL.position.set(-1.45, 1.7, frameZ);
   const frameR = box(0.38, 3.4, 0.38, pal.trim, 1);
-  frameR.position.set(1.45, 1.7, 6.65);
+  frameR.position.set(1.45, 1.7, frameZ);
   const frameTop = box(3.3, 0.45, 0.42, pal.trim, 2);
-  frameTop.position.set(0, 3.45, 6.65);
+  frameTop.position.set(0, 3.45, frameZ);
   const exitDoor = new THREE.Mesh(
     getPlaneGeo(2.55, 3.15),
     crayonMat('#c97b4b', 1),
   );
-  exitDoor.position.set(0, 1.58, 6.82);
+  exitDoor.position.set(0, 1.58, ROOM.halfD - 0.18);
   exitDoor.rotation.y = Math.PI;
   const exitMat = new THREE.Mesh(
     getPlaneGeo(3.2, 1.8),
     getBasicMat('#7cff6b', { transparent: true, opacity: 0.78 }),
   );
   exitMat.rotation.x = -Math.PI / 2;
-  exitMat.position.set(0, 0.03, 5.4);
+  exitMat.position.set(ROOM.exit.x, 0.03, ROOM.exit.z);
   const exitSignMesh = new THREE.Mesh(
     getPlaneGeo(3.4, 0.85),
     getSignMat('🚪 RA NGOÀI', '#a3ff9e', '#26221f'),
   );
-  exitSignMesh.position.set(0, 4.25, 6.72);
+  exitSignMesh.position.set(0, 4.25, ROOM.halfD - 0.28);
   exitSignMesh.rotation.y = Math.PI;
   addInkOutline(exitSignMesh);
   group.add(frameL, frameR, frameTop, exitDoor, exitMat, exitSignMesh);
@@ -3467,7 +3524,7 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
       getBoxGeo(isCinema ? 5.6 : 6.4, isCinema ? 0.9 : 1.15, 0.14),
       getSignMat(b.label, pal.trim, INK_STR),
     );
-    banner.position.set(0, isCinema ? 5.15 : 5.05, -D / 2 + 0.12);
+    banner.position.set(0, isCinema ? 5.45 : 5.35, -D / 2 + 0.12);
     addInkOutline(banner);
     group.add(banner);
   }
@@ -3484,8 +3541,8 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
   return {
     group,
     worker,
-    bounds: { minX: -7.0, maxX: 7.0, minZ: -6.0, maxZ: 6.0 },
-    exitPos: { x: 0, z: 5.4 },
+    bounds: { ...ROOM.walk },
+    exitPos: { ...ROOM.exit },
     npcPos: { x: 0, z: -2.0 },
   };
 }

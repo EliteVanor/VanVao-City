@@ -3,23 +3,23 @@
 // and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadJSON, saveJSON } from './storage.js?v=64';
-import * as audio from './audio.js?v=64';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=64';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=64';
-import { buildingColliders } from './world3d-city-logic.js?v=64';
-import * as A from './world3d-aim-logic.js?v=64';
-import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=64';
-import * as C from './world3d-combat-logic.js?v=64';
-import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=64';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=64';
-import * as G from './world3d-gear-logic.js?v=64';
-import * as C_FX from './world3d-wreck-logic.js?v=64';
-import { CROWD } from './world3d-crowd-logic.js?v=64';
-import { VIETNAM_COLLIDERS } from './world3d-vietnam-logic.js?v=64';
-import { npcFoe } from './world3d-npcsync-logic.js?v=64';
-import { wantedTarget } from './world3d-worldsync-logic.js?v=64';
-import { policeMayFire, POLICE_RESPONSE } from './world3d-police-logic.js?v=64';
+import { loadJSON, saveJSON } from './storage.js?v=65';
+import * as audio from './audio.js?v=65';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=65';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=65';
+import { buildingColliders } from './world3d-city-logic.js?v=65';
+import * as A from './world3d-aim-logic.js?v=65';
+import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=65';
+import * as C from './world3d-combat-logic.js?v=65';
+import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=65';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=65';
+import * as G from './world3d-gear-logic.js?v=65';
+import * as C_FX from './world3d-wreck-logic.js?v=65';
+import { CROWD } from './world3d-crowd-logic.js?v=65';
+import { VIETNAM_COLLIDERS } from './world3d-vietnam-logic.js?v=65';
+import { npcFoe } from './world3d-npcsync-logic.js?v=65';
+import { wantedTarget } from './world3d-worldsync-logic.js?v=65';
+import { policeMayFire, POLICE_RESPONSE } from './world3d-police-logic.js?v=65';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();

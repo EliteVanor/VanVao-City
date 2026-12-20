@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { INDOOR_CAMERA, roomViewClear } from '../js/world3d-logic.js?v=64';
+import { INDOOR_CAMERA, roomViewClear } from '../js/world3d-logic.js?v=65';
 
 const world = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
@@ -67,7 +67,7 @@ test('V_63: the turn is capped, so a player close to the worker never swings the
 test('V_63: the room camera keeps the worker in view (wired before the room clamp)', () => {
   const i = world.indexOf('roomViewClear({ x: desiredX, z: desiredZ }, focus, npc, { prefer: this._roomViewSign })');
   assert.ok(i > 0, 'the room camera calls roomViewClear');
-  const clamp = world.indexOf('desiredX = Math.max(-7.0, Math.min(7.0, desiredX))', i);
+  const clamp = world.indexOf('desiredX = Math.max(-(ROOM.halfW - 1.0), Math.min(ROOM.halfW - 1.0, desiredX))', i);
   assert.ok(clamp > i && clamp - i < 300, 'right before the room clamp');
 });
 
