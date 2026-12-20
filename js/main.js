@@ -1,20 +1,20 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, rewardOpensCinema } from './game-logic.js?v=66';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=66';
-import { loadJSON, saveJSON } from './storage.js?v=66';
-import { loadFriendFace } from './face.js?v=66';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=66';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=66';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=66';
-import { Entrance } from './entrance.js?v=66';
-import { setBoil } from './crayon.js?v=66';
-import { loadRewards, RewardPopup } from './rewards.js?v=66';
-import { PrizeCinema } from './cinema.js?v=66';
-import { getBlob } from './storage.js?v=66';
-import * as audio from './audio.js?v=66';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=66';
-import { createArmory } from './world3d-armory.js?v=66';
+import { TOOLS, rewardOpensCinema } from './game-logic.js?v=67';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=67';
+import { loadJSON, saveJSON } from './storage.js?v=67';
+import { loadFriendFace } from './face.js?v=67';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=67';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=67';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=67';
+import { Entrance } from './entrance.js?v=67';
+import { setBoil } from './crayon.js?v=67';
+import { loadRewards, RewardPopup } from './rewards.js?v=67';
+import { PrizeCinema } from './cinema.js?v=67';
+import { getBlob } from './storage.js?v=67';
+import * as audio from './audio.js?v=67';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=67';
+import { createArmory } from './world3d-armory.js?v=67';
 
 const $ = (id) => document.getElementById(id);
 
@@ -199,15 +199,15 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=66'),
-      import('./world3d-logic.js?v=66'),
-      import('./world3d-events.js?v=66'),
-      import('./world3d-touch.js?v=66'),
+      import('./world3d.js?v=67'),
+      import('./world3d-logic.js?v=67'),
+      import('./world3d-events.js?v=67'),
+      import('./world3d-touch.js?v=67'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=66').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=67').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -225,6 +225,7 @@ async function launch3dWorld(autoRoom = '') {
         onMpStatus: (msg) => { $('mp-status').textContent = msg; },
         onMpRoster: (list) => renderMpRoster(list),
         onStuntJump: (res) => showStuntBanner(res),
+        onRegionEnter: (info) => showRegionBanner(info),
         onDrift: (d) => showDriftChip(d),
         onTrial: (t) => showTrialChip(t),
       });
@@ -276,6 +277,8 @@ async function launch3dWorld(autoRoom = '') {
             world3d.catchNearbyCritter?.();
           } else if (currentNearFireworkStand) {
             world3d.launchFireworks?.();
+          } else if (currentNearBeacon) {
+            world3d.activateNearbyBeacon?.();
           } else if (currentNearRoomSpot) {
             world3d.roomAction?.();
           }
@@ -293,14 +296,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=66')
+      import('./world3d-perf.js?v=67')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=66')
+      import('./world3d-touch-debug.js?v=67')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -363,6 +366,8 @@ $('w3d-btn-home').addEventListener('click', () => {
   setPhoneOpenFn(false);
   touchCtrl?.resetTouchInputs?.();
   if ($('w3d-stunt-banner')) $('w3d-stunt-banner').hidden = true;
+  clearTimeout(regionBannerTimer);
+  if ($('w3d-region-banner')) $('w3d-region-banner').hidden = true;
   if ($('w3d-event-banner')) $('w3d-event-banner').hidden = true;
   if ($('w3d-fish-bar')) $('w3d-fish-bar').hidden = true;
   if ($('w3d-ride-bar')) $('w3d-ride-bar').hidden = true;
@@ -692,6 +697,7 @@ let currentNearRide = null;
 let currentNearFishingSpot = null;
 let currentNearCritter = null;
 let currentNearFireworkStand = false;
+let currentNearBeacon = null;
 let currentFishingPhase = 'idle';
 let currentActiveRide = null;
 let inInteriorRoom = false;
@@ -882,6 +888,7 @@ function update3dHud(h) {
   currentNearFishingSpot = h.nearFishingSpot || null;
   currentNearCritter = h.nearCritter || null;
   currentNearFireworkStand = Boolean(h.nearFireworkStand);
+  currentNearBeacon = h.nearBeacon || null;
   currentFishingPhase = h.fishing?.phase || 'idle';
   currentActiveRide = h.activeRide || null;
   inInteriorRoom = !!h.activeInterior;
@@ -907,6 +914,10 @@ function update3dHud(h) {
   const districtPill = $('w3d-district-pill');
   if (districtPill) {
     districtPill.textContent = h.district ? `${h.district.icon} ${h.district.name}` : '📍 Mèowami';
+    if (h.district?.badgeBg) {
+      districtPill.style.background = `var(--grain), ${h.district.badgeBg}`;
+      districtPill.style.color = h.district.badgeFg || 'var(--ink)';
+    }
   }
   const mpPill = $('w3d-mp-pill');
   if (mpPill && typeof h.peersCount === 'number') {
@@ -1071,6 +1082,10 @@ function update3dHud(h) {
       actBtn.hidden = false;
       setGlyph(actBtn, 'burst');
       actBtn.setAttribute('aria-label', 'Bắn pháo hoa bãi biển');
+    } else if (onFoot && h.nearBeacon) {
+      actBtn.hidden = false;
+      setGlyph(actBtn, 'star');
+      actBtn.setAttribute('aria-label', h.nearBeacon.unlocked ? `Trụ ${h.nearBeacon.name} đã kích hoạt` : `Kích hoạt Trụ ${h.nearBeacon.name}`);
     } else if (onFoot && currentNearRoomSpot) {
       actBtn.hidden = false;
       setGlyph(actBtn, roomSpotGlyph(currentNearRoomSpot));
@@ -1190,6 +1205,15 @@ function update3dHud(h) {
     prompt.textContent = isTouchLayout
       ? '🎆 Chạm 🎆 để bắn pháo hoa bãi biển!'
       : '🎆 Bấm F để bắn pháo hoa bãi biển!';
+  } else if (h.nearBeacon) {
+    prompt.hidden = false;
+    if (h.nearBeacon.unlocked) {
+      prompt.textContent = `⚡ Trụ ${h.nearBeacon.name} đã kích hoạt • Mở điện thoại (P) để dịch chuyển`;
+    } else {
+      prompt.textContent = isTouchLayout
+        ? `⚡ Chạm ★ để kích hoạt Trụ ${h.nearBeacon.name} (+💵 120)`
+        : `⚡ Bấm F để kích hoạt Trụ ${h.nearBeacon.name} (+💵 120)`;
+    }
   } else if (h.nearKiosk) {
     prompt.hidden = false;
     prompt.textContent = isTouchLayout
@@ -1529,6 +1553,7 @@ function updateDockSummary(task, ev) {
 }
 
 let stuntBannerTimer = null;
+let regionBannerTimer = null;
 let photoModeOpen = false;
 let activePhotoFilter = 'none';
 let lastFocusEl = null;
@@ -1580,6 +1605,30 @@ function showStuntBanner(res) {
   banner.hidden = false;
   clearTimeout(stuntBannerTimer);
   stuntBannerTimer = setTimeout(() => { banner.hidden = true; }, 3600);
+}
+
+/** V_67: Genshin/Endfield-inspired region arrival banner with theme variables & 3.4s auto-hide. */
+function showRegionBanner(info) {
+  const banner = $('w3d-region-banner');
+  if (!banner || !info) return;
+  banner.style.setProperty('--region-accent', info.accent || '#4df5ff');
+  banner.style.setProperty('--region-bg', info.badgeBg || '#fff7d6');
+  banner.style.setProperty('--region-fg', info.badgeFg || '#26221f');
+  const codeEl = $('w3d-region-code');
+  const tagEl = $('w3d-region-tag');
+  const bEl = $('w3d-region-beacons');
+  const titleEl = $('w3d-region-title');
+  const subEl = $('w3d-region-sub');
+  if (codeEl) codeEl.textContent = info.code || 'M-01';
+  if (tagEl) tagEl.textContent = info.tag || '';
+  if (bEl) bEl.textContent = `⚡ ${info.unlockedCount ?? 0}/${info.totalBeacons ?? 16}`;
+  if (titleEl) titleEl.textContent = `${info.icon || '📍'} ${info.name || ''}`.trim();
+  if (subEl) subEl.textContent = info.subtitle || '';
+  banner.hidden = true;
+  void banner.offsetWidth;
+  banner.hidden = false;
+  clearTimeout(regionBannerTimer);
+  regionBannerTimer = setTimeout(() => { banner.hidden = true; }, 3400);
 }
 
 function toggleToyWheel(forceOpen) {
