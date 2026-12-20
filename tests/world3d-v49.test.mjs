@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DRIFT_COMBO, driftComboStart, stepDriftCombo } from '../js/world3d-logic.js?v=67';
+import { DRIFT_COMBO, driftComboStart, stepDriftCombo } from '../js/world3d-logic.js?v=68';
 
 function run(st, car, seconds, dt = 0.05) {
   let out = { st };
