@@ -12,9 +12,9 @@
   <meta property="og:image" content="https://vanvaocity.elitevanor.workers.dev/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=68">
+  <link rel="stylesheet" href="css/style.css?v=69">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=68"></script>
+  <script type="module" src="js/main.js?v=69"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -414,6 +414,10 @@
             <button class="chip-sm" data-travel="sai-gon" type="button">🏙️ Sài Gòn &amp; Bến Thành</button>
             <button class="chip-sm" data-travel="ha-long" type="button">🐉 Cầu Vàng &amp; Hạ Long</button>
           </div>
+          <!-- V_69: connected beacons (Trụ) are fast-travel points; main.js fills the chips when the map opens -->
+          <div id="w3d-beacon-travel-head" class="mp-emote-title">⚡ Trụ đã kết nối (0/16)</div>
+          <p id="w3d-beacon-travel-empty" class="mp-map-legend">Tìm Trụ phát sáng ở mỗi khu và bấm F (hoặc ★) để kết nối, rồi dịch chuyển tới đây.</p>
+          <div id="w3d-beacon-travel" class="w3d-fast-travel"></div>
         </div>
 
         <!-- Tab 6: Critterpedia & Companion Pet -->
