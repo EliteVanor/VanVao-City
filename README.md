@@ -99,6 +99,7 @@ Mở **MeoOS → Co-Op**, tạo phòng, gửi link. Các máy nối thẳng vớ
 Màn hình chào **không có chữ nào**: 5 con vật gắn mặt bạn thân nhảy múa và hai nút tròn. Nút 🚗 **hồng** vào thành phố, nút ▶️ **vàng** vào sàn đấu.
 
 - 👊 5 đồ nghề (phím `1`–`5`): **Đấm**, **Đá**, **Đèn tuýp**, **Búa đồ chơi**, **Túm & ném**.
+- ⚡ Giữ ngón tay để **lấy đà**: thả ra là cú đánh mạnh gấp 4, bay lên trời. Đánh trúng lúc đang bay được **x1.5** điểm. Đang cầm bàn tay thì chạm nhẹ là **tát**.
 - 🎯 Trúng đầu ×1.5 điểm, combo tối đa ×2, chí mạng ×2 sát thương kèm quay chậm. Vết bầm nét sáp, **không máu me**.
 - 🎁 Ba mốc quà: **300** và **600** điểm hiện thẻ ảnh, **1000** điểm phát video **toàn màn hình, có tiếng**. Đổi quà ngay trong game bằng nút ⚙️.
 

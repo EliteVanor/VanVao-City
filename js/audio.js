@@ -9,8 +9,8 @@ import {
   formatNowPlaying,
   createAcBgmEngine,
   createAmbientSoundscape,
-} from './bgm-ac.js?v=75';
-import { loadJSON, saveJSON } from './storage.js?v=75';
+} from './bgm-ac.js?v=76';
+import { loadJSON, saveJSON } from './storage.js?v=76';
 
 let ctx = null;
 let master = null;
@@ -146,6 +146,8 @@ const SFX = {
     hiss({ dur: 0.1, vol: 0.9, type: 'lowpass', freq: 1800, freq1: 300 });
     tone({ f0: 160, f1: 45, dur: 0.18, vol: 0.9 });
   },
+  slap() { hiss({ dur: 0.05, vol: 0.9, type: 'bandpass', freq: 2600, freq1: 1300, q: 0.8 }); tone({ type: 'triangle', f0: 420, f1: 180, dur: 0.05, vol: 0.4 }); },
+  windup() { tone({ type: 'triangle', f0: 150, f1: 620, dur: 0.48, vol: 0.22, attack: 0.05, vibrato: 10, vibratoRate: 18 }); },
   kick() {
     tone({ f0: 110, f1: 30, dur: 0.32, vol: 1 });
     hiss({ dur: 0.14, vol: 0.6, freq: 700, freq1: 200, q: 1.5 });

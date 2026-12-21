@@ -9,6 +9,41 @@ export const TOOLS = {
   grab: { id: 'grab', name: 'Túm và ném', damage: 0, force: 0, key: '5' },
 };
 
+/** V_76: a quick tap with the hand. Not a tool of its own, so the toolbar stays at five. */
+export const SLAP = { id: 'slap', name: 'Tát', damage: 6, force: 0.06 };
+export const TAP = { maxMs: 220, maxMovePx: 14 }; // longer or further than this is a grab
+
+/** Was this press with the hand a tap (slap) rather than a grab? */
+export const isTap = (heldMs, movedPx) => heldMs <= TAP.maxMs && movedPx <= TAP.maxMovePx;
+
+/**
+ * V_76: keep pressing after a hit and the next one winds up. Full power comes just before the combo
+ * window (800 ms) closes, so holding on for too long costs the combo.
+ */
+export const CHARGE = { startMs: 240, fullMs: 720, minMul: 1.6, maxMul: 4 };
+
+/** 0 to 1: how far the wind-up is. */
+export function chargeLevel(heldMs) {
+  if (!(heldMs > CHARGE.startMs)) return 0;
+  return Math.min(1, (heldMs - CHARGE.startMs) / (CHARGE.fullMs - CHARGE.startMs));
+}
+
+export const chargeMultiplier = (level) => (level > 0 ? CHARGE.minMul + (CHARGE.maxMul - CHARGE.minMul) * Math.min(1, level) : 1);
+
+/** The picture stands still for a moment on a hit, longer for a harder one. */
+export const hitStopS = (damage) => (damage > 0 ? Math.min(0.13, 0.018 + damage * 0.0017) : 0);
+
+/** Records kept between visits. Returns the new record and which parts are new. */
+export function updateBest(best, { combo = 0, score = 0 } = {}) {
+  const next = { combo: Math.max(best.combo, combo), score: Math.max(best.score, score) };
+  return { best: next, newCombo: combo > best.combo, newScore: score > best.score };
+}
+
+export function cleanBest(saved) {
+  const n = (v) => (Number.isSafeInteger(v) && v > 0 ? v : 0);
+  return { combo: n(saved?.combo), score: n(saved?.score) };
+}
+
 export const PART_MULTIPLIER = { head: 1.5, torso: 1, arm: 0.7, leg: 0.8 };
 
 export const RULES = {
@@ -20,6 +55,7 @@ export const RULES = {
   critMultiplier: 2,
   impactMinSpeed: 9, // throw impacts below this speed do nothing
   impactMaxDamage: 25,
+  airBonus: 1.5, // points for hitting them in the air
   maxRepeatsPerHit: 5, // stop one giant hit from spamming 50 popups
 };
 
@@ -44,9 +80,9 @@ export function comboMultiplier(combo) {
 /**
  * Apply one hit. Returns a new state plus what happened.
  * @param {object} state current state (not mutated)
- * @param {{base:number, part?:string, now:number, rand?:()=>number, canCrit?:boolean}} hit
+ * @param {{base:number, part?:string, now:number, rand?:()=>number, canCrit?:boolean, air?:boolean}} hit
  */
-export function applyHit(state, { base, part = 'torso', now, rand = Math.random, canCrit = true }) {
+export function applyHit(state, { base, part = 'torso', now, rand = Math.random, canCrit = true, air = false }) {
   if (state.phase !== 'alive' || !(base > 0)) {
     return { state, result: { damage: 0, points: 0, crit: false, combo: state.combo, ko: false } };
   }
@@ -54,7 +90,7 @@ export function applyHit(state, { base, part = 'torso', now, rand = Math.random,
   const crit = canCrit && rand() < RULES.critChance;
   const partMult = PART_MULTIPLIER[part] ?? 1;
   const damage = Math.max(1, Math.round(base * partMult * (crit ? RULES.critMultiplier : 1)));
-  const points = Math.round(damage * comboMultiplier(combo));
+  const points = Math.round(damage * comboMultiplier(combo) * (air ? RULES.airBonus : 1));
   const hp = Math.max(0, state.hp - damage);
   const ko = hp === 0;
   const next = {

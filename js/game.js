@@ -1,19 +1,23 @@
 // The arena: Matter.js ragdoll, input, hit effects, K.O. -> soul -> heaven respawn.
 
-import { TOOLS, createState, applyHit, impactDamage, respawn as respawnState, crossedMilestones } from './game-logic.js?v=75';
-import { layout, drawPart, drawHeadBack, drawHeadFront, drawTorsoBack, drawWings } from './bodies.js?v=75';
-import { paintBackground } from './backgrounds.js?v=75';
-import { FACE_W, FACE_H, OUTSIDE_PAD } from './face.js?v=75';
-import { crayon, blob, wobRect, starPath, setBoil, handText, wob, INK } from './crayon.js?v=75';
-import { addBruise, bruiseColor, bulgeFace, colorBruises } from './bruises.js?v=75';
-import * as audio from './audio.js?v=75';
+import {
+  TOOLS, SLAP, createState, applyHit, chargeLevel, chargeMultiplier, hitStopS, isTap, impactDamage, respawn as respawnState, crossedMilestones,
+} from './game-logic.js?v=76';
+import { layout, drawPart, drawHeadBack, drawHeadFront, drawTorsoBack, drawWings } from './bodies.js?v=76';
+import { paintBackground } from './backgrounds.js?v=76';
+import { FACE_W, FACE_H, OUTSIDE_PAD } from './face.js?v=76';
+import { crayon, blob, wobRect, starPath, setBoil, handText, wob, INK } from './crayon.js?v=76';
+import { addBruise, bruiseColor, bulgeFace, colorBruises } from './bruises.js?v=76';
+import * as audio from './audio.js?v=76';
 
 const { Engine, Bodies, Body, Composite, Constraint, Events, Query } = window.Matter;
 
 const STEP = 1000 / 60;
-const POW_WORDS = { punch: ['BỐP!', 'BỤP!', 'HỰ!', 'ÁI!'], kick: ['BỊCH!', 'BAY!', 'HỰ!'], lamp: ['XẸT!', 'CHÓI!', 'BỤP!'], bonk: ['CỐC!', 'CỐP!', 'CỐC CỐC!'] };
+const POW_WORDS = { punch: ['BỐP!', 'BỤP!', 'HỰ!', 'ÁI!'], kick: ['BỊCH!', 'BAY!', 'HỰ!'], lamp: ['XẸT!', 'CHÓI!', 'BỤP!'], bonk: ['CỐC!', 'CỐP!', 'CỐC CỐC!'], slap: ['CHÁT!', 'BỐP!', 'TÉT!'] };
+const CHARGED_WORDS = ['BÙM!', 'BAY MÀU!', 'TRỜI ƠI!', 'HẾT HỒN!'];
+const AIR_M = 1.6; // this many body units off the floor counts as in the air
 const SPLAT_WORDS = ['RẦM!', 'DÍNH TƯỜNG!', 'ĐO ĐẤT!', 'BỊCH!'];
-const BRUISE_POWER = { punch: 0.8, kick: 1, lamp: 0.9, bonk: 0.7 };
+const BRUISE_POWER = { punch: 0.8, kick: 1, lamp: 0.9, bonk: 0.7, slap: 0.45 };
 const ORDER = ['ulL', 'llL', 'ulR', 'llR', 'torso', 'uaL', 'laL', 'uaR', 'laR', 'head'];
 const POSE = [
   { part: 'torso', local: (s) => ({ x: 0, y: -s.h / 2 }), k: 0.012 },
@@ -229,6 +233,9 @@ export class Game {
     this.fx = [];
     this.anims = [];
     this.shake = 0;
+    this.stopLeft = 0; // hit stop
+    this.press = null; // the finger that is down: { id, at, x, y, charge }
+    this.calm = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     this.running = false;
     this.punchSide = 1;
     this.lastImpactAt = 0;
@@ -448,12 +455,19 @@ export class Game {
 
   stop() {
     this.running = false;
+    this.press = null;
+    this.releaseGrab();
     cancelAnimationFrame(this.raf);
   }
 
   frame(now) {
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
+    if (this.stopLeft > 0) { // everything holds its breath, then goes on where it was
+      this.stopLeft -= dt;
+      this.render(now);
+      return;
+    }
     this.update(dt, now);
     this.acc += dt * 1000;
     let steps = 0;
@@ -493,6 +507,7 @@ export class Game {
     }
     if (this.bruises.length && this.mode === 'alive' && now - (this.faceRenderedAt || 0) > 400 && this.bruises.some((b) => now - b.born < 2700)) this.refreshFace(now);
     if (this.grab) this.grab.c.pointA = { ...this.pointer };
+    this.updateCharge(now);
     this.shake = Math.max(0, this.shake - dt * 40);
     if (this.slowmoLeft > 0) {
       this.slowmoLeft -= dt;
@@ -600,13 +615,38 @@ export class Game {
       audio.unlockAudio();
       this.pointer = pos(e);
       c.setPointerCapture?.(e.pointerId);
+      this.press = { id: e.pointerId, at: performance.now(), x: this.pointer.x, y: this.pointer.y, tool: this.tool, level: 0 };
       if (this.tool === 'grab') this.startGrab(this.pointer);
       else this.attack(this.pointer, this.tool);
     });
     c.addEventListener('pointermove', (e) => { this.pointer = pos(e); });
-    const end = () => this.releaseGrab(true);
-    c.addEventListener('pointerup', end);
-    c.addEventListener('pointercancel', end);
+    c.addEventListener('pointerup', (e) => {
+      this.releaseGrab(true);
+      const pr = this.press;
+      if (pr?.id !== e.pointerId) return;
+      this.press = null;
+      const held = performance.now() - pr.at;
+      if (pr.tool === 'grab') {
+        if (isTap(held, Math.hypot(this.pointer.x - pr.x, this.pointer.y - pr.y))) this.attack({ ...this.pointer }, 'slap');
+      } else if (chargeLevel(held) > 0) this.attack({ ...this.pointer }, pr.tool, chargeLevel(held));
+    });
+    c.addEventListener('pointercancel', () => { this.press = null; this.releaseGrab(true); });
+  }
+
+  /** V_76: a hit is instant; keep pressing and the next one winds up until the finger lifts. */
+  updateCharge(now) {
+    const pr = this.press;
+    if (!pr || pr.tool === 'grab') return;
+    const level = chargeLevel(now - pr.at);
+    if (level > 0 && !pr.level) audio.play('windup');
+    if (level >= 1 && pr.level < 1) audio.play('ding');
+    pr.level = level;
+  }
+
+  /** Is the body off the floor? Hits up there pay more. */
+  inAir() {
+    if (!this.parts || this.grab) return false;
+    return Object.values(this.parts).every((b) => b.position.y < this.floorY - this.u * AIR_M);
   }
 
   partAt(p, slack = 1.1) {
@@ -622,11 +662,12 @@ export class Game {
     return bd < this.u * slack + (best.plugin.spec.r || 0) ? best : null;
   }
 
-  attack(p, toolId) {
-    const tool = TOOLS[toolId];
-    const s = this.u * 0.75;
+  attack(p, toolId, level = 0) {
+    const tool = toolId === 'slap' ? SLAP : TOOLS[toolId];
+    const s = this.u * 0.75 * (1 + level * 0.7);
     let from;
     switch (toolId) {
+      case 'slap': this.punchSide *= -1; from = { x: p.x + this.punchSide * this.u * 5, y: p.y - this.u }; break;
       case 'kick': from = { x: p.x + rand(-40, 40), y: this.H + s * 2 }; break;
       case 'lamp': this.punchSide *= -1; from = { x: p.x + this.punchSide * this.W * 0.4, y: p.y - this.H * 0.35 }; break;
       case 'bonk': from = { x: p.x + s, y: p.y - this.H * 0.45 }; break;
@@ -643,23 +684,25 @@ export class Game {
         }
         const dir = { x: p.x - from.x, y: p.y - from.y };
         const len = Math.hypot(dir.x, dir.y) || 1;
-        this.impact(target, { x: dir.x / len, y: dir.y / len }, tool, p);
+        this.impact(target, { x: dir.x / len, y: dir.y / len }, tool, p, level);
       },
     });
   }
 
-  impact(part, dir, tool, p) {
+  impact(part, dir, tool, p, level = 0) {
     const now = performance.now();
     const spec = part.plugin.spec;
     // whole-body knockback, plus extra on the part that got hit
-    const vBody = tool.force * 85;
+    const vBody = tool.force * 85 * (1 + level * 0.6);
     const vPart = tool.force * 130;
+    const up = level * 13; // a wound-up hit sends them flying
+    const air = this.inAir();
     for (const b of Object.values(this.parts)) {
       const k = b === part ? vBody + vPart : vBody;
-      Body.setVelocity(b, { x: b.velocity.x + dir.x * k, y: b.velocity.y + dir.y * k });
+      Body.setVelocity(b, { x: b.velocity.x + dir.x * k, y: b.velocity.y + dir.y * k - up });
     }
     Body.setAngularVelocity(part, part.angularVelocity + (dir.x >= 0 ? 1 : -1) * 0.15);
-    if (this.mode === 'alive') { this.poseStrength = Math.min(this.poseStrength, 0.25); this.poseResumeAt = performance.now() + 350; }
+    if (this.mode === 'alive') { this.poseStrength = Math.min(this.poseStrength, 0.25); this.poseResumeAt = performance.now() + 350 + level * 900; }
     // squish
     const sq = this.squish;
     const amount = spec.kind === 'head' ? 1 : 0.4;
@@ -668,23 +711,26 @@ export class Game {
     else { sq.sx -= 0.45 * amount; sq.sy += 0.3 * amount; }
     this.hitFlash = 1;
     audio.play(tool.id);
+    if (level > 0.5) audio.play('boom');
     if (tool.id === 'lamp') this.fx.push({ type: 'glow', x: p.x, y: p.y, life: 0, max: 0.45, size: this.u * 4 });
 
     if (this.mode !== 'alive') {
       this.addPow(p, pick(POW_WORDS[tool.id] || POW_WORDS.punch), 0.7);
       return;
     }
-    this.bruise(part, p, BRUISE_POWER[tool.id] ?? 0.6, now);
-    this.scoreHit({ base: tool.damage, part: spec.cat, p, tool, now });
+    this.bruise(part, p, Math.min(1.4, (BRUISE_POWER[tool.id] ?? 0.6) * (1 + level * 0.6)), now);
+    this.scoreHit({ base: tool.damage * chargeMultiplier(level), part: spec.cat, p, tool, now, air, word: level >= 1 ? pick(CHARGED_WORDS) : undefined });
     if (tool.id === 'bonk' && spec.kind === 'head' && this.bumps.length < 2) this.bumps.push({ x: rand(-0.2, 0.2), s: rand(0.8, 1.2) });
   }
 
-  scoreHit({ base, part, p, tool, now, canCrit = true, word }) {
+  scoreHit({ base, part, p, tool, now, canCrit = true, word, air = false }) {
     const prev = this.state.score;
-    const { state, result } = applyHit(this.state, { base, part, now, canCrit });
+    const { state, result } = applyHit(this.state, { base, part, now, canCrit, air });
     this.state = state;
     if (!result.damage) return;
     this.damageTaken += result.damage;
+    this.stopLeft = hitStopS(result.damage);
+    if (air) this.addText('TRÊN KHÔNG x1.5', p.x, p.y - this.u * 2, { size: this.u * 0.45, max: 0.8, vy: -60, color: '#2f7fd6' });
     this.addPow(p, word || pick(POW_WORDS[tool?.id] || POW_WORDS.punch), result.crit ? 1.4 : 1);
     this.addText(`-${result.damage}`, p.x + rand(-20, 20), p.y - this.u, { size: this.u * (result.crit ? 0.8 : 0.55), max: 0.9, vy: -90, color: result.crit ? '#e5322d' : INK });
     for (let i = 0; i < (result.crit ? 8 : 3); i++) {
@@ -699,6 +745,7 @@ export class Game {
     } else {
       audio.playCustomHit(0.4);
     }
+    this.hooks.onEvent?.('hit', { combo: result.combo, score: state.score });
     if (result.combo >= 3) this.hooks.onEvent?.('combo', result.combo);
     this.emitState();
     for (const m of crossedMilestones(prev, state.score, this.rewards)) this.hooks.onMilestone?.(m);
@@ -744,7 +791,7 @@ export class Game {
   }
 
   // ---------- effects ----------
-  addText(text, x, y, o = {}) { x = clamp(x, 70, this.W - 70); this.fx.push({ type: 'text', text, x, y, life: 0, max: 1, rot: rand(-0.15, 0.15), ...o }); }
+  addText(text, x, y, o = {}) { const m = Math.min(this.W / 2, Math.max(70, text.length * (o.size || 40) * 0.3)); x = clamp(x, m, this.W - m); this.fx.push({ type: 'text', text, x, y, life: 0, max: 1, rot: rand(-0.15, 0.15), ...o }); }
   addParticle(emoji, x, y, o = {}) { this.fx.push({ type: 'emoji', text: emoji, x, y, life: 0, max: 1, rot: 0, ...o }); }
   addPow(p, word, scale) { const m = this.u * 1.1 * scale; this.fx.push({ type: 'pow', text: word, x: clamp(p.x, m, this.W - m), y: clamp(p.y, m + 80, this.H - m), life: 0, max: 0.55, rot: rand(-0.3, 0.3), size: this.u * 1.1 * scale }); }
 
@@ -756,7 +803,7 @@ export class Game {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
     g.save();
-    if (this.shake > 0) g.translate(rand(-this.shake, this.shake), rand(-this.shake, this.shake));
+    if (this.shake > 0 && !this.calm?.matches) g.translate(rand(-this.shake, this.shake), rand(-this.shake, this.shake));
     if (this.bg) g.drawImage(this.bg, 0, 0, W, H);
     else { g.fillStyle = '#222'; g.fillRect(0, 0, W, H); }
     if (this.beam > 0) this.drawBeam();
@@ -778,6 +825,7 @@ export class Game {
     }
     if (this.soul) this.drawSoul(now);
     for (const a of this.anims) this.drawAnim(a);
+    if (this.press?.level > 0) this.drawCharge(this.press.level, now);
     if (this.grab) { g.save(); g.translate(this.pointer.x, this.pointer.y); drawHand(g, this.u * 0.6); g.restore(); }
     for (const f of this.fx) if (f.type === 'glow') this.drawGlow(f);
     for (const f of this.fx) if (f.type !== 'glow') this.drawFx(f);
@@ -828,6 +876,29 @@ export class Game {
     g.restore();
   }
 
+  /** The wound-up tool pulled back from the pointer, in a ring that fills up. */
+  drawCharge(level, now) {
+    const { g, u } = this;
+    const full = level >= 1;
+    const r = u * 1.5;
+    const jig = this.calm?.matches ? 0 : level * u * 0.08;
+    g.save();
+    g.translate(this.pointer.x, this.pointer.y);
+    g.lineCap = 'round';
+    for (const [w, ink, to] of [[0.3, 'rgba(38,34,31,0.35)', 1], [0.2, full ? '#ff4b3e' : '#ffd84a', level]]) {
+      g.strokeStyle = ink;
+      g.lineWidth = u * w;
+      g.beginPath();
+      g.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * to);
+      g.stroke();
+    }
+    g.translate(u * (0.6 + level * 0.8) + Math.sin(now / 17) * jig, u * (1 + level) + Math.cos(now / 13) * jig);
+    g.scale(1 + level * 0.5, 1 + level * 0.5);
+    if (this.press.tool === 'punch' || this.press.tool === 'kick') g.rotate(-2.2);
+    drawToolIcon(g, this.press.tool, u * 0.6);
+    g.restore();
+  }
+
   drawAnim(a) {
     const { g } = this;
     const out = a.t < a.dur;
@@ -849,6 +920,7 @@ export class Game {
     if (a.tool === 'bonk') { g.rotate(-Math.PI / 2 + (out ? -0.9 * (1 - k) : 0)); drawHammer(g, a.size); }
     else if (a.tool === 'lamp') { g.rotate(ang - Math.PI / 2 + (out ? (1 - k) * -1.4 : 0)); g.translate(a.size * 1.1, 0); drawLamp(g, a.size); }
     else if (a.tool === 'kick') { g.rotate(ang); drawShoe(g, a.size); }
+    else if (a.tool === 'slap') { g.scale(a.to.x < a.from.x ? -1 : 1, 1); g.rotate(1.1 + (out ? -1.2 * (1 - k) : 0)); drawHand(g, a.size); }
     else { g.rotate(ang); drawGlove(g, a.size); }
     g.restore();
   }

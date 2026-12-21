@@ -2,13 +2,13 @@
 // friends (host switch, the victim checks the hit), and double player HP.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as A from '../js/world3d-aim-logic.js?v=75';
-import * as C from '../js/world3d-combat-logic.js?v=75';
-import { pvpHit, pvpKiller, pvpMaxHit, PVP_RULES } from '../js/world3d-mp-logic.js?v=75';
-import { cleanFx } from '../js/world3d-wreck-logic.js?v=75';
-import { BUILDINGS } from '../js/world3d-logic.js?v=75';
-import { buildingColliders } from '../js/world3d-city-logic.js?v=75';
-import { WorldMultiplayer } from '../js/world3d-mp.js?v=75';
+import * as A from '../js/world3d-aim-logic.js?v=76';
+import * as C from '../js/world3d-combat-logic.js?v=76';
+import { pvpHit, pvpKiller, pvpMaxHit, PVP_RULES } from '../js/world3d-mp-logic.js?v=76';
+import { cleanFx } from '../js/world3d-wreck-logic.js?v=76';
+import { BUILDINGS } from '../js/world3d-logic.js?v=76';
+import { buildingColliders } from '../js/world3d-city-logic.js?v=76';
+import { WorldMultiplayer } from '../js/world3d-mp.js?v=76';
 
 // One 12 m tall block from x -10..10, z -10..10; the shooter stands on its roof.
 const BLOCK = { minX: -10, maxX: 10, minY: 0, maxY: 12, minZ: -10, maxZ: 10 };
