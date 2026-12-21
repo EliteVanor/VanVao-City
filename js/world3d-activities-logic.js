@@ -3,7 +3,7 @@
 // thú cưng sáp màu đi theo, dịch chuyển nhanh 8 khu vực, và Sổ Tay Sinh Vật (Critterpedia).
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { WORLD, clampToWorld, isWaterPoint } from './world3d-logic.js?v=73';
+import { WORLD, clampToWorld, isWaterPoint } from './world3d-logic.js?v=74';
 
 function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
@@ -29,7 +29,7 @@ function pickWeighted(items, weightFn, rand) {
   return items[items.length - 1];
 }
 
-// === 1. CÂU CÁ THƯ GIÃN MÈOWAMI (6 ĐIỂM CÂU & 14 LOÀI THỦY SINH BÚT SÁP) ===
+// === 1. CÂU CÁ THƯ GIÃN MÈOWAMI (8 ĐIỂM CÂU & 20 LOÀI THỦY SINH BÚT SÁP) ===
 
 export const FISHING_SPOTS = [
   {
@@ -283,6 +283,31 @@ export const FISH_SPECIES = [
     reward: 295,
     quip: 'Thủ lĩnh tí hon đáng yêu nhất Đầm Lầy Cá Sấu Xanh!',
   },
+  // V_74: six more, most of them at night
+  {
+    id: 'sua-dom-dom', name: 'Sứa Đom Đóm', emoji: '🪼', zones: ['ocean'], times: ['sunset', 'night'], rarity: 'uncommon',
+    minCm: 18, maxCm: 60, reward: 86, quip: 'Trong veo, bật đèn là biết đường về!',
+  },
+  {
+    id: 'ca-long-den', name: 'Cá Lồng Đèn', emoji: '🏮', zones: ['ocean'], times: ['night'], rarity: 'rare',
+    minCm: 24, maxCm: 70, reward: 165, quip: 'Tự mang đèn đi chơi, khỏi sợ tối!',
+  },
+  {
+    id: 'oc-tien', name: 'Ốc Tiên Hoàng Hôn', emoji: '🐚', zones: ['ocean'], times: ['sunset'], rarity: 'rare',
+    minCm: 10, maxCm: 26, reward: 155, quip: 'Áp tai vào nghe được cả tiếng còi xe!',
+  },
+  {
+    id: 'ech-anh-trang', name: 'Ếch Ánh Trăng', emoji: '🐸', zones: ['swamp', 'park'], times: ['night'], rarity: 'uncommon',
+    minCm: 12, maxCm: 30, reward: 82, quip: 'Kêu to hơn cả loa kẹo kéo!',
+  },
+  {
+    id: 'luon-dien', name: 'Lươn Điện Đầm Lầy', emoji: '⚡', zones: ['swamp'], times: ['night'], rarity: 'rare',
+    minCm: 60, maxCm: 140, reward: 170, quip: 'Sạc được điện thoại, nhưng đừng thử!',
+  },
+  {
+    id: 'rong-nuoc', name: 'Rồng Nước Hồ Gươm', emoji: '🐉', zones: ['park'], times: ['night'], rarity: 'legendary',
+    minCm: 180, maxCm: 320, reward: 340, quip: 'Lên mượn thanh gươm rồi quên trả!',
+  },
 ];
 
 const RARITY_WEIGHTS = {
@@ -351,7 +376,7 @@ export function castFishingLine(state, spot, timeMode = 'day', rand = Math.rando
   };
 }
 
-export function stepFishing(state, dt = 0.016, rand = Math.random) {
+export function stepFishing(state, dt = 0.016, rand = Math.random, { biteS = 0 } = {}) {
   const cur = state?.phase ? state : (state?.state || createFishingState());
   const step = Math.max(0, Number(dt) || 0);
   if (cur.phase === 'waiting') {
@@ -361,7 +386,7 @@ export function stepFishing(state, dt = 0.016, rand = Math.random) {
         ...cur,
         phase: 'bite',
         waitTimer: 0,
-        biteTimer: FISHING_BITE_WINDOW_SEC,
+        biteTimer: FISHING_BITE_WINDOW_SEC + biteS,
         event: 'bite',
       });
     }
@@ -397,7 +422,8 @@ export function stepFishing(state, dt = 0.016, rand = Math.random) {
   });
 }
 
-function pickFishForSpot(spot, timeMode = 'day', rand = Math.random) {
+/** `luck` (V_74, from the rod) multiplies the chance of rare and legendary fish. */
+function pickFishForSpot(spot, timeMode = 'day', rand = Math.random, luck = 1) {
   const zone = spot?.zone || 'ocean';
   const mode = timeMode || 'day';
   let pool = FISH_SPECIES.filter((f) => f.zones.includes(zone) && f.times.includes(mode));
@@ -405,10 +431,10 @@ function pickFishForSpot(spot, timeMode = 'day', rand = Math.random) {
     pool = FISH_SPECIES.filter((f) => f.zones.includes(zone));
   }
   if (!pool.length) pool = FISH_SPECIES;
-  return pickWeighted(pool, (f) => RARITY_WEIGHTS[f.rarity] || 20, rand);
+  return pickWeighted(pool, (f) => (RARITY_WEIGHTS[f.rarity] || 20) * (f.rarity === 'rare' || f.rarity === 'legendary' ? luck : 1), rand);
 }
 
-export function reelFishing(state, timeMode = 'day', rand = Math.random) {
+export function reelFishing(state, timeMode = 'day', rand = Math.random, { luck = 1 } = {}) {
   const cur = state?.phase ? state : (state?.state || createFishingState());
   const rFn = typeof rand === 'function' ? rand : Math.random;
 
@@ -432,7 +458,7 @@ export function reelFishing(state, timeMode = 'day', rand = Math.random) {
   }
 
   if (cur.phase === 'bite' && cur.biteTimer > 0) {
-    const fish = pickFishForSpot(cur.spot, timeMode || cur.timeMode || 'day', rFn);
+    const fish = pickFishForSpot(cur.spot, timeMode || cur.timeMode || 'day', rFn, luck);
     const span = Math.max(1, fish.maxCm - fish.minCm);
     const sizeCm = Math.round(fish.minCm + clamp(rFn(), 0, 1) * span);
     const reward = fish.reward;
@@ -482,6 +508,7 @@ export function cancelFishing(state) {
     spot: null,
     waitTimer: 0,
     biteTimer: 0,
+    fight: null,
     event: null,
   };
 }

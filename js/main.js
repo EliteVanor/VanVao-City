@@ -1,22 +1,22 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, rewardOpensCinema } from './game-logic.js?v=73';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=73';
-import { loadJSON, saveJSON } from './storage.js?v=73';
-import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=73';
-import { loadFriendFace } from './face.js?v=73';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=73';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=73';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=73';
-import { Entrance } from './entrance.js?v=73';
-import { setBoil } from './crayon.js?v=73';
-import { loadRewards, RewardPopup } from './rewards.js?v=73';
-import { PrizeCinema } from './cinema.js?v=73';
-import { getBlob } from './storage.js?v=73';
-import * as audio from './audio.js?v=73';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=73';
-import { createArmory } from './world3d-armory.js?v=73';
-import { preloadWorld } from './preload.js?v=73';
+import { TOOLS, rewardOpensCinema } from './game-logic.js?v=74';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=74';
+import { loadJSON, saveJSON } from './storage.js?v=74';
+import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=74';
+import { loadFriendFace } from './face.js?v=74';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=74';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=74';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=74';
+import { Entrance } from './entrance.js?v=74';
+import { setBoil } from './crayon.js?v=74';
+import { loadRewards, RewardPopup } from './rewards.js?v=74';
+import { PrizeCinema } from './cinema.js?v=74';
+import { getBlob } from './storage.js?v=74';
+import * as audio from './audio.js?v=74';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=74';
+import { createArmory } from './world3d-armory.js?v=74';
+import { preloadWorld } from './preload.js?v=74';
 
 const $ = (id) => document.getElementById(id);
 
@@ -209,19 +209,19 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod, bmod, amod] = await Promise.all([
       friend,
-      import('./world3d.js?v=73'),
-      import('./world3d-logic.js?v=73'),
-      import('./world3d-events.js?v=73'),
-      import('./world3d-touch.js?v=73'),
-      import('./world3d-progress-logic.js?v=73'),
-      import('./world3d-album-logic.js?v=73'),
+      import('./world3d.js?v=74'),
+      import('./world3d-logic.js?v=74'),
+      import('./world3d-events.js?v=74'),
+      import('./world3d-touch.js?v=74'),
+      import('./world3d-progress-logic.js?v=74'),
+      import('./world3d-album-logic.js?v=74'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
     book3dMod = bmod;
     album3dMod = amod;
-    import('./world3d-room-actions-logic.js?v=73').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=74').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -245,6 +245,15 @@ async function launch3dWorld(autoRoom = '') {
           if (banner && !banner.hidden) toast(`${g.title} • ${g.statsText}`);
           else showStuntBanner(g);
           if (dexOpen()) renderBook();
+        },
+        // V_74: the two bars of a fish fight, written every frame while it lasts.
+        onFight: (f) => {
+          if (!f) return;
+          $('w3d-fight-near').style.transform = `scaleX(${f.near.toFixed(3)})`;
+          const line = $('w3d-fight-line');
+          line.style.transform = `scaleX(${f.tension.toFixed(3)})`;
+          line.parentElement.classList.toggle('hot', f.tension > 0.7);
+          $('w3d-fight').classList.toggle('surging', f.surging);
         },
         onAlbumLook: (e) => {
           const tag = $('w3d-vf-tag');
@@ -291,7 +300,7 @@ async function launch3dWorld(autoRoom = '') {
           if (!world3d) return;
           if (currentRoomSeated) {
             world3d.roomAction?.();
-          } else if (currentFishingPhase === 'waiting' || currentFishingPhase === 'bite') {
+          } else if (currentFishingPhase !== 'idle') {
             world3d.reelFishing?.();
           } else if (currentActiveRide) {
             world3d.exitScenicRide?.();
@@ -324,14 +333,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=73')
+      import('./world3d-perf.js?v=74')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=73')
+      import('./world3d-touch-debug.js?v=74')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -970,7 +979,7 @@ function renderDexPane(collection, hud = {}) {
   lastDexKey = dexKey;
 
   const fishCountEl = $('dex-fish-count');
-  if (fishCountEl) fishCountEl.textContent = `${c.fishCaughtSpecies ?? 0}/${c.fishTotalSpecies ?? 14}`;
+  if (fishCountEl) fishCountEl.textContent = `${c.fishCaughtSpecies ?? 0}/${c.fishTotalSpecies ?? 20}`;
   const critterCountEl = $('dex-critter-count');
   if (critterCountEl) critterCountEl.textContent = `${c.crittersCaughtSpecies ?? 0}/${c.crittersTotalSpecies ?? 10}`;
   const landmarkCountEl = $('dex-landmark-count');
@@ -1191,14 +1200,16 @@ function update3dHud(h) {
   }
 
   // Contextual Fishing & Scenic Ride bars
-  const isFishing = currentFishingPhase === 'waiting' || currentFishingPhase === 'bite';
+  const isFishing = currentFishingPhase !== 'idle';
   const fishBar = $('w3d-fish-bar');
   if (fishBar) {
     fishBar.hidden = !isFishing;
     fishBar.classList.toggle('bite', currentFishingPhase === 'bite');
+    fishBar.classList.toggle('fight', currentFishingPhase === 'fight');
     const fishMsg = $('w3d-fish-msg');
     if (fishMsg && isFishing) {
-      fishMsg.textContent = currentFishingPhase === 'bite'
+      fishMsg.textContent = currentFishingPhase === 'fight' ? (isTouchLayout ? '💪 Chạm để kéo, ❗ thì buông tay' : '💪 Bấm F để kéo, ❗ thì buông tay')
+        : currentFishingPhase === 'bite'
         ? '❗ Cá cắn câu rồi! Giật ngay!'
         : `🎣 Đang thả câu${h.fishing?.spotName ? ` (${h.fishing.spotName})` : ''}...`;
     }
@@ -1522,6 +1533,14 @@ function openShopModal(interaction) {
   const syncBal = () => { $('shop-balance').textContent = `Ví của bạn: 💵 ${world3d.cash}`; };
   syncBal();
 
+  // V_74: the fish buyer's order of the day.
+  const orderEl = $('shop-order');
+  orderEl.hidden = !interaction.order;
+  if (interaction.order) {
+    $('shop-order-title').textContent = interaction.order.title;
+    $('shop-order-list').replaceChildren(...interaction.order.rows.map((row) => { const li = document.createElement('li'); li.textContent = row; return li; }));
+  }
+
   const items = Array.isArray(interaction.items) ? interaction.items : [];
   const itemsEl = $('shop-items');
   itemsEl.replaceChildren(...items.map((item) => {
@@ -1532,13 +1551,13 @@ function openShopModal(interaction) {
     nameSpan.textContent = item.name;
     const priceSpan = document.createElement('span');
     priceSpan.className = 'shop-price';
-    priceSpan.textContent = item.price > 0 ? `💵 ${item.price}` : 'Miễn phí';
+    priceSpan.textContent = item.note || (item.price > 0 ? `💵 ${item.price}` : 'Miễn phí');
     b.append(nameSpan, priceSpan);
     b.addEventListener('click', () => {
       if (!world3d.buyShopItem(targetId, item.id)) return;
       syncBal();
       // V_25: a combat vendor's rows depend on what you own or wear: redraw them after a purchase.
-      if (interaction.vendorKind && world3d.combat?.nearVendor()) openShopModal(world3d.combat.vendorInteraction());
+      if (interaction.vendorKind && world3d.nearVendor()) openShopModal(world3d.vendorInteraction());
     });
     return b;
   }));
@@ -1558,6 +1577,7 @@ function openShopModal(interaction) {
   }
 
   const helpBtn = $('shop-help-btn');
+  helpBtn.hidden = interaction.helpLabel === null;
   // V_21: inside a room, helping the worker is the room's timing game (up to +💵 95).
   const roomGame = inInteriorRoom && world3d?.interiorState?.layout?.kind;
   helpBtn.textContent = roomGame

@@ -29,6 +29,7 @@ The arrows mean "the next round uses this". V_72 comes first because every later
 | 1 | done | `V_70-taxi-moods-call-car` | Taxi shift, call my car | merged Dec 21, PR #76 |
 | 2 | Dec 21 22:25 | `V_72-city-book` | City book, phone speed, touch freeze, faster CI | PR #77 |
 | 2, extra | | `V_73-photo-album` | Photo album, street talk, umbrellas | building |
+| 2, extra | | `V_74-fishing-night` | Fish fights, rods, fish buyer, night fish | building |
 | 3 | Dec 22 03:10 | `V_x-street-challenges` | Drift boost, 3-star driving challenges | planned |
 | 4 | Dec 22 08:10 | `V_x-my-garage` | Own, upgrade and paint cars | planned |
 | 5 | Dec 22 13:10 | `V_x-street-kitchen` | Cook and deliver Vietnamese food | planned |
@@ -182,7 +183,7 @@ In this order. Any round may take the first one still open, and marks it here.
 1. Day and night that change who is out, which shops glow and what the taxi passengers say.
 2. ~~A photo album.~~ Done in V_73: 24 pictures, places and moments.
 3. Boats and planes get their own challenges (rings in the sky, buoys at sea).
-4. More fish and night fish, a bigger rod, and a fish buyer at the pier.
+4. ~~More fish and night fish, a bigger rod, and a fish buyer at the pier.~~ Done in V_74, plus a fight with every fish that is not common.
 5. ~~More lines and habits for the 160 people on the street.~~ Done in V_73: talk about now, umbrellas in the rain.
 6. A second look at the 2D game: feel, loading, one new prize animation.
 7. Move finished systems out of `js/world3d.js`, one at a time, behavior pinned by tests.

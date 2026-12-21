@@ -22,6 +22,8 @@ export const WORLD_MODULES = [
   'world3d-crayon-array.js',
   'world3d-events.js',
   'world3d-facade-logic.js',
+  'world3d-fishing-logic.js',
+  'world3d-fishing.js',
   'world3d-gear-logic.js',
   'world3d-gps-logic.js',
   'world3d-gun-sprite.js',

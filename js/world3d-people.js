@@ -1,8 +1,8 @@
 // V_73: the street at work: people near you make remarks, and umbrellas open when it rains.
 // Rules and lines: world3d-talk-logic.js. All umbrellas are one InstancedMesh, so one draw call.
 import * as THREE from '../vendor/three.module.min.js';
-import { TALK, UMBRELLA, nextTalkIn, ownsUmbrella, pickLine, remember, stepUmbrella } from './world3d-talk-logic.js?v=73';
-import { getDistrictAt, getTimeOfDayPalette } from './world3d-logic.js?v=73';
+import { TALK, UMBRELLA, nextTalkIn, ownsUmbrella, pickLine, remember, stepUmbrella } from './world3d-talk-logic.js?v=74';
+import { getDistrictAt, getTimeOfDayPalette } from './world3d-logic.js?v=74';
 
 /** Cone and pole in one geometry; the pole's dark vertex colour keeps it dark under any umbrella colour. */
 function umbrellaGeometry() {

@@ -9,7 +9,7 @@ import {
   crayonMat,
   addInkOutline,
   badgeSprite,
-} from './world3d-art.js?v=73';
+} from './world3d-art.js?v=74';
 import {
   FISHING_SPOTS,
   SCENIC_RIDES,
@@ -19,7 +19,7 @@ import {
   stepCritters,
   computeRidePose,
   stepPetFollow,
-} from './world3d-activities-logic.js?v=73';
+} from './world3d-activities-logic.js?v=74';
 
 const FISHING_SURFACE_Y = {
   'pier-east': { dockY: 0.45, waterY: 0.04 },
@@ -910,7 +910,7 @@ export function buildActivitiesSystem3D(exteriorGroup, { nightGlowList = null } 
     }
 
     const fState = stateCtx.fishing;
-    if (fState && (fState.phase === 'waiting' || fState.phase === 'bite') && fState.spot) {
+    if (fState && (fState.phase === 'waiting' || fState.phase === 'bite' || fState.phase === 'fight') && fState.spot) {
       const spot = fState.spot;
       const surf = FISHING_SURFACE_Y[spot.id] || { dockY: 0.05, waterY: 0.05 };
       const px = stateCtx.playerPos?.x ?? spot.x;
@@ -923,7 +923,12 @@ export function buildActivitiesSystem3D(exteriorGroup, { nightGlowList = null } 
       rodGroup.visible = true;
       rodGroup.position.set(px, Math.max(py, surf.dockY) + 1.25, pz);
       rodGroup.rotation.y = yawToWater;
-      const tug = fState.phase === 'bite' ? Math.sin(elapsed * 22) * 0.14 + 0.18 : Math.sin(elapsed * 2.2) * 0.03;
+      // V_74: in a fight the float comes to you as the fish does, runs sideways, and the rod bends with the line.
+      const fight = fState.phase === 'fight' ? fState.fight : null;
+      const castX = fight ? spot.castX + (px - spot.castX) * fight.near * 0.6 + Math.cos(yawToWater) * Math.sin(elapsed * 1.7) * 1.6 : spot.castX;
+      const castZ = fight ? spot.castZ + (pz - spot.castZ) * fight.near * 0.6 - Math.sin(yawToWater) * Math.sin(elapsed * 1.7) * 1.6 : spot.castZ;
+      const tug = fight ? 0.1 + fight.tension * 0.32 + (fight.surging ? Math.sin(elapsed * 26) * 0.08 : 0)
+        : fState.phase === 'bite' ? Math.sin(elapsed * 22) * 0.14 + 0.18 : Math.sin(elapsed * 2.2) * 0.03;
       rodGroup.rotation.x = tug;
 
       // Đầu cần câu trong không gian thế giới
@@ -932,10 +937,10 @@ export function buildActivitiesSystem3D(exteriorGroup, { nightGlowList = null } 
       const tipY = Math.max(py, surf.dockY) + 2.28 - tug * 0.8;
       const tipZ = pz + Math.cos(yawToWater) * rodReach;
 
-      const isBite = fState.phase === 'bite';
+      const isBite = fState.phase === 'bite' || Boolean(fight?.surging);
       const bobY = surf.waterY + (isBite ? -0.14 + Math.sin(elapsed * 26) * 0.12 : Math.sin(elapsed * 3.8) * 0.06);
       bobberGroup.visible = true;
-      bobberGroup.position.set(spot.castX, bobY, spot.castZ);
+      bobberGroup.position.set(castX, bobY, castZ);
       biteSprite.visible = isBite;
       if (isBite) {
         biteSprite.position.y = 1.35 + Math.abs(Math.sin(elapsed * 12)) * 0.35;
@@ -952,10 +957,10 @@ export function buildActivitiesSystem3D(exteriorGroup, { nightGlowList = null } 
       const arr = lineGeo.attributes.position.array;
       for (let i = 0; i < 10; i++) {
         const u = i / 9;
-        const sag = Math.sin(u * Math.PI) * (isBite ? 0.08 : 0.32);
-        arr[i * 3] = tipX + (spot.castX - tipX) * u;
+        const sag = Math.sin(u * Math.PI) * (fight ? 0.3 * (1 - fight.tension) : isBite ? 0.08 : 0.32);
+        arr[i * 3] = tipX + (castX - tipX) * u;
         arr[i * 3 + 1] = tipY + (bobY - tipY) * u - sag;
-        arr[i * 3 + 2] = tipZ + (spot.castZ - tipZ) * u;
+        arr[i * 3 + 2] = tipZ + (castZ - tipZ) * u;
       }
       lineGeo.attributes.position.needsUpdate = true;
     } else {

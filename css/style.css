@@ -249,7 +249,7 @@ button, input, select { font: inherit; color: inherit; }
 .shop-balance { font-size: 18px; }
 .shop-items { display: flex; flex-direction: column; gap: 8px; }
 .shop-item-btn { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 10px 14px; font-size: 17px; }
-.shop-price { padding: 2px 8px; border: 2px solid var(--ink); border-radius: 10px; background: #b8f29e; font-size: 15px; }
+.shop-price { white-space: nowrap; padding: 2px 8px; border: 2px solid var(--ink); border-radius: 10px; background: #b8f29e; font-size: 15px; }
 #shop-special-btn, .shop-special-btn { background: var(--grain), linear-gradient(155deg, #a5f3fc 0%, #ff99cc 100%); }
 .w3d-wanted { font-size: 22px; letter-spacing: 2px; filter: drop-shadow(2px 2px 0 var(--ink)); }
 .w3d-wanted:empty { display: none; }
@@ -492,6 +492,19 @@ button, input, select { font: inherit; color: inherit; }
   font-size: 15px; line-height: 1.2;
 }
 .w3d-fish-bar { background: var(--grain), #dff4ff; }
+.w3d-fight { display: none; align-items: center; gap: 5px; }
+.w3d-fish-bar.fight .w3d-fight { display: inline-flex; }
+.w3d-fish-bar.fight #w3d-fish-cancel { display: none; }
+@media (pointer: coarse) { .w3d-fish-bar.fight #w3d-fish-reel { display: none; } } /* the round button pulls */
+.fight-bar { position: relative; width: clamp(64px, 15vw, 130px); height: 12px; border: 2px solid var(--ink); border-radius: 7px; overflow: hidden; background: #fff; }
+.fight-bar b { position: absolute; inset: 0; background: #59c959; transform: scaleX(0); transform-origin: left; }
+.fight-bar.line b { background: #ffb347; }
+.fight-bar.line.hot b { background: #ff3b4e; }
+#w3d-fight-surge { visibility: hidden; color: #b3121f; white-space: nowrap; }
+.w3d-fight.surging #w3d-fight-surge { visibility: visible; }
+.shop-order { margin: 6px 0; padding: 8px 12px; border: 2px dashed var(--ink); border-radius: 12px; background: #fff7d6; text-align: left; font-size: 14px; }
+.shop-order[hidden] { display: none; }
+.shop-order ul { margin: 4px 0 0; padding: 0; list-style: none; }
 .w3d-fish-bar.bite {
   background: var(--grain), var(--yellow);
   box-shadow: 0 0 0 3px rgba(255, 225, 77, 0.78), var(--shadow);

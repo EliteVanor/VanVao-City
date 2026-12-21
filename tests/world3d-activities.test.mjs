@@ -11,7 +11,7 @@ import {
   clampToWorld,
   resolveBuildingCollisions,
   getDistrictAt,
-} from '../js/world3d-logic.js?v=73';
+} from '../js/world3d-logic.js?v=74';
 import {
   FISHING_SPOTS,
   FISH_SPECIES,
@@ -46,7 +46,7 @@ import {
   recordFirework,
   recordLandmarkVisit,
   getCollectionSummary,
-} from '../js/world3d-activities-logic.js?v=73';
+} from '../js/world3d-activities-logic.js?v=74';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -116,12 +116,12 @@ test('every FISHING_SPOTS, SCENIC_RIDES, FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, 
 
 // === 2. FISHING MINI-GAME ===
 
-test('FISH_SPECIES defines 14 unique Vietnamese species covering all zones, times, and rarities', () => {
-  assert.equal(FISH_SPECIES.length, 14);
+test('FISH_SPECIES defines 20 unique Vietnamese species covering all zones, times, and rarities', () => {
+  assert.equal(FISH_SPECIES.length, 20);
   const ids = new Set(FISH_SPECIES.map((f) => f.id));
   const names = new Set(FISH_SPECIES.map((f) => f.name));
-  assert.equal(ids.size, 14);
-  assert.equal(names.size, 14);
+  assert.equal(ids.size, 20);
+  assert.equal(names.size, 20);
 
   const validRarities = new Set(['common', 'uncommon', 'rare', 'legendary']);
   const seenRarities = new Set();
@@ -457,7 +457,7 @@ test('Critterpedia collection tracks species, bestCm, balloons, fireworks, landm
 
   const summary = getCollectionSummary(col);
   assert.equal(summary.fishCaughtSpecies, 7);
-  assert.equal(summary.fishTotalSpecies, 14);
+  assert.equal(summary.fishTotalSpecies, 20);
   assert.equal(summary.crittersCaughtSpecies, 3);
   assert.equal(summary.crittersTotalSpecies, 10);
   assert.equal(summary.totalUniqueSpecies, 10);
