@@ -5,16 +5,17 @@
 // materials get swapped, e.g. setNear), transparent meshes, sprites, instanced meshes, anything
 // with children other than ink, and every subtree in `skip` (detail kits, animated parts).
 import * as THREE from '../vendor/three.module.min.js';
+import { crayonBytes, crayonArrayMaterial, toArrayUv } from './world3d-crayon-array.js?v=72';
 
 function isInkOnly(obj) {
   return obj.children.every((c) => c.isLineSegments && c.userData.ink && c.children.length === 0);
 }
 
 /** Can this mesh be merged into its group's batch? */
-export function canBatchMesh(obj, { transparent = false } = {}) {
+export function canBatchMesh(obj, { transparent = false, crayonSides = false } = {}) {
   if (!obj.isMesh || obj.isInstancedMesh || obj.isSkinnedMesh || !obj.visible) return false;
   const m = obj.material;
-  if (!m || Array.isArray(m) || (m.transparent && !transparent) || m.visible === false) return false;
+  if (!m || (Array.isArray(m) ? !(crayonSides && isCrayonMesh(obj)) : ((m.transparent && !transparent) || m.visible === false))) return false;
   const g = obj.geometry;
   if (!g?.attributes?.position || !g.attributes.normal) return false;
   if (g.morphAttributes && Object.keys(g.morphAttributes).length) return false;
@@ -22,6 +23,7 @@ export function canBatchMesh(obj, { transparent = false } = {}) {
   return isInkOnly(obj);
 }
 
+/** A `crayon` attribute (V_72: base colour and scribble layer, world3d-crayon-array.js) is kept when every part has it. */
 function mergeInto(geos, withUv) {
   let verts = 0;
   let idx = 0;
@@ -33,10 +35,12 @@ function mergeInto(geos, withUv) {
   const norm = withUv !== null ? new Float32Array(verts * 3) : null;
   const uv = withUv ? new Float32Array(verts * 2) : null;
   const index = new Uint32Array(idx);
+  const crayon = geos.every((g) => g.attributes.crayon) ? new Uint8Array(verts * 4) : null;
   let v = 0;
   let i = 0;
   for (const g of geos) {
     const n = g.attributes.position.count;
+    if (crayon) crayon.set(g.attributes.crayon.array.subarray(0, n * 4), v * 4);
     pos.set(g.attributes.position.array.subarray(0, n * 3), v * 3);
     if (norm) norm.set(g.attributes.normal.array.subarray(0, n * 3), v * 3);
     if (uv && g.attributes.uv) uv.set(g.attributes.uv.array.subarray(0, n * 2), v * 2);
@@ -54,6 +58,7 @@ function mergeInto(geos, withUv) {
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   if (norm) out.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
   if (uv) out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (crayon) out.setAttribute('crayon', new THREE.BufferAttribute(crayon, 4));
   out.setIndex(new THREE.BufferAttribute(index, 1));
   out.computeBoundingSphere();
   out.computeBoundingBox();
@@ -74,9 +79,113 @@ function toRootSpace(geo, matrix) {
     }
     g.setAttribute(name, new THREE.BufferAttribute(flat, a.itemSize));
   }
+  if (geo.attributes.crayon) g.setAttribute('crayon', geo.attributes.crayon.clone()); // V_72: a merge of merged parts
   if (geo.index) g.setIndex(new THREE.BufferAttribute(Uint32Array.from(geo.index.array), 1));
   g.applyMatrix4(matrix);
   return g;
+}
+
+/** The materials a mesh really draws with: [{ mat, start, count }] over its index. */
+function drawSlots(o) {
+  if (!Array.isArray(o.material)) return [{ mat: o.material, start: 0, count: Infinity }];
+  return o.geometry.groups.map((g) => ({ mat: o.material[g.materialIndex], start: g.start, count: g.count }));
+}
+
+/**
+ * V_72: can this mesh become part of a crayon array mesh? Also true for a box with a crayon fill per
+ * side. A mesh with `userData.swaps` (setNear changes those material slots) stays on its own.
+ */
+function isCrayonMesh(o) {
+  if (!o.geometry?.attributes?.uv || o.userData.swaps) return false;
+  if (!Array.isArray(o.material)) return Boolean(o.geometry.attributes.crayon || crayonBytes(o.material));
+  return Boolean(o.geometry.index) && o.geometry.groups.length > 0 && drawSlots(o).every((s) => crayonBytes(s.mat));
+}
+
+/** What a mesh shares its draw with: its material, or any plain crayon fill. */
+function materialKey(o) {
+  return isCrayonMesh(o) ? 'crayon' : o.material.uuid;
+}
+
+/** Give `geo` (a copy of the crayon mesh `o`) the attribute and uv that the crayon array material reads. */
+function toCrayonVertices(o, geo) {
+  if (geo.attributes.crayon) return; // already merged once
+  const n = geo.attributes.position.count;
+  const uv = geo.attributes.uv.array;
+  const out = new Uint8Array(n * 4);
+  const done = new Uint8Array(n);
+  const put = (v, mat) => {
+    if (done[v]) return;
+    done[v] = 1;
+    out.set(crayonBytes(mat), v * 4);
+    toArrayUv(uv.subarray(v * 2, v * 2 + 2), mat.map.repeat);
+  };
+  for (const { mat, start, count } of drawSlots(o)) {
+    if (count === Infinity) { for (let v = 0; v < n; v++) put(v, mat); break; }
+    const index = geo.index.array;
+    for (let k = start; k < Math.min(index.length, start + count); k++) put(index[k], mat);
+  }
+  geo.setAttribute('crayon', new THREE.BufferAttribute(out, 4));
+}
+
+/** Merge copies of `list` (meshes with one materialKey) into one geometry; `matrixOf(o)` places each. */
+function mergeList(list, matrixOf) {
+  // Parts that share one material keep it: nothing to gain from the array.
+  const crayon = Array.isArray(list[0].material) || (isCrayonMesh(list[0]) && list.some((o) => o.material !== list[0].material));
+  const geos = list.map((o) => toRootSpace(o.geometry, matrixOf(o)));
+  if (crayon) list.forEach((o, i) => toCrayonVertices(o, geos[i]));
+  const geo = mergeInto(geos, Boolean(list[0].geometry.attributes.uv));
+  for (const g of geos) g.dispose();
+  return { geo, material: crayon ? crayonArrayMaterial() : list[0].material };
+}
+
+/** The groups of `geo` that `keep(group)` picks, as a geometry that shares its vertices. */
+function pickGroups(geo, keep) {
+  const next = new THREE.BufferGeometry();
+  for (const name of Object.keys(geo.attributes)) next.setAttribute(name, geo.attributes[name]);
+  const picked = geo.groups.filter(keep);
+  const index = new (geo.index.array.constructor)(picked.reduce((n, g) => n + g.count, 0));
+  let at = 0;
+  for (const g of picked) {
+    index.set(geo.index.array.subarray(g.start, g.start + g.count), at);
+    next.addGroup(at, g.count, g.materialIndex);
+    at += g.count;
+  }
+  next.setIndex(new THREE.BufferAttribute(index, 1));
+  if (!geo.boundingSphere) geo.computeBoundingSphere();
+  next.boundingSphere = geo.boundingSphere.clone();
+  next.userData.shared = true;
+  return next;
+}
+
+/**
+ * V_72: a building's box draws its walls with a facade and its roof with a crayon fill. The crayon
+ * sides move to a mesh of their own next to it, which then merges with the other crayon parts.
+ * Slots named in `userData.swaps` (setNear gives them other materials) always stay.
+ */
+function peelCrayonSides(root, skip, accept) {
+  const list = [];
+  const visit = (o) => {
+    if (skip && skip.has(o)) return;
+    if (o !== root && o.isMesh && Array.isArray(o.material) && o.geometry.index && o.geometry.attributes.uv
+      && o.visible && !o.userData.noBatch && !o.isInstancedMesh && !o.isSkinnedMesh && (!accept || accept(o))) list.push(o);
+    for (const c of o.children) visit(c);
+  };
+  visit(root);
+  for (const o of list) {
+    const swaps = o.userData.swaps || [];
+    const peel = (g) => !swaps.includes(g.materialIndex) && Boolean(crayonBytes(o.material[g.materialIndex]));
+    const n = o.geometry.groups.filter(peel).length;
+    if (!n || n === o.geometry.groups.length) continue; // all crayon: it merges whole
+    const side = new THREE.Mesh(pickGroups(o.geometry, peel), o.material);
+    side.castShadow = o.castShadow;
+    side.receiveShadow = o.receiveShadow;
+    side.position.copy(o.position);
+    side.quaternion.copy(o.quaternion);
+    side.scale.copy(o.scale);
+    o.parent.add(side);
+    side.updateMatrixWorld(true);
+    o.geometry = pickGroups(o.geometry, (g) => !peel(g));
+  }
 }
 
 /**
@@ -85,14 +194,17 @@ function toRootSpace(geo, matrix) {
  */
 // V_27: `transparent` also merges see-through meshes that share a material (a building's glow boxes):
 // one material, one draw, so sorting inside the group cannot change.
-export function batchStaticMeshes(root, { skip = null, minGroup = 2, transparent = false } = {}) {
+// V_72: `accept(mesh)` limits it to some of the meshes, `added` collects the new objects, and
+// `oneShadow` lets parts with and without a shadow merge (then the whole piece casts one).
+export function batchStaticMeshes(root, { skip = null, minGroup = 2, transparent = false, accept = null, added = null, oneShadow = false } = {}) {
   root.updateMatrixWorld(true);
+  peelCrayonSides(root, skip, accept);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
   const byMat = new Map();
   const visit = (obj) => {
     if (skip && skip.has(obj)) return;
-    if (obj !== root && canBatchMesh(obj, { transparent })) {
-      const key = `${obj.material.uuid}|${obj.castShadow ? 1 : 0}|${obj.geometry.attributes.uv ? 1 : 0}`;
+    if (obj !== root && (canBatchMesh(obj, { transparent }) || (Array.isArray(obj.material) && canBatchMesh(obj, { crayonSides: true }))) && (!accept || accept(obj))) {
+      const key = `${materialKey(obj)}|${obj.castShadow && !oneShadow ? 1 : 0}|${obj.geometry.attributes.uv ? 1 : 0}`;
       if (!byMat.has(key)) byMat.set(key, []);
       byMat.get(key).push(obj);
       return;
@@ -107,13 +219,13 @@ export function batchStaticMeshes(root, { skip = null, minGroup = 2, transparent
   let inkMat = null;
   const m = new THREE.Matrix4();
   for (const list of byMat.values()) {
-    if (list.length < minGroup) continue;
-    const geos = list.map((o) => toRootSpace(o.geometry, m.multiplyMatrices(inv, o.matrixWorld)));
-    const merged = new THREE.Mesh(mergeInto(geos, Boolean(list[0].geometry.attributes.uv)), list[0].material);
-    merged.castShadow = list[0].castShadow;
+    // One box with a crayon fill per side is several draws by itself, so it is worth merging alone.
+    if (list.length < minGroup && !Array.isArray(list[0].material)) continue;
+    const { geo, material } = mergeList(list, (o) => m.multiplyMatrices(inv, o.matrixWorld));
+    const merged = new THREE.Mesh(geo, material);
+    merged.castShadow = list.some((o) => o.castShadow);
     merged.receiveShadow = list.some((o) => o.receiveShadow);
     merged.userData.batched = list.length;
-    for (const g of geos) g.dispose();
     for (const o of list) {
       before += 1 + o.children.length;
       for (const line of o.children) {
@@ -124,6 +236,7 @@ export function batchStaticMeshes(root, { skip = null, minGroup = 2, transparent
       o.parent.remove(o);
     }
     root.add(merged);
+    added?.push(merged);
     after += 1;
   }
   if (inkGeos.length) {
@@ -132,6 +245,7 @@ export function batchStaticMeshes(root, { skip = null, minGroup = 2, transparent
     lines.userData.batched = inkGeos.length;
     for (const g of inkGeos) g.dispose();
     root.add(lines);
+    added?.push(lines);
     after += 1;
   }
   return { before, after };
@@ -392,7 +506,7 @@ export function mergeShadowCasters(sources, frame, layer) {
 /** Key for meshes that may share one merged draw. */
 function areaKey(o) {
   const g = o.geometry;
-  return `${o.material.uuid}|${o.receiveShadow ? 1 : 0}|${o.castShadow ? 1 : 0}|${g.attributes.uv ? 1 : 0}|${o.renderOrder}|${o.frustumCulled ? 1 : 0}`;
+  return `${materialKey(o)}|${o.receiveShadow ? 1 : 0}|${o.castShadow ? 1 : 0}|${g.attributes.uv ? 1 : 0}|${o.renderOrder}|${o.frustumCulled ? 1 : 0}`;
 }
 
 /**
@@ -418,14 +532,13 @@ export function mergeArea(sources, frame, { minGroup = 2 } = {}) {
     // A mirrored mesh would need its winding reversed: leave those alone.
     const ok = list.filter((o) => m.multiplyMatrices(inv, o.matrixWorld).determinant() > 0);
     if (ok.length < minGroup) continue;
-    const geos = ok.map((o) => toRootSpace(o.geometry, m.multiplyMatrices(inv, o.matrixWorld)));
-    const geo = mergeInto(geos, Boolean(ok[0].geometry.attributes.uv));
+    const { geo, material } = mergeList(ok, (o) => m.multiplyMatrices(inv, o.matrixWorld));
     // Sit the mesh at the middle of its parts: the view sorts opaque draws by object position.
     const mid = geo.boundingSphere.center.clone();
     geo.translate(-mid.x, -mid.y, -mid.z);
     geo.computeBoundingSphere();
     geo.computeBoundingBox();
-    const merged = new THREE.Mesh(geo, ok[0].material);
+    const merged = new THREE.Mesh(geo, material);
     merged.position.copy(mid);
     merged.castShadow = ok[0].castShadow;
     merged.receiveShadow = ok[0].receiveShadow;
@@ -433,7 +546,6 @@ export function mergeArea(sources, frame, { minGroup = 2 } = {}) {
     merged.frustumCulled = ok[0].frustumCulled;
     merged.userData.batched = ok.length;
     merged.userData.area = true;
-    for (const g of geos) g.dispose();
     for (const o of ok) {
       before += 1;
       for (const line of [...o.children]) frame.attach(line);

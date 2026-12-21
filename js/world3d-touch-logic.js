@@ -162,3 +162,27 @@ export function cleanLookSens(v) {
 export function inStickArea({ x, zoneRight = 0, viewW = 0 }) {
   return zoneRight > 0 && Number.isFinite(x) && x < Math.max(zoneRight, viewW * 0.5);
 }
+
+/**
+ * V_72: fingers the page still counts although they left the glass. iOS sometimes ends a finger with
+ * no pointerup or pointercancel (a system gesture took it, an alert opened). While another finger
+ * stayed down, a stick, button or view held by the lost one froze. The touch events' own list says
+ * how many fingers are really there: when we count more, the ones farthest from any real finger are
+ * the lost ones. `tracked` is [{ id, x, y }] at their last known spots, `touches` [{ x, y }].
+ */
+export function ghostFingers(tracked, touches) {
+  const extra = tracked.length - touches.length;
+  if (extra <= 0) return [];
+  const free = [...touches];
+  const pairs = [];
+  for (const f of tracked) for (const t of free) pairs.push({ f, t, d: (f.x - t.x) ** 2 + (f.y - t.y) ** 2 });
+  pairs.sort((a, b) => a.d - b.d);
+  const seen = new Set();
+  const used = new Set();
+  for (const { f, t } of pairs) {
+    if (seen.has(f) || used.has(t)) continue;
+    seen.add(f);
+    used.add(t);
+  }
+  return tracked.filter((f) => !seen.has(f)).map((f) => f.id);
+}

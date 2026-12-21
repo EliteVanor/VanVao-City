@@ -1,4 +1,4 @@
-import { inStickArea } from './world3d-touch-logic.js?v=72';
+import { inStickArea, ghostFingers } from './world3d-touch-logic.js?v=72';
 
 // Mobile & Pointer Touch Controls for Mèowami City 3D.
 // Includes floating auto-sprint joystick, multi-style vehicle steering (arrows | wheel | stick)
@@ -416,6 +416,30 @@ export function createTouchController({
   };
   window.addEventListener('touchend', noFingersLeft, { capture: true, passive: true });
   window.addEventListener('touchcancel', noFingersLeft, { capture: true, passive: true });
+  // V_72: the same for one lost finger while others stay down. Every finger is counted from landing to
+  // lift, and a lost one gets the pointercancel iOS never sent, on the element it landed on. So the
+  // stick, the hold buttons, the wheel and the view (world3d.js) all let go through their own listener.
+  const down = new Map();
+  window.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') down.set(e.pointerId, { id: e.pointerId, x: e.clientX, y: e.clientY, el: e.target });
+  }, true);
+  window.addEventListener('pointermove', (e) => {
+    const f = down.get(e.pointerId);
+    if (f) { f.x = e.clientX; f.y = e.clientY; }
+  }, true);
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, (e) => down.delete(e.pointerId), true);
+  const freeGhosts = (e) => {
+    if (down.size <= e.touches.length) return;
+    const touches = [...e.touches].map((t) => ({ x: t.clientX, y: t.clientY }));
+    for (const id of ghostFingers([...down.values()], touches)) {
+      const { el, x, y } = down.get(id);
+      down.delete(id);
+      const cancel = new PointerEvent('pointercancel', { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, bubbles: true });
+      (el?.isConnected ? el : window).dispatchEvent(cancel);
+    }
+  };
+  for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) window.addEventListener(type, freeGhosts, { capture: true, passive: true });
+  window.addEventListener('pagehide', resetTouchInputs);
   window.addEventListener('blur', resetTouchInputs);
   window.addEventListener('orientationchange', resetTouchInputs);
   document.addEventListener('visibilitychange', () => {

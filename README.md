@@ -24,7 +24,7 @@
 
 **VanVao City** là game thế giới mở vẽ bằng bút sáp, chơi ngay trên trình duyệt. Lái xe, bay trực thăng, nhảy dù, câu cá, vào từng căn nhà, mua súng, bị cảnh sát truy nã, rồi rủ bạn bè vào phá cùng. Không cài đặt, không tài khoản, chạy trên điện thoại lẫn máy tính.
 
-<img src="docs/img/readme-cards.jpg" width="100%" alt="Bộ sưu tập: 60 khẩu súng pixel, 180 tòa nhà, 32 phương tiện, 6 người chơi chung, dù bơi bay, 14 loài cá và 5 thú cưng, truy nã 3 sao, sàn đấu 2D">
+<img src="docs/img/readme-cards.jpg" width="100%" alt="Bộ sưu tập: 60 khẩu súng pixel, 200 tòa nhà, 54 phương tiện, 6 người chơi chung, dù bơi bay, 14 loài cá và 5 thú cưng, truy nã 5 sao, sàn đấu 2D">
 
 <a id="meowami"></a>
 
@@ -40,6 +40,7 @@ Một hòn đảo ven biển: **16 quận**, **200 tòa nhà**, biển, núi, đ
 - 🎣 **Đời sống chill.** 14 loài cá, 10 loài bướm và đom đóm, 5 thú cưng đi theo, 4 trò ngắm cảnh, pháo hoa, chụp ảnh MeoGram, **16 Mèo Thần Tài** ẩn khắp phố.
 - 📦 **Mục tiêu.** Tìm 3 món quà (quà 3 trên sân thượng Khách Sạn Meo phát video toàn màn hình) để mở 5 loại nhiệm vụ bất tận. Điện thoại **MeoOS** (`P`) đổi đài, đổi thời tiết, dịch chuyển tới 8 địa danh. Chạm bản đồ để **ghim điểm đến**: đường tím chỉ lối theo phố trên bản đồ nhỏ (giờ là radar quanh bạn), cột sáng tím đứng ở chỗ ghim, và cả phòng co-op cùng thấy. Mỗi ngày mở game nhận **quà mỗi ngày** (💵100, tăng dần tới 300 nếu chơi liên tục).
 - 🚕 **Ca taxi.** Không cần mở khóa. Khách say xe, trễ giờ hay mê drift chấm 1–5★ theo cách bạn lái, 5★ được tip thêm 80%. Bỏ xe ở đâu cũng được: bấm `J` là xe tới bên đường.
+- 🏅 **Sổ Tay Thành Phố.** 44 mục tiêu (121 nấc) từ lái xe, câu cá tới quậy phá: xong nấc nào nhận tiền nấc đó, đủ bộ là có danh hiệu để đeo và ký lên ảnh MeoGram.
 - 🍃 **Nhạc và thời tiết.** 4 đài nhạc tổng hợp 100% bằng WebAudio, đổi bản phối theo ngày, hoàng hôn, đêm, mưa. 5 kiểu thời tiết, mưa tạnh là cầu vồng.
 
 <table>
@@ -139,6 +140,7 @@ Chạy trên bất kỳ static file server nào, không bundler, không compile.
 npm start              # server tại http://localhost:8080
 npm test               # unit tests (node --test tests/*.test.mjs)
 node tests/e2e.cjs     # kiểm thử đầu cuối với server đang chạy (Playwright + Chromium)
+E2E_PART=phone node tests/e2e.cjs   # chỉ một phần: city, combat hoặc phone
 npm i --no-save peer@1 && node tests/coop-p2p.cjs   # chơi chung qua WebRTC thật, máy chủ PeerJS cục bộ
 node tools/logo.cjs    # vẽ lại logo, favicon và ảnh chia sẻ
 node tools/readme-art.cjs   # vẽ lại ảnh trong README từ tools/readme/art.html

@@ -7,6 +7,7 @@ import {
   radarChimeInterval, luckyCatReward, sanitizeFoundCats,
 } from './world3d-luckycat-logic.js?v=72';
 import { loadJSON, saveJSON } from './storage.js?v=72';
+import { batchStaticMeshes } from './world3d-batch.js?v=72';
 
 const GOLD = '#ffcf33';
 
@@ -75,6 +76,7 @@ export function buildLuckyCats3D(parent, { isClear } = {}) {
   const meshes = new Map();
   for (const c of cats) {
     const { root, halo } = buildLuckyCatMesh();
+    batchStaticMeshes(root, { skip: new Set([root.userData.pawPivot]) });
     const holder = new THREE.Group();
     holder.position.set(c.x, c.y, c.z);
     holder.add(root, halo);

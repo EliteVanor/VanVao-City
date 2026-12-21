@@ -763,7 +763,7 @@ button, input, select { font: inherit; color: inherit; }
 .book-sub { font-size: 12.5px; color: #5d564f; }
 .book-bar { height: 9px; border: 2px solid var(--ink); border-radius: 6px; background: #fbf7ec; overflow: hidden; }
 .book-bar i { display: block; height: 100%; width: 0; background: var(--yellow); }
-.book-list { display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+.book-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 5px; font-size: 13px; }
 .book-goal { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border: 2px solid rgba(38, 34, 31, 0.25); border-radius: 10px; background: #fbf7ec; }
 .book-goal.done { background: #e9f7de; }
 .book-ico { flex: 0 0 22px; font-size: 17px; text-align: center; }

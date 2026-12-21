@@ -32,7 +32,7 @@ import {
   vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, cameraClearFraction, isPointInsideBuilding, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
   stepWanted, addWantedStar, FOLLOW_PAUSE_TRAVEL_PX, smoothSteer, addShake, stepShake, shakeOffset, crashShake, lerpAngle, vehicleCameraYaw, cameraFollowPaused, stepAbandonedCar, getTimeOfDayPalette, spendCash, earnCash, cleanCash, hiddenNpcStep, localDayKey, claimDailyGift, driftComboStart, stepDriftCombo,
-  pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA, roomViewClear,
+  pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, restFrameMs, renderProfile, isInkInRange, INDOOR_CAMERA, roomViewClear,
   buildPropGrid, resolvePropCollisions, viewBlockingProps, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
 } from './world3d-logic.js?v=72';
@@ -64,9 +64,11 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
+  paintCrayonLayer,
 } from './world3d-art.js?v=72';
 import { WorldMultiplayer } from './world3d-mp.js?v=72';
 import { moodForTask, moodById, createFare, stepFare, settleFare, fareChipText, logFare, cleanFareLog, FARE, VALET, canValet, valetSpot } from './world3d-ride-logic.js?v=72';
+import { setupCrayonArray } from './world3d-crayon-array.js?v=72';
 import { CityBook } from './world3d-progress.js?v=72';
 import { mapToWorld, pinTap, pinReached, planRoute, nearestRoadPoint, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=72';
 import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES, cleanAccessory } from './world3d-mp-logic.js?v=72';
@@ -492,6 +494,7 @@ export class World3D {
     const prof = renderProfile(isMobile, window.devicePixelRatio || 1);
     this._renderProfile = prof;
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: prof.antialias, powerPreference: 'high-performance' });
+    setupCrayonArray(this.renderer, paintCrayonLayer); // V_72
     this._adaptiveRes = createAdaptiveRes(prof.maxRatio, prof.minRatio);
     this.renderer.setPixelRatio(this._adaptiveRes.ratio);
     this.renderer.shadowMap.enabled = true;
@@ -614,9 +617,44 @@ export class World3D {
     });
     this.activitiesSys.setPet(this.petId);
     this._applyTimeOfDay(true);
+    this._batchSmallParts();
     this._collectDetailCull();
     this._mergeByArea();
     this._updateBuildingLod(true);
+  }
+
+  /**
+   * V_72: merge the small parts of each street prop and each small scenery group (a kiosk, a tree).
+   * Only pieces the detail cull would hide one by one: the merged piece is marked `small`, so it
+   * hides at the same distance. Movers are left alone, and areaBatchAudit() reports a part that
+   * something still tries to animate.
+   */
+  _batchSmallParts() {
+    const ext = this.exteriorGroup;
+    const movers = this._moverSkip();
+    for (const tl of this.trafficLights || []) movers.add(tl.group);
+    for (const root of this._frozenRoots || []) movers.add(root);
+    const box = new THREE.Box3();
+    const size = new THREE.Vector3();
+    const scale = new THREE.Vector3();
+    const isSmall = (o) => {
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      return o.geometry.boundingSphere.radius * scale.setFromMatrixScale(o.matrixWorld).length() / Math.sqrt(3) < DETAIL_CULL.maxRadius;
+    };
+    ext.updateMatrixWorld(true);
+    this._smallAudit = [];
+    for (const root of [...ext.children]) {
+      if (!root.isGroup || !root.visible || movers.has(root) || MOVER_GROUP_NAMES.has(root.name)) continue;
+      box.setFromObject(root).getSize(size);
+      if (size.length() > DETAIL_CULL.maxGroupM) continue;
+      const parts = [];
+      root.traverse((o) => { if (o.isMesh && o.visible && !o.isInstancedMesh) parts.push(o); });
+      const snap = snapshotSources(parts, ext);
+      const added = [];
+      batchStaticMeshes(root, { accept: isSmall, added });
+      for (const o of added) o.userData.small = true;
+      if (added.length) this._smallAudit.push(...snap.filter((r) => !r.o.parent));
+    }
   }
 
   /**
@@ -685,7 +723,7 @@ export class World3D {
   }
 
   /** V_29 test hook: merged pieces something changed after the merge (should stay empty). */
-  areaBatchAudit() { return [...auditBatched(this._areaAudit || []), ...auditBatched(this._carAudit || []).map((b) => ({ ...b, car: true }))]; }
+  areaBatchAudit() { return [...auditBatched(this._areaAudit || []), ...auditBatched(this._smallAudit || []), ...auditBatched(this._carAudit || []).map((b) => ({ ...b, car: true }))]; }
 
   /**
    * Gather small STATIC props for distance culling. Moving or animated things (vehicles, people,
@@ -723,7 +761,7 @@ export class World3D {
         const bs = obj.geometry.boundingSphere;
         obj.matrixWorld.decompose(center, new THREE.Quaternion(), scale);
         const r = bs.radius * Math.max(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z));
-        if (r < DETAIL_CULL.maxRadius) {
+        if (r < DETAIL_CULL.maxRadius || obj.userData.small) {
           center.copy(bs.center).applyMatrix4(obj.matrixWorld);
           const e = obj.matrixWorld.elements;
           items.push({ obj, x: center.x, z: center.z, mx: e[12], mz: e[14], shown: true });
@@ -1281,6 +1319,7 @@ export class World3D {
       // V_21: one draw per material instead of ~110 small meshes and outlines per building.
       const skip = new Set([mesh.userData?.detailGroup].filter(Boolean));
       const st = batchStaticMeshes(mesh, { skip, transparent: true });
+      if (mesh.userData?.detailGroup) batchStaticMeshes(mesh.userData.detailGroup); // V_72: nothing in it moves
       this._batchStats.before += st.before;
       this._batchStats.after += st.after;
       this._batchStats.groupsSaved = (this._batchStats.groupsSaved || 0) + compactMaterialGroups(mesh);
@@ -3701,6 +3740,8 @@ export class World3D {
     this._onKeyUp = (e) => this.keys.delete(e.key.toLowerCase());
     this._onBlur = () => this._clearInputs();
     window.addEventListener('keydown', this._onKeyDown, { signal });
+    const awake = () => { this._lastInputAt = performance.now(); }; // V_72: restFrameMs
+    for (const type of ['keydown', 'pointerdown', 'pointermove', 'wheel']) window.addEventListener(type, awake, { capture: true, passive: true, signal });
     window.addEventListener('keyup', this._onKeyUp, { signal });
     window.addEventListener('blur', this._onBlur, { signal });
 
@@ -4283,6 +4324,17 @@ export class World3D {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText('📸 MÈOWAMI 3D ★', outW - 95, outH - 25);
+
+    // V_72: the title you wear in the city book signs the photo.
+    const title = this.book?.p.title;
+    if (title) {
+      const w = Math.min(300, g.measureText(`🎖️ ${title}`).width + 24);
+      g.fillStyle = 'rgba(255,225,77,0.92)';
+      g.fillRect(12, outH - 38, w, 26);
+      g.strokeRect(12, outH - 38, w, 26);
+      g.fillStyle = '#26221f';
+      g.fillText(`🎖️ ${title}`, 12 + w / 2, outH - 25, w - 10);
+    }
 
     const imageDataUrl = off.toDataURL('image/jpeg', 0.84);
     audio.play('shutter');
@@ -5152,9 +5204,11 @@ export class World3D {
       if (!this.running) return;
       // The first rAF timestamp can be earlier than the performance.now() taken in start(): never step backwards.
       const frameMs = Math.max(0, now - this.lastNow);
+      const restMs = this._restFrameMs(now);
+      if (frameMs < restMs) { this.raf = requestAnimationFrame(tick); return; }
       const dt = Math.min(frameMs / 1000, 0.05);
       this.lastNow = now;
-      this._adaptiveRes = stepAdaptiveRes(this._adaptiveRes, frameMs);
+      this._adaptiveRes = restMs ? { ...this._adaptiveRes, changed: false } : stepAdaptiveRes(this._adaptiveRes, frameMs);
       if (this._adaptiveRes.changed) {
         this.renderer.setPixelRatio(this._adaptiveRes.ratio);
         this.resize();
@@ -5213,6 +5267,21 @@ export class World3D {
 
   /** V_25: tap or click a hotbar slot (1-6, category order). */
   selectWeaponSlot(n) { if (this.combat && !this.combat.blocked) { this.combat.selectSlot(n); this._emitHud(); } }
+
+  /** V_72: see restFrameMs. */
+  _restFrameMs(now) {
+    const v = this.inCar;
+    return restFrameMs({
+      menuOpen: this.menuOpen,
+      idleS: (now - (this._lastInputAt ??= now)) / 1000,
+      moving: this.player.moving || Math.abs(v?.speed || 0) > 0.5 || this.keys.size > 0
+        || Boolean(this.touchMove.x || this.touchMove.y) || Boolean(this.activeRide || this.ridingCar || this.ridingPeerId),
+      measuring: Boolean(this.perf),
+    });
+  }
+
+  /** The MeoOS menu opened or closed. */
+  setMenuOpen(open) { this.menuOpen = Boolean(open); }
 
   stop() {
     this.running = false;
