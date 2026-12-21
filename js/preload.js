@@ -35,6 +35,8 @@ export const WORLD_MODULES = [
   'world3d-npcsync-logic.js',
   'world3d-outside.js',
   'world3d-police-logic.js',
+  'world3d-progress-logic.js',
+  'world3d-progress.js',
   'world3d-regions-logic.js',
   'world3d-regions.js',
   'world3d-ride-logic.js',

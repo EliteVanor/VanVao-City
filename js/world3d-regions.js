@@ -6,11 +6,11 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {
   crayonMat, crayonTexture, addInkOutline, signTexture,
-} from './world3d-art.js?v=70';
+} from './world3d-art.js?v=72';
 import {
   REGION_THEMES, REGION_BORDER_GATES, REGION_BEACONS, getRegionTheme,
-} from './world3d-regions-logic.js?v=70';
-import { batchStaticMeshes } from './world3d-batch.js?v=70';
+} from './world3d-regions-logic.js?v=72';
+import { batchStaticMeshes } from './world3d-batch.js?v=72';
 
 function addBox(parent, w, h, d, mat, x, y, z, { rx = 0, ry = 0, rz = 0, outline = true, shadow = true } = {}) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);

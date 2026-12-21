@@ -1,22 +1,22 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, rewardOpensCinema } from './game-logic.js?v=70';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=70';
-import { loadJSON, saveJSON } from './storage.js?v=70';
-import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=70';
-import { loadFriendFace } from './face.js?v=70';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=70';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=70';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=70';
-import { Entrance } from './entrance.js?v=70';
-import { setBoil } from './crayon.js?v=70';
-import { loadRewards, RewardPopup } from './rewards.js?v=70';
-import { PrizeCinema } from './cinema.js?v=70';
-import { getBlob } from './storage.js?v=70';
-import * as audio from './audio.js?v=70';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=70';
-import { createArmory } from './world3d-armory.js?v=70';
-import { preloadWorld } from './preload.js?v=70';
+import { TOOLS, rewardOpensCinema } from './game-logic.js?v=72';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=72';
+import { loadJSON, saveJSON } from './storage.js?v=72';
+import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=72';
+import { loadFriendFace } from './face.js?v=72';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=72';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=72';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=72';
+import { Entrance } from './entrance.js?v=72';
+import { setBoil } from './crayon.js?v=72';
+import { loadRewards, RewardPopup } from './rewards.js?v=72';
+import { PrizeCinema } from './cinema.js?v=72';
+import { getBlob } from './storage.js?v=72';
+import * as audio from './audio.js?v=72';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=72';
+import { createArmory } from './world3d-armory.js?v=72';
+import { preloadWorld } from './preload.js?v=72';
 
 const $ = (id) => document.getElementById(id);
 
@@ -197,6 +197,7 @@ const wired3d = { phone: false, overlays: false };
 let launching3d = false;
 let logic3dMod = null;
 let events3dMod = null;
+let book3dMod = null; // V_72: js/world3d-progress-logic.js, loaded with the world
 async function launch3dWorld(autoRoom = '') {
   if (launching3d) return;
   launching3d = true;
@@ -205,17 +206,19 @@ async function launch3dWorld(autoRoom = '') {
   const btn = $('enter-3d-btn');
   btn.setAttribute('aria-busy', 'true');
   try {
-    const [f, mod, lmod, emod, tmod] = await Promise.all([
+    const [f, mod, lmod, emod, tmod, bmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=70'),
-      import('./world3d-logic.js?v=70'),
-      import('./world3d-events.js?v=70'),
-      import('./world3d-touch.js?v=70'),
+      import('./world3d.js?v=72'),
+      import('./world3d-logic.js?v=72'),
+      import('./world3d-events.js?v=72'),
+      import('./world3d-touch.js?v=72'),
+      import('./world3d-progress-logic.js?v=72'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=70').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    book3dMod = bmod;
+    import('./world3d-room-actions-logic.js?v=72').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -233,6 +236,13 @@ async function launch3dWorld(autoRoom = '') {
         onMpStatus: (msg) => { $('mp-status').textContent = msg; },
         onMpRoster: (list) => renderMpRoster(list),
         onStuntJump: (res) => showStuntBanner(res),
+        // V_72: a goal of the city book. The banner may still show a stunt, so that one keeps it.
+        onGoal: (g) => {
+          const banner = $('w3d-stunt-banner');
+          if (banner && !banner.hidden) toast(`${g.title} • ${g.statsText}`);
+          else showStuntBanner(g);
+          if (dexOpen()) renderBook();
+        },
         onRegionEnter: (info) => showRegionBanner(info),
         onDrift: (d) => showDriftChip(d),
         onTrial: (t) => showTrialChip(t),
@@ -305,14 +315,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=70')
+      import('./world3d-perf.js?v=72')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=70')
+      import('./world3d-touch-debug.js?v=72')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -850,6 +860,84 @@ function renderDexGrid(container, entries, isFish) {
     info.append(name, sub);
     badge.append(ico, info);
     return badge;
+  }));
+}
+
+const dexOpen = () => { const p = $('pane-dex'); return Boolean(p && !p.hidden && !$('w3d-phone')?.hidden); };
+
+function goalRow(v) {
+  const row = document.createElement('div');
+  row.className = `book-goal${v.complete ? ' done' : ''}`;
+  row.dataset.goal = v.id;
+  const ico = document.createElement('span');
+  ico.className = 'book-ico';
+  ico.setAttribute('aria-hidden', 'true');
+  ico.textContent = v.icon;
+  const mid = document.createElement('div');
+  mid.className = 'book-mid';
+  const name = document.createElement('strong');
+  name.textContent = v.name;
+  const note = document.createElement('span');
+  note.textContent = v.complete ? 'Xong hết rồi!' : v.note;
+  const bar = document.createElement('div');
+  bar.className = 'book-bar';
+  const fill = document.createElement('i');
+  fill.style.width = `${Math.round(v.ratio * 100)}%`;
+  bar.append(fill);
+  mid.append(name, note, bar);
+  const right = document.createElement('span');
+  right.className = 'book-right';
+  right.textContent = v.complete ? '✅' : `${v.done}/${v.steps}`;
+  if (v.cash) right.title = `+💵 ${v.cash}`;
+  row.append(ico, mid, right);
+  return row;
+}
+
+/** V_72: the goals of the city book, drawn when the pane opens and when a goal is won. */
+function renderBook() {
+  const book = world3d?.book;
+  const rules = book3dMod;
+  if (!book || !rules) return;
+  book.flush();
+  const p = book.p;
+  const score = rules.bookScore(p);
+  const pct = Math.round((score.done / Math.max(1, score.total)) * 100);
+  $('book-title').textContent = p.title ? `🎖️ ${p.title}` : 'Chưa đeo danh hiệu';
+  $('book-count').textContent = `${score.done}/${score.total}`;
+  $('book-bar').setAttribute('aria-valuenow', String(pct));
+  $('book-bar').firstElementChild.style.width = `${pct}%`;
+  const near = rules.closestGoals(p, 3);
+  const nearEl = $('book-near');
+  if (near.length) nearEl.replaceChildren(...near.map(goalRow));
+  else nearEl.textContent = 'Ra phố chơi một vòng đi, sổ tự ghi.';
+  const wrap = $('book-groups');
+  const open = new Set([...wrap.querySelectorAll('details[open]')].map((d) => d.dataset.group));
+  wrap.replaceChildren(...rules.GOAL_GROUPS.map((g) => {
+    const views = rules.GOALS.filter((x) => x.group === g.id).map((x) => rules.goalView(p, x));
+    const box = document.createElement('details');
+    box.className = 'book-group';
+    box.dataset.group = g.id;
+    box.open = open.has(g.id);
+    const sum = document.createElement('summary');
+    const label = document.createElement('span');
+    label.textContent = g.name;
+    const n = document.createElement('strong');
+    n.textContent = `${views.filter((v) => v.complete).length}/${views.length}`;
+    sum.append(label, n);
+    const list = document.createElement('div');
+    list.className = 'book-list';
+    list.append(...views.map(goalRow));
+    box.append(sum, list);
+    return box;
+  }));
+  $('book-titles').replaceChildren(...rules.earnedTitles(p).map((t) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `chip-sm${t === p.title ? ' active' : ''}`;
+    b.setAttribute('aria-pressed', String(t === p.title));
+    b.textContent = `🎖️ ${t}`;
+    b.addEventListener('click', () => { book.wear(t); renderBook(); });
+    return b;
   }));
 }
 
@@ -1874,6 +1962,7 @@ function wire3dPhone() {
     if (!phone.hidden && target === 'tasks' && lastHudSnap) {
       renderTasksPane(lastHudSnap.tasks, lastHudSnap);
     } else if (!phone.hidden && target === 'dex') {
+      renderBook();
       renderDexPane(lastHudSnap?.collection, lastHudSnap || {});
     } else if (!phone.hidden && target === 'radio') {
       syncNowPlayingUI(lastHudSnap?.nowPlaying);
@@ -1894,6 +1983,7 @@ function wire3dPhone() {
       if (activeTab === 'tasks' && lastHudSnap) {
         renderTasksPane(lastHudSnap.tasks, lastHudSnap);
       } else if (activeTab === 'dex') {
+        renderBook();
         renderDexPane(lastHudSnap?.collection, lastHudSnap || {});
       }
       const focusTarget = phone.querySelector('.w3d-tab.active') || $('w3d-phone-close');
