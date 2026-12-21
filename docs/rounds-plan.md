@@ -1,36 +1,40 @@
-# Plan for rounds 2 to 8
+# Plan for rounds 2 to 9
 
-One plan for all the rounds left (Dec 22 03:10 UTC to Dec 23 16:00 UTC). Each round builds on the one before it. Read this file and `docs/rounds-log.md` before a round. After a round, update the status table and write down what changed.
+One plan for all the rounds left (Dec 21 22:25 UTC to Dec 23 16:00 UTC). The owner asked for round 2 to start early and for bigger rounds, so every round moved up one slot and round 8 is new. Each round builds on the one before it. Read this file and `docs/rounds-log.md` before a round. After a round, update the status table and write down what changed.
 
 ```
  V_72 City book ──stats, goals──▶ V_73 Driving ──stars──▶ V_74 Garage ──your car──▶ V_75 Kitchen
  + phone speed                     challenges              + upgrades               + delivery
       │                                │                       │                        │
-      │                                └───── courses ─────────┼──────┐                 │ dishes
-      │                                                        ▼      │                 ▼
-      │                                             cash has a use    │         V_76 Neighbours
-      │                                                               │          + your home
-      │                                                               ▼                 │
-      └──every later round adds its own goals──────────────▶ V_77 Co-op party ◀─────────┘
-                                                                      │
-                                                                      ▼
-                                                             V_78 Polish and balance
+      │                                └───── courses ─────────┤                        │ dishes
+      │                                                        │                        ▼
+      │                                                        │                 V_76 Neighbours
+      │                                                        ▼                  + your home
+      ├──every later round adds its own goals──────▶ V_77 Co-op party                   │
+      │                                                        │ games                  │ residents
+      │                                                        ▼                        │
+      └───────────────────────────────────────────▶ V_78 Tet festival ◀─────────────────┘
+                                                      and stories
+                                                               │
+                                                               ▼
+                                                    V_79 Polish and balance
 ```
 
-The arrows mean "the next round uses this". V_72 comes first because every later round writes to the city book and spends the frame time it frees. V_77 comes late because it turns finished solo systems into group games. V_78 adds nothing big.
+The arrows mean "the next round uses this". V_72 comes first because every later round writes to the city book and spends the frame time it frees. V_77 comes late because it turns finished solo systems into group games. V_78 is the show that puts all of it in one event. V_79 adds nothing big.
 
 ## Status
 
 | Round | Start (UTC) | Branch | Main part | Status |
 |---|---|---|---|---|
 | 1 | done | `V_70-taxi-moods-call-car` | Taxi shift, call my car | see the log |
-| 2 | Dec 22 03:10 | `V_72-city-book` | City book, phone speed, touch freeze | planned |
-| 3 | Dec 22 08:10 | `V_73-street-challenges` | Drift boost, 3-star driving challenges | planned |
-| 4 | Dec 22 13:10 | `V_74-my-garage` | Own, upgrade and paint cars | planned |
-| 5 | Dec 22 18:10 | `V_75-street-kitchen` | Cook and deliver Vietnamese food | planned |
-| 6 | Dec 22 23:10 | `V_76-neighbours` | Residents, favours, a home | planned |
-| 7 | Dec 23 04:10 | `V_77-party-games` | Co-op group games | planned |
-| 8 | Dec 23 09:10 | `V_78-polish` | Fixes, balance, docs | planned |
+| 2 | Dec 21 22:25 | `V_72-city-book` | City book, phone speed, touch freeze, faster CI | building |
+| 3 | Dec 22 03:10 | `V_73-street-challenges` | Drift boost, 3-star driving challenges | planned |
+| 4 | Dec 22 08:10 | `V_74-my-garage` | Own, upgrade and paint cars | planned |
+| 5 | Dec 22 13:10 | `V_75-street-kitchen` | Cook and deliver Vietnamese food | planned |
+| 6 | Dec 22 18:10 | `V_76-neighbours` | Residents, favours, a home | planned |
+| 7 | Dec 22 23:10 | `V_77-party-games` | Co-op group games | planned |
+| 8 | Dec 23 04:10 | `V_78-tet-festival` | Tet festival and short stories | planned |
+| 9 | Dec 23 09:10 | `V_79-polish` | Fixes, balance, docs | planned |
 
 If another session takes a version number first, use the next free one and keep the order.
 
@@ -41,7 +45,9 @@ Measured in round 1 (V_70): one feature with its rules, screen, sounds, unit tes
 - A round has 5 hours. CI, local e2e, co-op and one repair take about 1.5 hours of it.
 - That leaves about 3.5 hours, so about 4 pieces the size of V_70. This is an estimate from one round. Correct it in the log after round 2.
 - Each round below has a main part (2 to 3 pieces), a second part (1 piece) and a speed or repair part (half a piece).
+- **Early? Keep going.** Take the next item from "If time is left" below until 90 minutes before the next round. The owner wants the rounds to use most of the usage limit, and an idle slot wastes it.
 - Late? Cut from the bottom of the round's list, and move the cut item to the next round's list. Never cut tests.
+- Nobody can read the usage limit from inside a session. The owner said 45% on Dec 21 22:23 UTC. If a round is refused for usage, the next one starts from the log.
 - Stop building 90 minutes before the next round starts. That time is for CI and the merge.
 
 ## What the plan is based on
@@ -158,11 +164,33 @@ Goal: friends press one button and play together. Needs: courses, cars, the kitc
 
 A player who leaves, joins late or loses the link never blocks a game. Done when `tests/coop-p2p.cjs` plays one full round of each game with two tabs.
 
-## Round 8: V_78, polish
+## Round 8: V_78, Tet festival and stories
+
+Goal: one big event that uses every system. Needs: residents, party games, the kitchen.
+
+1. **Tet on Đường Hoa.** A flower street with kumquat and peach trees, banners, lion dance and market stalls, built from merged meshes and drawn only near it. On from MeoOS any day, and by itself around Lunar New Year.
+2. **Festival games.** Lion dance rhythm, li xi hunt, banh chung wrapping (the kitchen rules), a boat race. Fireworks at the end, shared in co-op.
+3. **Stories.** 4 residents get a short story of 4 to 5 steps made from existing jobs, with choices in the talk bubble and a small lasting change in the city.
+
+Done when: the festival costs nothing when it is off or far away, and every story can be finished from an empty save.
+
+## If time is left
+
+In this order. Any round may take the first one still open, and marks it here.
+
+1. Day and night that change who is out, which shops glow and what the taxi passengers say.
+2. A photo album: 20 places to photograph, with a hint for each.
+3. Boats and planes get their own challenges (rings in the sky, buoys at sea).
+4. More fish and night fish, a bigger rod, and a fish buyer at the pier.
+5. More lines and habits for the 160 people on the street.
+6. A second look at the 2D game: feel, loading, one new prize animation.
+7. Move finished systems out of `js/world3d.js`, one at a time, behavior pinned by tests.
+
+## Round 9: V_79, polish
 
 Goal: main is steady when the owner comes back. Starts nothing after 11:00 UTC. Everything is merged or handed over by 16:00 UTC.
 
-1. A review of all the code from V_70 to V_77, and fixes for what it finds.
+1. A review of all the code from V_70 to V_78, and fixes for what it finds.
 2. One full play-through from an empty save and one from an old save, on phone and PC sizes.
 3. Prices and goals, checked together with the income script from round 4.
 4. Phone numbers against round 2. Undo what cost too much.
@@ -170,9 +198,9 @@ Goal: main is steady when the owner comes back. Starts nothing after 11:00 UTC. 
 
 ## Risks
 
-- **Too much on the screen.** Seven rounds can bury the city. Each round reuses the dock, MeoOS and the action button. V_78 removes what nobody needs.
+- **Too much on the screen.** Eight rounds can bury the city. Each round reuses the dock, MeoOS and the action button. V_79 removes what nobody needs.
 - **Nobody has played it on a phone.** Tests here cannot judge fun, heat or touch. A bench card and 10 minutes of play from the owner after V_72 or V_73 would change this plan more than any research.
-- **A late round.** Rounds 3 to 7 each work without the next one. If one slips, merge what is done and move the rest.
+- **A late round.** Rounds 3 to 8 each work without the next one. If one slips, merge what is done and move the rest.
 - **Another session on this repo.** Check open PRs and recent branches first.
 
 ## Not doing, and why
