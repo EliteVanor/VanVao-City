@@ -3,40 +3,41 @@
 One plan for all the rounds left (Dec 21 22:25 UTC to Dec 23 16:00 UTC). The owner asked for round 2 to start early and for bigger rounds, so every round moved up one slot and round 8 is new. Each round builds on the one before it. Read this file and `docs/rounds-log.md` before a round. After a round, update the status table and write down what changed.
 
 ```
- V_72 City book ──stats, goals──▶ V_73 Driving ──stars──▶ V_74 Garage ──your car──▶ V_75 Kitchen
+ V_72 City book ──stats, goals──▶ R3 Driving ──stars──▶ R4 Garage ──your car──▶ R5 Kitchen
  + phone speed                     challenges              + upgrades               + delivery
       │                                │                       │                        │
       │                                └───── courses ─────────┤                        │ dishes
       │                                                        │                        ▼
-      │                                                        │                 V_76 Neighbours
+      │                                                        │                 R6 Neighbours
       │                                                        ▼                  + your home
-      ├──every later round adds its own goals──────▶ V_77 Co-op party                   │
+      ├──every later round adds its own goals──────▶ R7 Co-op party                   │
       │                                                        │ games                  │ residents
       │                                                        ▼                        │
-      └───────────────────────────────────────────▶ V_78 Tet festival ◀─────────────────┘
+      └───────────────────────────────────────────▶ R8 Tet festival ◀─────────────────┘
                                                       and stories
                                                                │
                                                                ▼
-                                                    V_79 Polish and balance
+                                                    R9 Polish and balance
 ```
 
-The arrows mean "the next round uses this". V_72 comes first because every later round writes to the city book and spends the frame time it frees. V_77 comes late because it turns finished solo systems into group games. V_78 is the show that puts all of it in one event. V_79 adds nothing big.
+The arrows mean "the next round uses this". V_72 comes first because every later round writes to the city book and spends the frame time it frees. R7 comes late because it turns finished solo systems into group games. R8 is the show that puts all of it in one event. R9 adds nothing big.
 
 ## Status
 
 | Round | Start (UTC) | Branch | Main part | Status |
 |---|---|---|---|---|
 | 1 | done | `V_70-taxi-moods-call-car` | Taxi shift, call my car | merged Dec 21, PR #76 |
-| 2 | Dec 21 22:25 | `V_72-city-book` | City book, phone speed, touch freeze, faster CI | building |
-| 3 | Dec 22 03:10 | `V_73-street-challenges` | Drift boost, 3-star driving challenges | planned |
-| 4 | Dec 22 08:10 | `V_74-my-garage` | Own, upgrade and paint cars | planned |
-| 5 | Dec 22 13:10 | `V_75-street-kitchen` | Cook and deliver Vietnamese food | planned |
-| 6 | Dec 22 18:10 | `V_76-neighbours` | Residents, favours, a home | planned |
-| 7 | Dec 22 23:10 | `V_77-party-games` | Co-op group games | planned |
-| 8 | Dec 23 04:10 | `V_78-tet-festival` | Tet festival and short stories | planned |
-| 9 | Dec 23 09:10 | `V_79-polish` | Fixes, balance, docs | planned |
+| 2 | Dec 21 22:25 | `V_72-city-book` | City book, phone speed, touch freeze, faster CI | PR #77 |
+| 2, extra | | `V_73-photo-album` | Photo album, street talk, umbrellas | building |
+| 3 | Dec 22 03:10 | `V_x-street-challenges` | Drift boost, 3-star driving challenges | planned |
+| 4 | Dec 22 08:10 | `V_x-my-garage` | Own, upgrade and paint cars | planned |
+| 5 | Dec 22 13:10 | `V_x-street-kitchen` | Cook and deliver Vietnamese food | planned |
+| 6 | Dec 22 18:10 | `V_x-neighbours` | Residents, favours, a home | planned |
+| 7 | Dec 22 23:10 | `V_x-party-games` | Co-op group games | planned |
+| 8 | Dec 23 04:10 | `V_x-tet-festival` | Tet festival and short stories | planned |
+| 9 | Dec 23 09:10 | `V_x-polish` | Fixes, balance, docs | planned |
 
-If another session takes a version number first, use the next free one and keep the order.
+A round takes the next free version number when it starts. That is why later rounds are named R3 to R9 here: a round that finishes early ships an extra version.
 
 ## How much fits in a round
 
@@ -78,10 +79,10 @@ These keep the rounds compatible. The round that builds a part owns its shape. A
 | Part | Built in | Shape | Used by |
 |---|---|---|---|
 | Stats and goals: `js/world3d-progress-logic.js` | V_72 | `world.note(stat, n)`, tables `STATS` and `GOALS`, saved as `w3d-progress` | all |
-| Challenges and stars: `js/world3d-challenge-logic.js` | V_73 | `{ id, kind, x, z, goals: [1★, 2★, 3★] }`, `starsFor(challenge, result)`, saved as `w3d-stars` | V_74, V_77 |
-| Your cars: `js/world3d-garage-logic.js` | V_74 | `{ carId: { paint, engine, grip, nitro } }`, `tunedSpec(spec, owned)`, saved as `w3d-garage` | V_75, V_77 |
-| Orders: `js/world3d-kitchen-logic.js` | V_75 | `{ dish, steps, patience }`, `stepOrder`, `rateOrder` | V_76, V_77 |
-| Friendship: `js/world3d-neighbour-logic.js` | V_76 | `{ residentId: { hearts, lastDay } }`, saved as `w3d-neighbours` | V_78 |
+| Challenges and stars: `js/world3d-challenge-logic.js` | R3 | `{ id, kind, x, z, goals: [1★, 2★, 3★] }`, `starsFor(challenge, result)`, saved as `w3d-stars` | R4, R7 |
+| Your cars: `js/world3d-garage-logic.js` | R4 | `{ carId: { paint, engine, grip, nitro } }`, `tunedSpec(spec, owned)`, saved as `w3d-garage` | R5, R7 |
+| Orders: `js/world3d-kitchen-logic.js` | R5 | `{ dish, steps, patience }`, `stepOrder`, `rateOrder` | R6, R7 |
+| Friendship: `js/world3d-neighbour-logic.js` | R6 | `{ residentId: { hearts, lastDay } }`, saved as `w3d-neighbours` | R8 |
 
 Rules for every part:
 
@@ -111,7 +112,7 @@ Goal: the game remembers what you did, and phones get spare frame time for the r
 
 Done when: goals survive a reload and a save code, the draw calls in the park go down, and CI's e2e takes less time than V_70's run.
 
-## Round 3: V_73, street challenges
+## Round 3: street challenges
 
 Goal: driving across the city is a game, not travel. Needs: the city book.
 
@@ -122,7 +123,7 @@ Goal: driving across the city is a game, not travel. Needs: the city book.
 
 Done when: every challenge can be finished with a stock car (a test drives or computes each one), and the boost feels the same at 30 and 60 fps.
 
-## Round 4: V_74, my garage
+## Round 4: my garage
 
 Goal: cash and stars have a use. Needs: stars from round 3.
 
@@ -133,7 +134,7 @@ Goal: cash and stars have a use. Needs: stars from round 3.
 
 Done when: a bought, painted, upgraded car survives a reload, a wreck and a co-op session, and all challenge goals still hold.
 
-## Round 5: V_75, street kitchen
+## Round 5: street kitchen
 
 Goal: a job that feels Vietnamese and is good for a 3-minute phone session. Needs: your car, the city book.
 
@@ -144,7 +145,7 @@ Goal: a job that feels Vietnamese and is good for a 3-minute phone session. Need
 
 Done when: a shift works with one thumb in phone portrait and with a mouse, and a wrong step costs time but never blocks the shift.
 
-## Round 6: V_76, neighbours
+## Round 6: neighbours
 
 Goal: a reason to come back tomorrow. Needs: dishes, fares, challenges, the garage.
 
@@ -154,7 +155,7 @@ Goal: a reason to come back tomorrow. Needs: dishes, fares, challenges, the gara
 
 Done when: a new player finishes a first favour in under 5 minutes, and a changed clock gives no extra favours.
 
-## Round 7: V_77, party games
+## Round 7: party games
 
 Goal: friends press one button and play together. Needs: courses, cars, the kitchen.
 
@@ -164,7 +165,7 @@ Goal: friends press one button and play together. Needs: courses, cars, the kitc
 
 A player who leaves, joins late or loses the link never blocks a game. Done when `tests/coop-p2p.cjs` plays one full round of each game with two tabs.
 
-## Round 8: V_78, Tet festival and stories
+## Round 8: Tet festival and stories
 
 Goal: one big event that uses every system. Needs: residents, party games, the kitchen.
 
@@ -179,18 +180,18 @@ Done when: the festival costs nothing when it is off or far away, and every stor
 In this order. Any round may take the first one still open, and marks it here.
 
 1. Day and night that change who is out, which shops glow and what the taxi passengers say.
-2. A photo album: 20 places to photograph, with a hint for each.
+2. ~~A photo album.~~ Done in V_73: 24 pictures, places and moments.
 3. Boats and planes get their own challenges (rings in the sky, buoys at sea).
 4. More fish and night fish, a bigger rod, and a fish buyer at the pier.
-5. More lines and habits for the 160 people on the street.
+5. ~~More lines and habits for the 160 people on the street.~~ Done in V_73: talk about now, umbrellas in the rain.
 6. A second look at the 2D game: feel, loading, one new prize animation.
 7. Move finished systems out of `js/world3d.js`, one at a time, behavior pinned by tests.
 
-## Round 9: V_79, polish
+## Round 9: polish
 
 Goal: main is steady when the owner comes back. Starts nothing after 11:00 UTC. Everything is merged or handed over by 16:00 UTC.
 
-1. A review of all the code from V_70 to V_78, and fixes for what it finds.
+1. A review of all the code from V_70 to R8, and fixes for what it finds.
 2. One full play-through from an empty save and one from an old save, on phone and PC sizes.
 3. Prices and goals, checked together with the income script from round 4.
 4. Phone numbers against round 2. Undo what cost too much.
@@ -198,8 +199,8 @@ Goal: main is steady when the owner comes back. Starts nothing after 11:00 UTC. 
 
 ## Risks
 
-- **Too much on the screen.** Eight rounds can bury the city. Each round reuses the dock, MeoOS and the action button. V_79 removes what nobody needs.
-- **Nobody has played it on a phone.** Tests here cannot judge fun, heat or touch. A bench card and 10 minutes of play from the owner after V_72 or V_73 would change this plan more than any research.
+- **Too much on the screen.** Eight rounds can bury the city. Each round reuses the dock, MeoOS and the action button. R9 removes what nobody needs.
+- **Nobody has played it on a phone.** Tests here cannot judge fun, heat or touch. A bench card and 10 minutes of play from the owner after V_72 or R3 would change this plan more than any research.
 - **A late round.** Rounds 3 to 8 each work without the next one. If one slips, merge what is done and move the rest.
 - **Another session on this repo.** Check open PRs and recent branches first.
 
