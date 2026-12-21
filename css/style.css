@@ -389,6 +389,7 @@ button, input, select { font: inherit; color: inherit; }
   box-shadow: 3px 4px 0 rgba(38, 34, 31, 0.88); font-variant-numeric: tabular-nums;
 }
 .w3d-drift-chip b { font-size: 19px; }
+.w3d-fare-chip { background: var(--grain), linear-gradient(135deg, #2f7d5b 0%, #1f5f7a 100%); }
 .w3d-trial-chip { background: var(--grain), linear-gradient(135deg, #3a3330 0%, #5b4a8a 100%); }
 
 .w3d-event-banner {
@@ -658,6 +659,7 @@ button, input, select { font: inherit; color: inherit; }
 .w3d-phone-bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--grain), linear-gradient(90deg, #ff99cc, #ffe14d); border-bottom: 3px solid var(--ink); font-size: 18px; }
 .small-icon { width: 34px; height: 34px; font-size: 16px; }
 .w3d-phone-tabs {
+  flex: none; /* V_70: a tall pane (the map) squeezed the tab row to half its height on landscape phones */
   display: flex; gap: 3px; padding: 5px;
   background: #f2ece0; border-bottom: 2.5px dashed var(--ink);
   overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;

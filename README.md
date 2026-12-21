@@ -32,13 +32,14 @@
 
 <img src="docs/img/readme-sec-city.jpg" width="100%" alt="Thành phố Mèowami: thế giới mở ven biển">
 
-Một hòn đảo ven biển: **12 quận**, **180 tòa nhà**, biển, núi, đầm lầy và khu vui chơi trên bến tàu.
+Một hòn đảo ven biển: **16 quận**, **200 tòa nhà**, biển, núi, đầm lầy và khu vui chơi trên bến tàu.
 
-- 🏙️ **Vào từng căn nhà.** 168 tòa mở cửa (cộng 12 cửa hàng đi thẳng vào), mỗi nơi bày biện theo **34 kiểu**: bệnh viện, tiệm nail, quán phở, lớp học, đồn cảnh sát… Ngồi ghế, nằm giường để được tăng sức, chơi trò canh giờ kiếm 💵. 6 tòa có tầng 2.
-- 🚁 **32 phương tiện.** Ô tô, xe máy, xe cảnh sát, cứu hỏa, cấp cứu, taxi, buýt, ca nô, du thuyền, thuyền quạt, **trực thăng**, **máy bay**. Có Nitro và Drift: ôm cua drift liên tục để nhân combo và đổi ra tiền. **Chạy tính giờ** ở Sân Đua: qua vạch 🏁 là bấm giờ, phá kỷ lục thì có xe bóng ma chạy lại vòng tốt nhất của bạn. Xe trên phố có tài xế và **đi bên phải** như ở Việt Nam.
+- 🏙️ **Vào từng căn nhà.** 188 tòa mở cửa (cộng 12 cửa hàng đi thẳng vào), mỗi nơi bày biện theo **34 kiểu**: bệnh viện, tiệm nail, quán phở, lớp học, đồn cảnh sát… Ngồi ghế, nằm giường để được tăng sức, chơi trò canh giờ kiếm 💵. 6 tòa có tầng 2.
+- 🚁 **54 phương tiện.** Ô tô, xe máy, xe cảnh sát, cứu hỏa, cấp cứu, taxi, buýt, ca nô, du thuyền, thuyền quạt, **trực thăng**, **máy bay**. Có Nitro và Drift: ôm cua drift liên tục để nhân combo và đổi ra tiền. **Chạy tính giờ** ở Sân Đua: qua vạch 🏁 là bấm giờ, phá kỷ lục thì có xe bóng ma chạy lại vòng tốt nhất của bạn. Xe trên phố có tài xế và **đi bên phải** như ở Việt Nam.
 - 🪂 **Dù, bơi, mái nhà.** Nhảy khỏi bất cứ thứ gì đang bay là dù tự bung. Ra biển là bơi. Đáp được lên **mọi mái nhà**.
 - 🎣 **Đời sống chill.** 14 loài cá, 10 loài bướm và đom đóm, 5 thú cưng đi theo, 4 trò ngắm cảnh, pháo hoa, chụp ảnh MeoGram, **16 Mèo Thần Tài** ẩn khắp phố.
 - 📦 **Mục tiêu.** Tìm 3 món quà (quà 3 trên sân thượng Khách Sạn Meo phát video toàn màn hình) để mở 5 loại nhiệm vụ bất tận. Điện thoại **MeoOS** (`P`) đổi đài, đổi thời tiết, dịch chuyển tới 8 địa danh. Chạm bản đồ để **ghim điểm đến**: đường tím chỉ lối theo phố trên bản đồ nhỏ (giờ là radar quanh bạn), cột sáng tím đứng ở chỗ ghim, và cả phòng co-op cùng thấy. Mỗi ngày mở game nhận **quà mỗi ngày** (💵100, tăng dần tới 300 nếu chơi liên tục).
+- 🚕 **Ca taxi.** Không cần mở khóa. Khách say xe, trễ giờ hay mê drift chấm 1–5★ theo cách bạn lái, 5★ được tip thêm 80%. Bỏ xe ở đâu cũng được: bấm `J` là xe tới bên đường.
 - 🍃 **Nhạc và thời tiết.** 4 đài nhạc tổng hợp 100% bằng WebAudio, đổi bản phối theo ngày, hoàng hôn, đêm, mưa. 5 kiểu thời tiết, mưa tạnh là cầu vồng.
 
 <table>
@@ -115,7 +116,7 @@ Màn hình chào **không có chữ nào**: 5 con vật gắn mặt bạn thân 
 | `Shift` | Chạy nhanh · Nitro · hạ độ cao · lao nhanh khi dù |
 | `Space` | Nhảy · Drift · lên cao · giật cần câu |
 | `F` | Vào nhà, lên xuống xe, thả câu, lên trò chơi, mở quầy bán |
-| `G` / `H` | Ngồi ghế phụ xe bạn · bóp còi |
+| `G` / `H` / `J` | Ngồi ghế phụ xe bạn · bóp còi · gọi xe của bạn tới |
 | Chuột trái | Tấn công (giữ để bắn liên tục) |
 | Chuột phải | Giữ và kéo để xoay · bấm nhanh để ngắm |
 | `1`–`6` · `R` | Chọn ô vũ khí (chọn lại ô đang cầm là cất tay) · thay đạn |

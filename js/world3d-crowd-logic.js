@@ -5,7 +5,7 @@
 // while the cars on that road have a red light with time left to get across. The crowd keeper
 // brings knocked-out people back out of sight, so the city stays full up to CROWD.target.
 
-import { lightsAt, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=69';
+import { lightsAt, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=70';
 
 export const CROWD = {
   target: 160, // people on the street (one constant: tune it from the phone bench)
