@@ -323,10 +323,18 @@ const init = () => {
   await guest.waitForFunction(() => window.__punchFace.getWorld3D().mp.pvp === false, null, { timeout: 15000 });
 
   // V_43: a pin the guest drops reaches the host (and clears for both).
-  await guest.evaluate(() => window.__punchFace.getWorld3D().mapTap(((-40 + 325) * 260) / 720, ((60 + 315) * 260) / 720, 260));
+  // Pixels come from the game's own map frame: a copy of its numbers here went stale when V_64 grew the map.
+  const tapMapAt = (at) => guest.evaluate(async (spot) => {
+    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=70');
+    const w = window.__punchFace.getWorld3D();
+    const { x, z } = spot || w.pin;
+    const px = worldToMap(x, z, 260);
+    w.mapTap(px.x, px.y, 260);
+  }, at);
+  await tapMapAt({ x: -40, z: 60 });
   await host.waitForFunction(() => Boolean(window.__punchFace.getWorld3D().pin), null, { timeout: 15000 });
   const pin43 = await host.evaluate(() => window.__punchFace.getWorld3D().pin);
-  await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.mapTap(((w.pin.x + 325) * 260) / 720, ((w.pin.z + 315) * 260) / 720, 260); });
+  await tapMapAt(null);
   await host.waitForFunction(() => !window.__punchFace.getWorld3D().pin, null, { timeout: 15000 });
 
   // V_45: the guest's Co-Op pane lists the host with a warp chip; warping lands beside the host.
