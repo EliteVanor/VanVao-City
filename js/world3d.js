@@ -8,19 +8,19 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=69';
-import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=69';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=69';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=69';
-import { Combat } from './world3d-combat.js?v=69';
-import { Wrecks } from './world3d-wreck.js?v=69';
-import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=69';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=69';
-import { SKINS } from './bodies.js?v=69';
-import { loadJSON, saveJSON } from './storage.js?v=69';
-import { shoulderOffset, lineOfSight } from './world3d-aim-logic.js?v=69';
-import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=69';
-import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=69';
+import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=70';
+import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=70';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=70';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=70';
+import { Combat } from './world3d-combat.js?v=70';
+import { Wrecks } from './world3d-wreck.js?v=70';
+import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=70';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=70';
+import { SKINS } from './bodies.js?v=70';
+import { loadJSON, saveJSON } from './storage.js?v=70';
+import { shoulderOffset, lineOfSight } from './world3d-aim-logic.js?v=70';
+import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=70';
+import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=70';
 import {
   WORLD, DISTRICTS, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
   INTERIOR_THEMES, STREET_NPC_NAMES,
@@ -35,21 +35,21 @@ import {
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, renderProfile, isInkInRange, INDOOR_CAMERA, roomViewClear,
   buildPropGrid, resolvePropCollisions, viewBlockingProps, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=69';
+} from './world3d-logic.js?v=70';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved, roadSegments,
-} from './world3d-city-logic.js?v=69';
+} from './world3d-city-logic.js?v=70';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=69';
+} from './world3d-tasks.js?v=70';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall, SOCCER_GOAL_REWARD, EVENT_CONFIG,
-} from './world3d-events.js?v=69';
+} from './world3d-events.js?v=70';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -64,30 +64,31 @@ import {
   buildFoodKiosk3D, buildCafePatio3D, buildFoodTruck3D, buildGoldenCat3D,
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
-} from './world3d-art.js?v=69';
-import { WorldMultiplayer } from './world3d-mp.js?v=69';
-import { mapToWorld, pinTap, pinReached, planRoute, nearestRoadPoint, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=69';
-import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES, cleanAccessory } from './world3d-mp-logic.js?v=69';
-import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=69';
-import { packWeather, packEvent, packBall, sharesEventReward, nearestPlayer, wantedTarget, friendKicker, WORLD_SYNC } from './world3d-worldsync-logic.js?v=69';
-import { theftStars, theftStarsToAdd, helisFor, stationCarsFor, pickStationCars, stepHeliChase, WANTED_MAX, CHASE, chaseAim, mayRam, advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, pushApart, slotBehind, assignSlots, separateCars, doorLocked, chaseAvoid, targetAirborne, holdAim, homeAim } from './world3d-police-logic.js?v=69';
-import { startBoarding, stepBoarding, boardingProgress, ejectDue, boardPose } from './world3d-board-logic.js?v=69';
-import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=69';
-import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=69';
-import * as audio from './audio.js?v=69';
-import { buildOutsideVista3D } from './world3d-outside.js?v=69';
-import { buildVietnamWorld3D } from './world3d-vietnam.js?v=69';
-import { isInVietnamLandmark, VIETNAM_KARSTS, VIETNAM_PRECINCT_NPCS, resolveVietnamCollisions } from './world3d-vietnam-logic.js?v=69';
+} from './world3d-art.js?v=70';
+import { WorldMultiplayer } from './world3d-mp.js?v=70';
+import { moodForTask, moodById, createFare, stepFare, settleFare, fareChipText, logFare, cleanFareLog, FARE, VALET, canValet, valetSpot } from './world3d-ride-logic.js?v=70';
+import { mapToWorld, pinTap, pinReached, planRoute, nearestRoadPoint, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=70';
+import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES, cleanAccessory } from './world3d-mp-logic.js?v=70';
+import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=70';
+import { packWeather, packEvent, packBall, sharesEventReward, nearestPlayer, wantedTarget, friendKicker, WORLD_SYNC } from './world3d-worldsync-logic.js?v=70';
+import { theftStars, theftStarsToAdd, helisFor, stationCarsFor, pickStationCars, stepHeliChase, WANTED_MAX, CHASE, chaseAim, mayRam, advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, pushApart, slotBehind, assignSlots, separateCars, doorLocked, chaseAvoid, targetAirborne, holdAim, homeAim } from './world3d-police-logic.js?v=70';
+import { startBoarding, stepBoarding, boardingProgress, ejectDue, boardPose } from './world3d-board-logic.js?v=70';
+import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=70';
+import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=70';
+import * as audio from './audio.js?v=70';
+import { buildOutsideVista3D } from './world3d-outside.js?v=70';
+import { buildVietnamWorld3D } from './world3d-vietnam.js?v=70';
+import { isInVietnamLandmark, VIETNAM_KARSTS, VIETNAM_PRECINCT_NPCS, resolveVietnamCollisions } from './world3d-vietnam-logic.js?v=70';
 import {
   REGION_BEACONS, REGION_THEMES, getRegionTheme, stepRegionMix, blendRegionAtmosphere,
   cleanUnlockedBeacons, activateRegionBeacon, findNearestBeacon, stepRegionBanner, beaconTravelSpot, beaconTravelList,
-} from './world3d-regions-logic.js?v=69';
-import { buildRegionWorld3D } from './world3d-regions.js?v=69';
+} from './world3d-regions-logic.js?v=70';
+import { buildRegionWorld3D } from './world3d-regions.js?v=70';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=69';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=69';
+} from './world3d-weather-logic.js?v=70';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=70';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine, stepFishing,
   reelFishing, cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -96,21 +97,21 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=69';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=69';
+} from './world3d-activities-logic.js?v=70';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=70';
 import {
   ROOM, buildingFloorLayout, buildingFloorCount,
   floorRoomId, resolveInteriorMove, PLAYER_RADIUS,
-} from './world3d-interior-logic.js?v=69';
+} from './world3d-interior-logic.js?v=70';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=69';
+} from './world3d-room-actions-logic.js?v=70';
 import {
   buildingExteriorSeats, propSeatsFor, streetCafeSeats, landmarkWorldSeats,
   createWorldSpotGrid, queryWorldSpotGrid,
-} from './world3d-seats-logic.js?v=69';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=69';
+} from './world3d-seats-logic.js?v=70';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=70';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -387,6 +388,11 @@ export class World3D {
 
     this.taskState = createTaskState(loadJSON('w3d-tasks', null));
     this._lastTaskType = null;
+    this.taxiShift = false;
+    this.fare = null; // V_70: the passenger aboard and how they feel
+    this._fareCrash = false;
+    this._fareText = null;
+    this.fareLog = cleanFareLog(loadJSON('w3d-fares', null));
     this._taskVisualKey = '';
     this._taskAnimators = [];
     this._taxiVipNpc = null;
@@ -3653,6 +3659,9 @@ export class World3D {
       } else if (k === 'g') {
         e.preventDefault();
         this.togglePassenger();
+      } else if (k === 'j') {
+        e.preventDefault();
+        this.callMyCar();
       } else if (k === 'h') {
         e.preventDefault();
         this.honk();
@@ -4450,6 +4459,42 @@ export class World3D {
     this._emitHud();
   }
 
+  /**
+   * V_70: bring the player's car to the nearest road: the last one they drove, else a starter car.
+   * Returns the car, or null with a toast that says why not.
+   */
+  callMyCar() {
+    const no = (msg) => { this.cb.onToast?.(msg); audio.play('bonk'); return null; };
+    if (this._deadLock() || this.inCar || this.ridingCar || this.ridingPeerId || this._boarding) return null;
+    if (this.activeDoorBuilding || this.activeRide) return no('🚪 Ra ngoài đường rồi hẵng gọi xe nhé!');
+    // Idle cars belong to the host's world (V_56), so a guest cannot move them.
+    if (this._isGuest()) return no('👑 Chỉ chủ phòng gọi xe được, mượn xe bên đường nha!');
+    if ((this.wanted?.stars || 0) > VALET.maxStars) return no('🚨 Cảnh sát đông quá, không ai dám mang xe tới!');
+    const wait = Math.ceil(VALET.cooldownS - (this.elapsed - (this._valetAt ?? -Infinity)));
+    if (wait > 0) return no(`⏳ Chờ ${wait}s nữa để gọi xe tiếp!`);
+    const mine = [this.lastDrivenCar, ...VALET.spares.map((id) => this.cars.find((c) => c.id === id))];
+    const car = mine.find((c) => canValet(c) && this._ownsCar(c));
+    if (!car) return no('🚗 Xe của bạn đang có người dùng hoặc hỏng rồi!');
+    const spot = valetSpot(this.player.x, this.player.z, {
+      cars: this.cars.filter((c) => c !== car),
+      blocked: (x, z) => isPointInsideBuilding(x, 1, z) || isWaterPoint(x, z)
+        || getGroundHeight(x, 0.5, z, PLATFORMS) > 0.4
+        || resolvePropCollisions(x, z, VEHICLE_PROP_RADIUS + 0.6, this.propGrid, 0).hit,
+    });
+    if (!spot) return no('🛣️ Gần đây không có đường, đi ra chỗ có đường nhé!');
+    this._valetAt = this.elapsed;
+    const puff = (x, z) => this._spawnPuff(x, 0.8, z, { color: '#fff7e8', vy: 1.8, scale: 1.6, life: 0.6 });
+    puff(car.x, car.z);
+    Object.assign(car, { x: spot.x, z: spot.z, y: 0, vy: 0, yaw: spot.yaw, speed: 0, grounded: true, drifting: false, boosting: false, braking: false, idleS: 0 });
+    puff(car.x, car.z);
+    audio.play('honk');
+    const d = Math.round(Math.hypot(car.x - this.player.x, car.z - this.player.z));
+    const arrow = compassArrow(car.x - this.player.x, car.z - this.player.z);
+    this.cb.onToast?.(`🔑 ${car.name} tới rồi! ${arrow} ${d}m`);
+    this._emitHud();
+    return car;
+  }
+
   togglePassenger() {
     if (this.activeDoorBuilding || this.activeRide) return;
 
@@ -4655,7 +4700,8 @@ export class World3D {
   }
 
   startRandomTask(preferredType = null, opts = {}) {
-    if (!this.taskState.unlocked) {
+    // V_70: a taxi shift needs no prizes, so a new player has something to do from the first minute.
+    if (!this.taskState.unlocked && !(this.taxiShift && preferredType === 'taxi')) {
       if (this.prizes.length > 0 && this.prizes.every((p) => p.collected)) {
         this.taskState.unlocked = true;
       } else {
@@ -4681,15 +4727,39 @@ export class World3D {
     return task;
   }
 
+  /** The next task: another fare during a taxi shift, otherwise a random one. */
+  _nextTask(opts = {}) {
+    return this.startRandomTask(this.taxiShift ? 'taxi' : null, opts);
+  }
+
+  /** V_70: start or end a taxi shift: one fare after another until the player stops. */
+  setTaxiShift(on) {
+    if (Boolean(on) === this.taxiShift) return this.taxiShift;
+    this.taxiShift = Boolean(on);
+    if (this.taxiShift) {
+      // A taxi task already running carries on as the first fare of the shift.
+      if (this.taskState.activeTask?.type === 'taxi') this.cb.onToast?.('🚕 Vào ca taxi! Đón khách theo mũi tên nhé.');
+      else this.startRandomTask('taxi');
+    } else {
+      this._clearTaskVipFromCars();
+      this.taskState = { ...this.taskState, activeTask: null }; // ending a shift keeps the streak
+      this._syncTaskVisuals(true);
+      const log = this.fareLog;
+      this.cb.onToast?.(`🏁 Hết ca taxi! Đã chở ${log.rides} khách, ${log.five} chuyến 5★.`);
+    }
+    this._emitHud();
+    return this.taxiShift;
+  }
+
   skipTask() {
-    if (!this.taskState.unlocked) return null;
+    if (!this.taskState.unlocked && !this.taxiShift) return null;
     this._clearTaskVipFromCars();
     if (this.taskState.activeTask) {
       const res = applyTaskResult(this.taskState, 'skipped', 0);
       this.taskState = res.state;
       this._saveTaskState();
     }
-    return this.startRandomTask();
+    return this._nextTask();
   }
 
   getTaskSnapshot() {
@@ -4703,10 +4773,13 @@ export class World3D {
       mult: getStreakMultiplier(this.taskState.streak),
       activeTargetArrow: activeTask?.target ? compassArrow(dx, dz) : null,
       activeTargetDist: activeTask?.target ? Math.round(Math.hypot(dx, dz)) : 0,
+      taxiShift: this.taxiShift,
+      fareLog: this.fareLog,
     };
   }
 
   _clearTaskVipFromCars() {
+    this._setFare(null);
     for (const car of this.cars) {
       for (let i = car.npcPassengers.length - 1; i >= 0; i--) {
         const p = car.npcPassengers[i];
@@ -5438,6 +5511,7 @@ export class World3D {
       // V_26: hitting a wall or a post hard dents the engine (only the speed lost in the hit counts).
       // V_53: only a real hit dents the engine; a speed drop alone (nitro released) is no crash.
       if (crashed) this.wrecks?.crash(car, speedBefore, car.speed);
+      if (crashed) this._fareBump(speedBefore, car.speed);
       if (crashed) this.shake(crashShake(Math.abs(speedBefore) - Math.abs(car.speed)));
       if (isGroundCar) this._stepDriftCombo(dt, car, crashed);
 
@@ -6012,6 +6086,7 @@ export class World3D {
               car.ramBackUntil = this.elapsed + CHASE.ramBackS; // pull back, then come again
               audio.play('bonk');
               this.wrecks?.crash(this.inCar, Math.abs(car.speed), 0);
+              this._fareBump(car.speed, 0);
               this.shake?.(0.35);
               car.speed *= 0.3;
             }
@@ -6021,6 +6096,7 @@ export class World3D {
             audio.play('bonk');
             // V_26: both cars take the crash (the other one takes a bit less).
             this.wrecks?.crash(this.inCar, before, this.inCar.speed, car);
+            this._fareBump(before, this.inCar.speed);
             if (car.police) this._triggerWanted();
           }
         }
@@ -6469,8 +6545,45 @@ export class World3D {
     }
   }
 
+  /** V_70: the passenger aboard (null when nobody is). The chip is written only when its text changes. */
+  _setFare(fare) {
+    this.fare = fare;
+    this._fareCrash = false;
+    this._syncFareChip();
+  }
+
+  _syncFareChip() {
+    const text = this.fare && this.inCar ? fareChipText(this.fare) : null;
+    if (text === this._fareText) return;
+    this._fareText = text;
+    this.cb.onFare?.(text);
+  }
+
+  /** V_70: a hit the passenger feels (only one that really costs speed). */
+  _fareBump(before, after) {
+    if (this.fare && Math.abs(before) - Math.abs(after) >= FARE.crashDropMps) this._fareCrash = true;
+  }
+
+  /** V_70: how the ride feels to the passenger, once per step while they sit in the player's car. */
+  _stepFareRide(dt) {
+    const car = this.inCar;
+    if (this.fare && car && car.npcPassengers.some((p) => p.isTaxiVip)) {
+      this.fare = stepFare(this.fare, {
+        speed: car.speed,
+        crashed: this._fareCrash,
+        drifting: car.drifting,
+        steer: this._steer,
+        nitro: car.boosting,
+        air: car.grounded === false && car.kind !== 'boat' && car.kind !== 'heli' && car.kind !== 'plane',
+      }, dt);
+    }
+    this._fareCrash = false;
+    this._syncFareChip();
+  }
+
   /** V_47 (from _step) 6. Active Endless Randomized Task Tick + 3D Task Visuals */
   _stepTask(dt) {
+    this._stepFareRide(dt);
     if (this.taskState.activeTask) {
       const curTask = this.taskState.activeTask;
       const anchor = this.getWorldAnchorPos();
@@ -6537,7 +6650,9 @@ export class World3D {
               });
             }
           }
-          this.cb.onToast?.(`🚕 Đã đón khách VIP! Chở tới ${curTask.dropoff.landmark}!`);
+          const mood = moodForTask(curTask.id);
+          this._setFare(createFare(mood));
+          this.cb.onToast?.(`${mood.emoji} ${mood.name}: "${mood.wish}" 📍 ${curTask.dropoff.landmark}`);
         } else if (curTask.type === 'secret_drop') {
           const targetStars = stepRes.wantedStars || curTask.wantedOnPickup || 2;
           while (this.wanted.stars < targetStars) this._triggerWanted();
@@ -6546,11 +6661,19 @@ export class World3D {
           this.cb.onToast?.(`📦 Đã nhận hàng! Giao ngay tới ${curTask.dropoff.landmark}!`);
         }
       } else if (stepRes.event === 'completed') {
+        // V_70: the passenger rates the ride and tips on top (the tip is not multiplied by the streak).
+        const fare = curTask.type === 'taxi' ? this.fare : null;
+        const { stars, tip } = settleFare(fare, curTask.baseReward);
         this._clearTaskVipFromCars();
         const applied = applyTaskResult(this.taskState, 'completed', stepRes.rewardCash);
         this.taskState = applied.state;
-        this.cash = earnCash(this.cash, applied.finalReward);
+        this.cash = earnCash(this.cash, applied.finalReward + tip);
         saveJSON('w3d-cash', this.cash);
+        if (fare) {
+          this.fareLog = logFare(this.fareLog, stars);
+          saveJSON('w3d-fares', this.fareLog);
+        }
+        const rated = fare ? ` ${moodById(fare.mood).emoji} ${stars}★${tip ? ` tip +💵${tip}` : ''}` : '';
         this._saveTaskState();
         audio.play('taskDone');
         this.fireConfetti();
@@ -6558,18 +6681,23 @@ export class World3D {
 
         if (applied.newlyUnlockedAccessory) {
           this.setAccessory(applied.newlyUnlockedAccessory.accessory, { force: true });
-          this.cb.onToast?.(`🎁 Mốc ${applied.newlyUnlockedAccessory.at} nhiệm vụ! Mở khóa & đeo ${applied.newlyUnlockedAccessory.name}! (+💵 ${applied.finalReward})`);
+          this.cb.onToast?.(`🎁 Mốc ${applied.newlyUnlockedAccessory.at} nhiệm vụ! Mở khóa & đeo ${applied.newlyUnlockedAccessory.name}! (+💵 ${applied.finalReward})${rated}`);
         } else {
-          this.cb.onToast?.(`🎉 Hoàn thành ${curTask.title}! +💵 ${applied.finalReward} (Chuỗi ${this.taskState.streak}🔥)!`);
+          this.cb.onToast?.(`🎉 Hoàn thành ${curTask.title}! +💵 ${applied.finalReward} (Chuỗi ${this.taskState.streak}🔥)!${rated}`);
         }
-        this.startRandomTask(null, { silent: true });
+        this._nextTask({ silent: true });
       } else if (stepRes.event === 'failed') {
         this._clearTaskVipFromCars();
         const applied = applyTaskResult(this.taskState, 'failed', 0);
         this.taskState = applied.state;
         this._saveTaskState();
         audio.play('bonk');
-        this.cb.onToast?.('⌛ Hết giờ nhiệm vụ rồi! Mở 📱 Nhiệm vụ để nhận kèo mới nhé!');
+        if (this.taxiShift) {
+          this.cb.onToast?.('⌛ Khách chờ lâu quá bỏ đi rồi! Có khách mới đây.');
+          this._nextTask({ silent: true });
+        } else {
+          this.cb.onToast?.('⌛ Hết giờ nhiệm vụ rồi! Mở 📱 Nhiệm vụ để nhận kèo mới nhé!');
+        }
       }
 
       this._syncTaskVisuals(false);

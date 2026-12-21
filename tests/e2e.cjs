@@ -176,9 +176,9 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   const w3dInfo = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const [{ BUILDINGS, INTERIOR_THEMES, hasForbiddenNpcPrefix, VEHICLE_SPECS }, artMod, audioMod] = await Promise.all([
-      import('./js/world3d-logic.js?v=69'),
-      import('./js/world3d-art.js?v=69'),
-      import('./js/audio.js?v=69'),
+      import('./js/world3d-logic.js?v=70'),
+      import('./js/world3d-art.js?v=70'),
+      import('./js/audio.js?v=70'),
     ]);
     const bus = w?.cars?.find((c) => c.id === 'meowami-bus');
     const badNpcNames = (w?.npcs || []).map((n) => n.name).filter((n) => hasForbiddenNpcPrefix(n));
@@ -403,8 +403,8 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   // V_9 / V_64: Fast-travel across scenic landmarks including southern Vietnam districts
   const travelRes = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=69');
-    const { getGroundHeight, PLATFORMS } = await import('./js/world3d-logic.js?v=69');
+    const { FAST_TRAVEL_SPOTS } = await import('./js/world3d-activities-logic.js?v=70');
+    const { getGroundHeight, PLATFORMS } = await import('./js/world3d-logic.js?v=70');
     const order = ['doi-hoang-hon', 'ben-giai-tri', 'ha-noi', 'hue-hoi-an', 'sai-gon', 'ha-long', 'bai-bien'];
     const checks = [];
     for (const id of order) {
@@ -438,7 +438,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   // V_9: Fishing mini-game (startFishing -> waiting -> bite -> reelFishing)
   const castStarted = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=69');
+    const { FISHING_SPOTS } = await import('./js/world3d-activities-logic.js?v=70');
     const spot = FISHING_SPOTS[0];
     w.player.x = spot.x;
     w.player.y = spot.y || 0;
@@ -853,8 +853,8 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   const v21 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const city = await import('/js/world3d-city-logic.js?v=69');
-    const act = await import('/js/world3d-activities-logic.js?v=69');
+    const city = await import('/js/world3d-city-logic.js?v=70');
+    const act = await import('/js/world3d-activities-logic.js?v=70');
     w.wanted = { stars: 0, timer: 0 }; // V_59: boarding a driven car earlier left stars
     w._updateDetailCull?.(true);
     let driversHidden = 0; let drivers = 0;
@@ -991,7 +991,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   assert.equal(await page.evaluate(() => window.__v23npc.mesh.root.visible), false, 'the dead NPC vanished in a puff');
   const shop23 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=69');
+    const { BUILDING_INTERACTIONS } = await import('/js/world3d-logic.js?v=70');
     const post = BUILDING_INTERACTIONS.find((it) => it.specialAction === 'clearWanted');
     w.cash = 5000;
     const v = w.combat.vendor;
@@ -1101,7 +1101,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   await page.waitForFunction(() => !window.__punchFace.getWorld3D().combat.dead, null, { steps: TURBO, timeout: 180000 });
   const resp31 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const { SPAWN_POINT } = await import('./js/world3d-combat-logic.js?v=69');
+    const { SPAWN_POINT } = await import('./js/world3d-combat-logic.js?v=70');
     return { inCar: !!w.inCar, d: Math.hypot(w.player.x - SPAWN_POINT.x, w.player.z - SPAWN_POINT.z) };
   });
   assert.ok(!resp31.inCar && resp31.d < 3, `V_31: respawn leaves the car and lands at the spawn point ${JSON.stringify(resp31)}`);
@@ -1190,7 +1190,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
       built.push(`differs from closest warmed program at ${JSON.stringify(best)}`);
     }
     w._trauma = 0;
-    const { WEAPON_BY_ID } = await import('/js/world3d-combat-logic.js?v=69');
+    const { WEAPON_BY_ID } = await import('/js/world3d-combat-logic.js?v=70');
     w.combat._shoot(WEAPON_BY_ID['pocket-pistol'], 1);
     const trauma = w._trauma;
     const camBefore = w.camera.position.clone();
@@ -1515,7 +1515,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   for (let step = 5; step <= 25; step += 5) await page.waitForFunction((step) => window.__punchFace.getWorld3D().elapsed - window.__v60.t1 >= step, step, { steps: TURBO, timeout: 180000 });
   const v61home = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const segs = (await import('/js/world3d-city-logic.js?v=69')).roadSegments((await import('/js/world3d-logic.js?v=69')).WORLD);
+    const segs = (await import('/js/world3d-city-logic.js?v=70')).roadSegments((await import('/js/world3d-logic.js?v=70')).WORLD);
     const roadD = (x, z) => Math.min(...segs.map((g) => (g.axis === 'x'
       ? (z >= g.min && z <= g.max ? Math.abs(x - g.at) : Infinity)
       : (x >= g.min && x <= g.max ? Math.abs(z - g.at) : Infinity))));
@@ -1536,7 +1536,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   // V_61: chased (3 stars and up) the doors stay shut; at 2 stars they open. The prompt says so.
   const v61door = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const b = (await import('/js/world3d-logic.js?v=69')).BUILDINGS.find((x) => x.doorEnterable);
+    const b = (await import('/js/world3d-logic.js?v=70')).BUILDINGS.find((x) => x.doorEnterable);
     w.wanted = { stars: 3, timer: 999 };
     const at3 = await w.enterDoorBuilding(b);
     w.wanted = { stars: 2, timer: 999 };
@@ -1653,7 +1653,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   // the gate becomes the HUD goal, and the ghost replays on the next lap.
   const v50 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const T = await import('/js/world3d-trial-logic.js?v=69');
+    const T = await import('/js/world3d-trial-logic.js?v=70');
     const keep = { inCar: w.inCar, cash: w.cash };
     const car = { kind: 'car', x: T.TRIAL_COURSE.start.x - 20, z: T.TRIAL_COURSE.start.z, yaw: 0, speed: 20, seatsState: [null, null], seatCount: 2 };
     w.inCar = car;
@@ -1692,9 +1692,9 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   // goes down and hits an NPC on the street; the centre crosshair shows with a weapon only; 200 HP.
   const v51 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
-    const A = await import('/js/world3d-aim-logic.js?v=69');
-    const city = await import('/js/world3d-city-logic.js?v=69');
-    const L = await import('/js/world3d-logic.js?v=69');
+    const A = await import('/js/world3d-aim-logic.js?v=70');
+    const city = await import('/js/world3d-city-logic.js?v=70');
+    const L = await import('/js/world3d-logic.js?v=70');
     const grid = A.boxGrid(A.bulletBoxes(L.BUILDINGS, city.buildingColliders));
     const keep = { x: w.player.x, y: w.player.y, z: w.player.z, lo: w.combat.lo };
     const npc = w.npcs.find((n) => !n.dead && !n.seatedCarId && n.mesh.root.visible && n.cs);
@@ -1945,7 +1945,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     const w = window.__punchFace.getWorld3D();
     const car = w.cars.find((c) => c.kind === 'car' && !c.spec?.police && c.mesh.paintTargets?.length);
     const ud = car.mesh.userData;
-    const art = await import('/js/world3d-art.js?v=69');
+    const art = await import('/js/world3d-art.js?v=70');
     const before = car.mesh.paintTargets[0].material;
     art.repaintVehicle3D(car.mesh, '#33cc66');
     const repainted = car.mesh.paintTargets[0].material !== before;
@@ -2402,7 +2402,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   {
     const b69 = await page.evaluate(async () => {
       const w = window.__punchFace.getWorld3D();
-      const { REGION_BEACONS } = await import('./js/world3d-regions-logic.js?v=69');
+      const { REGION_BEACONS } = await import('./js/world3d-regions-logic.js?v=70');
       const b = REGION_BEACONS[REGION_BEACONS.length - 1];
       w.unlockedBeacons.add(b.id);
       return { id: b.id, x: b.x, z: b.z };
@@ -2418,6 +2418,72 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     await page.evaluate((id) => window.__punchFace.getWorld3D().unlockedBeacons.delete(id), b69.id);
   }
 
+  // V_70: a taxi shift works before the 3 prizes, the passenger rates the ride and tips, and J brings your car.
+  {
+    const start70 = await page.evaluate(() => {
+      const w = window.__punchFace.getWorld3D();
+      if (w.inCar) w.toggleVehicle();
+      w.leaveAllPlaces?.();
+      w.wanted.stars = 0;
+      w.player.x = 20; w.player.z = 100; w.player.y = 0;
+      const saved = { unlocked: w.taskState.unlocked, activeTask: w.taskState.activeTask };
+      w.taskState.unlocked = false;
+      w.taskState.activeTask = null;
+      w.lastDrivenCar = null;
+      w._valetAt = -Infinity;
+      const car = w.callMyCar();
+      const again = w.callMyCar();
+      return {
+        saved, id: car?.id, again: Boolean(again),
+        d: car ? Math.hypot(car.x - w.player.x, car.z - w.player.z) : null,
+        locked: w.startRandomTask(null, { silent: true }),
+      };
+    });
+    assert.ok(start70.d >= 5 && start70.d < 60, `v70: a car comes to the road nearby (${JSON.stringify(start70)})`);
+    assert.equal(start70.again, false, 'v70: the next call waits for the cooldown');
+    assert.equal(start70.locked, null, 'v70: random tasks still need the 3 prizes');
+    if (await page.isHidden('#w3d-phone')) await page.click('#w3d-btn-phone');
+    await page.click('#tab-tasks');
+    await page.click('#task-btn-taxi');
+    assert.ok(await page.isHidden('#w3d-phone'), 'v70: the phone closes when the shift starts');
+    await page.evaluate((id) => {
+      const w = window.__punchFace.getWorld3D();
+      const car = w.cars.find((c) => c.id === id);
+      w.toggleVehicle(car);
+      const t = w.taskState.activeTask;
+      Object.assign(car, { x: t.target.x, z: t.target.z, speed: 0 });
+    }, start70.id);
+    await page.waitForFunction(() => window.__punchFace.getWorld3D().fare, null, { steps: TURBO, timeout: 180000 });
+    assert.match(await page.textContent('#w3d-fare-chip'), /[★☆]{5}/, 'v70: the passenger shows stars');
+    assert.ok(await page.isVisible('#w3d-fare-chip'), 'v70: the rating chip shows');
+    const end70 = await page.evaluate(() => {
+      const w = window.__punchFace.getWorld3D();
+      const t = w.taskState.activeTask;
+      w.fare = { ...w.fare, score: 99 };
+      const before = { cash: w.cash, rides: w.fareLog.rides, five: w.fareLog.five };
+      Object.assign(w.inCar, { x: t.dropoff.x, z: t.dropoff.z, speed: 0 });
+      return { before, base: t.baseReward };
+    });
+    await page.waitForFunction((n) => window.__punchFace.getWorld3D().fareLog.rides > n, end70.before.rides, { steps: TURBO, timeout: 180000 });
+    const paid70 = await page.evaluate(() => {
+      const w = window.__punchFace.getWorld3D();
+      return { cash: w.cash, five: w.fareLog.five, next: w.taskState.activeTask?.type, fare: w.fare, saved: localStorage.getItem('punch-face:w3d-fares') };
+    });
+    assert.ok(paid70.cash - end70.before.cash >= Math.round(end70.base * 1.8), `v70: a 5-star ride tips 80% (${JSON.stringify([end70, paid70])})`);
+    assert.equal(paid70.five, end70.before.five + 1, 'v70: the 5-star ride counts');
+    assert.equal(paid70.next, 'taxi', 'v70: the next fare follows in the shift');
+    assert.equal(paid70.fare, null, 'v70: the passenger got out');
+    assert.ok(JSON.parse(paid70.saved).rides >= 1, 'v70: the taxi record is saved');
+    await page.waitForFunction(() => document.getElementById('w3d-fare-chip').hidden, null, { timeout: 20000 });
+    await page.evaluate((saved) => {
+      const w = window.__punchFace.getWorld3D();
+      w.setTaxiShift(false);
+      w.toggleVehicle();
+      Object.assign(w.taskState, saved);
+      w._syncTaskVisuals(true);
+    }, start70.saved);
+  }
+
   // V_68: the save code in MeoOS > Đài copies every saved entry and a pasted code (two presses) brings
   // them back after the reload. A fresh iPhone context, so the reload cannot disturb the checks above.
   {
@@ -2429,6 +2495,17 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     await sv.waitForFunction(() => document.querySelectorAll('#w3d-hotbar .hb-slot').length === 6, null, { timeout: 180000 });
     await sv.evaluate(() => localStorage.setItem('punch-face:v68-probe', 'before'));
     await sv.tap('#w3d-btn-phone');
+    // V_70: the map pane is taller than the phone, and the tab row used to shrink to half its height.
+    await sv.tap('#tab-map');
+    const tabs70 = await sv.evaluate(() => {
+      const row = document.querySelector('.w3d-phone-tabs').getBoundingClientRect();
+      const tab = document.getElementById('tab-map').getBoundingClientRect();
+      const call = document.getElementById('w3d-call-car').getBoundingClientRect();
+      const box = document.getElementById('w3d-phone').getBoundingClientRect();
+      return { fits: tab.bottom <= row.bottom + 0.5, call: call.bottom <= box.bottom, row: row.height, tab: tab.height };
+    });
+    assert.ok(tabs70.fits, `v70: the tab row shows whole tabs on a landscape phone (${JSON.stringify(tabs70)})`);
+    assert.ok(tabs70.call, 'v70: the call-my-car button shows without scrolling');
     await sv.tap('#tab-radio');
     await sv.tap('#w3d-save-copy');
     const code68 = await sv.inputValue('#w3d-save-code');

@@ -1,21 +1,22 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, rewardOpensCinema } from './game-logic.js?v=69';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=69';
-import { loadJSON, saveJSON } from './storage.js?v=69';
-import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=69';
-import { loadFriendFace } from './face.js?v=69';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=69';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=69';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=69';
-import { Entrance } from './entrance.js?v=69';
-import { setBoil } from './crayon.js?v=69';
-import { loadRewards, RewardPopup } from './rewards.js?v=69';
-import { PrizeCinema } from './cinema.js?v=69';
-import { getBlob } from './storage.js?v=69';
-import * as audio from './audio.js?v=69';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=69';
-import { createArmory } from './world3d-armory.js?v=69';
+import { TOOLS, rewardOpensCinema } from './game-logic.js?v=70';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=70';
+import { loadJSON, saveJSON } from './storage.js?v=70';
+import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=70';
+import { loadFriendFace } from './face.js?v=70';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=70';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=70';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=70';
+import { Entrance } from './entrance.js?v=70';
+import { setBoil } from './crayon.js?v=70';
+import { loadRewards, RewardPopup } from './rewards.js?v=70';
+import { PrizeCinema } from './cinema.js?v=70';
+import { getBlob } from './storage.js?v=70';
+import * as audio from './audio.js?v=70';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=70';
+import { createArmory } from './world3d-armory.js?v=70';
+import { preloadWorld } from './preload.js?v=70';
 
 const $ = (id) => document.getElementById(id);
 
@@ -146,6 +147,11 @@ function toast(msg) {
 const entrance = new Entrance($('entrance-canvas'));
 entrance.start();
 Promise.all([friend, fontsReady]).then(([f]) => { if (f) entrance.setFace(f.face, f.tone, f.prep); });
+// V_70: once the entrance has what it needs, fetch the 3D code in the background.
+Promise.all([friend, fontsReady]).catch(() => {}).then(() => {
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
+  idle(() => preloadWorld(), { timeout: 3000 });
+});
 
 // Start BGM on the entrance screen; browsers that block autoplay unlock on the first tap or key.
 audio.startBgm();
@@ -201,15 +207,15 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=69'),
-      import('./world3d-logic.js?v=69'),
-      import('./world3d-events.js?v=69'),
-      import('./world3d-touch.js?v=69'),
+      import('./world3d.js?v=70'),
+      import('./world3d-logic.js?v=70'),
+      import('./world3d-events.js?v=70'),
+      import('./world3d-touch.js?v=70'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=69').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=70').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -230,6 +236,7 @@ async function launch3dWorld(autoRoom = '') {
         onRegionEnter: (info) => showRegionBanner(info),
         onDrift: (d) => showDriftChip(d),
         onTrial: (t) => showTrialChip(t),
+        onFare: (text) => showFareChip(text),
       });
       world3d.setup({
         face: f.face,
@@ -298,14 +305,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=69')
+      import('./world3d-perf.js?v=70')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=69')
+      import('./world3d-touch-debug.js?v=70')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -731,7 +738,20 @@ function renderTasksPane(tasks, hud = {}) {
     lockNote.classList.toggle('unlocked', unlocked);
   }
   if (startBtn) startBtn.disabled = !unlocked;
-  if (skipBtn) skipBtn.hidden = !(unlocked && tState.activeTask);
+  const shift = Boolean(tState.taxiShift);
+  if (skipBtn) skipBtn.hidden = !((unlocked || shift) && tState.activeTask);
+  const taxiBtn = $('task-btn-taxi');
+  if (taxiBtn) {
+    const label = shift ? '🏁 Nghỉ ca taxi' : '🚕 Vào ca taxi';
+    if (taxiBtn.textContent !== label) taxiBtn.textContent = label;
+    taxiBtn.setAttribute('aria-pressed', String(shift));
+  }
+  const faresEl = $('task-fares');
+  if (faresEl) {
+    const log = tState.fareLog || { rides: 0, five: 0 };
+    const text = `🚕 Đã chở ${log.rides} khách · ${log.five} chuyến 5★`;
+    if (faresEl.textContent !== text) faresEl.textContent = text;
+  }
 
   const rank = tState.rank || { badge: '🖍️', title: 'Tân Binh Mèowami' };
   if (rankEl) rankEl.textContent = `${rank.badge} ${rank.title}`;
@@ -756,8 +776,8 @@ function renderTasksPane(tasks, hud = {}) {
   });
 
   if (summaryEl) {
-    if (!unlocked) {
-      summaryEl.textContent = 'Tìm đủ 3 phần thưởng 🎁 trước để mở khóa chuỗi Nhiệm Vụ Thành Phố Mèowami!';
+    if (!unlocked && !tState.activeTask) {
+      summaryEl.textContent = 'Tìm đủ 3 phần thưởng 🎁 để mở khóa chuỗi nhiệm vụ. Trong lúc chờ, vào ca taxi kiếm tiền nhé!';
     } else if (tState.activeTask) {
       const t = tState.activeTask;
       const arrow = tState.activeTargetArrow || '🎯';
@@ -1653,6 +1673,14 @@ function showTrialChip(t) {
   chip.hidden = false;
 }
 
+/** V_70: how the taxi passenger feels, as stars (null hides it). The world calls this only on change. */
+function showFareChip(text) {
+  const chip = $('w3d-fare-chip');
+  if (!chip) return;
+  chip.textContent = text || '';
+  chip.hidden = !text;
+}
+
 /** V_49: the live drift combo (null hides it). Writes only on change. */
 function showDriftChip(d) {
   const chip = $('w3d-drift-chip');
@@ -2012,8 +2040,16 @@ function wire3dPhone() {
 
   // MeoOS Tasks controls & HUD task skip
   $('task-btn-start')?.addEventListener('click', () => {
+    if (world3d?.taxiShift) world3d.setTaxiShift(false);
     world3d?.startRandomTask?.();
     audio.play('pop');
+  });
+  $('task-btn-taxi')?.addEventListener('click', () => {
+    if (world3d?.setTaxiShift?.(!world3d.taxiShift)) setPhoneOpenFn(false);
+    audio.play('pop');
+  });
+  $('w3d-call-car')?.addEventListener('click', () => {
+    if (world3d?.callMyCar?.()) setPhoneOpenFn(false);
   });
   $('task-btn-skip')?.addEventListener('click', () => {
     world3d?.skipTask?.();
