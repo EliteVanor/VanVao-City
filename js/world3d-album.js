@@ -1,0 +1,99 @@
+// V_73: the photo album at work: what is in the viewfinder, what a shot adds, and the small prints.
+// Rules and the list of pictures: world3d-album-logic.js.
+import * as THREE from '../vendor/three.module.min.js';
+import { ALBUM_RULES, albumMatches, albumPrintKey, cleanAlbum, inPicture } from './world3d-album-logic.js?v=73';
+import { segmentBlockedAt } from './world3d-aim-logic.js?v=73';
+import { earnCash, getGroundHeight, getTimeOfDayPalette, PLATFORMS } from './world3d-logic.js?v=73';
+import { loadJSON, saveJSON, putBlobAt } from './storage.js?v=73';
+
+const KEY = 'w3d-album';
+const P = new THREE.Vector3();
+
+/** A small print of a picture (a data URL) for the album page, kept with the other images in IndexedDB. */
+async function savePrint(id, dataUrl) {
+  const img = new Image();
+  img.src = dataUrl;
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = 320;
+  c.height = 180;
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const blob = await new Promise((done) => c.toBlob(done, 'image/jpeg', 0.8));
+  if (blob) await putBlobAt(albumPrintKey(id), blob);
+}
+
+export class PhotoAlbum {
+  constructor(world) {
+    this.w = world;
+    this.done = cleanAlbum(loadJSON(KEY, null));
+    this.t = 0;
+    this.shown = null;
+  }
+
+  get count() { return Object.keys(this.done).length; }
+
+  /** The shot the camera would take now, as plain data for the rules. */
+  shot() {
+    const w = this.w;
+    const cam = w.camera;
+    cam.updateMatrixWorld();
+    const eye = { x: cam.position.x, y: cam.position.y, z: cam.position.z };
+    const grid = w.combat?.grid;
+    const see = (p, r = 0) => {
+      if (!inPicture(P.set(p.x, p.y, p.z).project(cam), cam.aspect)) return null;
+      const dist = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
+      const u = segmentBlockedAt(eye, p, grid);
+      return u == null || (1 - u) * dist <= r ? { dist } : null;
+    };
+    const chest = (o) => ({ x: o.x, y: (o.y || 0) + 1.2, z: o.z });
+    const me = w.getWorldAnchorPos();
+    return {
+      see,
+      indoors: Boolean(w.activeDoorBuilding),
+      time: getTimeOfDayPalette(w.timePhase).mode,
+      weather: w.weatherState?.active,
+      rainbow: (w._lastAtmos?.rainbowAlpha || 0) > 0.35,
+      stars: w.wanted?.stars || 0,
+      aboveM: (me.y || 0) - (getGroundHeight(me.x, me.y || 0, me.z, PLATFORMS) || 0),
+      people: w.npcs.filter((n) => !n.dead && n.mesh.root.visible).map(chest),
+      friends: [...w.remotePlayers.values()].filter((r) => !r.interiorId && r.mesh.root.visible).map((r) => chest(r.mesh.root.position)),
+      cats: w.luckyCats?.left?.() || [],
+      police: w.cars.filter((c) => c.police).map(chest),
+      fires: w.cars.filter((c) => c.wk?.state === 'burning').map(chest),
+    };
+  }
+
+  /** Four times a second in photo mode: tell the viewfinder which missing picture this would be. */
+  step(dt) {
+    if (!this.w.photoMode) {
+      if (this.shown) this._show(null);
+      return;
+    }
+    this.t += dt;
+    if (this.t < ALBUM_RULES.lookS) return;
+    this.t = 0;
+    this._show(albumMatches(this.shot()).find((e) => !this.done[e.id]) || null);
+  }
+
+  _show(entry) {
+    if (entry === this.shown) return;
+    this.shown = entry;
+    this.w.cb.onAlbumLook?.(entry);
+  }
+
+  /** A picture was taken: add what is new, pay for it, keep a print. Returns the new entries. */
+  take(imageDataUrl) {
+    const fresh = albumMatches(this.shot()).filter((e) => !this.done[e.id]);
+    if (!fresh.length) return [];
+    for (const e of fresh) {
+      this.done[e.id] = Date.now();
+      if (imageDataUrl) savePrint(e.id, imageDataUrl).then(() => this.w.cb.onAlbumPrint?.(e.id)).catch(() => {});
+    }
+    saveJSON(KEY, this.done);
+    this.w.cash = earnCash(this.w.cash, fresh.reduce((n, e) => n + e.cash, 0));
+    saveJSON('w3d-cash', this.w.cash);
+    this.w.note('album', this.count);
+    this._show(null);
+    return fresh;
+  }
+}

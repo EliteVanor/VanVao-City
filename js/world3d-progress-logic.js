@@ -20,7 +20,7 @@ export const STATS = new Map(Object.entries({
   districts: set, rooms: set, landmarks: max, beacons: max, luckyCats: max, fishKinds: max, critterKinds: max,
   fish: sum, fishBig: max, photos: sum, weathers: set,
   // fun and people
-  goals: sum, balloons: sum, fireworks: sum, sits: sum, sleeps: sum, catVisits: sum, hats: set, friends: max, days: max,
+  album: max, goals: sum, balloons: sum, fireworks: sum, sits: sum, sleeps: sum, catVisits: sum, hats: set, friends: max, days: max,
   // trouble
   props: sum, wrecks: sum, kos: sum, wanted: max, deaths: sum,
 }));
@@ -83,6 +83,7 @@ export const GOALS = [
   { id: 'balloons', group: 'fun', icon: '🎈', name: 'Bụp bóng quà', stat: 'balloons', steps: [1, 10, 40], cash: [50, 150, 400] },
   { id: 'fireworks', group: 'fun', icon: '🎆', name: 'Pháo hoa', stat: 'fireworks', steps: [1, 15], cash: [50, 150] },
   { id: 'photos', group: 'fun', icon: '📸', name: 'Sống ảo', stat: 'photos', steps: [1, 15, 60], cash: [50, 150, 400] },
+  { id: 'album', group: 'fun', icon: '🖼️', name: 'Đầy cuốn album', stat: 'album', steps: [5, 12, 24], cash: [200, 500, 1500], title: 'Phó Nháy Mèowami' },
   { id: 'cat-visits', group: 'fun', icon: '😻', name: 'Mèo tới chơi', stat: 'catVisits', steps: [1, 10], cash: [50, 200] },
   { id: 'big-fish', group: 'fun', icon: '🐋', name: 'Cá to nhất', stat: 'fishBig', steps: [40, 80, 120], cash: [100, 200, 400], unit: 'cm' },
   { id: 'days', group: 'fun', icon: '🔥', name: 'Ngày nào cũng ghé', stat: 'days', steps: [3, 7], cash: [150, 400] },

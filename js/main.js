@@ -1,22 +1,22 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, rewardOpensCinema } from './game-logic.js?v=72';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=72';
-import { loadJSON, saveJSON } from './storage.js?v=72';
-import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=72';
-import { loadFriendFace } from './face.js?v=72';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=72';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=72';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=72';
-import { Entrance } from './entrance.js?v=72';
-import { setBoil } from './crayon.js?v=72';
-import { loadRewards, RewardPopup } from './rewards.js?v=72';
-import { PrizeCinema } from './cinema.js?v=72';
-import { getBlob } from './storage.js?v=72';
-import * as audio from './audio.js?v=72';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=72';
-import { createArmory } from './world3d-armory.js?v=72';
-import { preloadWorld } from './preload.js?v=72';
+import { TOOLS, rewardOpensCinema } from './game-logic.js?v=73';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=73';
+import { loadJSON, saveJSON } from './storage.js?v=73';
+import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=73';
+import { loadFriendFace } from './face.js?v=73';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=73';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=73';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=73';
+import { Entrance } from './entrance.js?v=73';
+import { setBoil } from './crayon.js?v=73';
+import { loadRewards, RewardPopup } from './rewards.js?v=73';
+import { PrizeCinema } from './cinema.js?v=73';
+import { getBlob } from './storage.js?v=73';
+import * as audio from './audio.js?v=73';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=73';
+import { createArmory } from './world3d-armory.js?v=73';
+import { preloadWorld } from './preload.js?v=73';
 
 const $ = (id) => document.getElementById(id);
 
@@ -197,6 +197,7 @@ const wired3d = { phone: false, overlays: false };
 let launching3d = false;
 let logic3dMod = null;
 let events3dMod = null;
+let album3dMod = null; // V_73: js/world3d-album-logic.js, loaded with the world
 let book3dMod = null; // V_72: js/world3d-progress-logic.js, loaded with the world
 async function launch3dWorld(autoRoom = '') {
   if (launching3d) return;
@@ -206,19 +207,21 @@ async function launch3dWorld(autoRoom = '') {
   const btn = $('enter-3d-btn');
   btn.setAttribute('aria-busy', 'true');
   try {
-    const [f, mod, lmod, emod, tmod, bmod] = await Promise.all([
+    const [f, mod, lmod, emod, tmod, bmod, amod] = await Promise.all([
       friend,
-      import('./world3d.js?v=72'),
-      import('./world3d-logic.js?v=72'),
-      import('./world3d-events.js?v=72'),
-      import('./world3d-touch.js?v=72'),
-      import('./world3d-progress-logic.js?v=72'),
+      import('./world3d.js?v=73'),
+      import('./world3d-logic.js?v=73'),
+      import('./world3d-events.js?v=73'),
+      import('./world3d-touch.js?v=73'),
+      import('./world3d-progress-logic.js?v=73'),
+      import('./world3d-album-logic.js?v=73'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
     book3dMod = bmod;
-    import('./world3d-room-actions-logic.js?v=72').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    album3dMod = amod;
+    import('./world3d-room-actions-logic.js?v=73').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -243,6 +246,12 @@ async function launch3dWorld(autoRoom = '') {
           else showStuntBanner(g);
           if (dexOpen()) renderBook();
         },
+        onAlbumLook: (e) => {
+          const tag = $('w3d-vf-tag');
+          tag.textContent = e ? `🖼️ Album: ${e.name}` : '📸 MeoGram';
+          tag.classList.toggle('album', Boolean(e));
+        },
+        onAlbumPrint: (id) => { albumPrints.delete(id); renderAlbum(); },
         onRegionEnter: (info) => showRegionBanner(info),
         onDrift: (d) => showDriftChip(d),
         onTrial: (t) => showTrialChip(t),
@@ -315,14 +324,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=72')
+      import('./world3d-perf.js?v=73')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=72')
+      import('./world3d-touch-debug.js?v=73')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -1885,6 +1894,56 @@ function exitPhotoModeUI() {
   }
 }
 
+// V_73: the album. A print is read from IndexedDB once per page; a save code brings the list back without it.
+const albumPrints = new Map();
+
+function renderAlbum() {
+  const album = world3d?.album;
+  if (!album || !album3dMod) return;
+  const { ALBUM } = album3dMod;
+  $('album-count').textContent = `${album.count}/${ALBUM.length}`;
+  if (!$('album-box').open) return;
+  $('album-grid').replaceChildren(...ALBUM.map((e) => {
+    const done = Boolean(album.done[e.id]);
+    const tile = document.createElement('div');
+    tile.className = `album-tile${done ? ' done' : ''}`;
+    tile.dataset.album = e.id;
+    const pic = document.createElement('div');
+    pic.className = 'album-pic';
+    const ico = document.createElement('span');
+    ico.setAttribute('aria-hidden', 'true');
+    ico.textContent = e.icon;
+    pic.append(ico);
+    if (done) {
+      if (!albumPrints.has(e.id)) {
+        albumPrints.set(e.id, getBlob(album3dMod.albumPrintKey(e.id)).then((b) => (b ? URL.createObjectURL(b) : null)));
+      }
+      albumPrints.get(e.id).then((url) => {
+        if (!url) return;
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = `Ảnh của bạn: ${e.name}`;
+        pic.replaceChildren(img);
+      });
+    }
+    const name = document.createElement('strong');
+    name.textContent = e.name;
+    const hint = document.createElement('p');
+    hint.textContent = done ? `Chụp ngày ${new Date(album.done[e.id]).toLocaleDateString('vi-VN')}` : `${e.hint} +💵 ${e.cash}`;
+    tile.append(pic, name, hint);
+    if (!done && e.at) {
+      const go = document.createElement('button');
+      go.type = 'button';
+      go.className = 'chip-sm';
+      go.textContent = '📍 Chỉ đường';
+      go.setAttribute('aria-label', `Chỉ đường tới ${e.name}`);
+      go.addEventListener('click', () => { world3d?.pinPlace?.(e.at); setPhoneOpenFn(false); });
+      tile.append(go);
+    }
+    return tile;
+  }));
+}
+
 function renderMeogramFeed() {
   const feedEl = $('w3d-feed-list') || $('meogram-list');
   if (!feedEl) return;
@@ -1941,6 +2000,7 @@ let togglePhoneFn = () => {};
 let lastHudSnap = null;
 
 function wire3dPhone() {
+  $('album-box').addEventListener('toggle', renderAlbum);
   const phone = $('w3d-phone');
   let activeTab = 'coop';
   let lastPhoneFocus = null;
@@ -1964,6 +2024,8 @@ function wire3dPhone() {
     } else if (!phone.hidden && target === 'dex') {
       renderBook();
       renderDexPane(lastHudSnap?.collection, lastHudSnap || {});
+    } else if (!phone.hidden && target === 'feed') {
+      renderAlbum();
     } else if (!phone.hidden && target === 'radio') {
       syncNowPlayingUI(lastHudSnap?.nowPlaying);
     }
@@ -1986,7 +2048,7 @@ function wire3dPhone() {
       } else if (activeTab === 'dex') {
         renderBook();
         renderDexPane(lastHudSnap?.collection, lastHudSnap || {});
-      }
+      } else if (activeTab === 'feed') renderAlbum();
       const focusTarget = phone.querySelector('.w3d-tab.active') || $('w3d-phone-close');
       focusTarget?.focus?.();
     } else {
@@ -2441,7 +2503,12 @@ function wire3dInteractiveOverlays() {
       if (pMeta) pMeta.textContent = [post.time, post.filterLabel].filter(Boolean).join(' • ');
       if (polaroid) polaroid.hidden = false;
 
-      toast('📸 Đã đăng ảnh lên MeoGram!');
+      const add = rawPost.albumNew || [];
+      if (add.length) {
+        audio.play('taskDone');
+        toast(`🖼️ Vào album: ${add.map((e) => e.name).join(', ')} • +💵 ${add.reduce((n, e) => n + e.cash, 0)}`);
+        renderAlbum();
+      } else toast('📸 Đã đăng ảnh lên MeoGram!');
     }
   });
   $('w3d-polaroid-close')?.addEventListener('click', () => {

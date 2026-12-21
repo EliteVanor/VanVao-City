@@ -7,6 +7,8 @@ export const WORLD_MODULES = [
   'world3d-activities-logic.js',
   'world3d-activities.js',
   'world3d-aim-logic.js',
+  'world3d-album-logic.js',
+  'world3d-album.js',
   'world3d-arsenal-logic.js',
   'world3d-art.js',
   'world3d-batch-logic.js',

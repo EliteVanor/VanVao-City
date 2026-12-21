@@ -54,6 +54,11 @@ export async function putBlob(blob) {
   return key;
 }
 
+/** V_73: keep a blob under a key of your own (it replaces the one there). */
+export function putBlobAt(key, blob) {
+  return tx('readwrite', (s) => s.put(blob, key));
+}
+
 export function getBlob(key) {
   if (!key) return Promise.resolve(null);
   return tx('readonly', (s) => s.get(key)).catch(() => null);

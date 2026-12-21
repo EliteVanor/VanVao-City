@@ -2,20 +2,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import * as B from '../js/world3d-progress-logic.js?v=72';
-import { REGION_BEACONS } from '../js/world3d-regions-logic.js?v=72';
-import { FISH_SPECIES, CRITTER_SPECIES, FAST_TRAVEL_SPOTS } from '../js/world3d-activities-logic.js?v=72';
-import { LUCKY_CAT_RULES } from '../js/world3d-luckycat-logic.js?v=72';
+import * as B from '../js/world3d-progress-logic.js?v=73';
+import { REGION_BEACONS } from '../js/world3d-regions-logic.js?v=73';
+import { FISH_SPECIES, CRITTER_SPECIES, FAST_TRAVEL_SPOTS } from '../js/world3d-activities-logic.js?v=73';
+import { LUCKY_CAT_RULES } from '../js/world3d-luckycat-logic.js?v=73';
 import {
   DISTRICTS, BUILDINGS, VEHICLE_SPECS, WORLD, createAdaptiveRes, stepAdaptiveRes, restFrameMs, FRAME_REST,
-} from '../js/world3d-logic.js?v=72';
-import { WEATHER_MODES } from '../js/world3d-weather-logic.js?v=72';
-import { ROOM_RULES } from '../js/world3d-mp-logic.js?v=72';
+} from '../js/world3d-logic.js?v=73';
+import { WEATHER_MODES } from '../js/world3d-weather-logic.js?v=73';
+import { ROOM_RULES } from '../js/world3d-mp-logic.js?v=73';
 
-import { ghostFingers } from '../js/world3d-touch-logic.js?v=72';
+import { ghostFingers } from '../js/world3d-touch-logic.js?v=73';
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonLayerOf, crayonBase, crayonBytes, crayonArrayMaterial, toArrayUv, setupCrayonArray, CRAYON_LAYERS } from '../js/world3d-crayon-array.js?v=72';
-import { batchStaticMeshes } from '../js/world3d-batch.js?v=72';
+import { crayonLayerOf, crayonBase, crayonBytes, crayonArrayMaterial, toArrayUv, setupCrayonArray, CRAYON_LAYERS } from '../js/world3d-crayon-array.js?v=73';
+import { batchStaticMeshes } from '../js/world3d-batch.js?v=73';
 
 const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
@@ -127,7 +127,7 @@ test('travelStat: how the player moves picks the distance stat', () => {
 });
 
 test('wiring: every goal stat is reported somewhere', () => {
-  const src = ['js/world3d.js', 'js/world3d-progress.js', 'js/world3d-wreck.js'].map(read).join('\n') + B.travelStat.toString();
+  const src = ['js/world3d.js', 'js/world3d-progress.js', 'js/world3d-wreck.js', 'js/world3d-album.js'].map(read).join('\n') + B.travelStat.toString();
   for (const stat of new Set(B.GOALS.map((g) => g.stat))) assert.ok(src.includes(`'${stat}'`), `nothing reports ${stat}`);
   void WORLD;
 });
