@@ -2433,10 +2433,15 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
       w._valetAt = -Infinity;
       const car = w.callMyCar();
       const again = w.callMyCar();
+      // Earlier checks collected every prize, which unlocks tasks: put one back for this question only.
+      const prize = w.prizes[0], had = prize.collected;
+      prize.collected = false;
+      const locked = w.startRandomTask(null, { silent: true });
+      prize.collected = had;
       return {
         saved, id: car?.id, again: Boolean(again),
         d: car ? Math.hypot(car.x - w.player.x, car.z - w.player.z) : null,
-        locked: w.startRandomTask(null, { silent: true }),
+        locked,
       };
     });
     assert.ok(start70.d >= 5 && start70.d < 60, `v70: a car comes to the road nearby (${JSON.stringify(start70)})`);
