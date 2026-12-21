@@ -49,6 +49,13 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   };
   const errors = [];
   const consoleErrors = [];
+  // V_72: the city book pays cash for almost anything, which would shift every check that counts money.
+  // These players have finished every goal already; the book's own check (v72) starts from an empty one.
+  const { GOALS } = await import('../js/world3d-progress-logic.js?v=72');
+  const doneBook = JSON.stringify({ steps: Object.fromEntries(GOALS.map((g) => [g.id, g.steps.length])) });
+  const quietBook = (target) => target.addInitScript((book) => {
+    if (!localStorage.getItem('punch-face:w3d-progress')) localStorage.setItem('punch-face:w3d-progress', book);
+  }, doneBook);
   // Each part starts on its own fresh page, so a part never depends on what another one left behind.
   const openPage = async () => {
     page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
@@ -66,6 +73,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
       window.__spoken = 0;
       if (window.speechSynthesis) window.speechSynthesis.speak = () => { window.__spoken++; };
     });
+    await quietBook(page);
     await page.goto(URL);
   };
   // A page in the 3D city with all 3 prizes found, for a part that starts there.
@@ -2092,6 +2100,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   // V_22: on an iPhone a quick second tap never zooms the page (its default is cancelled, the button
   // still gets exactly one click), and the thumb controls are white glyph circles, not emoji.
   const phone = await browser.newContext({ ...devices['iPhone 13'] });
+  await quietBook(phone);
   const ppage = await phone.newPage();
   ppage.on('pageerror', (e) => errors.push(`iphone: ${e.message}`));
   await ppage.goto(URL);
@@ -2157,6 +2166,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   // zone used to lie over hotbar slots, so taps only worked on part of a button), and the page
   // cannot drift-scroll (iOS toolbar scroll shifted where fixed buttons were hit-tested).
   const land = await browser.newContext({ ...devices['iPhone 13 landscape'] });
+  await quietBook(land);
   const lpage = await land.newPage();
   lpage.on('pageerror', (e) => errors.push(`iphone landscape: ${e.message}`));
   await lpage.goto(URL);
@@ -2413,6 +2423,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
 
   // V_17: on an iPad the car camera starts behind the car, and a resting finger doesn't freeze it.
   const ipad = await browser.newContext({ ...devices['iPad Pro 11 landscape'] });
+  await quietBook(ipad);
   const ipage = await ipad.newPage();
   ipage.on('pageerror', (e) => errors.push(`ipad: ${e.message}`));
   await ipage.goto(URL);
@@ -2457,6 +2468,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   for (const devName of ['iPhone SE (3rd gen) landscape', 'iPhone 15 Pro Max landscape']) {
     const dev = devices[devName] || devices['iPhone 13 landscape'];
     const cardCtx = await browser.newContext({ ...dev });
+    await quietBook(cardCtx);
     const cardPage = await cardCtx.newPage();
     cardPage.on('pageerror', (e) => errors.push(`card: ${e.message}`));
     await cardPage.goto(URL);
@@ -2481,6 +2493,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   // ?perf=1 on an iPhone 15 Pro Max in landscape: the readout sits clear of every HUD button, the
   // bench runs, and its results card fits one screenshot.
   const perfCtx = await browser.newContext({ ...(devices['iPhone 15 Pro Max landscape'] || devices['iPhone 13 landscape']) });
+  await quietBook(perfCtx);
   const perfPage = await perfCtx.newPage();
   perfPage.on('pageerror', (e) => errors.push(`perf: ${e.message}`));
   await perfPage.goto(URL + (URL.includes('?') ? '&' : '?') + 'perf=1');
