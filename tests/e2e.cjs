@@ -2616,6 +2616,25 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
       return { held, after };
     });
     assert.ok(ghost72.held < -0.5 && ghost72.after === 0, `v72: a lost finger lets go of the stick (${JSON.stringify(ghost72)})`);
+    // V_73: a picture of the lighthouse goes into the album and pays once. Rain opens umbrellas.
+    const album73 = await sv.evaluate(() => {
+      const w = window.__punchFace.getWorld3D();
+      const { x, z } = w.player;
+      w.camera.position.set(420, 12, 190);
+      w.camera.lookAt(448, 14, 145);
+      const cash = w.cash;
+      const first = w.album.take(null);
+      const paid = w.cash - cash;
+      const again = w.album.take(null).length;
+      w.weatherState = { ...w.weatherState, active: 'rain' };
+      w.camera.position.set(x, 3, z);
+      for (const n of w.npcs.slice(0, 40)) { n.mesh.root.position.set(x, 0, z + 5); n.mesh.root.visible = true; }
+      w.people._umbrellas(1);
+      const out = { ids: first.map((e) => e.id), owed: first.reduce((n, e) => n + e.cash, 0), paid, again, umbrellas: w.people.mesh.count, talk: w.people.line(w.npcs[0]).length };
+      return out;
+    });
+    assert.ok(album73.ids.includes('hai-dang') && album73.paid === album73.owed && album73.paid > 0 && album73.again === 0, `v73: an album picture pays once (${JSON.stringify(album73)})`);
+    assert.ok(album73.umbrellas > 5 && album73.talk > 1, `v73: umbrellas in the rain, and people talk (${JSON.stringify(album73)})`);
     await svCtx.close();
   }
 
