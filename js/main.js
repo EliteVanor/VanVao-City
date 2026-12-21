@@ -1,22 +1,22 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, rewardOpensCinema } from './game-logic.js?v=75';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=75';
-import { loadJSON, saveJSON } from './storage.js?v=75';
-import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=75';
-import { loadFriendFace } from './face.js?v=75';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=75';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=75';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=75';
-import { Entrance } from './entrance.js?v=75';
-import { setBoil } from './crayon.js?v=75';
-import { loadRewards, RewardPopup } from './rewards.js?v=75';
-import { PrizeCinema } from './cinema.js?v=75';
-import { getBlob } from './storage.js?v=75';
-import * as audio from './audio.js?v=75';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=75';
-import { createArmory } from './world3d-armory.js?v=75';
-import { preloadWorld } from './preload.js?v=75';
+import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=76';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=76';
+import { loadJSON, saveJSON } from './storage.js?v=76';
+import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=76';
+import { loadFriendFace } from './face.js?v=76';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=76';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=76';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=76';
+import { Entrance } from './entrance.js?v=76';
+import { setBoil } from './crayon.js?v=76';
+import { loadRewards, RewardPopup } from './rewards.js?v=76';
+import { PrizeCinema } from './cinema.js?v=76';
+import { getBlob } from './storage.js?v=76';
+import * as audio from './audio.js?v=76';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=76';
+import { createArmory } from './world3d-armory.js?v=76';
+import { preloadWorld } from './preload.js?v=76';
 
 const $ = (id) => document.getElementById(id);
 
@@ -209,19 +209,19 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod, bmod, amod] = await Promise.all([
       friend,
-      import('./world3d.js?v=75'),
-      import('./world3d-logic.js?v=75'),
-      import('./world3d-events.js?v=75'),
-      import('./world3d-touch.js?v=75'),
-      import('./world3d-progress-logic.js?v=75'),
-      import('./world3d-album-logic.js?v=75'),
+      import('./world3d.js?v=76'),
+      import('./world3d-logic.js?v=76'),
+      import('./world3d-events.js?v=76'),
+      import('./world3d-touch.js?v=76'),
+      import('./world3d-progress-logic.js?v=76'),
+      import('./world3d-album-logic.js?v=76'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
     book3dMod = bmod;
     album3dMod = amod;
-    import('./world3d-room-actions-logic.js?v=75').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=76').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -333,14 +333,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=75')
+      import('./world3d-perf.js?v=76')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=75')
+      import('./world3d-touch-debug.js?v=76')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -534,14 +534,25 @@ async function playPrizeCinema(m) {
 let lastState = null;
 let comboTimer;
 
+let arenaBest = cleanBest(loadJSON('arena-best', null));
+const arenaNew = { combo: false };
 const game = new Game($('arena'), {
   onState: (s) => updateHud(s),
   // V_33: a video prize (the 1000-point one by default) plays full screen with sound, like 3D prize 3.
   onMilestone: (m) => (rewardOpensCinema(m.reward) ? playPrizeCinema({ ...m, label: m.label || `⭐ ${m.at} điểm` }) : popup.push(m)),
   onEvent: (type, n) => {
-    if (type === 'combo') {
+    if (type === 'hit') {
+      const r = updateBest(arenaBest, n);
+      arenaBest = r.best;
+      arenaNew.combo ||= r.newCombo && n.combo >= 5;
+    } else if (type === 'ko') {
+      // The records are written once per knock-out, not on every hit.
+      saveJSON('arena-best', arenaBest);
+      if (arenaNew.combo) game.addText(`👑 Kỷ lục mới: x${arenaBest.combo}`, game.W / 2, game.H * 0.44, { size: Math.min(game.W * 0.085, 48), max: 1.8, color: '#e5322d', pop: true });
+      arenaNew.combo = false;
+    } else if (type === 'combo') {
       const el = $('hud-combo');
-      el.textContent = `x${n}`;
+      el.textContent = n >= arenaBest.combo && n >= 5 ? `x${n} 👑` : `x${n}`;
       clearTimeout(comboTimer);
       comboTimer = setTimeout(() => { el.textContent = ''; }, 900);
     } else if (type === 'crit') {

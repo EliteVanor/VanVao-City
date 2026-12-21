@@ -8,7 +8,7 @@
 
 **The entrance has no words:** five dancing crayon animals wearing a friend's face, and two round buttons.
 
-**🥊 2D arena (yellow button).** Punch, kick, swing a tube light, bonk with a squeaky hammer, or grab and toss the ragdoll (`1`–`5`). Headshots score ×1.5, combos reach ×2, crits deal ×2 damage in slow motion. Cartoon bruises, no gore. A K.O. sends the soul to heaven and a fresh "văn ngu" drops in, score kept. Five outfits, day and night arenas. Prizes unlock at **300** and **600** points (picture cards) and **1000** points (a video that plays **full screen with sound**). Edit the prizes in game with ⚙️; any prize with a video plays full screen, and picture cards fit a landscape phone.
+**🥊 2D arena (yellow button).** Punch, kick, swing a tube light, bonk with a squeaky hammer, or grab and toss the ragdoll (`1`–`5`). Keep pressing to wind up a hit worth up to 4x that sends them flying; hits in the air score ×1.5, and a tap with the hand is a slap. Headshots score ×1.5, combos reach ×2, crits deal ×2 damage in slow motion. Cartoon bruises, no gore. A K.O. sends the soul to heaven and a fresh "văn ngu" drops in, score kept. Five outfits, day and night arenas. Prizes unlock at **300** and **600** points (picture cards) and **1000** points (a video that plays **full screen with sound**). Edit the prizes in game with ⚙️; any prize with a video plays full screen, and picture cards fit a landscape phone.
 
 **🌴 Mèowami City 3D (pink button).**
 - **City:** 16 districts and 200 buildings facing their streets; 188 open through their doors (plus 12 walk-in shops), furnished as one of 34 kinds (clinic, nail spa, phở shop, classroom, police post…). Sit, nap, play each room's timing game; 6 buildings have a second floor.
