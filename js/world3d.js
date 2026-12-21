@@ -71,6 +71,8 @@ import { moodForTask, moodById, createFare, stepFare, settleFare, fareChipText, 
 import { setupCrayonArray } from './world3d-crayon-array.js?v=73';
 import { CityBook } from './world3d-progress.js?v=73';
 import { PhotoAlbum } from './world3d-album.js?v=73';
+import { StreetPeople } from './world3d-people.js?v=73';
+import { rainPace, wrapBubble } from './world3d-talk-logic.js?v=73';
 import { mapToWorld, pinTap, pinReached, planRoute, nearestRoadPoint, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=73';
 import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES, cleanAccessory } from './world3d-mp-logic.js?v=73';
 import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=73';
@@ -618,6 +620,7 @@ export class World3D {
       nightGlowList: this.nightGlowList,
     });
     this.activitiesSys.setPet(this.petId);
+    this.people = new StreetPeople(this, this.scene);
     this._applyTimeOfDay(true);
     this._batchSmallParts();
     this._collectDetailCull();
@@ -4726,14 +4729,14 @@ export class World3D {
       if (npc.seatedCarId) continue;
       if (Math.hypot(npc.x - px, npc.z - pz) < 13) {
         npc.vy = 6.5;
-        this._showNpcBubble(npc, npc.line);
+        this._showNpcBubble(npc, this.people.line(npc));
       }
     }
   }
 
   _showNpcBubble(npc, text) {
     if (npc.bubble) npc.mesh.root.remove(npc.bubble);
-    npc.bubble = badgeSprite(text, { bg: '#fff7d6', size: 1.5, fontSize: 30 });
+    npc.bubble = badgeSprite(text, { bg: '#fff7d6', size: 1.5, fontSize: 30, rows: wrapBubble(text) });
     npc.bubble.position.set(0, 3.3, 0);
     npc.mesh.root.add(npc.bubble);
     npc.bubbleTimer = 2.6;
@@ -5457,6 +5460,7 @@ export class World3D {
     this._stepPoliceResponse(dt);
     this._stepTraffic(dt, ewLight, nsLight);
     this._stepNpcs(dt);
+    this.people.step(dt);
     this._stepRemotePlayers(dt);
     this._stepPrizes(dt);
     this._stepTask(dt);
@@ -6330,8 +6334,9 @@ export class World3D {
           npc.yaw = distHome > 9.5 ? backAng : npc.yaw + (Math.random() - 0.5) * 2.2;
           npc.turnTimer = 2.2 + Math.random() * 2.5;
         }
-        const nx = npc.x + Math.sin(npc.yaw) * npc.speed * ndt;
-        const nz = npc.z + Math.cos(npc.yaw) * npc.speed * ndt;
+        const pace = npc.speed * rainPace(npc, this.people.raining());
+        const nx = npc.x + Math.sin(npc.yaw) * pace * ndt;
+        const nz = npc.z + Math.cos(npc.yaw) * pace * ndt;
         const col = resolveBuildingCollisions(nx, nz, 0.75, BUILDINGS, 0, { solidEnterable: true });
         // V_57: a stroller never steps onto a road (they cross only at the zebras, on the sidewalks).
         if (col.hit || onRoad(nx, nz, this._roadSegs ||= roadSegments(WORLD))) {
@@ -6362,7 +6367,7 @@ export class World3D {
           npc.x += Math.sin(away) * 1.1;
           npc.z += Math.cos(away) * 1.1;
           npc.yaw = away;
-          this._showNpcBubble(npc, npc.line);
+          this._showNpcBubble(npc, this.people.line(npc));
           audio.play('pop');
           if (this.inCar && Math.abs(this.inCar.speed) > 8) this._triggerWanted();
         }
@@ -6426,7 +6431,7 @@ export class World3D {
       npc.netMoving = true;
       return;
     }
-    const out = stepWalk(graph, npc.walk, npc.speed, dt, cycleT);
+    const out = stepWalk(graph, npc.walk, npc.speed * rainPace(npc, this.people.raining()), dt, cycleT);
     npc.walk = out.walk;
     npc.x = out.x;
     npc.z = out.z;
