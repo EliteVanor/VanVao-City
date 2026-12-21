@@ -26,7 +26,7 @@ The arrows mean "the next round uses this". V_72 comes first because every later
 
 | Round | Start (UTC) | Branch | Main part | Status |
 |---|---|---|---|---|
-| 1 | done | `V_70-taxi-moods-call-car` | Taxi shift, call my car | see the log |
+| 1 | done | `V_70-taxi-moods-call-car` | Taxi shift, call my car | merged Dec 21, PR #76 |
 | 2 | Dec 21 22:25 | `V_72-city-book` | City book, phone speed, touch freeze, faster CI | building |
 | 3 | Dec 22 03:10 | `V_73-street-challenges` | Drift boost, 3-star driving challenges | planned |
 | 4 | Dec 22 08:10 | `V_74-my-garage` | Own, upgrade and paint cars | planned |
