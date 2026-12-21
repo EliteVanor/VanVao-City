@@ -1821,6 +1821,7 @@ export function hiddenNpcStep(saved, dt, hidden) {
 
 export const DETAIL_CULL = {
   maxRadius: 2.5,
+  maxGroupM: 16, // V_72: a prop or scenery group this big or smaller merges its small parts
   desktopDist: 170,
   // V_21: phones favour smooth frames over far detail (was 125 / 115 / 60).
   mobileDist: 75,
@@ -1900,10 +1901,14 @@ export const ADAPTIVE_RES = {
   step: 0.25,
   minRatio: 0.75,
   ignoreMs: 250,
+  // V_72: fewer pixels must buy at least this much time, else pixels are not what is slow.
+  gain: 0.92,
+  worse: 1.25,
+  capMs: [31.5, 35], // ... which is only sure at a steady 30 a second
 };
 
 export function createAdaptiveRes(maxRatio, minRatio = ADAPTIVE_RES.minRatio) {
-  return { ratio: maxRatio, maxRatio, minRatio: Math.min(minRatio, maxRatio), avgMs: 16.7, slowT: 0, fastT: 0 };
+  return { ratio: maxRatio, maxRatio, minRatio: Math.min(minRatio, maxRatio), avgMs: 16.7, slowT: 0, fastT: 0, slowMs: 0, capMs: 0 };
 }
 
 export function stepAdaptiveRes(state, frameMs, rules = ADAPTIVE_RES) {
@@ -1915,16 +1920,41 @@ export function stepAdaptiveRes(state, frameMs, rules = ADAPTIVE_RES) {
   fastT = avgMs < rules.fastMs ? fastT + sec : 0;
   let changed = false;
   const minRatio = state.minRatio ?? rules.minRatio;
-  if (slowT >= rules.slowHoldSec && ratio > minRatio) {
-    ratio = Math.max(minRatio, +(ratio - rules.step).toFixed(2));
+  // slowMs: the frame time that started the drops. capMs: set once the lowest ratio did not help (an
+  // iPhone in Low Power Mode draws 30 frames a second whatever the size): full sharpness comes back
+  // and stays, until frames get clearly slower than that or fast again.
+  let slowMs = state.slowMs || 0;
+  let capMs = state.capMs || 0;
+  if (capMs && (avgMs > capMs * rules.worse || avgMs < rules.fastMs)) capMs = 0;
+  if (slowT >= rules.slowHoldSec && !capMs) {
     slowT = 0;
-    changed = true;
+    if (ratio > minRatio) {
+      if (ratio === state.maxRatio) slowMs = avgMs;
+      ratio = Math.max(minRatio, +(ratio - rules.step).toFixed(2));
+      changed = true;
+    } else if (slowMs && avgMs > slowMs * rules.gain && avgMs > rules.capMs[0] && avgMs < rules.capMs[1] && ratio < state.maxRatio) {
+      ratio = state.maxRatio;
+      capMs = avgMs;
+      changed = true;
+    }
   } else if (fastT >= rules.fastHoldSec && ratio < state.maxRatio) {
     ratio = Math.min(state.maxRatio, +(ratio + rules.step).toFixed(2));
     fastT = 0;
     changed = true;
   }
-  return { ...state, ratio, avgMs, slowT, fastT, changed };
+  return { ...state, ratio, avgMs, slowT, fastT, slowMs, capMs, changed };
+}
+
+/**
+ * V_72: draw half as often while nobody plays: the MeoOS menu covers the game, or no key, finger or
+ * mouse did anything for a while and nothing the player steers moves. Saves battery and heat, and a
+ * cool phone keeps its speed. Returns the least time between two frames in ms (0: every frame).
+ */
+export const FRAME_REST = { idleS: 60, frameMs: 30 };
+
+export function restFrameMs({ menuOpen = false, idleS = 0, moving = false, measuring = false } = {}, rules = FRAME_REST) {
+  if (measuring) return 0;
+  return menuOpen || (idleS >= rules.idleS && !moving) ? rules.frameMs : 0;
 }
 
 /**

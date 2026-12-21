@@ -1976,6 +1976,7 @@ function wire3dPhone() {
       lastPhoneFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     }
     phone.hidden = !next;
+    world3d?.setMenuOpen?.(next);
     $('w3d-btn-phone')?.setAttribute('aria-expanded', String(next));
     world3d?.setFullMapCanvas?.(next && activeTab === 'map' ? $('w3d-full-map') : null);
     if (next) {

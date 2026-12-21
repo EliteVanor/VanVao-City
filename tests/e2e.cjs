@@ -2537,13 +2537,36 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     });
     assert.ok(tabs70.fits, `v70: the tab row shows whole tabs on a landscape phone (${JSON.stringify(tabs70)})`);
     assert.ok(tabs70.call, 'v70: the call-my-car button shows without scrolling');
+    // V_72: the city book. A goal pays and shows, and it is in the save (so also in the save code).
+    const book72 = await sv.evaluate(() => {
+      const w = window.__punchFace.getWorld3D();
+      const cash = w.cash;
+      w.note('stunts');
+      const won = w.book.flush(true);
+      return { paid: w.cash - cash, owed: won.reduce((n, x) => n + x.cash, 0), won: won.length };
+    });
+    assert.ok(book72.won >= 1 && book72.paid === book72.owed && book72.paid > 0, `v72: a finished goal pays once (${JSON.stringify(book72)})`);
+    await sv.tap('#tab-dex');
+    await sv.waitForFunction(() => document.querySelectorAll('#book-groups .book-goal').length > 30 && Number(document.getElementById('book-count').textContent.split('/')[0]) > 0, null, { timeout: 20000 });
+    assert.ok(await sv.evaluate(() => { const e = document.getElementById('pane-dex'); return e.scrollWidth <= e.clientWidth + 1; }), 'v72: the book fits the phone');
+    // V_72: the open menu halves the frame rate. iOS can drop a finger without a word: the other one frees it.
+    const calm72 = await sv.evaluate(() => {
+      const w = window.__punchFace.getWorld3D();
+      const now = performance.now();
+      const menu = w._restFrameMs(now);
+      w.setMenuOpen(false);
+      const out = { menu, play: w._restFrameMs(now) };
+      w.setMenuOpen(true);
+      return out;
+    });
+    assert.deepEqual(calm72, { menu: 30, play: 0 }, 'v72: the menu rests the frame rate, play does not');
     await sv.tap('#tab-radio');
     await sv.tap('#w3d-save-copy');
     const code68 = await sv.inputValue('#w3d-save-code');
     assert.match(code68, /^VVC1\.[0-9a-z]+\.[A-Za-z0-9+/=]+$/, 'v68: copy shows a save code');
     assert.ok(await sv.isHidden('#w3d-save-apply'), 'v68: no apply button while copying');
     assert.ok(/(giữ|copy mã lưu)/.test(await sv.textContent('#w3d-save-status')), 'v68: the status line says where saves stand');
-    await sv.evaluate(() => localStorage.setItem('punch-face:v68-probe', 'after'));
+    await sv.evaluate(() => { localStorage.setItem('punch-face:v68-probe', 'after'); localStorage.removeItem('punch-face:w3d-progress'); });
     await sv.tap('#w3d-save-paste');
     await sv.fill('#w3d-save-code', `  ${code68.slice(0, 40)}\n${code68.slice(40)}  `);
     await sv.tap('#w3d-save-apply');
@@ -2551,7 +2574,34 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     assert.equal(await sv.evaluate(() => localStorage.getItem('punch-face:v68-probe')), 'after', 'v68: nothing changes on the first press');
     await Promise.all([sv.waitForEvent('load', { timeout: 20000 }), sv.tap('#w3d-save-apply')]);
     assert.equal(await sv.evaluate(() => localStorage.getItem('punch-face:v68-probe')), 'before', 'v68: the code restored the saved entry after the reload');
+    assert.ok(await sv.evaluate(() => JSON.parse(localStorage.getItem('punch-face:w3d-progress') || '{}').nums?.stunts >= 1), 'v72: the save code brings the city book back');
     await sv.evaluate(() => localStorage.removeItem('punch-face:v68-probe'));
+    // V_72: a stick finger that iOS loses is freed as soon as another finger reports in.
+    await sv.tap('#enter-3d-btn', { force: true });
+    await sv.waitForFunction(() => window.__punchFace?.getWorld3D?.()?.combat, null, { timeout: 180000 });
+    const ghost72 = await sv.evaluate(() => {
+      const w = window.__punchFace.getWorld3D();
+      const joy = document.getElementById('w3d-joy');
+      const cv = document.getElementById('world3d-canvas');
+      const ptr = (type, id, x, y, el) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true }));
+      const fingers = (type, list) => {
+        const touches = list.map(([x, y], identifier) => new Touch({ identifier, target: cv, clientX: x, clientY: y }));
+        cv.dispatchEvent(new TouchEvent(type, { touches, changedTouches: touches, targetTouches: touches, bubbles: true, cancelable: true }));
+      };
+      const r = joy.getBoundingClientRect();
+      const x = r.left + Math.min(110, r.width / 2);
+      const y = r.top + r.height / 2;
+      ptr('pointerdown', 71, x, y, joy);
+      ptr('pointermove', 71, x, y - 60, joy);
+      ptr('pointerdown', 72, 500, 150, cv);
+      fingers('touchstart', [[x, y - 60], [500, 150]]);
+      const held = w.touchMove.y;
+      fingers('touchmove', [[502, 150]]);
+      const after = w.touchMove.y;
+      ptr('pointerup', 72, 502, 150, cv);
+      return { held, after };
+    });
+    assert.ok(ghost72.held < -0.5 && ghost72.after === 0, `v72: a lost finger lets go of the stick (${JSON.stringify(ghost72)})`);
     await svCtx.close();
   }
 

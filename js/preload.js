@@ -17,6 +17,7 @@ export const WORLD_MODULES = [
   'world3d-combat-logic.js',
   'world3d-combat.js',
   'world3d-crowd-logic.js',
+  'world3d-crayon-array.js',
   'world3d-events.js',
   'world3d-facade-logic.js',
   'world3d-gear-logic.js',

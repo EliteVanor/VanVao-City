@@ -6,9 +6,16 @@ import * as B from '../js/world3d-progress-logic.js?v=72';
 import { REGION_BEACONS } from '../js/world3d-regions-logic.js?v=72';
 import { FISH_SPECIES, CRITTER_SPECIES, FAST_TRAVEL_SPOTS } from '../js/world3d-activities-logic.js?v=72';
 import { LUCKY_CAT_RULES } from '../js/world3d-luckycat-logic.js?v=72';
-import { DISTRICTS, BUILDINGS, VEHICLE_SPECS, WORLD } from '../js/world3d-logic.js?v=72';
+import {
+  DISTRICTS, BUILDINGS, VEHICLE_SPECS, WORLD, createAdaptiveRes, stepAdaptiveRes, restFrameMs, FRAME_REST,
+} from '../js/world3d-logic.js?v=72';
 import { WEATHER_MODES } from '../js/world3d-weather-logic.js?v=72';
 import { ROOM_RULES } from '../js/world3d-mp-logic.js?v=72';
+
+import { ghostFingers } from '../js/world3d-touch-logic.js?v=72';
+import * as THREE from '../vendor/three.module.min.js';
+import { crayonLayerOf, crayonBase, crayonBytes, crayonArrayMaterial, toArrayUv, setupCrayonArray, CRAYON_LAYERS } from '../js/world3d-crayon-array.js?v=72';
+import { batchStaticMeshes } from '../js/world3d-batch.js?v=72';
 
 const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
@@ -123,4 +130,119 @@ test('wiring: every goal stat is reported somewhere', () => {
   const src = ['js/world3d.js', 'js/world3d-progress.js', 'js/world3d-wreck.js'].map(read).join('\n') + B.travelStat.toString();
   for (const stat of new Set(B.GOALS.map((g) => g.stat))) assert.ok(src.includes(`'${stat}'`), `nothing reports ${stat}`);
   void WORLD;
+});
+
+// ---------- frame rate ----------
+
+const run = (s, ms, n) => { for (let i = 0; i < n; i++) s = stepAdaptiveRes(s, ms); return s; };
+
+test('adaptive resolution: a phone capped at 30 fps gets its sharpness back, a slow one does not', () => {
+  let s = run(createAdaptiveRes(2, 1), 33.3, 600);
+  assert.equal(s.ratio, 2, 'fewer pixels did not help, so full resolution comes back');
+  s = run(s, 33.3, 3000);
+  assert.equal(s.ratio, 2, 'and stays');
+  s = run(s, 50, 1200);
+  assert.equal(s.ratio, 1, 'clearly slower frames still drop it');
+  assert.equal(run(createAdaptiveRes(2, 1), 60, 3000).ratio, 1);
+  // Fewer pixels that do help: 40 ms at full, 20 ms at the floor.
+  let g = createAdaptiveRes(2, 1);
+  for (let i = 0; i < 2000; i++) g = stepAdaptiveRes(g, g.ratio > 1.3 ? 40 : 20);
+  assert.ok(g.ratio < 2);
+});
+
+test('rest: half the frames in the menu or when nobody plays, never while playing or measuring', () => {
+  assert.equal(restFrameMs({}), 0);
+  assert.equal(restFrameMs({ menuOpen: true }), FRAME_REST.frameMs);
+  assert.equal(restFrameMs({ idleS: FRAME_REST.idleS }), FRAME_REST.frameMs);
+  assert.equal(restFrameMs({ idleS: 999, moving: true }), 0);
+  assert.equal(restFrameMs({ idleS: 999, menuOpen: true, measuring: true }), 0);
+});
+
+// ---------- touch ----------
+
+test('ghostFingers: names the finger that left the glass without a word', () => {
+  const stick = { id: 1, x: 80, y: 700 };
+  const look = { id: 2, x: 300, y: 400 };
+  assert.deepEqual(ghostFingers([stick, look], [{ x: 82, y: 705 }, { x: 310, y: 380 }]), []);
+  assert.deepEqual(ghostFingers([stick, look], [{ x: 310, y: 380 }]), [1]);
+  assert.deepEqual(ghostFingers([stick, look], [{ x: 90, y: 690 }]), [2]);
+  assert.deepEqual(ghostFingers([stick, look], []).sort(), [1, 2]);
+  assert.deepEqual(ghostFingers([look], [{ x: 0, y: 0 }, { x: 300, y: 400 }]), [], 'a finger we never saw land frees nobody');
+  // The lost thumb and the new thumb at nearly the same spot: only one of the two goes.
+  assert.equal(ghostFingers([stick, { id: 3, x: 84, y: 703 }], [{ x: 84, y: 703 }]).join(), '1');
+});
+
+// ---------- one draw for all crayon fills ----------
+
+const fill = (color, seed, { border = true, repeat = 1 } = {}) => {
+  const map = new THREE.Texture();
+  map.repeat.set(repeat, repeat);
+  map.userData.crayon = [...crayonBase(color, '#fbf7ec'), crayonLayerOf(seed, border)];
+  const m = new THREE.MeshToonMaterial({ map });
+  m.userData.shared = true;
+  return m;
+};
+
+test('crayon array: any seed has a layer, colours are washed over paper', () => {
+  for (const seed of [0, 1, 15, 16, 710, -3, 2.7, NaN]) {
+    const a = crayonLayerOf(seed, true);
+    const b = crayonLayerOf(seed, false);
+    assert.ok(Number.isInteger(a) && a >= 0 && a < CRAYON_LAYERS / 2);
+    assert.equal(b, a + CRAYON_LAYERS / 2);
+  }
+  assert.deepEqual(crayonBase('#000000', '#ffffff', 0.8), [51, 51, 51]);
+  assert.deepEqual(crayonBase('#abc', '#aabbcc', 0.5), [170, 187, 204]);
+  assert.equal(crayonBase('rgb(1,2,3)', '#ffffff'), null);
+  assert.deepEqual([...toArrayUv(new Float32Array([0.5, 0.25]), { x: 2, y: 2 })], [1, 0.5]);
+});
+
+test('crayon array: only plain fills join, and nothing does before the renderer is known', () => {
+  assert.equal(crayonBytes(fill('#ff0000', 1)), null);
+  setupCrayonArray({ getContext: () => ({}) }, () => {});
+  assert.equal(crayonBytes(fill('#ff0000', 1)).length, 4);
+  for (const change of [{ transparent: true }, { side: THREE.DoubleSide }, { opacity: 0.5 }, { vertexColors: true }]) {
+    assert.equal(crayonBytes(Object.assign(fill('#ff0000', 1), change)), null, JSON.stringify(change));
+  }
+  const tinted = fill('#ff0000', 1);
+  tinted.color.set('#00ff00');
+  assert.equal(crayonBytes(tinted), null);
+  assert.equal(crayonBytes(new THREE.MeshBasicMaterial()), null);
+});
+
+test('batch: crayon colours merge into one mesh, also after a second merge, and a facade keeps its walls', () => {
+  setupCrayonArray({ getContext: () => ({}) }, () => {});
+  const red = fill('#ff0000', 1);
+  const blue = fill('#0000ff', 2, { repeat: 2 });
+  const wall = new THREE.MeshToonMaterial({ map: new THREE.Texture() });
+  const make = (mat, x) => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat); m.position.x = x; return m; };
+  const g = new THREE.Group();
+  g.add(make(red, 0), make(blue, 2));
+  const house = make([wall, wall, red, red, wall, wall], 4);
+  house.userData.swaps = [0, 1, 4, 5];
+  g.add(house);
+  batchStaticMeshes(g);
+  const crayon = g.children.filter((o) => o.material === crayonArrayMaterial());
+  assert.equal(crayon.length, 1);
+  assert.equal(g.children.length, 2);
+  assert.deepEqual([...new Set(house.geometry.groups.map((x) => x.materialIndex))], [0, 1, 4, 5], 'the walls stay, for setNear');
+  const a = crayon[0].geometry.attributes.crayon;
+  assert.equal(a.count, crayon[0].geometry.attributes.position.count);
+  assert.deepEqual([...a.array.slice(0, 4)], red.map.userData.crayon);
+  assert.deepEqual([...a.array.slice(24 * 4, 24 * 4 + 4)], blue.map.userData.crayon);
+  // Merged once more with another fill: the first colours are still there.
+  const outer = new THREE.Group();
+  outer.add(g, make(blue, 8));
+  batchStaticMeshes(outer, { skip: new Set([house]) });
+  const all = outer.children.find((o) => o.material === crayonArrayMaterial());
+  assert.deepEqual([...all.geometry.attributes.crayon.array.slice(-4)], [...blue.map.userData.crayon]);
+  assert.ok([...all.geometry.attributes.crayon.array].filter((v) => v === red.map.userData.crayon[0]).length >= 24);
+});
+
+test('crayon array: a copied material still reads the array (the red target glow)', () => {
+  const copy = crayonArrayMaterial().clone();
+  assert.equal(copy.customProgramCacheKey(), 'crayon-array');
+  const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <uv_vertex>', fragmentShader: '#include <common>\n#include <map_fragment>' };
+  copy.onBeforeCompile(shader);
+  assert.ok(shader.uniforms.crayonArray && shader.fragmentShader.includes('sampler2DArray'));
+  assert.equal(copy.clone().customProgramCacheKey(), 'crayon-array');
 });

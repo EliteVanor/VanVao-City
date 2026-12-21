@@ -2,6 +2,8 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
+import { batchStaticMeshes } from './world3d-batch.js?v=72';
+import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=72';
 import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=72';
 import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=72';
 import { facadePieces, shade } from './world3d-facade-logic.js?v=72';
@@ -169,9 +171,15 @@ function paintCrayonFill(g, w, h, baseColor, seed = 1, { border = true, stripes 
 
   // Base color with slight transparency so paper warmth shows through
   g.fillStyle = baseColor;
-  g.globalAlpha = 0.88;
+  g.globalAlpha = CRAYON_ARRAY.wash;
   g.fillRect(0, 0, w, h);
+  g.globalAlpha = 1;
+  paintScribbles(g, w, h, rand, { border, stripes });
+}
 
+/** The wax strokes and ink frame of a crayon fill. They never depend on the colour under them (V_72). */
+function paintScribbles(g, w, h, rand, { border = true, stripes = 90 } = {}) {
+  g.globalAlpha = CRAYON_ARRAY.wash;
   // Diagonal wax strokes (wrap horizontally & vertically when border=false for seamless tiling / cylinders)
   g.lineCap = 'round';
   const wrapOffsets = border ? [[0, 0]] : [
@@ -214,8 +222,16 @@ export function crayonTexture(color, seed = 1, opts = {}) {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   if (opts.repeat) tex.repeat.set(opts.repeat, opts.repeat);
   tex.userData.shared = true;
+  // V_72: what a merged mesh needs to draw this fill from the crayon array: [r, g, b, layer].
+  const base = opts.stripes === undefined ? crayonBase(color, PAPER_STR) : null;
+  if (base) tex.userData.crayon = [...base, crayonLayerOf(seed, opts.border !== false)];
   texCache.set(key, tex);
   return tex;
+}
+
+/** Paints one layer of the crayon array (setupCrayonArray). */
+export function paintCrayonLayer(g, size, seed, border) {
+  paintScribbles(g, size, size, seededRand(seed), { border });
 }
 
 /** Building facade texture: crayon wall + wobbly hand-drawn windows + archetype styling. */
@@ -1271,6 +1287,10 @@ export function buildPlayer3D(skin, faceCanvas, tone = '#f2c29b') {
   head.add(accessorySlot);
   body.add(head);
 
+  // V_72: one mesh per part that swings (the torso keeps its own: backpacks and vests hang on it).
+  const parts = [[body, [legL, legR, armL, armR, head, torso]], [legL, [kneeL]], [legR, [kneeR]], [kneeL, []], [kneeR, []], [armL, []], [armR, []], [head, [accessorySlot]]];
+  for (const [part, skip] of parts) batchStaticMeshes(part, { skip: new Set(skip), oneShadow: true });
+
   return { root, body, torso, torsoSlot, head, armL, armR, legL, legR, kneeL, kneeR, thighHalf: legW / 2, accessorySlot };
 }
 
@@ -2141,6 +2161,8 @@ export function buildNpc3D(shirtColor, pantsColor, hatColor, seed = 1, opts = {}
     hat.position.y = 2.26;
     root.add(hat);
   }
+  // V_72: only the arms and legs swing. Body, head, hat and gear become one mesh, plus the face.
+  batchStaticMeshes(root, { skip: new Set([legL, legR, armL, armR]), oneShadow: true });
   return { root, legL, legR, armL, armR, faceId: variant.id, job: opts?.job || null };
 }
 
@@ -2470,6 +2492,8 @@ function buildStationBody(g, detailGroup, b, { facadeMat, roofMat, accent, glowL
     g.add(upper);
     const wallMat = crayonMat(b.color, wallSeed, { border: false, repeat: 2 });
     const near = [wallMat, wallMat, roofMat, roofMat, wallMat, wallMat];
+    back.userData.swaps = [0, 1, 4, 5];
+    upper.userData.swaps = [0, 1, 4, 5];
     g.userData.setNear = (n) => {
       back.material = n ? near : mats;
       upper.material = n ? near : mats;
@@ -2802,6 +2826,7 @@ export function buildBuilding3D(bWorld, indexOrGlow = 0, nightGlowList = null) {
     const farUpper = upper.material;
     const upperWall = crayonMat(b.color, wallSeed, { border: false, repeat: 2 });
     const nearUpper = [upperWall, upperWall, roofMat, roofMat, upperWall, upperWall];
+    upper.userData.swaps = [0, 1, 4, 5];
     g.userData.setNear = (near) => { upper.material = near ? nearUpper : farUpper; };
   } else if (b.bays) {
     buildStationBody(g, detailGroup, b, { facadeMat, roofMat, accent, glowList, wallSeed, roofSeed });
@@ -2819,6 +2844,7 @@ export function buildBuilding3D(bWorld, indexOrGlow = 0, nightGlowList = null) {
     const farMats = mesh.material;
     const wallMat = crayonMat(b.color, wallSeed, { border: false, repeat: 2 });
     const nearMats = [wallMat, wallMat, roofMat, roofMat, wallMat, wallMat];
+    mesh.userData.swaps = [0, 1, 4, 5];
     g.userData.setNear = (near) => { mesh.material = near ? nearMats : farMats; };
 
     if (b.doorEnterable) {
