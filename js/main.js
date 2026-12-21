@@ -1,21 +1,21 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, rewardOpensCinema } from './game-logic.js?v=68';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=68';
-import { loadJSON, saveJSON } from './storage.js?v=68';
-import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=68';
-import { loadFriendFace } from './face.js?v=68';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=68';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=68';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=68';
-import { Entrance } from './entrance.js?v=68';
-import { setBoil } from './crayon.js?v=68';
-import { loadRewards, RewardPopup } from './rewards.js?v=68';
-import { PrizeCinema } from './cinema.js?v=68';
-import { getBlob } from './storage.js?v=68';
-import * as audio from './audio.js?v=68';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=68';
-import { createArmory } from './world3d-armory.js?v=68';
+import { TOOLS, rewardOpensCinema } from './game-logic.js?v=69';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=69';
+import { loadJSON, saveJSON } from './storage.js?v=69';
+import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=69';
+import { loadFriendFace } from './face.js?v=69';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=69';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=69';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=69';
+import { Entrance } from './entrance.js?v=69';
+import { setBoil } from './crayon.js?v=69';
+import { loadRewards, RewardPopup } from './rewards.js?v=69';
+import { PrizeCinema } from './cinema.js?v=69';
+import { getBlob } from './storage.js?v=69';
+import * as audio from './audio.js?v=69';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=69';
+import { createArmory } from './world3d-armory.js?v=69';
 
 const $ = (id) => document.getElementById(id);
 
@@ -201,15 +201,15 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod] = await Promise.all([
       friend,
-      import('./world3d.js?v=68'),
-      import('./world3d-logic.js?v=68'),
-      import('./world3d-events.js?v=68'),
-      import('./world3d-touch.js?v=68'),
+      import('./world3d.js?v=69'),
+      import('./world3d-logic.js?v=69'),
+      import('./world3d-events.js?v=69'),
+      import('./world3d-touch.js?v=69'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
-    import('./world3d-room-actions-logic.js?v=68').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=69').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -298,14 +298,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=68')
+      import('./world3d-perf.js?v=69')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=68')
+      import('./world3d-touch-debug.js?v=69')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -421,6 +421,25 @@ function setupSaveCode() {
     toast('♻️ Đã khôi phục tiến trình, đang tải lại...');
     setTimeout(() => location.reload(), 700);
   });
+}
+
+// V_69: the MeoOS map lists every connected beacon as a fast-travel chip (rebuilt each time the map opens).
+function renderBeaconTravel() {
+  const box = $('w3d-beacon-travel');
+  const head = $('w3d-beacon-travel-head');
+  if (!box || !world3d?.beaconTravel) return;
+  const { list, count, total } = world3d.beaconTravel();
+  if (head) head.textContent = `⚡ Trụ đã kết nối (${count}/${total})`;
+  box.replaceChildren(...list.map((b) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip-sm';
+    btn.dataset.beacon = b.id;
+    btn.textContent = `⚡ ${b.name}`;
+    return btn;
+  }));
+  const empty = $('w3d-beacon-travel-empty');
+  if (empty) empty.hidden = count > 0;
 }
 
 $('enter-3d-btn').addEventListener('click', () => launch3dWorld());
@@ -1272,7 +1291,7 @@ function update3dHud(h) {
   } else if (h.nearBeacon) {
     prompt.hidden = false;
     if (h.nearBeacon.unlocked) {
-      prompt.textContent = `⚡ Trụ ${h.nearBeacon.name} đã kích hoạt • Mở điện thoại (P) để dịch chuyển`;
+      prompt.textContent = `⚡ Trụ ${h.nearBeacon.name} đã kích hoạt • Mở điện thoại (P) > Map để dịch chuyển`;
     } else {
       prompt.textContent = isTouchLayout
         ? `⚡ Chạm ★ để kích hoạt Trụ ${h.nearBeacon.name} (+💵 120)`
@@ -1823,6 +1842,7 @@ function wire3dPhone() {
       p.hidden = !on;
     });
     world3d?.setFullMapCanvas?.(!phone.hidden && target === 'map' ? $('w3d-full-map') : null);
+    if (!phone.hidden && target === 'map') renderBeaconTravel();
     if (!phone.hidden && target === 'tasks' && lastHudSnap) {
       renderTasksPane(lastHudSnap.tasks, lastHudSnap);
     } else if (!phone.hidden && target === 'dex') {
@@ -2126,6 +2146,14 @@ function wire3dPhone() {
       syncPetBtns(petId);
       audio.play('pop');
     });
+  });
+
+  // V_69: connected beacons are fast-travel points too
+  $('w3d-beacon-travel')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-beacon]');
+    if (!btn) return;
+    if (world3d?.teleportToBeacon?.(btn.dataset.beacon)) setPhoneOpenFn(false);
+    audio.play('pop');
   });
 
   // Fast Travel landmarks (8 districts)

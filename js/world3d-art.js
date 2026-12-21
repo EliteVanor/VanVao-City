@@ -2,12 +2,12 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=68';
-import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=68';
-import { facadePieces, shade } from './world3d-facade-logic.js?v=68';
-import { mergePieces } from './world3d-kit.js?v=68';
-import { ROOM } from './world3d-interior-logic.js?v=68';
-import { walkInInteriorPlan } from './world3d-seats-logic.js?v=68';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=69';
+import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=69';
+import { facadePieces, shade } from './world3d-facade-logic.js?v=69';
+import { mergePieces } from './world3d-kit.js?v=69';
+import { ROOM } from './world3d-interior-logic.js?v=69';
+import { walkInInteriorPlan } from './world3d-seats-logic.js?v=69';
 
 export const INK_HEX = 0x26221f;
 const INK_STR = '#26221f';

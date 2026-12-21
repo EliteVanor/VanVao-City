@@ -4,7 +4,7 @@
 // material contrast, glowing Protocol Anchor beacons).
 // Pure data and math only: zero DOM or Three.js dependencies.
 
-import { DISTRICTS, isWaterPoint } from './world3d-logic.js?v=68';
+import { DISTRICTS, isWaterPoint } from './world3d-logic.js?v=69';
 
 export const REGION_TRANSITION_S = 1.6;
 export const BEACON_REWARD = 120;
@@ -611,4 +611,27 @@ export function stepRegionBanner(bannerState, districtId, elapsed, { indoors = f
 
 export function isBeaconGroundValid(b) {
   return Boolean(b && !isWaterPoint(b.x, b.z));
+}
+
+// V_69: an unlocked beacon is a fast-travel point (the toast and prompt always promised it).
+// The player lands 3 m beside the beacon, on the first side that is dry and outside every building.
+export const BEACON_LANDING_M = 3;
+const LANDING_SIDES = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+
+/** Landing spot beside a beacon. `isBlocked(x, z)` says a point is inside a building or in water. */
+export function beaconTravelSpot(beacon, isBlocked = () => false) {
+  if (!beacon) return null;
+  for (const [dx, dz] of LANDING_SIDES) {
+    const x = beacon.x + dx * BEACON_LANDING_M;
+    const z = beacon.z + dz * BEACON_LANDING_M;
+    if (!isBlocked(x, z)) return { id: beacon.id, name: beacon.name, x, y: 0, z, yaw: Math.atan2(-dx, -dz) };
+  }
+  return null;
+}
+
+/** The beacons the player can travel to, in REGION_BEACONS order, with a count for the heading. */
+export function beaconTravelList(unlockedIds) {
+  const set = new Set(cleanUnlockedBeacons(unlockedIds || []));
+  const list = REGION_BEACONS.filter((b) => set.has(b.id)).map((b) => ({ id: b.id, name: b.name, district: b.district }));
+  return { list, count: list.length, total: REGION_BEACONS.length };
 }
