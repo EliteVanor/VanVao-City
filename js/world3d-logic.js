@@ -3,13 +3,13 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=74';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=75';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=74';
+} from './world3d-city-logic.js?v=75';
 import {
   VIETNAM_WORLD_BOXES, VIETNAM_DISTRICTS, VIETNAM_PLATFORMS, VIETNAM_BUILDING_SPECS, resolveVietnamCollisions,
-} from './world3d-vietnam-logic.js?v=74';
+} from './world3d-vietnam-logic.js?v=75';
 
 export const WORLD = {
   minX: -320,
@@ -1970,6 +1970,7 @@ export const PROP_COLLIDERS = {
   scooter: { r: 0.6, h: 1.1 },
   cafe: { r: 1.15, h: 0.7 },
   kiosk: { r: 1.5, h: 3 },
+  stall: { r: 1.35, h: 3 }, // V_75: night market stalls
   signal: { r: 0.35, h: 5 }, // V_26: traffic lights (smashable)
 };
 const PROP_CELL = 8;
@@ -3091,7 +3092,7 @@ export function clampDt(dt, max = 0.05) {
 }
 
 // V_32: room codes live with the other co-op trust rules (one source of truth).
-export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=74';
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=75';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [

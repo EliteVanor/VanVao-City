@@ -1,22 +1,22 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, rewardOpensCinema } from './game-logic.js?v=74';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=74';
-import { loadJSON, saveJSON } from './storage.js?v=74';
-import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=74';
-import { loadFriendFace } from './face.js?v=74';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=74';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=74';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=74';
-import { Entrance } from './entrance.js?v=74';
-import { setBoil } from './crayon.js?v=74';
-import { loadRewards, RewardPopup } from './rewards.js?v=74';
-import { PrizeCinema } from './cinema.js?v=74';
-import { getBlob } from './storage.js?v=74';
-import * as audio from './audio.js?v=74';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=74';
-import { createArmory } from './world3d-armory.js?v=74';
-import { preloadWorld } from './preload.js?v=74';
+import { TOOLS, rewardOpensCinema } from './game-logic.js?v=75';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=75';
+import { loadJSON, saveJSON } from './storage.js?v=75';
+import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=75';
+import { loadFriendFace } from './face.js?v=75';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=75';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=75';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=75';
+import { Entrance } from './entrance.js?v=75';
+import { setBoil } from './crayon.js?v=75';
+import { loadRewards, RewardPopup } from './rewards.js?v=75';
+import { PrizeCinema } from './cinema.js?v=75';
+import { getBlob } from './storage.js?v=75';
+import * as audio from './audio.js?v=75';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=75';
+import { createArmory } from './world3d-armory.js?v=75';
+import { preloadWorld } from './preload.js?v=75';
 
 const $ = (id) => document.getElementById(id);
 
@@ -209,19 +209,19 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod, bmod, amod] = await Promise.all([
       friend,
-      import('./world3d.js?v=74'),
-      import('./world3d-logic.js?v=74'),
-      import('./world3d-events.js?v=74'),
-      import('./world3d-touch.js?v=74'),
-      import('./world3d-progress-logic.js?v=74'),
-      import('./world3d-album-logic.js?v=74'),
+      import('./world3d.js?v=75'),
+      import('./world3d-logic.js?v=75'),
+      import('./world3d-events.js?v=75'),
+      import('./world3d-touch.js?v=75'),
+      import('./world3d-progress-logic.js?v=75'),
+      import('./world3d-album-logic.js?v=75'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
     book3dMod = bmod;
     album3dMod = amod;
-    import('./world3d-room-actions-logic.js?v=74').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=75').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -333,14 +333,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=74')
+      import('./world3d-perf.js?v=75')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=74')
+      import('./world3d-touch-debug.js?v=75')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }

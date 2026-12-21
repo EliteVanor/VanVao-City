@@ -9,7 +9,7 @@ import {
   crayonMat,
   addInkOutline,
   badgeSprite,
-} from './world3d-art.js?v=74';
+} from './world3d-art.js?v=75';
 import {
   FISHING_SPOTS,
   SCENIC_RIDES,
@@ -19,7 +19,7 @@ import {
   stepCritters,
   computeRidePose,
   stepPetFollow,
-} from './world3d-activities-logic.js?v=74';
+} from './world3d-activities-logic.js?v=75';
 
 const FISHING_SURFACE_Y = {
   'pier-east': { dockY: 0.45, waterY: 0.04 },

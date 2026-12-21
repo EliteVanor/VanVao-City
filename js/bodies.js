@@ -1,7 +1,7 @@
 // Cartoon bodies ("skins"), their proportions, and how each part is drawn.
 // Drawn like a kid's crayon picture: grainy wax fills, doubled wobbly outlines.
 
-import { crayon, wobRect, blob, scribbleLine, starPath, wob, INK } from './crayon.js?v=74';
+import { crayon, wobRect, blob, scribbleLine, starPath, wob, INK } from './crayon.js?v=75';
 
 export const SKINS = {
   hocsinh: {

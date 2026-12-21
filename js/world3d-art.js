@@ -2,14 +2,14 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes } from './world3d-batch.js?v=74';
-import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=74';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=74';
-import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=74';
-import { facadePieces, shade } from './world3d-facade-logic.js?v=74';
-import { mergePieces } from './world3d-kit.js?v=74';
-import { ROOM } from './world3d-interior-logic.js?v=74';
-import { walkInInteriorPlan } from './world3d-seats-logic.js?v=74';
+import { batchStaticMeshes } from './world3d-batch.js?v=75';
+import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=75';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=75';
+import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=75';
+import { facadePieces, shade } from './world3d-facade-logic.js?v=75';
+import { mergePieces } from './world3d-kit.js?v=75';
+import { ROOM } from './world3d-interior-logic.js?v=75';
+import { walkInInteriorPlan } from './world3d-seats-logic.js?v=75';
 
 export const INK_HEX = 0x26221f;
 const INK_STR = '#26221f';
@@ -33,7 +33,7 @@ const playerFaceCache = new WeakMap();
 const npcPhotoPromises = new Map();
 const BADGE_CACHE_MAX = 96;
 const badgeCacheOrder = [];
-const INK_LINE_MAT = new THREE.LineBasicMaterial({ color: INK_HEX });
+export const INK_LINE_MAT = new THREE.LineBasicMaterial({ color: INK_HEX });
 INK_LINE_MAT.userData.shared = true;
 
 function seededRand(seed) {
@@ -2641,14 +2641,14 @@ function buildStationBody(g, detailGroup, b, { facadeMat, roofMat, accent, glowL
 // Shared materials for merged facade kits (V_16): crayon grain tinted by vertex colors.
 let KIT_MAT = null;
 const KIT_GLOW_MATS = new WeakMap();
-function getKitMat() {
+export function getKitMat() {
   if (!KIT_MAT) {
     KIT_MAT = new THREE.MeshToonMaterial({ map: crayonTexture('#f6f4ee', 3, { border: false }), vertexColors: true });
     KIT_MAT.userData.shared = true;
   }
   return KIT_MAT;
 }
-function getKitGlowMat(glowList) {
+export function getKitGlowMat(glowList) {
   const key = glowList || KIT_GLOW_MATS;
   let mat = KIT_GLOW_MATS.get(key);
   if (!mat) {

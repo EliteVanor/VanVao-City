@@ -5,7 +5,7 @@
 // while the cars on that road have a red light with time left to get across. The crowd keeper
 // brings knocked-out people back out of sight, so the city stays full up to CROWD.target.
 
-import { lightsAt, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=74';
+import { lightsAt, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=75';
 
 export const CROWD = {
   target: 160, // people on the street (one constant: tune it from the phone bench)
@@ -128,13 +128,20 @@ export function nearestNode(graph, x, z, maxM = Infinity) {
   return best;
 }
 
-/** Pick the next edge from node `at`: never straight back unless it is a dead end. */
+/**
+ * Pick the next edge from node `at`: never straight back unless it is a dead end.
+ * V_75: `graph.pull` (node index to weight, 1 when absent) draws walkers to a place.
+ */
 export function pickEdge(graph, at, from, rand = Math.random) {
   const edges = graph.nodes[at]?.edges || [];
   if (!edges.length) return null;
   const onward = edges.filter((e) => e.to !== from);
   const pool = onward.length ? onward : edges;
-  return pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))];
+  if (!graph.pull) return pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))];
+  const weight = (e) => graph.pull.get(e.to) ?? 1;
+  let r = rand() * pool.reduce((n, e) => n + weight(e), 0);
+  for (const e of pool) { r -= weight(e); if (r < 0) return e; }
+  return pool[pool.length - 1];
 }
 
 /** A new walker standing on node `at`. */
@@ -199,24 +206,23 @@ export function sidewalkSpots(graph, stepM = 18) {
   return out;
 }
 
+/** May a person appear or vanish at (x, z)? Far from every player, and behind the camera or far off. */
+export function outOfSight(x, z, players, cam = null) {
+  for (const p of players) if (Math.hypot(x - p.x, z - p.z) < CROWD.respawnMinM) return false;
+  if (!cam) return true;
+  const dx = x - cam.x;
+  const dz = z - cam.z;
+  const d = Math.hypot(dx, dz) || 1;
+  return d >= CROWD.hiddenM || (dx * cam.fx + dz * cam.fz) / d <= CROWD.viewCos;
+}
+
 /**
  * Where the crowd keeper puts a person back: a sidewalk corner at least respawnMinM from every
  * player and out of the camera's view (behind it, or far). Returns a node index or -1.
  */
 export function pickCrowdSpot(graph, players, cam = null, rand = Math.random) {
   const ok = [];
-  graph.nodes.forEach((n, i) => {
-    if (!n.edges.length) return;
-    for (const p of players) if (Math.hypot(n.x - p.x, n.z - p.z) < CROWD.respawnMinM) return;
-    if (cam) {
-      const dx = n.x - cam.x;
-      const dz = n.z - cam.z;
-      const d = Math.hypot(dx, dz) || 1;
-      const facing = (dx * cam.fx + dz * cam.fz) / d;
-      if (d < CROWD.hiddenM && facing > CROWD.viewCos) return;
-    }
-    ok.push(i);
-  });
+  graph.nodes.forEach((n, i) => { if (n.edges.length && outOfSight(n.x, n.z, players, cam)) ok.push(i); });
   if (!ok.length) return -1;
   return ok[Math.min(ok.length - 1, Math.floor(rand() * ok.length))];
 }
