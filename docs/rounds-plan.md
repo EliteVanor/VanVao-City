@@ -30,6 +30,7 @@ The arrows mean "the next round uses this". V_72 comes first because every later
 | 2 | Dec 21 22:25 | `V_72-city-book` | City book, phone speed, touch freeze, faster CI | PR #77 |
 | 2, extra | | `V_73-photo-album` | Photo album, street talk, umbrellas | building |
 | 2, extra | | `V_74-fishing-night` | Fish fights, rods, fish buyer, night fish | building |
+| 2, extra | | `V_75-night-life` | Night market, crowd by the hour, night passengers | building |
 | 3 | Dec 22 03:10 | `V_x-street-challenges` | Drift boost, 3-star driving challenges | planned |
 | 4 | Dec 22 08:10 | `V_x-my-garage` | Own, upgrade and paint cars | planned |
 | 5 | Dec 22 13:10 | `V_x-street-kitchen` | Cook and deliver Vietnamese food | planned |
@@ -180,7 +181,7 @@ Done when: the festival costs nothing when it is off or far away, and every stor
 
 In this order. Any round may take the first one still open, and marks it here.
 
-1. Day and night that change who is out, which shops glow and what the taxi passengers say.
+1. ~~Day and night that change who is out and what the taxi passengers want.~~ Done in V_75, plus a night market with 14 dishes (round 5's kitchen can deliver to it).
 2. ~~A photo album.~~ Done in V_73: 24 pictures, places and moments.
 3. Boats and planes get their own challenges (rings in the sky, buoys at sea).
 4. ~~More fish and night fish, a bigger rod, and a fish buyer at the pier.~~ Done in V_74, plus a fight with every fish that is not common.

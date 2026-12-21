@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   TRIAL_COURSE, TRIAL_RULES, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap,
-} from '../js/world3d-trial-logic.js?v=74';
-import { roadSegments } from '../js/world3d-city-logic.js?v=74';
-import { WORLD } from '../js/world3d-logic.js?v=74';
-import { nearestRoadPoint } from '../js/world3d-gps-logic.js?v=74';
+} from '../js/world3d-trial-logic.js?v=75';
+import { roadSegments } from '../js/world3d-city-logic.js?v=75';
+import { WORLD } from '../js/world3d-logic.js?v=75';
+import { nearestRoadPoint } from '../js/world3d-gps-logic.js?v=75';
 
 // Drive a fake car along straight legs through every point of the lap at `speed` m/s.
 function driveLap(st, speed = 20, dt = 0.05) {

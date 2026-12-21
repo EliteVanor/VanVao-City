@@ -1,6 +1,6 @@
 // V_70: taxi passengers with a mood, and "call my car". Pure rules: no DOM, no Three.js.
-import { clampDt, WORLD } from './world3d-logic.js?v=74';
-import { roadSegments } from './world3d-city-logic.js?v=74';
+import { clampDt, WORLD } from './world3d-logic.js?v=75';
+import { roadSegments } from './world3d-city-logic.js?v=75';
 
 /**
  * What each passenger likes. Rates are points per second on a 0-100 score; `hit` and the event values
@@ -10,12 +10,17 @@ export const RIDER_MOODS = [
   { id: 'calm', emoji: '😌', name: 'Khách say xe', wish: 'Chạy êm thôi nha, đừng tông, đừng drift!', start: 70, hit: -22, smooth: 1.6, drift: -9, tooFast: -4 },
   { id: 'hurry', emoji: '⏰', name: 'Khách trễ giờ', wish: 'Trễ giờ rồi, chạy lẹ lên bác tài!', start: 55, hit: -12, fast: 3, slow: -2.5 },
   { id: 'thrill', emoji: '🤩', name: 'Khách mê cảm giác mạnh', wish: 'Drift đi! Bay luôn đi bác tài!', start: 40, hit: -4, drift: 9, nitro: 4, air: 14, slow: -1.5 },
+  // V_75: some passengers ride only at certain hours.
+  { id: 'tourist', emoji: '📸', name: 'Khách du lịch', wish: 'Chạy chậm cho tui ngắm phố nha!', start: 50, hit: -16, stroll: 2.2, tooFast: -4, drift: -5, times: ['day', 'sunset'] },
+  { id: 'sleepy', emoji: '😴', name: 'Khách buồn ngủ', wish: 'Cho tui ngủ xíu, đừng bóp còi nha...', start: 65, hit: -26, smooth: 1.8, drift: -10, honk: -14, times: ['night'] },
+  { id: 'hungry', emoji: '🍜', name: 'Khách đi ăn đêm', wish: 'Lẹ lên bác tài, quán sắp dọn rồi!', start: 50, hit: -10, fast: 3.2, slow: -3, times: ['sunset', 'night'] },
 ];
 const MOOD_BY_ID = new Map(RIDER_MOODS.map((m) => [m.id, m]));
 
 export const FARE = {
   fastMps: 17,      // "quick" for a passenger who is late
   slowMps: 5,       // crawling
+  strollMps: 14,    // slow enough to look around
   smoothMinMps: 4,  // a parked car is not a smooth ride
   tooFastMps: 25,   // scary for a carsick passenger
   driftSteer: 0.25, // a drift counts only while the car also turns
@@ -32,8 +37,11 @@ function hashText(s) {
   return h >>> 0;
 }
 
-/** The mood of a fare: the same task always carries the same passenger. */
-export const moodForTask = (taskId) => RIDER_MOODS[hashText(taskId) % RIDER_MOODS.length];
+/** The mood of a fare: the same task at the same time of day always carries the same passenger. */
+export function moodForTask(taskId, time = 'day') {
+  const out = RIDER_MOODS.filter((m) => !m.times || m.times.includes(time));
+  return out[hashText(taskId) % out.length];
+}
 export const moodById = (id) => MOOD_BY_ID.get(id) || null;
 
 export function createFare(mood) {
@@ -69,11 +77,19 @@ export function stepFare(fare, ride = {}, rawDt = 0) {
   if (ride.nitro && m.nitro && speed > FARE.slowMps) score += m.nitro * dt;
   if (ride.air && m.air) { score += m.air * dt; if (!react) feel('🚀'); }
   if (m.fast && speed >= FARE.fastMps) score += m.fast * dt;
+  if (m.stroll && speed >= FARE.smoothMinMps && speed < FARE.strollMps) score += m.stroll * dt;
   if (m.slow && speed < FARE.slowMps) score += m.slow * dt;
   if (m.tooFast && speed > FARE.tooFastMps) score += m.tooFast * dt;
   else if (m.smooth && !drifting && cool === 0 && speed >= FARE.smoothMinMps) score += m.smooth * dt;
 
   return { mood: fare.mood, score: Math.max(0, Math.min(100, score)), hits, cool, react, reactT };
+}
+
+/** The horn: it wakes a sleeping passenger, and nobody else minds. */
+export function honkFare(fare) {
+  const m = fare && MOOD_BY_ID.get(fare.mood);
+  if (!m?.honk || fare.cool > 0) return fare;
+  return { ...fare, score: Math.max(0, fare.score + m.honk), cool: FARE.hitCooldownS, react: '😾', reactT: FARE.reactS };
 }
 
 /** What the passenger pays on top of the fare: { stars, tip }. */

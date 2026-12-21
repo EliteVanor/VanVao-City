@@ -18,7 +18,7 @@ export const STATS = new Map(Object.entries({
   tasks: sum, fares: sum, fares5: sum, work: sum, games: sum, perfect: sum, events: sum, wallet: max, spent: sum,
   // finding things
   districts: set, rooms: set, landmarks: max, beacons: max, luckyCats: max, fishKinds: max, critterKinds: max,
-  fish: sum, fishBig: max, orders: sum, photos: sum, weathers: set,
+  fish: sum, fishBig: max, orders: sum, dishes: set, photos: sum, weathers: set,
   // fun and people
   album: max, goals: sum, balloons: sum, fireworks: sum, sits: sum, sleeps: sum, catVisits: sum, hats: set, friends: max, days: max,
   // trouble
@@ -68,6 +68,7 @@ export const GOALS = [
   { id: 'glide', group: 'explore', icon: '🪂', name: 'Rơi có phong cách', stat: 'glide', steps: [100, 1500, 8000], cash: [100, 200, 500], unit: 'km' },
   { id: 'height', group: 'explore', icon: '⛰️', name: 'Nhìn xuống thành phố', stat: 'height', steps: [22, 60, 100], cash: [50, 150, 300], unit: 'm' },
   { id: 'fish-kinds', group: 'explore', icon: '🐟', name: 'Đủ loại cá', stat: 'fishKinds', steps: [3, 8, 14, 20], cash: [100, 200, 400, 1000], title: 'Ngư Ông Sáp Màu' },
+  { id: 'market', group: 'explore', icon: '🏮', name: 'Ăn sập Chợ Đêm', stat: 'dishes', steps: [1, 6, 14], cash: [50, 200, 700], title: 'Trùm Ăn Đêm' },
   { id: 'critters', group: 'explore', icon: '🦋', name: 'Nhà côn trùng học', stat: 'critterKinds', steps: [3, 6, 10], cash: [100, 200, 600] },
   // Làm ăn
   { id: 'tasks', group: 'work', icon: '📋', name: 'Việc gì cũng nhận', stat: 'tasks', steps: [1, 10, 50, 150], cash: [50, 200, 600, 1500], title: 'Siêu Nhân Chạy Việc' },

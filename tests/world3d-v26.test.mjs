@@ -1,8 +1,8 @@
 // V_26: vehicle damage and wrecks, smashable props, police cars that shoot, co-op combat effects.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as W from '../js/world3d-wreck-logic.js?v=74';
-import { VEHICLE_SPECS, PROP_COLLIDERS } from '../js/world3d-logic.js?v=74';
+import * as W from '../js/world3d-wreck-logic.js?v=75';
+import { VEHICLE_SPECS, PROP_COLLIDERS } from '../js/world3d-logic.js?v=75';
 
 const R = W.WRECK_RULES;
 
@@ -80,8 +80,8 @@ test('blast: about 6 m, full at the centre, falls off, nothing outside', () => {
 
 test('props: the small street things are smashable; poles, lamps and palms stay solid', () => {
   for (const k of ['kiosk', 'cafe', 'stools', 'bench', 'hydrant', 'scooter', 'signal', 'sign', 'bin']) assert.ok(W.isSmashable(k), k);
-  for (const k of ['pole', 'lamp', 'palm']) assert.equal(W.isSmashable(k), false, k);
-  for (const k of Object.keys(PROP_COLLIDERS)) assert.ok(W.isSmashable(k) || ['pole', 'lamp', 'palm'].includes(k), `${k} is decided`);
+  for (const k of ['pole', 'lamp', 'palm', 'stall']) assert.equal(W.isSmashable(k), false, k);
+  for (const k of Object.keys(PROP_COLLIDERS)) assert.ok(W.isSmashable(k) || ['pole', 'lamp', 'palm', 'stall'].includes(k), `${k} is decided`);
 });
 
 test('props: a car knocks it along its heading and loses a little speed; slow cars only bump', () => {

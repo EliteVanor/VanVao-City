@@ -1,7 +1,7 @@
 // V_32: co-op trust rules, pure (no DOM, no PeerJS). js/world3d-mp.js runs them.
 // A peer is a stranger with a code: everything it sends is checked against these limits.
 
-import { HEADSHOT_MUL } from './world3d-aim-logic.js?v=74';
+import { HEADSHOT_MUL } from './world3d-aim-logic.js?v=75';
 
 export const ROOM_RULES = {
   codeLen: 6,          // generated codes: 32^6 ≈ 1.07 billion, too many to guess by trying

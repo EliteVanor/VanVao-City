@@ -38,10 +38,11 @@ Một hòn đảo ven biển: **16 quận**, **200 tòa nhà**, biển, núi, đ
 - 🚁 **54 phương tiện.** Ô tô, xe máy, xe cảnh sát, cứu hỏa, cấp cứu, taxi, buýt, ca nô, du thuyền, thuyền quạt, **trực thăng**, **máy bay**. Có Nitro và Drift: ôm cua drift liên tục để nhân combo và đổi ra tiền. **Chạy tính giờ** ở Sân Đua: qua vạch 🏁 là bấm giờ, phá kỷ lục thì có xe bóng ma chạy lại vòng tốt nhất của bạn. Xe trên phố có tài xế và **đi bên phải** như ở Việt Nam.
 - 🪂 **Dù, bơi, mái nhà.** Nhảy khỏi bất cứ thứ gì đang bay là dù tự bung. Ra biển là bơi. Đáp được lên **mọi mái nhà**.
 - 🎣 **Câu cá có đánh vật.** 20 loài cá, nhiều con chỉ lên lúc đêm. Con dữ thì vùng: kéo lúc nó mệt, buông lúc nó giằng, không là đứt dây. Ba loại cần, và Vựa Cá Biển Mặn ở bãi biển đặt ba con mỗi ngày.
+- 🏮 **Thành phố về đêm.** Trời tối là dân kéo về phố đèn lồng, Sài Gòn, Hà Nội. Chợ Đêm mở 14 quầy, mỗi quầy một món. Khách taxi cũng khác: khuya có người chỉ muốn ngủ, đừng bóp còi.
 - 🏖️ **Đời sống chill.** 10 loài bướm và đom đóm, 5 thú cưng đi theo, 4 trò ngắm cảnh, pháo hoa, chụp ảnh MeoGram, **16 Mèo Thần Tài** ẩn khắp phố.
 - 📦 **Mục tiêu.** Tìm 3 món quà (quà 3 trên sân thượng Khách Sạn Meo phát video toàn màn hình) để mở 5 loại nhiệm vụ bất tận. Điện thoại **MeoOS** (`P`) đổi đài, đổi thời tiết, dịch chuyển tới 8 địa danh. Chạm bản đồ để **ghim điểm đến**: đường tím chỉ lối theo phố trên bản đồ nhỏ (giờ là radar quanh bạn), cột sáng tím đứng ở chỗ ghim, và cả phòng co-op cùng thấy. Mỗi ngày mở game nhận **quà mỗi ngày** (💵100, tăng dần tới 300 nếu chơi liên tục).
 - 🚕 **Ca taxi.** Không cần mở khóa. Khách say xe, trễ giờ hay mê drift chấm 1–5★ theo cách bạn lái, 5★ được tip thêm 80%. Bỏ xe ở đâu cũng được: bấm `J` là xe tới bên đường.
-- 🏅 **Sổ Tay Thành Phố.** 46 mục tiêu (128 nấc) từ lái xe, câu cá tới quậy phá: xong nấc nào nhận tiền nấc đó, đủ bộ là có danh hiệu để đeo và ký lên ảnh MeoGram.
+- 🏅 **Sổ Tay Thành Phố.** 47 mục tiêu (131 nấc) từ lái xe, câu cá tới quậy phá: xong nấc nào nhận tiền nấc đó, đủ bộ là có danh hiệu để đeo và ký lên ảnh MeoGram.
 - 📷 **Album ảnh.** 24 tấm phải chụp cho bằng được: 14 nơi nổi tiếng và 10 khoảnh khắc (cầu vồng, mèo vàng, xe cháy...). Khung ngắm báo khi đúng góc, chụp xong nhận tiền.
 - ☔ **Phố có chuyện để nói.** Người đi đường bàn về thời tiết, giờ giấc, khu phố và cả bạn. Trời mưa thì ai có dù bung dù, ai quên thì chạy.
 - 🍃 **Nhạc và thời tiết.** 4 đài nhạc tổng hợp 100% bằng WebAudio, đổi bản phối theo ngày, hoàng hôn, đêm, mưa. 5 kiểu thời tiết, mưa tạnh là cầu vồng.

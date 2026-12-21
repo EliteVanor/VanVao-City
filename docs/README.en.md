@@ -17,7 +17,8 @@
 - **Chill:** 8 fishing spots (20 fish, many only at night), 10 butterflies and fireflies, 5 pets that follow you, 4 scenic rides, 4 toys, fireworks, MeoGram photos with 4 filters, and 16 hidden lucky cats (+150💵 each, +3000💵 for all).
 - **Taxi shift:** no unlock needed. Carsick, late or thrill-seeking passengers rate your driving 1–5★ (a 5★ ride tips 80% more), and `J` brings your car to the nearest road.
 - **Fish that fight back:** pull while the fish is tired, let go while it surges, or the line snaps. Three rods, and a fish buyer on the beach who orders three fish a day.
-- **City book:** 46 goals in 128 steps, from driving and fishing to making a mess. Every step pays cash, and finished goals give titles to wear, which also sign your MeoGram photos.
+- **The city at night:** after dark people drift to the lantern street, Saigon and Hanoi, and a night market opens with 14 stalls, one dish each. Taxi passengers change with the hour too: the sleepy one hates the horn.
+- **City book:** 47 goals in 131 steps, from driving and fishing to making a mess. Every step pays cash, and finished goals give titles to wear, which also sign your MeoGram photos.
 - **Photo album:** 24 pictures to take: 14 famous places and 10 moments (a rainbow, a lucky cat, a burning car). The viewfinder tells you when the angle is right, and each picture pays.
 - **People with something to say:** passers-by talk about the weather, the hour, the district and you. When it rains, umbrellas open and everyone without one hurries.
 - **Goals:** find 3 prizes (the third on the hotel roof plays a full-screen video) to unlock 5 endless mission types with streak bonuses.

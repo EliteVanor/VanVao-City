@@ -1,6 +1,6 @@
 // V_43: map pin (waypoint) and GPS route along the roads. Pure: no DOM, no three.js.
-import { WORLD } from './world3d-logic.js?v=74';
-import { roadSegments } from './world3d-city-logic.js?v=74';
+import { WORLD } from './world3d-logic.js?v=75';
+import { roadSegments } from './world3d-city-logic.js?v=75';
 
 /** The minimap and the full map draw the world at (x + ox) * W / span, (z + oz) * W / span. */
 export const MAP_FRAME = { ox: 410, oz: 325, span: 900 };
