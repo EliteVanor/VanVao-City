@@ -3,7 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ALBUM, albumEntry, albumMatches, cleanAlbum, inPicture, RAINBOW_ARC } from '../js/world3d-album-logic.js?v=73';
 import { GOALS } from '../js/world3d-progress-logic.js?v=73';
-import { WORLD } from '../js/world3d-logic.js?v=73';
+import { DISTRICTS, WORLD } from '../js/world3d-logic.js?v=73';
+import { NPC_JOBS } from '../js/world3d-city-logic.js?v=73';
+import {
+  TALK, ownsUmbrella, pickLine, rainPace, remember, stepUmbrella, talkTopics, wrapBubble,
+} from '../js/world3d-talk-logic.js?v=73';
 
 /** A shot that sees exactly the given points, each `dist` away. */
 const shot = (points = [], extra = {}) => ({
@@ -62,4 +66,61 @@ test('cleanAlbum: keeps known ids with a real time', () => {
   assert.deepEqual(cleanAlbum({ rua: 5, nope: 5, landmark: 'x', bitexco: -1, 'duc-ba': Infinity }), { rua: 5 });
   assert.deepEqual(cleanAlbum(JSON.parse('{"__proto__":{"rua":5}}')), {});
   assert.deepEqual(cleanAlbum(null), {});
+});
+
+// ---------- street talk and umbrellas ----------
+
+const now = (x = {}) => ({ stars: 0, fire: false, weather: 'sunny', time: 'day', district: null, inCar: false, ...x });
+/** A `rand` that gives these numbers, then repeats the last one. */
+const seq = (...n) => () => (n.length > 1 ? n.shift() : n[0]);
+
+test('talk: trouble comes before small talk, and before the own line', () => {
+  const wanted = talkTopics(now({ stars: 2 }));
+  assert.notDeepEqual(wanted, talkTopics(now({ fire: true })));
+  assert.deepEqual(talkTopics(now({ stars: 3, fire: true, weather: 'rain' })), wanted);
+  assert.ok(wanted.includes(pickLine(now({ stars: 2 }), 'của tui', [], () => 0)));
+  assert.equal(pickLine(now(), 'của tui', [], () => 0), 'của tui');
+  assert.notEqual(pickLine(now(), 'của tui', [], seq(0.9, 0)), 'của tui');
+  assert.notEqual(pickLine(now(), 'của tui', ['của tui'], () => 0), 'của tui', 'not twice in a row');
+});
+
+test('talk: weather, hour, district and car each add their lines, and every district has some', () => {
+  const base = new Set(talkTopics(now()));
+  for (const x of [{ weather: 'rain' }, { weather: 'petals' }, { time: 'night' }, { time: 'sunset' }, { inCar: true }]) {
+    assert.ok(talkTopics(now(x)).some((l) => !base.has(l)), JSON.stringify(x));
+  }
+  for (const d of DISTRICTS) assert.ok(talkTopics(now({ district: d.id })).length > base.size, d.id);
+  assert.equal(talkTopics(now({ district: 'constructor' })).length, base.size);
+});
+
+test('talk: a line does not come back at once, and a bubble holds every line in two rows', () => {
+  let recent = [];
+  for (let i = 0; i < 60; i++) {
+    const l = pickLine(now({ weather: 'rain', district: 'ha-noi' }), null, recent, () => ((i * 7) % 11) / 11);
+    assert.ok(!recent.includes(l), l);
+    recent = remember(recent, l);
+  }
+  assert.equal(recent.length, TALK.remember);
+  assert.deepEqual(wrapBubble('bậy'), ['bậy']);
+  assert.deepEqual(wrapBubble('Đường trơn, chạy từ từ nha!'), ['Đường trơn,', 'chạy từ từ nha!']);
+  assert.equal(wrapBubble('a'.repeat(40)).length, 1);
+  for (const x of [{ stars: 2 }, { fire: true }, ...DISTRICTS.map((d) => ({ district: d.id, weather: 'rain', inCar: true }))]) {
+    for (const l of talkTopics(now(x))) assert.ok(wrapBubble(l).every((r) => r.length <= 22), l);
+  }
+});
+
+test('umbrellas: two of three walkers, the rest hurry in the rain only', () => {
+  const people = Array.from({ length: 90 }, (_, index) => ({ index, role: 'walker' }));
+  assert.equal(people.filter(ownsUmbrella).length, 60);
+  assert.equal(rainPace(people[0], true), TALK.hurry);
+  assert.equal(rainPace(people[1], true), 1);
+  assert.equal(rainPace(people[0], false), 1);
+  assert.equal(rainPace({ index: 0, role: 'patrol' }, true), 1);
+  const vendor = { index: 1, role: 'walker', job: Object.keys(NPC_JOBS).find((j) => NPC_JOBS[j].hatShape === 'conical') };
+  assert.ok(vendor.job && !ownsUmbrella(vendor) && rainPace(vendor, true) === 1, 'a nón lá is enough');
+  let open = 0;
+  for (let i = 0; i < 100; i++) open = stepUmbrella(open, true, 0.05);
+  assert.equal(open, 1);
+  for (let i = 0; i < 100; i++) open = stepUmbrella(open, false, 0.05);
+  assert.equal(open, 0);
 });

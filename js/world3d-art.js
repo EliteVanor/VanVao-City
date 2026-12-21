@@ -918,7 +918,7 @@ function touchBadgeLru(texKey) {
 }
 
 /** Floating sprite badge (for emojis, speech bubbles, landmarks), bounded by 96-entry LRU. */
-export function badgeSprite(text, { bg = '#fff7d6', size = 2.4, fontSize = 58, depthTest = false } = {}) {
+export function badgeSprite(text, { bg = '#fff7d6', size = 2.4, fontSize = 58, depthTest = false, rows = null } = {}) {
   const texKey = `badge|${text}|${bg}|${fontSize}`;
   let tex = texCache.get(texKey);
   if (!tex) {
@@ -945,7 +945,8 @@ export function badgeSprite(text, { bg = '#fff7d6', size = 2.4, fontSize = 58, d
     g.font = `bold ${fontSize}px Pangolin, 'Comic Sans MS', cursive`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText(text, 128, 66, 206);
+    // V_73: `rows` (one or two) splits a long bubble instead of squeezing it.
+    if (rows?.length === 2) { g.fillText(rows[0], 128, 48, 212); g.fillText(rows[1], 128, 82, 212); } else g.fillText(text, 128, 66, 206);
 
     tex = canvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
