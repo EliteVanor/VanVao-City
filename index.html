@@ -12,9 +12,9 @@
   <meta property="og:image" content="https://vanvaocity.elitevanor.workers.dev/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=73">
+  <link rel="stylesheet" href="css/style.css?v=74">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=73"></script>
+  <script type="module" src="js/main.js?v=74"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -169,6 +169,11 @@
       </div>
       <div id="w3d-fish-bar" class="w3d-act-bar w3d-fish-bar" hidden role="region" aria-label="Điều khiển câu cá">
         <span id="w3d-fish-msg">🎣 Đang thả câu...</span>
+        <div id="w3d-fight" class="w3d-fight" aria-hidden="true">
+          <span>🐟</span><i class="fight-bar"><b id="w3d-fight-near"></b></i>
+          <span>🧵</span><i class="fight-bar line"><b id="w3d-fight-line"></b></i>
+          <strong id="w3d-fight-surge">❗ Buông!</strong>
+        </div>
         <button id="w3d-fish-reel" class="chip-sm primary-btn" type="button">🎣 Giật cần</button>
         <button id="w3d-fish-cancel" class="chip-sm" type="button">✖️ Thôi</button>
       </div>
@@ -453,7 +458,7 @@
           <div class="task-stats task-panel">
             <div class="task-panel-title">📊 Sổ Tay Mèowami</div>
             <div class="task-stat-grid">
-              <div class="task-stat-box"><span>🐟 Cá</span><strong id="dex-fish-count">0/14</strong></div>
+              <div class="task-stat-box"><span>🐟 Cá</span><strong id="dex-fish-count">0/20</strong></div>
               <div class="task-stat-box"><span>🦋 Sinh vật</span><strong id="dex-critter-count">0/10</strong></div>
               <div class="task-stat-box"><span>📍 Địa danh</span><strong id="dex-landmark-count">0/12</strong></div>
               <div class="task-stat-box"><span>🎈 Bóng &amp; 🎆</span><strong id="dex-extras-count">🎈0 • 🎆0</strong></div>
@@ -579,6 +584,7 @@
       <div id="shop-district-tag" class="shop-district-tag" hidden></div>
       <div id="shop-worker-quote" class="shop-quote"></div>
       <div id="shop-balance" class="shop-balance"></div>
+      <div id="shop-order" class="shop-order" hidden><strong id="shop-order-title"></strong><ul id="shop-order-list"></ul></div>
       <div id="shop-items" class="shop-items"></div>
       <button id="shop-special-btn" class="big-btn shop-special-btn" type="button" hidden></button>
       <button id="shop-help-btn" class="big-btn primary" type="button"></button>

@@ -18,7 +18,7 @@ export const STATS = new Map(Object.entries({
   tasks: sum, fares: sum, fares5: sum, work: sum, games: sum, perfect: sum, events: sum, wallet: max, spent: sum,
   // finding things
   districts: set, rooms: set, landmarks: max, beacons: max, luckyCats: max, fishKinds: max, critterKinds: max,
-  fish: sum, fishBig: max, photos: sum, weathers: set,
+  fish: sum, fishBig: max, orders: sum, photos: sum, weathers: set,
   // fun and people
   album: max, goals: sum, balloons: sum, fireworks: sum, sits: sum, sleeps: sum, catVisits: sum, hats: set, friends: max, days: max,
   // trouble
@@ -67,11 +67,12 @@ export const GOALS = [
   { id: 'walk', group: 'explore', icon: '👟', name: 'Mòn dép', stat: 'walk', steps: [1000, 10000, 42195], cash: [50, 200, 600], unit: 'km' },
   { id: 'glide', group: 'explore', icon: '🪂', name: 'Rơi có phong cách', stat: 'glide', steps: [100, 1500, 8000], cash: [100, 200, 500], unit: 'km' },
   { id: 'height', group: 'explore', icon: '⛰️', name: 'Nhìn xuống thành phố', stat: 'height', steps: [22, 60, 100], cash: [50, 150, 300], unit: 'm' },
-  { id: 'fish-kinds', group: 'explore', icon: '🐟', name: 'Đủ loại cá', stat: 'fishKinds', steps: [3, 8, 14], cash: [100, 300, 900], title: 'Ngư Ông Sáp Màu' },
+  { id: 'fish-kinds', group: 'explore', icon: '🐟', name: 'Đủ loại cá', stat: 'fishKinds', steps: [3, 8, 14, 20], cash: [100, 200, 400, 1000], title: 'Ngư Ông Sáp Màu' },
   { id: 'critters', group: 'explore', icon: '🦋', name: 'Nhà côn trùng học', stat: 'critterKinds', steps: [3, 6, 10], cash: [100, 200, 600] },
   // Làm ăn
   { id: 'tasks', group: 'work', icon: '📋', name: 'Việc gì cũng nhận', stat: 'tasks', steps: [1, 10, 50, 150], cash: [50, 200, 600, 1500], title: 'Siêu Nhân Chạy Việc' },
   { id: 'fares', group: 'work', icon: '🚕', name: 'Chạy taxi', stat: 'fares', steps: [1, 10, 50], cash: [50, 250, 800] },
+  { id: 'orders', group: 'work', icon: '🧊', name: 'Mối ruột của vựa cá', stat: 'orders', steps: [1, 10, 40], cash: [100, 300, 900] },
   { id: 'fares5', group: 'work', icon: '⭐', name: 'Khách chấm 5 sao', stat: 'fares5', steps: [1, 10, 30], cash: [100, 300, 900], title: 'Tài Xế 5 Sao' },
   { id: 'work', group: 'work', icon: '🧹', name: 'Phụ việc khắp phố', stat: 'work', steps: [3, 20, 80], cash: [50, 200, 500] },
   { id: 'perfect', group: 'work', icon: '🎯', name: 'Canh chuẩn không trượt', stat: 'perfect', steps: [1, 10, 40], cash: [50, 200, 600] },
