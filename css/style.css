@@ -782,6 +782,18 @@ button, input, select { font: inherit; color: inherit; }
 .book-group summary strong { font-weight: 400; }
 .book-group .book-list { padding: 0 6px 6px; }
 
+/* V_73: the photo album */
+.album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; padding: 0 6px 8px; }
+.album-tile { display: flex; flex-direction: column; min-width: 0; padding: 5px; border: 2px solid rgba(38, 34, 31, 0.25); border-radius: 8px; background: #fbf7ec; font-size: 12px; line-height: 1.25; }
+.album-tile.done { border-color: var(--ink); background: #fff; box-shadow: 1.5px 2px 0 rgba(38, 34, 31, 0.55); }
+.album-pic { display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 4px; background: #e8e1d2; font-size: 24px; overflow: hidden; }
+.album-tile:not(.done) .album-pic span { filter: grayscale(1); opacity: 0.55; }
+.album-pic img { width: 100%; height: 100%; object-fit: cover; }
+.album-tile strong { font-weight: 400; font-size: 13px; margin-top: 4px; }
+.album-tile p { margin: 1px 0 0; color: #5d564f; flex: 1; }
+.album-tile button { margin-top: 5px; }
+.w3d-vf-tag.album { background: var(--grain), #d9f7be; }
+
 .dex-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
 .dex-badge {
   display: flex; align-items: center; gap: 5px;

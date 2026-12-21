@@ -12,9 +12,9 @@
   <meta property="og:image" content="https://vanvaocity.elitevanor.workers.dev/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=72">
+  <link rel="stylesheet" href="css/style.css?v=73">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=72"></script>
+  <script type="module" src="js/main.js?v=73"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -221,7 +221,7 @@
         <span class="w3d-vf-corner bl"></span>
         <span class="w3d-vf-corner br"></span>
         <span class="w3d-vf-reticle"></span>
-        <div class="w3d-vf-tag">📸 MeoGram</div>
+        <div class="w3d-vf-tag" id="w3d-vf-tag">📸 MeoGram</div>
       </div>
       <div id="w3d-polaroid" class="w3d-polaroid" hidden role="region" aria-label="Ảnh vừa chụp">
         <button id="w3d-polaroid-close" class="icon-btn small-icon w3d-polaroid-close" type="button" aria-label="Đóng ảnh xem trước">✖️</button>
@@ -328,6 +328,10 @@
 
         <!-- Tab 3: MeoGram Social Feed -->
         <div id="pane-feed" class="w3d-pane" data-pane="feed" role="tabpanel" aria-labelledby="tab-feed" hidden>
+          <details id="album-box" class="book-group album-box">
+            <summary><span>🖼️ Album Mèowami</span><strong id="album-count">0/24</strong></summary>
+            <div id="album-grid" class="album-grid"></div>
+          </details>
           <div class="mp-emote-title">📸 MeoGram</div>
           <div id="meogram-list" class="meogram-list">
             <div id="w3d-feed-list" class="w3d-feed-list"></div>

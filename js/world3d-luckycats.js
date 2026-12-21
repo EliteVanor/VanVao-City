@@ -1,13 +1,13 @@
 // Mèo Thần Tài scene: 16 golden waving lucky cats that bob, spin and sparkle until collected.
 // Progress (found ids) is saved in localStorage. Rules and placement: world3d-luckycat-logic.js.
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonMat, addInkOutline } from './world3d-art.js?v=72';
+import { crayonMat, addInkOutline } from './world3d-art.js?v=73';
 import {
   LUCKY_CAT_RULES, planLuckyCats, findLuckyCatPickup, nearestLuckyCat,
   radarChimeInterval, luckyCatReward, sanitizeFoundCats,
-} from './world3d-luckycat-logic.js?v=72';
-import { loadJSON, saveJSON } from './storage.js?v=72';
-import { batchStaticMeshes } from './world3d-batch.js?v=72';
+} from './world3d-luckycat-logic.js?v=73';
+import { loadJSON, saveJSON } from './storage.js?v=73';
+import { batchStaticMeshes } from './world3d-batch.js?v=73';
 
 const GOLD = '#ffcf33';
 
@@ -92,6 +92,8 @@ export function buildLuckyCats3D(parent, { isClear } = {}) {
     cats,
     found,
     get total() { return cats.length; },
+    /** V_73: where the cats nobody picked up yet are (for the photo album). */
+    left() { return cats.filter((c) => !found.has(c.id)).map((c) => ({ x: c.x, y: (c.y || 0) + 0.8, z: c.z })); },
     /** Distance to the nearest uncollected cat in radar range, refreshed every frame (null when none). */
     get radarDist() { return radarDist; },
     /** Animate, ping the radar and collect. Returns { type: 'found' | 'radar', ... } or null. */

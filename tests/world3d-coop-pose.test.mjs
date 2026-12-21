@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { remotePose, swimPose, chutePose, PLAYER_RULES } from '../js/world3d-logic.js?v=72';
-import { WorldMultiplayer } from '../js/world3d-mp.js?v=72';
+import { remotePose, swimPose, chutePose, PLAYER_RULES } from '../js/world3d-logic.js?v=73';
+import { WorldMultiplayer } from '../js/world3d-mp.js?v=73';
 
 // ---------- which pose a friend shows ----------
 
