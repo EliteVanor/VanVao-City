@@ -2,8 +2,8 @@
 // building, 3 m away, facing it; the travel list keeps only real, connected beacons in a fixed order.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { REGION_BEACONS, beaconTravelSpot, beaconTravelList, BEACON_LANDING_M } from '../js/world3d-regions-logic.js?v=82';
-import { isPointInsideBuilding, isWaterPoint } from '../js/world3d-logic.js?v=82';
+import { REGION_BEACONS, beaconTravelSpot, beaconTravelList, BEACON_LANDING_M } from '../js/world3d-regions-logic.js?v=83';
+import { isPointInsideBuilding, isWaterPoint } from '../js/world3d-logic.js?v=83';
 
 const blocked = (x, z) => isPointInsideBuilding(x, 1, z) || isWaterPoint(x, z);
 

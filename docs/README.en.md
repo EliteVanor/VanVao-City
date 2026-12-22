@@ -21,9 +21,10 @@
 - **Fish that fight back:** pull while the fish is tired, let go while it surges, or the line snaps. Three rods, and a fish buyer on the beach who orders three fish a day.
 - **The city at night:** after dark people drift to the lantern street, Saigon and Hanoi, and a night market opens with 14 stalls, one dish each. Taxi passengers change with the hour too: the sleepy one hates the horn.
 - **Three-star challenges:** 4 ring courses in the sky for helicopters and planes, 4 buoy courses at sea for boats, one of them between the rocks of Hạ Long. On the road: 5 speed traps, 4 long jumps, 4 drift zones and 3 laps with a ghost car. 72 stars in all. Open MeoOS > Map and tap one to pin its start.
+- **30 smash boards** with a cat face, in alleys, on roofs and on the pier. Walk or drive through one to break it, 💵 50 each. The map marks only the boards of districts you have been to.
 - **Drift boost:** hold a drift through a corner. Blue smoke is charge level 1, orange smoke is level 2. Let go and the car shoots off 18% or 30% faster. Hit a wall and it is gone.
 - **Easy to start:** five short steps show a new player around, and each pays. MeoOS > Đài > Dễ chịu has bigger words and buttons (up to 130%), a left-handed layout, less shake, auto gas, captions for sounds, and a calm mode (no police, no damage).
-- **City book:** 61 goals in 167 steps, from driving and fishing to making a mess. Every step pays cash, and finished goals give titles to wear, which also sign your MeoGram photos.
+- **City book:** 62 goals in 171 steps, from driving and fishing to making a mess. Every step pays cash, and finished goals give titles to wear, which also sign your MeoGram photos.
 - **Photo album:** 25 pictures to take: 14 famous places and 11 moments (a rainbow, a lightning bolt, a lucky cat, a burning car). The viewfinder tells you when the angle is right, and each picture pays.
 - **People with something to say:** passers-by talk about the weather, the hour, the district and you. When it rains, umbrellas open and everyone without one hurries.
 - **Goals:** find 3 prizes (the third on the hotel roof plays a full-screen video) to unlock 5 endless mission types with streak bonuses.
