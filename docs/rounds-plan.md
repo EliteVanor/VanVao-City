@@ -39,7 +39,7 @@ An arrow means "the next round uses this part". The left column comes first: it 
 | 2 | Dec 21 22:25 | city book and more | V_72 book, V_73 album, V_74 fishing, V_75 night, V_76 arena feel, V_77 sky rings | all | merged, PRs #77 to #82 |
 | 3 | Dec 22 03:10 | `easy-start` | First five minutes, comfort settings, controller, install | new players, 50+, kids | shipped, V_78 to V_81 |
 | 4 | Dec 22 08:10 | `street-challenges` | Drift boost, 3-star driving | teens, drivers | shipped, V_82 to V_85, and V_86 smooth on a laptop |
-| 5 | Dec 22 13:10 | `light-everywhere` | Far city in a few draws, smaller load, offline | laptops, then cheap phones | planned |
+| 5 | Dec 22 13:10 | `light-everywhere` | City in a few draws, no freeze at the start, lighter view for phones | laptops, then cheap phones | shipped, V_87. Offline left out |
 | 6 | Dec 22 18:10 | `drive-feel` | Driving, walking and camera feel, a small garage. **Plan review 1** | everyone | planned |
 | 7 | Dec 22 23:10 | `street-kitchen` | Cook and deliver | adults, families, overseas Vietnamese | planned |
 | 8 | Dec 23 04:10 | `neighbours` | 12 residents, favours | cozy players, 30+ | planned |
@@ -178,7 +178,7 @@ Tools and libraries. Versions are from npm on Dec 22:
 
 | Tool | Decision |
 |---|---|
-| three.js r170 is in `vendor/`, r188 is current (MIT) | R5 tests the update on a branch. Keep it only if draw calls, frame time and pictures are equal or better. No WebGPU |
+| three.js r170 is in `vendor/`, r188 is current (MIT) | Not now: the city batch (V_87) reads private fields of `BatchedMesh`, so an update needs its own test. No WebGPU |
 | meshoptimizer, glTF-Transform, KTX2 | No. The city is built in code, there are no model files to pack |
 | three-mesh-bvh | No. Collisions are 2D boxes in a grid and take little time |
 | three.quarks, postprocessing | No. Our particles are pooled. A post pass costs phones a full screen |
@@ -214,17 +214,17 @@ Rules for every part:
 
 ## Limits every round keeps
 
-Budget, measured with `tools/measure.cjs` at V_86. It counts what the graphics chip gets and times our own code. It cannot tell frames per second: this machine has no real graphics chip.
+Budget, measured with `tools/measure.cjs`. It counts what the graphics chip gets and times our own code. It cannot tell frames per second: this machine has no real graphics chip.
 
-| Laptop, 1440×900 at 2x | V_85 | V_86 | No round goes over |
-|---|---|---|---|
-| Pixels a frame | 5.2 million | 2.6 million | 2.6 million |
-| Draws at spawn, street, park | 1443, 1381, 1444 | 517, 482, 502 | 520 |
-| Most draws in any direction | 2099 | 800 | 800 |
-| Shadow draws | about 400, every frame | about 50, every second frame | 60 |
-| CPU time a frame in the drive, median (95%) | 22.6 ms (32.2) | 9.2 ms (14.6) | 10 ms (15), and compare with the start of the round |
+| Laptop, 1440×900 at 2x | V_85 | V_86 | V_87 | No round goes over |
+|---|---|---|---|---|
+| Pixels a frame | 5.2 million | 2.6 million | 2.6 million | 2.6 million |
+| Draws at spawn, street, park | 1443, 1381, 1444 | 517, 482, 502 | 158, 159, 164 | 200 |
+| Most draws in any direction | 2099 | 800 | 227 | 300 (e2e fails above it) |
+| Shadow draws | about 400, every frame | about 50, every second frame | the same | 60 |
+| CPU time a frame in the drive, median (95%) | 22.6 ms (32.2) | 9.2 ms (14.6) | about 30% less than V_86 in the same run | not more than the start of the round, in the same run. This machine changes speed during the day |
 
-- A new thing that adds draws takes as many out. Anything with a plain crayon fill joins the crayon batch (`js/world3d-crayon-batch.js`), what stands still sleeps (`putToSleep`).
+- A new thing that adds draws takes as many out. Anything with a plain toon or basic material joins the city batch (`js/world3d-city-batch.js`), what stands still sleeps (`putToSleep`).
 - iPhone 15 Pro Max: 95% of frames at or under 33.3 ms. Only the owner's phone can confirm this.
 - `_step` average ceiling 2.5 ms. No single frame over 33 ms caused by our code in the drive.
 - The 2D game's files do not change. A change to a shared file needs a reason in the log.

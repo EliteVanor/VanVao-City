@@ -24,6 +24,11 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   // per drawn frame (world.simSteps) until the wait ends. Swiftshader spends ~700 ms drawing a frame and
   // ~4 ms stepping it, so game time runs about TURBO times faster. Only for waits whose check reads game
   // state that every step keeps (not wall-time UI waits).
+  // V_87: the opening screen lies over the world until its first pictures are drawn.
+  const worldOpen = async (pg) => {
+    await pg.waitForSelector('#screen-3d.active', { timeout: 180000 });
+    await pg.waitForFunction(() => window.__punchFace?.getWorld3D?.()?.running && document.getElementById('w3d-opening').hidden, null, { timeout: 180000 });
+  };
   const setSteps = (pg, n) => pg.evaluate((k) => { const w = window.__punchFace?.getWorld3D?.(); if (w) w.simSteps = k; }, n).catch(() => {});
   pageProto.waitForFunction = async function (fn, arg, opts) {
     const s = Date.now();
@@ -81,7 +86,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   const openCity = async () => {
     await openPage();
     await page.click('#enter-3d-btn', { force: true });
-    await page.waitForSelector('#screen-3d.active', { timeout: 180000 });
+    await worldOpen(page);
     await page.waitForFunction(() => window.__punchFace?.getWorld3D?.()?.combat, null, { timeout: 180000 });
     await page.evaluate(() => { for (const z of window.__punchFace.getWorld3D().prizes) z.collected = true; });
   };
@@ -225,7 +230,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   await page.click('#btn-home');
   await page.waitForSelector('#screen-entrance.active');
   await page.click('#enter-3d-btn', { force: true });
-  await page.waitForSelector('#screen-3d.active', { timeout: 180000 });
+  await worldOpen(page);
   await page.waitForTimeout(1000);
   // V_46: the first open of the day pays the daily gift and saves the streak.
   {
@@ -714,6 +719,29 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     return out;
   });
   assert.deepEqual(view86, { woken: [], asleep: true, shown: true, nice: ['nice', 1850, true], light: ['light', 540, true], auto: ['smooth', 690, true] }, 'v86: sleepers and the picture setting');
+  // V_87: the city is a few draws from any street, a repainted wall draws itself, and the glow follows its material.
+  const batch87 = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const { x, y, z } = w.player; const yaw = w.cameraYaw;
+    const draws = [];
+    for (const [px, pz] of [[0, 14], [56, -112], [-146, 420]]) {
+      Object.assign(w.player, { x: px, z: pz, y: 0 });
+      for (let k = 0; k < 4; k++) {
+        w.cameraYaw = (k * Math.PI) / 2;
+        w._snapCamera(); w._updateBuildingLod(true); w._updateDetailCull(); w._updateInkCull(); w.cityBatch.syncStill();
+        const due = w.view.shadows; w.view.shadows = () => {};
+        w._draw(w.camera); draws.push(w.renderer.info.render.calls);
+        w.view.shadows = due;
+      }
+    }
+    Object.assign(w.player, { x, y, z }); w.cameraYaw = yaw; w._snapCamera();
+    const row = w.cityBatch.paints.list.find((r) => r.m.transparent && !r.odd);
+    const was = row.m.opacity; row.m.opacity = 0.123; w.cityBatch.sync();
+    const glow = Math.round(w.cityBatch.paints.texture.image.data[row.i * 8 + 3] * 1000); row.m.opacity = was;
+    return { most: Math.max(...draws), glow, parts: w.cityBatch.count > 5000, opening: document.getElementById('w3d-opening').hidden };
+  });
+  assert.ok(batch87.most <= 300, `v87: at most 300 draws in any direction (${batch87.most})`);
+  assert.deepEqual({ ...batch87, most: 0 }, { most: 0, glow: 123, parts: true, opening: true }, 'v87: the city batch');
   // V_84: the mic in a karaoke room opens the songs, a song sung in time pays three stars once, and leaving closes it.
   const kara84 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
@@ -2548,7 +2576,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   ppage.on('pageerror', (e) => errors.push(`iphone: ${e.message}`));
   await ppage.goto(URL);
   await ppage.tap('#enter-3d-btn', { force: true });
-  await ppage.waitForSelector('#screen-3d.active', { timeout: 180000 });
+  await worldOpen(ppage);
   await ppage.waitForFunction(() => window.__punchFace?.getWorld3D?.()?.cars?.length > 0);
   await ppage.evaluate(() => {
     const btn = document.createElement('button');
@@ -2614,7 +2642,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   lpage.on('pageerror', (e) => errors.push(`iphone landscape: ${e.message}`));
   await lpage.goto(URL);
   await lpage.tap('#enter-3d-btn', { force: true });
-  await lpage.waitForSelector('#screen-3d.active', { timeout: 180000 });
+  await worldOpen(lpage);
   await lpage.waitForFunction(() => document.querySelectorAll('#w3d-hotbar .hb-slot').length === 6, null, { timeout: 180000 });
   const hits26 = await lpage.evaluate(async () => {
     window.scrollTo(0, 120);
@@ -2871,7 +2899,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   ipage.on('pageerror', (e) => errors.push(`ipad: ${e.message}`));
   await ipage.goto(URL);
   await ipage.click('#enter-3d-btn', { force: true });
-  await ipage.waitForSelector('#screen-3d.active', { timeout: 180000 });
+  await worldOpen(ipage);
   await ipage.waitForFunction(() => window.__punchFace?.getWorld3D?.()?.cars?.length > 0);
   // V_61 (owner: on iPad the hearts and hotbar sat mid-screen): the block stands on the bottom edge.
   await ipage.waitForFunction(() => document.getElementById('w3d-hotbar')?.children.length > 0, null, { timeout: 20000 });
@@ -2941,6 +2969,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   perfPage.on('pageerror', (e) => errors.push(`perf: ${e.message}`));
   await perfPage.goto(URL + (URL.includes('?') ? '&' : '?') + 'perf=1');
   await perfPage.click('#enter-3d-btn', { force: true });
+  await worldOpen(perfPage);
   await perfPage.waitForFunction(() => window.__punchFace?.getWorld3D?.()?.perfHud, null, { timeout: 180000 });
   await perfPage.waitForFunction(() => /fps/.test(document.getElementById('perf-hud').textContent), null, { timeout: 180000 });
   const perfLayout = await perfPage.evaluate(() => {
@@ -2979,6 +3008,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     sv.on('pageerror', (e) => errors.push(`save code: ${e.message}`));
     await sv.goto(URL);
     await sv.tap('#enter-3d-btn', { force: true });
+    await worldOpen(sv);
     await sv.waitForFunction(() => document.querySelectorAll('#w3d-hotbar .hb-slot').length === 6, null, { timeout: 180000 });
     await sv.evaluate(() => localStorage.setItem('punch-face:v68-probe', 'before'));
     // V_78: this save is empty, so the guide is on: five steps, each paid once, then it is gone for good.
@@ -3056,6 +3086,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     await sv.evaluate(() => localStorage.removeItem('punch-face:v68-probe'));
     // V_72: a stick finger that iOS loses is freed as soon as another finger reports in.
     await sv.tap('#enter-3d-btn', { force: true });
+    await worldOpen(sv);
     await sv.waitForFunction(() => window.__punchFace?.getWorld3D?.()?.combat, null, { timeout: 180000 });
     const comfort78 = await sv.evaluate(() => {
       const w = window.__punchFace.getWorld3D();
