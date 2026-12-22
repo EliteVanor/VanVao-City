@@ -21,7 +21,7 @@ export const STATS = new Map(Object.entries({
   storm: sum, snacks: sum, scenic: set, districts: set, rooms: set, landmarks: max, beacons: max, luckyCats: max, fishKinds: max, critterKinds: max,
   fish: sum, fishBig: max, orders: sum, dishes: set, photos: sum, weathers: set,
   // fun and people
-  album: max, goals: sum, balloons: sum, fireworks: sum, sits: sum, sleeps: sum, catVisits: sum, hats: set, friends: max, days: max,
+  album: max, goals: sum, balloons: sum, ducks: sum, buffalo: sum, monkey: sum, fireworks: sum, sits: sum, sleeps: sum, catVisits: sum, hats: set, friends: max, days: max,
   // trouble
   props: sum, wrecks: sum, kos: sum, wanted: max, deaths: sum,
 }));
@@ -95,6 +95,8 @@ export const GOALS = [
   { id: 'fireworks', group: 'fun', icon: '🎆', name: 'Pháo hoa', stat: 'fireworks', steps: [1, 15], cash: [50, 150] },
   { id: 'photos', group: 'fun', icon: '📸', name: 'Sống ảo', stat: 'photos', steps: [1, 15, 60], cash: [50, 150, 400] },
   { id: 'album', group: 'fun', icon: '🖼️', name: 'Đầy cuốn album', stat: 'album', steps: [5, 12, 25], cash: [200, 500, 1500], title: 'Phó Nháy Mèowami' },
+  { id: 'ducks', group: 'fun', icon: '🦆', name: 'Nhường đường cho vịt', stat: 'ducks', steps: [1, 8], cash: [100, 400] },
+  { id: 'buffalo', group: 'fun', icon: '🐃', name: 'Mục đồng', stat: 'buffalo', steps: [200, 3000], cash: [100, 400], unit: 'km', title: 'Mục Đồng Mèowami' },
   { id: 'cat-visits', group: 'fun', icon: '😻', name: 'Mèo tới chơi', stat: 'catVisits', steps: [1, 10], cash: [50, 200] },
   { id: 'big-fish', group: 'fun', icon: '🐋', name: 'Cá to nhất', stat: 'fishBig', steps: [40, 80, 120], cash: [100, 200, 400], unit: 'cm' },
   { id: 'days', group: 'fun', icon: '🔥', name: 'Ngày nào cũng ghé', stat: 'days', steps: [3, 7], cash: [150, 400] },
@@ -108,6 +110,7 @@ export const GOALS = [
   { id: 'lazy', group: 'secret', icon: '🪑', name: 'Chuyên gia ngồi', hint: 'Mỏi chân thì làm gì?', stat: 'sits', steps: [5, 40], cash: [100, 250], secret: true, title: 'Thánh Lười' },
   { id: 'oops', group: 'secret', icon: '👻', name: 'Ủa, xỉu rồi', hint: 'Thua cũng có quà. Lần đầu thôi nha.', stat: 'deaths', steps: [1], cash: [100], secret: true },
   { id: 'swim', group: 'secret', icon: '🏊', name: 'Quên mang thuyền', hint: 'Biển đẹp mà không có thuyền...', stat: 'swim', steps: [100, 1000], cash: [100, 250], unit: 'km', secret: true },
+  { id: 'monkey', group: 'secret', icon: '🐒', name: 'Trả nón đây!', hint: 'Đội nón đẹp ra đồng chơi thử xem.', stat: 'monkey', steps: [1, 5], cash: [100, 300], secret: true },
   { id: 'weather', group: 'secret', icon: '🌦️', name: 'Đổi trời như đổi áo', hint: 'Hôm nay nắng, mưa hay...?', stat: 'weathers', steps: [5], cash: [150], secret: true },
 ];
 

@@ -9,8 +9,8 @@ import {
   formatNowPlaying,
   createAcBgmEngine,
   createAmbientSoundscape,
-} from './bgm-ac.js?v=80';
-import { loadJSON, saveJSON } from './storage.js?v=80';
+} from './bgm-ac.js?v=81';
+import { loadJSON, saveJSON } from './storage.js?v=81';
 
 let ctx = null;
 let master = null;
@@ -404,6 +404,14 @@ const SFX = {
     });
   },
   // Playful happy pet chirp
+  // V_81: the countryside
+  moo() {
+    tone({ type: 'sawtooth', f0: 150, f1: 205, dur: 0.35, vol: 0.13, attack: 0.08 });
+    tone({ type: 'sawtooth', f0: 205, f1: 118, dur: 0.75, vol: 0.15, t: 0.33, attack: 0.03 });
+  },
+  quack() {
+    for (let i = 0; i < 3; i++) tone({ type: 'sawtooth', f0: 520 - i * 25, f1: 300, dur: 0.1, vol: 0.12, t: i * 0.15, attack: 0.005 });
+  },
   petHappy() {
     tone({ type: 'triangle', f0: 540, f1: 920, dur: 0.095, vol: 0.26, attack: 0.006 });
     tone({ type: 'triangle', f0: 680, f1: 1120, dur: 0.115, vol: 0.28, t: 0.1, attack: 0.006 });

@@ -34,6 +34,18 @@ These come from the "If time is left" list of the plan.
 
 **Learned:** four of the first ten stops lay in reach of a shop door, and the door won the F key. A test now keeps every stop clear of doors, shops and junctions. A waiting taxi job also blocked the bus shift without a word. The end-to-end check failed only when the game drew that job, so it now always sets it.
 
+### V_81: the countryside
+
+- West of the university bus stop: a rice field, two buffalo, a monkey, and two lines of ducks (the second one crosses the beach road).
+- F gets on a buffalo and off again. It walks a bit faster than you do.
+- Every driver brakes for the ducks. Wait for them without scaring them and they pay 💵 60.
+- The monkey takes the hat you wear and runs. A sprint gets it back, with 💵 80. After 32 s it gives up and gives the hat back. In calm mode it leaves you alone. Only the look goes: the saved hat stays yours.
+- 3 new goals (58 goals, 157 steps).
+
+**Measured:** 5 more draw calls next to the field, none at the three usual spots. `_step` median 1.41 ms, V_78 on the same machine 1.63 ms.
+
+**Co-op:** the ducks follow the shared clock, so everyone sees the same line. The buffalo and the monkey are personal: a friend sees you walk.
+
 ## Round 3 (Dec 22 2026): V_78, easy start
 
 **Built**

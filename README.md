@@ -43,9 +43,10 @@ Một hòn đảo ven biển: **16 quận**, **200 tòa nhà**, biển, núi, đ
 - 📦 **Mục tiêu.** Tìm 3 món quà (quà 3 trên sân thượng Khách Sạn Meo phát video toàn màn hình) để mở 5 loại nhiệm vụ bất tận. Điện thoại **MeoOS** (`P`) đổi đài, đổi thời tiết, dịch chuyển tới 8 địa danh. Chạm bản đồ để **ghim điểm đến**: đường tím chỉ lối theo phố trên bản đồ nhỏ (giờ là radar quanh bạn), cột sáng tím đứng ở chỗ ghim, và cả phòng co-op cùng thấy. Mỗi ngày mở game nhận **quà mỗi ngày** (💵100, tăng dần tới 300 nếu chơi liên tục).
 - 🚕 **Ca taxi.** Không cần mở khóa. Khách say xe, trễ giờ hay mê drift chấm 1–5★ theo cách bạn lái, 5★ được tip thêm 80%. Bỏ xe ở đâu cũng được: bấm `J` là xe tới bên đường.
 - 🚌 **Xe buýt.** 10 trạm, từ Sài Gòn lên tới Phố Đêm rồi vòng về. Lên xe miễn phí, ngồi ngắm phố. Tới trạm thì xin bác tài cho lái: đón khách, trả khách, lái êm được thưởng.
+- 🐃 **Đồng quê.** Cưỡi trâu đi dạo bên ruộng lúa, dừng xe nhường đường cho đàn vịt, và coi chừng con khỉ mê nón đẹp.
 - ⭐ **Thử thách 3 sao.** 4 vòng nhẫn trên trời cho trực thăng và máy bay, 4 vòng phao trên biển cho thuyền, có vòng lách giữa các hòn đá Hạ Long. Mở MeoOS > Map, chạm một vòng để ghim cổng đầu.
 - 🛋️ **Dễ chơi cho mọi người.** Lần đầu vào có 5 bước chỉ đường, làm xong là có tiền. MeoOS > Đài > Dễ chịu: chữ và nút to tới 130%, tay trái, bớt rung, tự nhấn ga, chữ thay cho tiếng động, và **Chơi yên bình** (không cảnh sát, không mất máu).
-- 🏅 **Sổ Tay Thành Phố.** 55 mục tiêu (151 nấc) từ lái xe, câu cá tới quậy phá: xong nấc nào nhận tiền nấc đó, đủ bộ là có danh hiệu để đeo và ký lên ảnh MeoGram.
+- 🏅 **Sổ Tay Thành Phố.** 58 mục tiêu (157 nấc) từ lái xe, câu cá tới quậy phá: xong nấc nào nhận tiền nấc đó, đủ bộ là có danh hiệu để đeo và ký lên ảnh MeoGram.
 - 📷 **Album ảnh.** 25 tấm phải chụp cho bằng được: 14 nơi nổi tiếng và 11 khoảnh khắc (cầu vồng, tia sét, mèo vàng, xe cháy...). Khung ngắm báo khi đúng góc, chụp xong nhận tiền.
 - ☔ **Phố có chuyện để nói.** Người đi đường bàn về thời tiết, giờ giấc, khu phố và cả bạn. Trời mưa thì ai có dù bung dù, ai quên thì chạy.
 - 🍃 **Nhạc và thời tiết.** 4 đài nhạc tổng hợp 100% bằng WebAudio, đổi bản phối theo ngày, hoàng hôn, đêm, mưa. 6 kiểu thời tiết, kể cả bão có sấm sét. Tạnh mưa là cầu vồng.
