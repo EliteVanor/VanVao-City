@@ -32,7 +32,7 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 
 **In a room:** boards are personal.
 
-**Learned:** the first seven roofs hid four boards inside raised blocks. Only 69 of the 185 flat-topped roofs are drawn where the code says they are.
+**Learned:** five of the first seven roofs hid their board inside a raised block. Of 185 flat roofs, 69 are drawn within 0.25 m of the height the code uses (five points per roof).
 
 ## Round 3, extra versions (Dec 22 2026)
 
