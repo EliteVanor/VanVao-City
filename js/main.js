@@ -1,24 +1,24 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=84';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=84';
-import { loadJSON, saveJSON } from './storage.js?v=84';
-import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=84';
-import { loadFriendFace } from './face.js?v=84';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=84';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=84';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=84';
-import { Entrance } from './entrance.js?v=84';
-import { setBoil } from './crayon.js?v=84';
-import { loadRewards, RewardPopup } from './rewards.js?v=84';
-import { PrizeCinema } from './cinema.js?v=84';
-import { getBlob } from './storage.js?v=84';
-import * as audio from './audio.js?v=84';
-import { createComfortUi } from './comfort-ui.js?v=84';
-import { padWords } from './gamepad-logic.js?v=84';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=84';
-import { createArmory } from './world3d-armory.js?v=84';
-import { preloadWorld } from './preload.js?v=84';
+import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=85';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=85';
+import { loadJSON, saveJSON } from './storage.js?v=85';
+import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=85';
+import { loadFriendFace } from './face.js?v=85';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=85';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=85';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=85';
+import { Entrance } from './entrance.js?v=85';
+import { setBoil } from './crayon.js?v=85';
+import { loadRewards, RewardPopup } from './rewards.js?v=85';
+import { PrizeCinema } from './cinema.js?v=85';
+import { getBlob } from './storage.js?v=85';
+import * as audio from './audio.js?v=85';
+import { createComfortUi } from './comfort-ui.js?v=85';
+import { padWords } from './gamepad-logic.js?v=85';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=85';
+import { createArmory } from './world3d-armory.js?v=85';
+import { preloadWorld } from './preload.js?v=85';
 
 const $ = (id) => document.getElementById(id);
 
@@ -201,6 +201,7 @@ let logic3dMod = null;
 let events3dMod = null;
 let comfortUi = null; // V_78: js/comfort-ui.js
 let album3dMod = null; // V_73: js/world3d-album-logic.js, loaded with the world
+let week3dMod = null; // V_85: js/world3d-week-logic.js
 let book3dMod = null; // V_72: js/world3d-progress-logic.js, loaded with the world
 async function launch3dWorld(autoRoom = '') {
   if (launching3d) return;
@@ -212,19 +213,20 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod, bmod, amod] = await Promise.all([
       friend,
-      import('./world3d.js?v=84'),
-      import('./world3d-logic.js?v=84'),
-      import('./world3d-events.js?v=84'),
-      import('./world3d-touch.js?v=84'),
-      import('./world3d-progress-logic.js?v=84'),
-      import('./world3d-album-logic.js?v=84'),
+      import('./world3d.js?v=85'),
+      import('./world3d-logic.js?v=85'),
+      import('./world3d-events.js?v=85'),
+      import('./world3d-touch.js?v=85'),
+      import('./world3d-progress-logic.js?v=85'),
+      import('./world3d-album-logic.js?v=85'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
     book3dMod = bmod;
     album3dMod = amod;
-    import('./world3d-room-actions-logic.js?v=84').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-week-logic.js?v=85').then((m) => { week3dMod = m; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=85').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -351,14 +353,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=84')
+      import('./world3d-perf.js?v=85')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=84')
+      import('./world3d-touch-debug.js?v=85')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -971,7 +973,7 @@ function goalRow(v) {
   mid.append(name, note, bar);
   const right = document.createElement('span');
   right.className = 'book-right';
-  right.textContent = v.complete ? '✅' : `${v.done}/${v.steps}`;
+  right.textContent = v.complete ? '✅' : v.steps > 1 ? `${v.done}/${v.steps}` : `💵 ${v.cash}`;
   if (v.cash) right.title = `+💵 ${v.cash}`;
   row.append(ico, mid, right);
   return row;
@@ -990,6 +992,12 @@ function renderBook() {
   $('book-count').textContent = `${score.done}/${score.total}`;
   $('book-bar').setAttribute('aria-valuenow', String(pct));
   $('book-bar').firstElementChild.style.width = `${pct}%`;
+  // V_85: the three goals of the week, the same for everyone.
+  if (week3dMod) {
+    const left = week3dMod.daysLeft();
+    $('book-week-title').textContent = `🗓️ Tuần này • ${left > 1 ? `còn ${left} ngày` : 'hôm nay là ngày cuối'} • xong cả ba thêm 💵 ${week3dMod.WEEK.allCash}`;
+    $('book-week').replaceChildren(...week3dMod.goalsOf(book.week.week).map((g) => goalRow(rules.goalView({ ...book.week, sets: {} }, g))));
+  }
   const near = rules.closestGoals(p, 3);
   const nearEl = $('book-near');
   if (near.length) nearEl.replaceChildren(...near.map(goalRow));

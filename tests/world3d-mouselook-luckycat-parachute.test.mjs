@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import {
   applyLookDelta, cameraPitchLimits, firstPersonLookDir, FIRST_PERSON_ENTRY_PITCH, LOOK_SENSITIVITY,
   stepPlayer, PLAYER_RULES,
-} from '../js/world3d-logic.js?v=84';
-import { planStreetLife, STREETLIFE_RULES } from '../js/world3d-streetlife-logic.js?v=84';
+} from '../js/world3d-logic.js?v=85';
+import { planStreetLife, STREETLIFE_RULES } from '../js/world3d-streetlife-logic.js?v=85';
 import {
   LUCKY_CAT_RULES, LUCKY_CAT_SPECIALS, planLuckyCats, findLuckyCatPickup, nearestLuckyCat,
   radarChimeInterval, luckyCatReward, sanitizeFoundCats,
-} from '../js/world3d-luckycat-logic.js?v=84';
+} from '../js/world3d-luckycat-logic.js?v=85';
 
 // ---------- first-person mouse-look (bug: the view did not follow the mouse) ----------
 

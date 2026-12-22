@@ -1,5 +1,5 @@
 // V_84: karaoke. The notes come from the songs the radio plays (songs.js). Pure rules: no DOM, no audio.
-import { BGM_STEP_SEC, RADIO_STATIONS } from './songs.js?v=84';
+import { BGM_STEP_SEC, RADIO_STATIONS } from './songs.js?v=85';
 
 /** Three songs, one line of words per bar. The words are our own. */
 export const SONGS = [

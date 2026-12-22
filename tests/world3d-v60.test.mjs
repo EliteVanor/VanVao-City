@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 import {
   THEFT_STAR_CAP, theftStarsToAdd, helisFor, stepHeliChase, HELI_CHASE, CHASE, chaseSlot, leadPoint, chaseAim,
   advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, mayRam,
-} from '../js/world3d-police-logic.js?v=84';
-import { VEHICLE_SPECS, getGroundHeight, PLATFORMS } from '../js/world3d-logic.js?v=84';
-import { planRoute } from '../js/world3d-gps-logic.js?v=84';
+} from '../js/world3d-police-logic.js?v=85';
+import { VEHICLE_SPECS, getGroundHeight, PLATFORMS } from '../js/world3d-logic.js?v=85';
+import { planRoute } from '../js/world3d-gps-logic.js?v=85';
 
 const world = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
 
@@ -145,7 +145,7 @@ test('V_60 only the nearest two ram, a rammer pulls back after a hit, the rest s
 });
 
 test('V_60 two chasers are pushed apart to a car width', async () => {
-  const { pushApart, CHASE } = await import('../js/world3d-police-logic.js?v=84');
+  const { pushApart, CHASE } = await import('../js/world3d-police-logic.js?v=85');
   const a = { x: 0, z: 0 };
   const b = { x: 1, z: 0 };
   const out = pushApart(b, [a, b]);
@@ -158,7 +158,7 @@ test('V_60 two chasers are pushed apart to a car width', async () => {
 });
 
 test('V_60 a slot close behind is reached in reverse', async () => {
-  const { slotBehind } = await import('../js/world3d-police-logic.js?v=84');
+  const { slotBehind } = await import('../js/world3d-police-logic.js?v=85');
   const car = { x: 0, z: 0, yaw: 0 }; // facing +z
   assert.equal(slotBehind(car, { x: 0, z: -8 }), true, 'behind and near: back up');
   assert.equal(slotBehind(car, { x: 0, z: 8 }), false, 'ahead: drive');
@@ -169,7 +169,7 @@ test('V_60 a slot close behind is reached in reverse', async () => {
 });
 
 test('V_60 ring slots stay put; a newcomer takes the free slot nearest it', async () => {
-  const { assignSlots, chaseSlot } = await import('../js/world3d-police-logic.js?v=84');
+  const { assignSlots, chaseSlot } = await import('../js/world3d-police-logic.js?v=85');
   const target = { x: 0, z: 0, yaw: 0 };
   const ahead = chaseSlot(7, target); // slotDeg[7] = 0: straight ahead
   const out = assignSlots([{ x: 50, z: 50, slot: 3 }, { x: ahead.x, z: ahead.z + 1, slot: null }, { x: 0, z: -40, slot: 3 }], target);

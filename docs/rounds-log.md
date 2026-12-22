@@ -2,7 +2,7 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
-## Round 4 (Dec 22 2026): V_82 to V_84
+## Round 4 (Dec 22 2026): V_82 to V_85
 
 ### V_82: drift boost and stars on the road
 
@@ -48,6 +48,17 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 **In a room:** friends see the 🎶 bubble. Stars are personal.
 
 **Not checked:** how it feels on a real phone, and the delay of a real Bluetooth speaker.
+
+### V_85: three goals a week (from "If time is left")
+
+- Every Monday three new goals, one for the road, one for work, one for fun. The week number picks them, so everybody has the same three and no server is needed. 20 goals in the pool, and a row shows its whole list before one comes back.
+- 💵 300 each, 💵 700 more for all three. A new goal in the book counts finished weeks (1, 4, 12).
+- They sit at the top of the city book with the days left.
+- They differ from the daily tasks: those are errands on the map, these are things the player already does.
+
+**In a room:** the same goals for all, each player counts their own.
+
+**Not checked:** whether the numbers fit a normal week of play. They are set from the steps in the city book, not from real players.
 
 ## Round 3, extra versions (Dec 22 2026)
 
