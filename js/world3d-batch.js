@@ -5,7 +5,7 @@
 // materials get swapped, e.g. setNear), transparent meshes, sprites, instanced meshes, anything
 // with children other than ink, and every subtree in `skip` (detail kits, animated parts).
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonBytes, crayonArrayMaterial, toArrayUv } from './world3d-crayon-array.js?v=85';
+import { crayonBytes, crayonArrayMaterial, toArrayUv } from './world3d-crayon-array.js?v=86';
 
 function isInkOnly(obj) {
   return obj.children.every((c) => c.isLineSegments && c.userData.ink && c.children.length === 0);
@@ -95,7 +95,7 @@ function drawSlots(o) {
  * V_72: can this mesh become part of a crayon array mesh? Also true for a box with a crayon fill per
  * side. A mesh with `userData.swaps` (setNear changes those material slots) stays on its own.
  */
-function isCrayonMesh(o) {
+export function isCrayonMesh(o) {
   if (!o.geometry?.attributes?.uv || o.userData.swaps) return false;
   if (!Array.isArray(o.material)) return Boolean(o.geometry.attributes.crayon || crayonBytes(o.material));
   return Boolean(o.geometry.index) && o.geometry.groups.length > 0 && drawSlots(o).every((s) => crayonBytes(s.mat));
@@ -125,6 +125,15 @@ function toCrayonVertices(o, geo) {
     for (let k = start; k < Math.min(index.length, start + count); k++) put(index[k], mat);
   }
   geo.setAttribute('crayon', new THREE.BufferAttribute(out, 4));
+}
+
+/** V_86: the shape of a crayon mesh as the array material wants it, in the mesh's own space. */
+export function crayonCopy(o) {
+  const src = toRootSpace(o.geometry, new THREE.Matrix4());
+  toCrayonVertices(o, src);
+  const geo = mergeInto([src], true); // always the same attributes, always an index
+  src.dispose();
+  return geo;
 }
 
 /** Merge copies of `list` (meshes with one materialKey) into one geometry; `matrixOf(o)` places each. */
@@ -602,6 +611,48 @@ export function freezeStatic(root) {
   });
   root.updateMatrixWorld(true);
   return n;
+}
+
+/** V_86: a subtree that stands still: refreshMatrices() does not even look inside. */
+export function putToSleep(root) {
+  freezeStatic(root);
+  root.isAsleep = true;
+}
+
+/** Something is about to move it: awake for good. */
+export function wakeStatic(root) {
+  root.isAsleep = false;
+  root.traverse((o) => { o.matrixAutoUpdate = true; });
+}
+
+const SLEEP_M = new THREE.Matrix4();
+/** True when a sleeping object was moved, turned or resized since it fell asleep. */
+export function movedInSleep(o) {
+  if (o.matrixAutoUpdate) return false;
+  SLEEP_M.compose(o.position, o.quaternion, o.scale);
+  const a = SLEEP_M.elements; const b = o.matrix.elements;
+  for (let i = 0; i < 16; i++) if (Math.abs(a[i] - b[i]) > 1e-5) return true;
+  return false;
+}
+
+/**
+ * V_86: what scene.updateMatrixWorld() did, without the waste: sleeping and hidden subtrees are skipped. A hidden
+ * one is marked, so everything in it is right again on the frame it shows. Code that needs the place of a hidden
+ * object uses getWorldPosition(), which always works it out.
+ */
+export function refreshMatrices(o, force = false) {
+  if (!o.visible) { o.matrixWorldNeedsUpdate = true; return; }
+  if (o.isAsleep && !force && !o.matrixWorldNeedsUpdate) return;
+  if (o.matrixAutoUpdate) o.updateMatrix();
+  let f = force;
+  if (o.matrixWorldNeedsUpdate || force) {
+    if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+    else o.matrixWorld.copy(o.matrix);
+    o.matrixWorldNeedsUpdate = false;
+    f = true;
+  }
+  const c = o.children;
+  for (let i = 0, n = c.length; i < n; i++) refreshMatrices(c[i], f);
 }
 
 /** V_44: names of frozen objects whose stored matrix no longer matches their position, rotation or scale. */

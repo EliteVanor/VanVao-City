@@ -1,9 +1,9 @@
 // V_78: the page side of the easy start: the "Dễ chịu" settings block, the guide's chip and hand, controller
 // menus, and keeping the phone awake. Rules: settings-logic.js, gamepad-logic.js, world3d-guide-logic.js.
-import { nextFocus } from './gamepad-logic.js?v=85';
-import { wantsAwake } from './settings-logic.js?v=85';
-import { SOUNDS, addCaption } from './captions-logic.js?v=85';
-import { glyphSvg } from './touch-icons.js?v=85';
+import { nextFocus } from './gamepad-logic.js?v=86';
+import { wantsAwake } from './settings-logic.js?v=86';
+import { SOUNDS, addCaption } from './captions-logic.js?v=86';
+import { glyphSvg } from './touch-icons.js?v=86';
 
 const FOCUSABLE = 'button, [role="button"], a[href], input, select, textarea, [tabindex="0"]';
 
@@ -41,6 +41,8 @@ export function createComfortUi({ $, getWorld, isTouchLayout, setPhoneOpen, togg
   });
   // iPhones have no vibration for web pages: no switch that does nothing.
   $('w3d-set-buzz').hidden = typeof navigator.vibrate !== 'function';
+  // Phones have one fixed view (V_86).
+  $('w3d-set-quality').hidden = window.matchMedia('(pointer: coarse), (max-width: 760px)').matches;
   // Only iPhones and iPads have `standalone`: there a home-screen app does not share the browser's storage.
   $('w3d-save-home').hidden = navigator.standalone !== false;
 

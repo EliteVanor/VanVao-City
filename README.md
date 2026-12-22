@@ -49,6 +49,7 @@ Một hòn đảo ven biển: **16 quận**, **200 tòa nhà**, biển, núi, đ
 - 🎤 **Karaoke.** Cầm mic ở quán Karaoke Đèn Lồng hay phòng karaoke nào cũng được: 3 bài tự viết, 2 mức, bấm đúng nhịp thì mèo hát thành giai điệu.
 - 🪧 **30 bảng gỗ mặt mèo.** Nấp trong hẻm, trên nóc nhà và ngoài cầu gỗ. Chạy hay phóng xe xuyên qua là vỡ, mỗi bảng 💵 50. Bản đồ chỉ đánh dấu bảng ở khu bạn đã ghé.
 - 💫 **Nhả drift là vọt.** Giữ drift trong cua: khói xanh là nạp cấp 1, khói cam là cấp 2. Nhả ra xe vọt thêm 18% hoặc 30%. Đâm tường là mất.
+- 🪶 **Nhẹ trên laptop.** Game tự chọn độ nét và độ xa cho vừa máy bạn. Muốn tự chỉnh: MeoOS > Đài > Dễ chịu > Hình ảnh, chọn Nhẹ hoặc Đẹp.
 - 🛋️ **Dễ chơi cho mọi người.** Lần đầu vào có 5 bước chỉ đường, làm xong là có tiền. MeoOS > Đài > Dễ chịu: chữ và nút to tới 130%, tay trái, bớt rung, tự nhấn ga, chữ thay cho tiếng động, và **Chơi yên bình** (không cảnh sát, không mất máu).
 - 🏅 **Sổ Tay Thành Phố.** 65 mục tiêu (179 nấc) từ lái xe, câu cá tới quậy phá: xong nấc nào nhận tiền nấc đó, đủ bộ là có danh hiệu để đeo và ký lên ảnh MeoGram.
 - 📷 **Album ảnh.** 25 tấm phải chụp cho bằng được: 14 nơi nổi tiếng và 11 khoảnh khắc (cầu vồng, tia sét, mèo vàng, xe cháy...). Khung ngắm báo khi đúng góc, chụp xong nhận tiền.

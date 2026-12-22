@@ -60,6 +60,30 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 
 **Not checked:** whether the numbers fit a normal week of play. They are set from the steps in the city book, not from real players.
 
+### V_86: smooth on a laptop
+
+The owner, on Dec 22: the game is too laggy, most of all on a laptop. All past tuning went to phones: a laptop drew four times a phone's pieces, 5.2 million pixels a frame on a 2x screen, and every shadow again each frame over 300 m. The rule that lowers sharpness only woke up under about 38 frames a second.
+
+- **One table of views** (`js/world3d-view-logic.js`): phone, light, smooth, nice. A laptop starts on smooth: half the pixels, the far city in the haze from 690 m, small things and outlines fade sooner.
+- **It keeps itself smooth.** Frames late for 1.5 s: fewer pixels if the picture is the slow part, less city if our own code is. The choice is remembered for next time. A new setting, "Hình ảnh", can fix it to light or nice.
+- **Shadows** every second frame, from things near you only.
+- **Crayon batch** (`js/world3d-crayon-batch.js`): hundreds of loose crayon parts and their outlines (cars, street people, stalls, rides, boats) go to the graphics chip in a few draws.
+- **Things that never move sleep:** their positions are no longer worked out again each frame (about 13,000 objects before).
+- `tools/measure.cjs` counts all of this for a laptop and a phone, on any version.
+
+**Measured** (1440×900 at 2x, this machine, no real graphics chip):
+
+| | V_85 | V_86 |
+|---|---|---|
+| Pixels a frame | 5.2 million | 2.6 million |
+| Draws at spawn / street / park / beach | 1443 / 1381 / 1444 / 1220 | 517 / 482 / 502 / 423 |
+| Shadow draws at spawn | 399, every frame | 54, every second frame |
+| CPU time a frame in the drive, median | 27.6 ms | 10.7 ms |
+
+**Changed from the plan:** the plan had ruled out `BatchedMesh`. It is used here for separate moving parts, not in place of merged buildings. The rest of the plan now puts smooth and light first (see the top of `rounds-plan.md`).
+
+**Not checked:** a real laptop's graphics chip, so there is no number for frames per second. The old look is one setting away.
+
 ## Round 3, extra versions (Dec 22 2026)
 
 These come from the "If time is left" list of the plan.

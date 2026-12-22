@@ -3,14 +3,14 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { BOOST } from './world3d-drift-logic.js?v=85';
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=85';
+import { BOOST } from './world3d-drift-logic.js?v=86';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=86';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=85';
+} from './world3d-city-logic.js?v=86';
 import {
   VIETNAM_WORLD_BOXES, VIETNAM_DISTRICTS, VIETNAM_PLATFORMS, VIETNAM_BUILDING_SPECS, resolveVietnamCollisions,
-} from './world3d-vietnam-logic.js?v=85';
+} from './world3d-vietnam-logic.js?v=86';
 
 export const WORLD = {
   minX: -320,
@@ -1822,73 +1822,9 @@ export function hiddenNpcStep(saved, dt, hidden) {
 
 export const DETAIL_CULL = {
   maxRadius: 2.5,
+  midRadius: 9, // V_86: up to here a piece twice as big is drawn twice as far
   maxGroupM: 16, // V_72: a prop or scenery group this big or smaller merges its small parts
-  desktopDist: 170,
-  // V_21: phones favour smooth frames over far detail (was 125 / 115 / 60).
-  mobileDist: 75,
-  // Street people (about 10 parts each) are hidden past these distances.
-  desktopPeopleDist: 165,
-  mobilePeopleDist: 70,
-  // V_19: crayon ink outlines past these distances turn into sub-pixel black specks, so they are hidden.
-  desktopInkDist: 140,
-  mobileInkDist: 40,
-  // V_21: whole vehicles past these distances are skipped.
-  desktopCarDist: 240,
-  mobileCarDist: 120,
 };
-
-/** V_21: the 3D facade kits are built within `near` metres and freed past `drop`. */
-export const BUILDING_LOD = {
-  desktop: { near: 150, drop: 230, buildBudgetMs: 4 },
-  mobile: { near: 85, drop: 140, buildBudgetMs: 3 }, // V_39: kit build time a frame may spend (one always runs)
-};
-
-/** V_21: how far a phone sees. The sky dome (radius 960) is scaled to sit inside the far clip. */
-export const PHONE_VIEW = { fogScale: 0.5, fogFarMax: 560, cameraFar: 620, skyScale: 0.58 };
-
-/** Fog range for this device: phones get a nearer fog so the far clip can come in with it. */
-export function fogForDevice(near, far, isMobile = false, view = PHONE_VIEW) {
-  if (!isMobile) return { near, far };
-  const f = Math.min(far * view.fogScale, view.fogFarMax);
-  return { near: Math.min(near * view.fogScale, f * 0.5), far: f };
-}
-
-/** True when a vehicle at squared distance `distSq` from the camera should be drawn. */
-export function isVehicleInRange(distSq, isMobile = false) {
-  const d = isMobile ? DETAIL_CULL.mobileCarDist : DETAIL_CULL.desktopCarDist;
-  return distSq < d * d;
-}
-
-/** True when an ink outline at squared distance `distSq` should still be drawn. */
-export function isInkInRange(distSq, isMobile = false) {
-  const d = isMobile ? DETAIL_CULL.mobileInkDist : DETAIL_CULL.desktopInkDist;
-  return distSq < d * d;
-}
-
-/**
- * Render settings per device (V_19). Phones get MSAA (cheap on tile GPUs), a sharper pixel ratio
- * floor, and a tight shadow box around the player so the shadow pass draws far fewer buildings.
- */
-export function renderProfile(isMobile, devicePixelRatio = 1) {
-  const dpr = devicePixelRatio > 0 ? devicePixelRatio : 1;
-  // V_21: phones cap at 1.5 (about half the pixels of 2) so frames stay smooth; the floor stays 1.
-  const maxRatio = Math.min(dpr, isMobile ? 1.5 : 2);
-  return {
-    antialias: true,
-    maxRatio,
-    minRatio: Math.min(maxRatio, isMobile ? 1 : ADAPTIVE_RES.minRatio),
-    shadowMap: 1024,
-    shadowHalf: isMobile ? 55 : 150,
-    shadowBias: -0.0006,
-    shadowNormalBias: 0.05,
-  };
-}
-
-/** True when a small prop at squared distance `distSq` should still be drawn. */
-export function isDetailInRange(distSq, isMobile = false) {
-  const d = isMobile ? DETAIL_CULL.mobileDist : DETAIL_CULL.desktopDist;
-  return distSq < d * d;
-}
 
 /**
  * Adaptive resolution: when frames stay slow, render fewer pixels; when they stay fast, go back up.
@@ -3114,7 +3050,7 @@ export function clampDt(dt, max = 0.05) {
 }
 
 // V_32: room codes live with the other co-op trust rules (one source of truth).
-export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=85';
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=86';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [

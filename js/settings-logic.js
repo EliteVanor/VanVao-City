@@ -13,6 +13,7 @@ export const COMFORT = new Map(Object.entries({
   autoGas: [false, true],          // touch: the car drives by itself, the thumb only steers
   buzz: [true, false],             // phone vibration
   captions: [false, true],         // V_79: words and an arrow for sounds that matter
+  quality: ['auto', 'light', 'nice'], // V_86: laptops: how much city to draw (world3d-view-logic.js)
 }));
 
 /** Settings from anything (a save, a pasted code, nothing at all). */

@@ -3,11 +3,12 @@
 // The rules are pure in world3d-wreck-logic.js; world3d.js and world3d-combat.js call the hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=85';
-import * as W from './world3d-wreck-logic.js?v=85';
-import * as PL from './world3d-police-logic.js?v=85';
-import { wreckChange, carBoomAllowed } from './world3d-carsync-logic.js?v=85';
-import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=85';
+import * as audio from './audio.js?v=86';
+import * as W from './world3d-wreck-logic.js?v=86';
+import { wakeStatic } from './world3d-batch.js?v=86';
+import * as PL from './world3d-police-logic.js?v=86';
+import { wreckChange, carBoomAllowed } from './world3d-carsync-logic.js?v=86';
+import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=86';
 
 const WR = W.WRECK_RULES;
 const CHAR_MAT = new THREE.MeshLambertMaterial({ color: '#2d2926' });
@@ -436,6 +437,7 @@ export class Wrecks {
     if (!remote) this.w.note?.('props');
     pr.st = k.p;
     pr.item.down = true;
+    if (pr.obj?.isAsleep) wakeStatic(pr.obj); // V_86
     pr.onDown?.(true);
     this.stats.knocked++;
     if ((this._knockCd || 0) <= 0) { audio.play(pr.kind === 'kiosk' || pr.kind === 'signal' ? 'crash' : 'bonk'); this._knockCd = 0.12; }

@@ -2,32 +2,34 @@
 
 One plan for every round from Dec 21 2026 to **Dec 25 2026, 19:00 UTC (11 AM in Vancouver)**. A round starts every 5 hours. Each round builds on the ones before it.
 
+**The owner's direction, Dec 22 (this comes before everything below):** "the game is getting too laggy. I want it to be extremely smooth, lightweight, best gameplay and feel." The lag shows most on a **laptop**. The **2D game is not touched**: every change stays in the 3D city (the one exception is the shared `?v=` number in imports).
+
+What that changed in this plan:
+
+- Every round now ends **as light as it began, or lighter**, measured on the laptop view first (`tools/measure.cjs`).
+- Half of every round is speed or feel. A round adds one new thing, not two or three.
+- Round 5 is about laptops and load weight. Round 6 is driving and walking feel, with a small garage. Round 11 is "no hitches" (rescue jobs moved to "If time is left"). Round 17 is laptop controls (the 2D arena ladder is gone).
+- All 2D work is out: the ladder, the new prize animation, the 2D files in the load work.
+
 How to use this file in a round: read "Every round, in order", then your round's section, then "Limits". The section names the functions to change, the numbers to start from and the checks to pass. Where this file and a scheduled message differ, this file wins.
 
 ```
- FOR EVERYONE          THINGS TO DO              PEOPLE                 TOGETHER              STEADY
- ────────────          ────────────              ──────                 ────────              ──────
- R3 Easy start ──────▶ R4 Challenges ─stars──┐
-      │ settings             │ courses       ▼
-      │ and pad              │            R6 Garage ──your car──┐
-      ▼                      │                                  ▼
- R5 Light phones             │            R7 Kitchen ─dishes─▶ R8 Neighbours
-      │ low mode             │                 │                 │ residents
-      │                      │                 │                 ├───────────▶ R12 Stories
-      │                      │                 │                 │
-      │   R9 Noel ─festival parts──────────────┼─────────────────┼───────────▶ R15 Tet
-      │                      │                 ▼                 ▼
-      │                      └──────────▶ R10 Party games    R16 Home and friends
-      │                                        │ lobby
-      │                                        ├──▶ R13 Table games
-      │                                        └──▶ R11 Rescue jobs
-      │                   R14 Camera studio (uses the photo album, V_73)
-      │                   R17 2D arena ladder (uses V_76)
+ SMOOTH AND LIGHT        FEEL                    ONE NEW THING                    TOGETHER
+ ────────────────        ────                    ─────────────                    ────────
+ V_86 laptop view ─────▶ R6 Drive and walk ────▶ R7 Kitchen ─dishes─▶ R8 Neighbours ──▶ R12 Stories
+      │ budget                │ + small garage        │                   │
+      ▼                       │                       ▼                   ▼
+ R5 Light everywhere          │                  R10 Party games     R16 Home and friends
+      │ far city, load        │                       │ lobby
+      ▼                       │                       └──▶ R13 Table games
+ R11 No hitches               │                  R9 Noel ─festival parts──▶ R15 Tet
+      │ long frames, memory   ▼                  R14 Camera studio
+      │                  R17 Laptop controls
       ▼
  R18 Code health ──▶ R19 Polish and balance ──▶ R20 Hand over
 ```
 
-An arrow means "the next round uses this part". R3 comes first because every later screen must follow its text size, button and controller rules. R5 comes early because later rounds spend the frame time and download size it frees. R9 comes before R15 because Tet reuses the festival parts that Noel builds. R9 ships on Dec 23, before Christmas. Tet 2027 is on February 6.
+An arrow means "the next round uses this part". The left column comes first: it sets the budget that every round to its right must keep. R9 comes before R15 because Tet reuses the festival parts that Noel builds. R9 ships on Dec 23, before Christmas. Tet 2027 is on February 6.
 
 ## Status
 
@@ -36,20 +38,20 @@ An arrow means "the next round uses this part". R3 comes first because every lat
 | 1 | done | taxi | Taxi shift, call my car | adults, short sessions | PR #76 |
 | 2 | Dec 21 22:25 | city book and more | V_72 book, V_73 album, V_74 fishing, V_75 night, V_76 arena feel, V_77 sky rings | all | merged, PRs #77 to #82 |
 | 3 | Dec 22 03:10 | `easy-start` | First five minutes, comfort settings, controller, install | new players, 50+, kids | shipped, V_78 to V_81 |
-| 4 | Dec 22 08:10 | `street-challenges` | Drift boost, 3-star driving | teens, drivers | shipped, V_82 to V_85 |
-| 5 | Dec 22 13:10 | `light-phones` | Low mode, smaller first load, offline | cheap Android, slow network | planned |
-| 6 | Dec 22 18:10 | `my-garage` | Own, tune, paint cars. **Plan review 1** | teens, collectors | planned |
+| 4 | Dec 22 08:10 | `street-challenges` | Drift boost, 3-star driving | teens, drivers | shipped, V_82 to V_85, and V_86 smooth on a laptop |
+| 5 | Dec 22 13:10 | `light-everywhere` | Far city in a few draws, smaller load, offline | laptops, then cheap phones | planned |
+| 6 | Dec 22 18:10 | `drive-feel` | Driving, walking and camera feel, a small garage. **Plan review 1** | everyone | planned |
 | 7 | Dec 22 23:10 | `street-kitchen` | Cook and deliver | adults, families, overseas Vietnamese | planned |
 | 8 | Dec 23 04:10 | `neighbours` | 12 residents, favours | cozy players, 30+ | planned |
 | 9 | Dec 23 09:10 | `noel` | Christmas in Saigon, festival parts | all | planned |
 | 10 | Dec 23 14:10 | `party-games` | Co-op games with a lobby. **Plan review 2** | friends, teens, kids | planned |
-| 11 | Dec 23 19:10 | `rescue-jobs` | Fire, ambulance, police work | kids, job players | planned |
+| 11 | Dec 23 19:10 | `no-hitches` | No long frame, steady memory, an hour of play | laptops, old phones | planned |
 | 12 | Dec 24 00:10 | `stories` | 4 short stories with choices | adults, overseas Vietnamese | planned |
 | 13 | Dec 24 05:10 | `table-games` | Ô ăn quan, caro, cards on the sidewalk | 50+, puzzle players | planned |
 | 14 | Dec 24 10:10 | `camera-studio` | Poses, clips, sharing. **Plan review 3** | teens, creators | planned |
 | 15 | Dec 24 15:10 | `tet` | Tet flower street and games | all, overseas Vietnamese | planned |
 | 16 | Dec 24 20:10 | `home` | Your home, visits, quick phrases | cozy players, friends | planned |
-| 17 | Dec 25 01:10 | `arena-ladder` | 2D ladder and a new prize animation | 2D fans | planned |
+| 17 | Dec 25 01:10 | `laptop-controls` | Mouse, keyboard, trackpad and pad feel in the city | laptop players | planned |
 | 18 | Dec 25 06:10 | `code-health` | Review, split `world3d.js`. **Plan review 4** | the owner | planned |
 | 19 | Dec 25 11:10 | `polish` | Full play-through, balance | all | planned |
 | 20 | Dec 25 16:10 | `hand-over` | Short. Merge, summary, stop by 18:45 | the owner | planned |
@@ -63,9 +65,9 @@ Branches are `V_<next free number>-<name>`. A round that finishes early ships an
 3. **Check the ground.** `grep` the functions named in the section. If one moved, use the new place and correct this file.
 4. **Write the checks first.** Turn "Done when" into tests before the feature.
 5. **Build from the top of the list.** Rules go in a pure `*-logic.js` file with unit tests. The runtime gets its own file. `js/world3d.js` only gets a call in `_step`, a hook, and an entry in `_moverSkip` if it moves.
-6. **Look at it.** Screenshots on phone portrait (390×844), phone landscape, small Android (360×740) and PC. Open them.
+6. **Look at it.** Screenshots on a laptop (1440×900) and before and after side by side, phone portrait (390×844), phone landscape, small Android (360×740) and PC. Open them.
 7. **Player check** (table below). Do the rows that the round touches.
-8. **Measure.** `_step` time and draw calls against the last round. Write both in the log.
+8. **Measure.** `node tools/measure.cjs <url> laptop phone`, on this round's start and on its end, one after the other on a quiet machine. Both go in the log. Over the budget: take something out before shipping.
 9. **Ship.** `?v=` everywhere, README (VI and EN) if a number changed, a line in `CLAUDE.md`, PR, and merge when unit, e2e, co-op and CI pass.
 10. **Log.** Built, measured, not checked, real time spent. Update the status table. Move cut items to the next round.
 
@@ -79,7 +81,7 @@ Rounds 6, 10, 14 and 18 start with a **plan review** of at most 20 minutes, befo
 ### How much fits
 
 - A round has 5 hours. CI, local e2e, co-op and one repair take about 1.5 hours.
-- Size: a main part (2 to 3 pieces), a second part (1 piece) and a speed or repair part (half a piece). A piece is a feature with rules, screen, sound, tests, like the taxi shift.
+- Size: one speed or feel part (2 pieces) and one new thing (1 to 2 pieces). A piece is a feature with rules, screen, sound, tests, like the taxi shift.
 - Measured: one piece took about 45 minutes in round 1. Round 2 fit six versions, then the owner's 5-hour usage limit ran out at 23:19 UTC. The limit is shared by three sessions, so do not make rounds bigger than this.
 - Early: take the next item from "If time is left". Late: cut from the bottom, never the tests.
 - Stop building 90 minutes before the next round.
@@ -125,7 +127,7 @@ What the numbers say:
 | PC and pad | Keyboard only, then a fake gamepad | Every new action has a key and a pad button |
 | Calm | Reduced motion and calm mode on | No shake, no roll, no police |
 
-**Open question for the owner:** the repo rule says the UI is Vietnamese. An English option would open the game to P7 and P8. If the owner says yes, it takes round 17 (HUD, MeoOS, tasks and first steps, about 680 lines of text in the five main files and more in the others, a `t(key)` table) and the arena ladder moves to "If time is left". Until then, R3 makes the start readable without words.
+**English option:** not planned. The UI stays Vietnamese unless the owner asks, and then only for the 3D city.
 
 ## Similar games: what works, what does not
 
@@ -196,7 +198,7 @@ The round that builds a part owns its shape. A later round may add to it, but do
 | Challenges and stars: `js/world3d-challenge-logic.js` | V_77 | `KINDS`, `CHALLENGES` `{ id, kind, gates, goals: [1★,2★,3★] }`, `starsFor`, `settle`, saved as `w3d-stars` | R4, R6, R10 |
 | Comfort settings: `js/settings-logic.js` | R3 | `{ text, buttons, side, shake, calm, buzz }`, `cleanSettings`, `world.setComfort(s)`, saved as `comfort` | all |
 | Controller: `js/gamepad-logic.js` | R3 | `readPad(pad, prev)` gives `{ move, look, gas, brake, pressed }` | all |
-| Quality: `js/quality-logic.js` | R5 | `pickQuality(samples)` gives `low`, `mid`, `high`. `world.quality` | R9, R15 |
+| How much city to draw: `js/world3d-view-logic.js`, `js/world3d-view.js` | V_86 | `VIEWS` (phone, light, smooth, nice), `world.view.v`, `stepKeeper`, setting `quality` | all |
 | Your cars: `js/world3d-garage-logic.js` | R6 | `{ carId: { paint, engine, grip, nitro } }`, `tunedSpec(spec, owned)`, saved as `w3d-garage` | R7, R10 |
 | Orders: `js/world3d-kitchen-logic.js` | R7 | `{ dish, steps, patience }`, `stepOrder`, `rateOrder` | R8, R10, R15 |
 | Friendship: `js/world3d-neighbour-logic.js` | R8 | `{ residentId: { hearts, lastDay } }`, saved as `w3d-neighbours` | R12, R15, R16 |
@@ -212,9 +214,20 @@ Rules for every part:
 
 ## Limits every round keeps
 
-- iPhone 15 Pro Max: 95% of frames at or under 33.3 ms. The last bench cards show 23 to 27 ms. Only the owner's phone can confirm this.
-- Draw calls in iPhone emulation: spawn 409, street 435, park 515 (round 2). Each round may add 20 at most in a segment. Total ceiling: 600.
-- `_step` average: 1.65 ms here at V_75. Ceiling 2.5 ms.
+Budget, measured with `tools/measure.cjs` at V_86. It counts what the graphics chip gets and times our own code. It cannot tell frames per second: this machine has no real graphics chip.
+
+| Laptop, 1440×900 at 2x | V_85 | V_86 | No round goes over |
+|---|---|---|---|
+| Pixels a frame | 5.2 million | 2.6 million | 2.6 million |
+| Draws at spawn, street, park | 1443, 1381, 1444 | 517, 482, 502 | 520 |
+| Most draws in any direction | 2099 | 800 | 800 |
+| Shadow draws | about 400, every frame | about 50, every second frame | 60 |
+| CPU time a frame in the drive, median | 27.6 ms | 10.7 ms | 11 ms, and compare with the start of the round |
+
+- A new thing that adds draws takes as many out. Anything with a plain crayon fill joins the crayon batch (`js/world3d-crayon-batch.js`), what stands still sleeps (`putToSleep`).
+- iPhone 15 Pro Max: 95% of frames at or under 33.3 ms. Only the owner's phone can confirm this.
+- `_step` average ceiling 2.5 ms. No single frame over 33 ms caused by our code in the drive.
+- The 2D game's files do not change. A change to a shared file needs a reason in the log.
 - No new shader linked during play, no idle fetches, no new asset over 300 KB, no voices, no new real light.
 - Phones get no new permanent button. New actions use the action button, the dock or MeoOS.
 - No accounts, no typed chat, no ads, no paid money, no tracking. This also keeps kids safe.
@@ -265,43 +278,39 @@ Rules for every part:
 
 **Cut first:** 10 of the 30 boards, then one course.
 
-## Round 5: light phones
+## Round 5: light everywhere
 
-**Goal:** the game starts fast and stays smooth on a cheap phone and slow data. **For:** P1, P2, P11. This round has no new content on purpose.
+**Goal:** the city is light to draw far away, light to load, and starts at once the second time. **For:** laptops first, then P1, P2, P11. No new content, on purpose.
 
-1. **Measure first** (half). A table in the log: bytes and requests until the first control, time to first control at 4G (9 Mb/s, 170 ms) and slow 3G, `_step`, draw calls, triangles, texture memory (`renderer.info`), at spawn, street, park and Hạ Long (654 to 753 draw calls in V_77, the heaviest spot seen), with CPU slowed 1, 4 and 6 times. Tool: a script in `tools/measure.cjs` that later rounds run again.
-2. **Low mode** (main). `js/quality-logic.js`: `pickQuality` watches 8 s of frame times after the start and picks `low`, `mid` or `high`. It may step down again later, and steps up only on a new visit. The settings show Tự động, Nhẹ, Đẹp.
-   - Low: shadows off (a blob under cars and people), half the crowd and traffic (`CROWD` target, traffic list), building LOD distance × 0.7, fewer particles (`FX_RATE`), pixel ratio cap 1.25, no water ripples.
-   - Change nothing that a friend in co-op depends on: the host's people and cars stay the same.
-3. **Smaller first load** (main). Look at what is loaded before the first control. Candidates: `prize-1000.mp4` (24.7 MB, must never load before the prize), fonts limited to the letters used, `social.png` (357 KB, for link previews only), the 2D game's files when the player goes straight to the city. Target: 30% fewer bytes or, if they are already small, write that down and move on.
-4. **Offline** (second). `sw.js`: files with `?v=` from the cache, `index.html` from the network with the cache as fallback, old versions deleted, the video never cached. A new version loads on the next visit and never in the middle of play. Ask for `navigator.storage.persist()` after the first prize or 10 minutes. Test that a broken service worker cannot lock a player in: an unregister path in `index.html`.
-5. **three.js r188** (only if time is left). On its own branch, with the pictures from round 2 compared.
+1. **Far city** (main). Past the kit distance a building still costs 2 to 5 draws: its walls (own texture), its signs, its glow boxes. Paint the far walls and signs of all 202 buildings into a few shared pictures at start (2048 px, 128 to 256 px a wall) and draw far buildings through one more batch. `setNear` swaps a building between its near and far look. The glow boxes share a few brightness groups. Target: 517 draws at spawn become 350.
+2. **Smaller first load** (main). A table in the log first: bytes, requests and long tasks until the first control. Then the biggest three. The prize video (24.7 MB) must never load before the prize. Three.js and the world modules are the suspects for long tasks: build the city in slices so the start screen never freezes. The 2D game's files stay as they are.
+3. **Low view for phones** (second). The `light` view of V_86 for phones too, chosen by the same keeper, with the same setting. Nothing that a friend in co-op depends on may change.
+4. **Offline** (half). `sw.js`: files with `?v=` from the cache, `index.html` from the network with the cache as fallback, old versions deleted, the video never cached. Test that a broken service worker cannot lock a player in: an unregister path in `index.html`.
 
 **Done when**
-- At 6 times slower CPU, low mode has at least 30% less frame time than high in the same drive.
-- With the network off, a second visit reaches the city.
-- A test loads version A, then serves version B, and gets B on the next load.
-- The co-op test passes with one tab on low and one on high.
+- The budget table has new, lower numbers, and side by side pictures look the same at 100 m and more.
+- No task over 200 ms after the first picture, on this machine.
+- With the network off, a second visit reaches the city. Version A, then B, gives B on the next load.
 
-**Cut first:** item 5, then fonts.
+**Cut first:** offline, then the low view for phones.
 
-**Risk:** a service worker bug can keep players on an old version. If the update test is not solid, ship without item 4.
+**Risk:** a service worker bug can keep players on an old version. If the update test is not solid, ship without it.
 
-## Round 6: my garage
+## Round 6: drive and walk feel
 
-**Goal:** money and stars have a use, and your car is yours. **For:** P3, P9. **Starts with plan review 1.** **Needs:** stars (R4).
+**Goal:** moving is fun by itself. **For:** everyone. **Starts with plan review 1.**
 
-1. **Own cars** (main). `mint-garage` and `turbo-garage` sell 12 of the 54 models, through the existing shop panel. A bought car is saved. Call-my-car (`callMyCar`, `VALET`) brings it. It respawns after a wreck for 💵 50.
-2. **Tuning** (main). Engine, grip and nitro, 3 levels each. `tunedSpec` returns a changed copy of the vehicle spec: +4, +8, +12% at most. Level 3 needs 6, 15 and 30 stars. The challenge goals must still need skill: run R4's test with a fully tuned car and check that 3★ is not free on all of them.
-3. **Look** (second). Paint per car (💵 80, as now, plus the colors from the smash boards), stripes, roof sign, underglow (an additive plane, no light), 4 horns. The repaint function in `js/world3d-art.js` (line 1518) already works live and in co-op.
-4. **Prices** (half). A script `tools/income.mjs` computes 💵 per 10 minutes for tasks, taxi, fishing, challenges. Then: first car after about 20 minutes, all 12 after about 8 hours.
+1. **Measure the feel** (half). Frames from a key or a stick to the first visible move, for walking, jumping, steering, braking and the camera. Write them down. Two frames is the target.
+2. **Driving** (main). Weight shift in the body (lean, squat, dive), a steering curve per car class, a handbrake turn that is easy to start and easy to catch, a softer edge when you scrape a wall instead of a dead stop. Rules in `js/world3d-logic.js` (`stepVehicle`, `smoothSteer`, `steerGrip`). The challenge times of R4 must still be possible: its tests run.
+3. **Walking and camera** (main). Quick start and stop, a jump that forgives (a press just before landing counts, and just after a ledge), a camera that never cuts through a wall and never lags behind a turn.
+4. **Small garage** (second). Own up to 12 cars, one tuning step each (`tunedSpec`), paint with the colours from the smash boards (`boardPaints` in `js/world3d-boards-logic.js`, owed since V_83). No new model, no new draw.
 
 **Done when**
-- A bought, painted, tuned car survives a reload, a save code, a wreck and a co-op session. The friend sees its paint.
-- Speeds with tuning match the table within 2%.
-- The income table is in the log and the prices follow it.
+- The input table is at two frames or less for every row.
+- 10 minutes of scripted driving has no dead stop on a scrape and no camera inside a wall.
+- A bought, painted car survives a reload, a save code, a wreck and a co-op session.
 
-**Cut first:** horns, then underglow.
+**Cut first:** tuning, then paint.
 
 ## Round 7: street kitchen
 
@@ -370,24 +379,20 @@ Note: the home you can buy moved to R16, so this round is about people only.
 
 **Cut first:** prop hunt, then the QR code.
 
-## Round 11: rescue jobs
+## Round 11: no hitches
 
-**Goal:** the fire truck, the ambulance and the police car are jobs, not decoration. **For:** P4, P5, and anyone who likes Wobbly Life's "honest work". **Needs:** parked vehicles in the station bays (V_16).
+**Goal:** an hour of play is as smooth as the first minute. **For:** laptops, P2, P11.
 
-1. **Shift from the station** (main). Get in a station vehicle in your own shift: no theft stars. A call comes with a place and a soft timer. Three calls make a shift, then an end screen with stars, like the taxi. New task kinds in `js/world3d-tasks.js`.
-2. **Three jobs** (main).
-   - Fire: 1 to 4 fires on a front (the `FX_KINDS` smoke and flames), the water cannon is aimed like a gun with infinite ammo, a cat to save on the roof.
-   - Ambulance: collect a person, drive softly (the taxi comfort rule) but fast. The siren makes traffic give way.
-   - Police: stop a runaway car by staying within 8 m for 4 s, or guide lost ducks across the road. No shooting needed.
-3. **Never the same twice** (second). Place, weather, time and one odd detail (a wedding, a buffalo, a power cut) change. 12 details.
-4. **Siren** (half). Traffic slows down and moves right in front of any siren.
+1. **Find every long frame** (main). A recorder in `?perf=1` keeps the worst 20 frames with what ran in them (kit builds, first sight of a texture, a shop opening, a save, a garbage collection). Drive, fly, enter ten rooms, open every MeoOS tab.
+2. **Take them out** (main). Textures go to the graphics chip ahead of time, a few a frame. Kits are built in idle time before you arrive. Saves are written in idle time. No new objects in the per-frame code (`_step`, HUD, minimap).
+3. **Memory** (second). Enter and leave 50 rooms, spawn and drop every event: `renderer.info` and the heap come back to the same numbers.
+4. **HUD cost** (half). The minimap and HUD only touch the page when something changed.
 
 **Done when**
-- Each job can be finished by a script, and by a player in calm mode.
-- 100 generated calls: every place can be reached by road, none is under water or inside a wall.
-- In co-op a friend can ride along and use the water cannon.
+- The 40 s drive in `tools/measure.cjs` has no frame over 16 ms from our code on this machine (V_86: worst 41 ms).
+- After 50 rooms the texture and geometry counts are back within 2%.
 
-**Cut first:** ducks, then the odd details down to 6.
+**Cut first:** HUD cost.
 
 ## Round 12: stories
 
@@ -477,21 +482,20 @@ Big pieces, no timer, undo of the last move against the computer, a rules page m
 
 **Cut first:** the cat.
 
-## Round 17: arena ladder
+## Round 17: laptop controls
 
-**Goal:** the 2D arena, where this game began, gets a reason to return. **For:** P1, P3, P9. If the owner wants the English option, that takes this round.
+**Goal:** the city feels made for a laptop, not a phone game on a big screen. **For:** P9, and the owner.
 
-1. **Ladder** (main). 8 opponents with their own body, habit and weak spot (blocks high, dodges left, charges, copies you). Win: the next one and cash. Rules in `js/game-logic.js`.
-2. **Dodge** (main). The other side of V_76: opponents wind up, you swipe away in time, a perfect dodge slows time for 0.4 s and doubles the next hit.
-3. **One new prize animation** (second).
-4. **Daily fight** (half). One opponent with one odd rule (low gravity, tiny gloves), the same for everyone on that date.
+1. **Mouse and trackpad** (main). Look speed with its own setting, no smoothing lag, no jump when the pointer lock starts, a two-finger scroll for the zoom that does not race. Drag to look still works without the lock.
+2. **Keyboard** (main). Steering with keys ramps like a stick. Every key can be changed. A key card on one press (H), icons first.
+3. **Aim and hits in the city** (second). The feel numbers of round 6, now for shooting: recoil, hit tick, target help for the pad only.
+4. **Windows** (half). Full screen on F, a clean picture at 1280×720 up to 3840×2160, a pause when the tab is hidden.
 
 **Done when**
-- A simple bot beats the first and loses to the last, and a perfect bot beats all 8.
-- The 2D loop stays under 2 ms.
-- `arena-best` saves from V_76 still load.
+- Every action has a key, no key does two things in one place, and changed keys survive a reload.
+- A scripted 180 degree turn lands within 2 degrees with mouse and trackpad steps.
 
-**Cut first:** the daily fight.
+**Cut first:** changing keys.
 
 ## Round 18: code health
 
@@ -529,7 +533,7 @@ Big pieces, no timer, undo of the last move against the computer, a rules page m
 
 In this order. Any round may take the first open one, and marks it here.
 
-1. One new prize animation for the 2D game (also in R17).
+1. **Rescue jobs** (was round 11): fire, ambulance and police shifts from the station bays (V_16). Three calls make a shift, the timer is soft, a siren makes traffic give way. Uses the taxi's end screen and `js/world3d-tasks.js`.
 2. ~~Bầu trời: a storm.~~ Done in round 3 (V_79). No boat drives itself, so boats rock instead of going home.
 3. ~~A bus line with stops that you can ride or drive.~~ Done in round 3 (V_80).
 4. ~~A karaoke room: rhythm with the radio songs.~~ Done in round 4 (V_84).
@@ -550,7 +554,7 @@ Done early in round 2: day and night, photo album, sky rings and sea buoys (V_77
 
 ## Not doing, and why
 
-- `BatchedMesh`, WebGPU or a new engine: big risk. In one [report](https://github.com/mrdoob/three.js/issues/28776) `BatchedMesh` was 30 to 50% slower than merged meshes.
+- WebGPU or a new engine: big risk. (`BatchedMesh` was on this list because one [report](https://github.com/mrdoob/three.js/issues/28776) found it 30 to 50% slower than merged meshes. V_86 uses it for hundreds of separate moving parts, not in place of merged ones. No real graphics chip has measured it yet.)
 - An online leaderboard, accounts, typed chat: the game has no server, and chat is a risk for kids.
 - More districts or guns: the city needs more to do in each place, not more places.
 - Real gambling games or paid money.
