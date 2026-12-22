@@ -30,6 +30,16 @@ function inkCopy(o) {
   return geo;
 }
 
+/** Can anything in here draw itself (or light the street) until the next look? A hidden thing may blink on, a house's details only come with a look. */
+function drawsItself(o) {
+  if (!o.visible && o.userData.lodDetail) return false;
+  if (o.layers.mask && (o.isMesh || o.isLine || o.isPoints || o.isSprite || o.isLight)) return true;
+  for (const c of o.children) if (drawsItself(c)) return true;
+  return false;
+}
+
+const STILL_PER_FRAME = 1200; // parts looked at a frame after a distance check
+
 const M = new THREE.Matrix4();
 const FRUSTUM = new THREE.Frustum();
 
@@ -46,6 +56,7 @@ export class CityMesh extends THREE.BatchedMesh {
     this._ids = new Uint32Array(count);
     this._depth = new Float32Array(count);
     this.nearFirst = false;
+    this.colorTexture = null; // three r170 asks for this name but never sets it, and then works out the shader anew every frame
     this.frustumCulled = false;
     this.sortObjects = false;
     this.matrixAutoUpdate = false;
@@ -118,6 +129,7 @@ export class CityBatch {
     this.renderer = renderer;
     this.still = [];
     this.groups = [];
+    this._next = Infinity; // where the spread-out look at the sleepers is
     this.meshes = [];
     this.paints = new PaintTable();
     this._pics = new Map(); // picture size -> its arrays
@@ -157,12 +169,13 @@ export class CityBatch {
       for (const c of o.children) visit(c);
       const looks = this._looksOf(o);
       if (!looks) return;
-      const part = { o, ink: Boolean(o.isLineSegments), geo: o.geometry, looks, now: null, own: false, cull: this._culled.get(o) || null };
+      const part = { o, ink: Boolean(o.isLineSegments), geo: o.geometry, root, looks, now: null, own: false, cull: this._culled.get(o) || null };
       parts.push(part);
       for (const look of looks) for (const piece of look.pieces) piece.part = part;
     };
     visit(root);
-    if (parts.length) into.push({ root, parts, shown: true });
+    into.push({ root, parts, shown: true });
+    root.batchedWhole = false;
   }
 
   /** What `o` looks like with each of its materials: [{ mat, pieces }], or null when it must draw itself. */
@@ -235,8 +248,6 @@ export class CityBatch {
         if (keep.length !== g.parts.length) { g.parts = keep; again = true; }
       }
     }
-    this.still = this.still.filter((g) => g.parts.length);
-    this.groups = this.groups.filter((g) => g.parts.length);
     for (const g of [...this.still, ...this.groups]) {
       for (const p of g.parts) {
         for (const l of p.looks) {
@@ -322,11 +333,12 @@ export class CityBatch {
     let look = null;
     if (p.o.geometry === p.geo) {
       for (const l of p.looks) if (l.mat === p.o.material) { look = l; break; }
-      if (look && !p.ink) for (const q of look.pieces) if (q.row?.odd) { look = null; break; }
+      if (look && !p.ink && this.paints.anyOdd) for (const q of look.pieces) if (q.row?.odd) { look = null; break; }
     }
     if ((look === null) !== p.own) {
       p.own = look === null;
       p.o.inBatch = !p.own;
+      if (p.own) p.root.batchedWhole = false;
       if (p.own) p.o.layers.enable(0); else p.o.layers.disable(0); // (the ink cull takes over the layer of its lines)
     }
     if (look !== p.now) { if (p.now) this._show(p.now, false); p.now = look; }
@@ -341,7 +353,10 @@ export class CityBatch {
   /** Bring one mesh up to date. `place`: it may have moved. */
   _part(p, place) {
     const look = this._now(p);
-    if (!look) return;
+    if (!look) { // it draws itself, but not farther than the rest
+      if (p.cull) { if (p.cull.shown) p.o.layers.enable(0); else p.o.layers.disable(0); }
+      return;
+    }
     const on = (!p.cull || p.cull.shown) && (!p.ink || p.o.userData.inkShown !== false) && this._visible(p.o);
     this._show(look, on);
     if (on && place) for (const q of look.pieces) q.mesh.place(q.id, p.o.matrixWorld);
@@ -359,17 +374,50 @@ export class CityBatch {
       const place = !g.root.isAsleep;
       for (const p of g.parts) this._part(p, place);
     }
+    if (this._next < Infinity) this._stillSome(STILL_PER_FRAME);
   }
 
-  /** After the distance cull: what stands still only shows, hides or changes its look. */
-  syncStill() {
+  /** After the distance cull: what stands still only shows, hides or changes its look. Spread over a few frames. */
+  queueStill() {
     this.paints.check();
-    for (const g of this.still) for (const p of g.parts) this._part(p, false);
+    this._next = 0;
+  }
+
+  /** The same, all at once. */
+  syncStill() {
+    this.queueStill();
+    this._stillSome(Infinity);
+  }
+
+  _stillSome(budget) {
+    const { still, groups } = this;
+    const all = still.length + groups.length;
+    let left = budget;
+    for (; this._next < all && left > 0; this._next++) {
+      const g = this._next < still.length ? still[this._next] : groups[this._next - still.length];
+      if (this._next < still.length) for (const p of g.parts) this._part(p, false);
+      g.root.batchedWhole = !drawsItself(g.root);
+      left -= g.parts.length + 5;
+    }
+    if (this._next >= all) this._next = Infinity;
+  }
+
+  /**
+   * What three.js has to look through to draw the city: not the sleepers that are wholly in the batch. It walks the
+   * list twice a frame (view and shadows), and most of the 13,000 objects have nothing to draw.
+   */
+  toWalk(children) {
+    const out = (this._walk ||= []);
+    let n = 0;
+    for (const c of children) if (!(c.batchedWhole && c.isAsleep)) out[n++] = c;
+    out.length = n;
+    return out;
   }
 
   /** A sleeper woke up: from now on it is a mover. */
   woke(root) {
     const i = this.still.findIndex((g) => g.root === root);
     if (i >= 0) this.groups.push(...this.still.splice(i, 1));
+    if (this._next < Infinity) this._next = 0;
   }
 }

@@ -1444,6 +1444,7 @@ export class World3D {
       freezeStatic(mesh);
       this._frozenRoots.push(mesh);
       if (mesh.userData?.detailGroup) {
+        mesh.userData.detailGroup.userData.lodDetail = true; // V_87: shown and hidden by _updateBuildingLod only
         this.buildingLodItems.push({
           x: b.x,
           z: b.z,
@@ -4138,6 +4139,7 @@ export class World3D {
         item.near = near;
       }
     }
+    if (force) this.cityBatch?.syncStill(); // a warp: right now, not over the next frames
   }
 
   /** Spawn a lightweight short-lived crayon smoke/spark puff (drift smoke or nitro sparks). */
@@ -5294,6 +5296,7 @@ export class World3D {
     // Pictures go to the GPU a few at a time.
     const textures = new Set();
     this.scene.traverse((o) => { for (const m of [o.material].flat()) if (m?.map?.image && !o.inBatch) textures.add(m.map); });
+    this._shadersWarmed = true;
     await runSliced((function* upload(r) { for (const t of textures) { r.initTexture(t); yield; } }(this.renderer)));
     for (const t of this.cityBatch?.textures() || []) { this.renderer.initTexture(t); await nextTask(); }
   }
@@ -7964,7 +7967,7 @@ export class World3D {
       this._updateBuildingLod(false);
       this._updateDetailCull();
       this._updateInkCull();
-      this.cityBatch?.syncStill();
+      this.cityBatch?.queueStill();
       this._checkSleepers();
     }
 
@@ -8698,7 +8701,10 @@ export class World3D {
     refreshMatrices(this.scene);
     if (this.exteriorGroup.visible) this.cityBatch?.sync();
     this.view.shadows(performance.now(), this._lastSunSnap);
-    this.renderer.render(this.scene, cam);
+    const ext = this.exteriorGroup;
+    const { children } = ext;
+    if (this.cityBatch) ext.children = this.cityBatch.toWalk(children); // for the draw only
+    try { this.renderer.render(this.scene, cam); } finally { ext.children = children; }
   }
 
   _render() {

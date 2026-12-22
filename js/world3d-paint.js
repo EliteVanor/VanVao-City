@@ -13,6 +13,7 @@ export class PaintTable {
     this.rows = new Map(); // material -> row
     this.list = [];
     this.texture = null;
+    this.anyOdd = false;
     this._grow(4);
   }
 
@@ -61,14 +62,16 @@ export class PaintTable {
 
   /** Now and then: a material that changed its nature, or a picture that was painted again. */
   check() {
+    this.anyOdd = false;
     for (const r of this.list) {
       const { m } = r;
       r.odd = paintShape(m) !== r.shape || Boolean(r.pic && (m.map.offset.x || m.map.offset.y));
+      if (r.odd) this.anyOdd = true;
       if (!r.pic || r.odd || m.map.version === r.picVersion) continue;
       r.picVersion = m.map.version;
       const { image } = m.map;
       if (image.width === r.pic.array.w && image.height === r.pic.array.h) r.pic.array.repaint(r.pic.layer, image);
-      else r.odd = true;
+      else r.odd = this.anyOdd = true;
     }
   }
 }

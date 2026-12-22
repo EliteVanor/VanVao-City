@@ -120,11 +120,25 @@ test('V_87 a mesh with one unknown material stays whole and draws itself', () =>
   assert.equal(ext.children[5].layers.isEnabled(0), true);
 });
 
+test('V_87 a repainted car fades out at the same distance as before', () => {
+  const ext = new THREE.Group();
+  const flat = new THREE.MeshBasicMaterial();
+  for (let i = 0; i < 5; i++) ext.add(new THREE.Mesh(new THREE.BoxGeometry(), flat));
+  ext.updateMatrixWorld(true);
+  const [car] = ext.children; const cull = [{ obj: car, shown: true }];
+  const b = runNow(new CityBatch(ext, { movers: [...ext.children], cull, renderer }).build());
+  car.material = new THREE.MeshBasicMaterial({ color: 5 }); b.sync();
+  assert.equal(car.layers.isEnabled(0), true);
+  cull[0].shown = false; b.sync();
+  assert.equal(car.layers.isEnabled(0), false);
+});
+
 test('V_87 the batch finds what a camera sees', () => {
   const box = new THREE.BoxGeometry(1, 1, 1);
   const m = new CityMesh(3, 24, 36, new THREE.MeshBasicMaterial());
   m.nearFirst = true;
   const shape = m.addGeometry(box);
+  assert.equal(m.colorTexture, null, 'else three r170 works out the shader again every frame');
   const at = (x, z) => new THREE.Matrix4().makeTranslation(x, 0, z);
   const ids = [m.addPiece(shape, at(0, -50)), m.addPiece(shape, at(0, 50)), m.addPiece(shape, at(0, -5))];
   const cam = new THREE.PerspectiveCamera(60, 1, 0.1, 200); cam.updateMatrixWorld(true);
@@ -173,4 +187,40 @@ test('V_87 a phone that stays slow draws less city, one on battery saver does no
   assert.deepEqual(pixelRatios('phoneLight', { dpr: 3 }), { max: 1.5, min: 1 });
   for (const k of ['detail', 'ink', 'people', 'cars', 'near', 'drop', 'far', 'half']) assert.ok(VIEWS.phoneLight[k] < VIEWS.phone[k], k);
   for (const v of Object.values(VIEWS)) assert.ok(v.fogFar < v.far && v.near < v.drop);
+});
+
+test('V_87 three.js only walks what still draws itself', () => {
+  const ext = new THREE.Group();
+  const flat = new THREE.MeshBasicMaterial();
+  const roots = Array.from({ length: 5 }, () => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(), flat)); ext.add(g); g.isAsleep = true; return g; });
+  roots[1].add(new THREE.Sprite());
+  const detail = new THREE.Group(); detail.visible = false; detail.userData.lodDetail = true; detail.add(new THREE.Sprite()); roots[2].add(detail);
+  const blink = new THREE.Sprite(); blink.visible = false; roots[3].add(blink);
+  ext.updateMatrixWorld(true);
+  const b = runNow(new CityBatch(ext, { still: roots, renderer }).build());
+  const late = new THREE.Group(); ext.add(late);
+  const walked = () => { const l = b.toWalk(ext.children); return [...roots, late].map((r) => l.includes(r)); };
+  assert.deepEqual(walked(), [false, true, false, true, false, true], 'a name tag, a thing that may blink on, anything new');
+  detail.visible = true; b.syncStill();
+  assert.equal(walked()[2], true, 'near a house');
+  roots[4].children[0].material = new THREE.MeshBasicMaterial(); b.syncStill();
+  assert.equal(walked()[4], true, 'a repainted wall');
+  roots[0].isAsleep = false;
+  assert.equal(walked()[0], true, 'awake: always');
+  assert.equal(ext.children.length, 7, 'the scene itself is untouched');
+});
+
+test('V_87 after a distance check the sleepers are looked at over a few frames', () => {
+  const ext = new THREE.Group();
+  const flat = new THREE.MeshBasicMaterial(); const geo = new THREE.BoxGeometry();
+  const roots = Array.from({ length: 30 }, () => { const g = new THREE.Group(); for (let i = 0; i < 100; i++) g.add(new THREE.Mesh(geo, flat)); ext.add(g); return g; });
+  ext.updateMatrixWorld(true);
+  const b = runNow(new CityBatch(ext, { still: roots, renderer }).build());
+  const shown = () => b.meshes[0].shown.reduce((x, y) => x + y, 0);
+  for (const r of roots) r.visible = false;
+  b.sync(); assert.equal(shown(), 3000, 'nobody asked');
+  b.queueStill();
+  const seen = []; for (let i = 0; i < 4; i++) { b.sync(); seen.push(shown()); }
+  assert.ok(seen[0] > 1500 && seen[0] < 2500, String(seen));
+  assert.equal(seen[3], 0);
 });

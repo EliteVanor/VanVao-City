@@ -2,7 +2,54 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
-## Round 4 (Dec 22 2026): V_82 to V_85
+## Round 5 (Dec 22 2026): V_87
+
+### V_87: light everywhere
+
+Goal: the city is light to draw, on a laptop first, and opens without a freeze. No new content, on purpose.
+
+- **City batch** (`js/world3d-city-batch.js`, before: crayon batch). It now takes almost everything with a plain look: house walls, signs, night glow, car glass, faces, toon parts with a picture. Three ideas make that work:
+  - a small table with the colour, opacity and shine of every material. Code that fades or tints a material works as before;
+  - pictures of one size are layers of one texture (`js/world3d-paint.js`);
+  - a house knows its far and near walls as two looks of one mesh.
+- **three.js walks less.** Things that sleep and are wholly in the batch are left out of the list it goes through twice a frame.
+- **Opening screen.** The city is built in slices (`js/world3d-slices.js`) behind a small road with a car on it. Shaders are linked and pictures are sent to the graphics chip there too, and the screen lifts after the first pictures.
+- **Faster build.** Every matrix of the city was worked out again for each map cell, and the page asked the graphics chip for errors after every picture. Both are gone.
+- **A lighter view for phones.** A phone that stays slow for 4 s at its lowest sharpness draws less city, and remembers it. The setting "Hình ảnh" now shows on phones too (Tự động, Nhẹ). A phone held at 30 a second by its battery saver is left alone.
+
+**Measured** (`tools/measure.cjs`, back to back, no real graphics chip):
+
+| | V_86 | V_87 |
+|---|---|---|
+| Laptop, draws at spawn / street / park / beach | 517 / 482 / 502 / 423 | 158 / 159 / 164 / 145 |
+| Laptop, most draws in any direction | 800 | under 230 |
+| Phone, draws at spawn / street / park | 314 / 303 / 319 | 131 / 134 / 141 |
+| Laptop, CPU a frame in the drive, median (95%) | 6.9 ms (11.3) | 4.5 ms (7.4) |
+| Textures on the graphics chip / shapes, laptop | 555 / 1572 | 256 / 327 |
+| Longest freeze while the city is built | 2.0 s | 0.4 s, behind the moving opening screen |
+
+The first picture itself takes 2 s more here, because the processor paints it. It is behind the opening screen too. A real graphics chip should need far less, but nobody has timed one.
+
+This machine changes speed during the day, so only numbers from the same run may be compared. A later, slower run gave 11.0 and 8.3 ms.
+
+Pictures by day and night from four places: at most 0.27% of the pixels differ clearly, most of them people who stand elsewhere.
+
+**The first load:** 3.65 MB in 119 files before packing, no video. three.js is 0.69 MB of it, `world3d.js` 0.38 MB. Nothing there is worth a round: the wait was the build, not the download.
+
+**Left out**
+
+- Offline (`sw.js`). Scripts and styles are already kept for good by the browser after the first visit, so it would not make the game smoother. A service worker also changes how the 2D game loads, and that part must stay as it is.
+- The three.js update (r170 to r188). The batch reads private fields of `BatchedMesh`, so an update needs its own test round. No reason for it today.
+- Painting far walls into shared pictures (the plan's first idea): the walls use only 14 pictures, tinted. A layer each was simpler and looks the same.
+
+**Learned**
+
+- three.js r170 works out the shader of every `BatchedMesh` again each frame, because it reads `colorTexture` and never sets it. Our mesh sets it to null.
+- `BatchedMesh` checks every piece against the camera by rebuilding its matrix. `CityMesh` keeps a sphere per piece instead.
+
+**Not checked:** a real laptop or phone, and the live site.
+
+## Round 4 (Dec 22 2026): V_82 to V_86
 
 ### V_82: drift boost and stars on the road
 
