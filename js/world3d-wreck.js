@@ -167,7 +167,8 @@ export class Wrecks {
     const k = wreck ? 1.25 : d;
     ch.scale.set(1 + 0.03 * k, 1 - 0.1 * k, 1 - 0.05 * k);
     if (!car.wkTilt) car.wkTilt = (Math.random() < 0.5 ? -1 : 1) * (0.02 + Math.random() * 0.03);
-    ch.rotation.z = car.wkTilt * k;
+    car.dentRoll = car.wkTilt * k; // V_89: the lean of a driven car comes on top
+    ch.rotation.z = car.dentRoll;
   }
 
   _ignite(car) {
@@ -328,6 +329,8 @@ export class Wrecks {
     const h = keepSpot && car.net ? { x: car.net.x, z: car.net.z, y: car.net.y || 0, yaw: car.net.yaw } : car.wkHome;
     Object.assign(car, { x: h.x, z: h.z, y: h.y, yaw: h.yaw, speed: 0, vy: 0, grounded: true, idleS: 0, entryPt: null, wkHitByPlayer: false });
     if (car.mesh?.chassis) { car.mesh.chassis.scale.set(1, 1, 1); car.mesh.chassis.rotation.z = 0; }
+    car.dentRoll = 0;
+    car.body = null;
     car.mesh.root.position.set(h.x, h.y, h.z);
     car.mesh.root.rotation.y = h.yaw;
     if (car.wkFire) car.wkFire.visible = false;

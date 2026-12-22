@@ -35,6 +35,7 @@ export const WORLD_MODULES = [
   'world3d-city-batch.js', 'world3d-paint-logic.js', 'world3d-paint.js', 'world3d-slices.js',
   'world3d-events.js',
   'world3d-facade-logic.js',
+  'world3d-feel-logic.js',
   'world3d-fishing-logic.js',
   'world3d-fishing.js',
   'world3d-gear-logic.js',
