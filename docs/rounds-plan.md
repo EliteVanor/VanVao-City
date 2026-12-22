@@ -35,7 +35,7 @@ An arrow means "the next round uses this part". R3 comes first because every lat
 |---|---|---|---|---|---|
 | 1 | done | taxi | Taxi shift, call my car | adults, short sessions | PR #76 |
 | 2 | Dec 21 22:25 | city book and more | V_72 book, V_73 album, V_74 fishing, V_75 night, V_76 arena feel, V_77 sky rings | all | merged, PRs #77 to #82 |
-| 3 | Dec 22 03:10 | `easy-start` | First five minutes, comfort settings, controller, install | new players, 50+, kids | planned |
+| 3 | Dec 22 03:10 | `easy-start` | First five minutes, comfort settings, controller, install | new players, 50+, kids | shipped, V_78 |
 | 4 | Dec 22 08:10 | `street-challenges` | Drift boost, 3-star driving | teens, drivers | planned |
 | 5 | Dec 22 13:10 | `light-phones` | Low mode, smaller first load, offline | cheap Android, slow network | planned |
 | 6 | Dec 22 18:10 | `my-garage` | Own, tune, paint cars. **Plan review 1** | teens, collectors | planned |
@@ -58,7 +58,7 @@ Branches are `V_<next free number>-<name>`. A round that finishes early ships an
 
 ## Every round, in order
 
-1. **Leftovers.** Merge this session's open PRs that are green. Fix red ones. Look at open PRs and new branches, and leave other people's work alone (`V_67-region-themes`, PR #73, always).
+1. **Leftovers.** Merge this session's open PRs that are green. Fix red ones. Look at open PRs and new branches, and leave other people's work alone (the branch `V_67-region-themes`, always; its PR #73 was merged on Dec 20).
 2. **Read.** `CLAUDE.md`, this file, the last entry of `docs/rounds-log.md`.
 3. **Check the ground.** `grep` the functions named in the section. If one moved, use the new place and correct this file.
 4. **Write the checks first.** Turn "Done when" into tests before the feature.

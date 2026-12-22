@@ -159,7 +159,8 @@ export function cleanLookSens(v) {
  * that is wider, runs the joystick. A thumb that misses the drawn zone still moves the player and
  * never steals the look. `zoneRight` is 0 when there is no joystick (cars).
  */
-export function inStickArea({ x, zoneRight = 0, viewW = 0 }) {
+export function inStickArea({ x: px, zoneRight = 0, viewW = 0, side = 'right' }) {
+  const x = side === 'left' ? viewW - px : px; // V_78: left-handed: the same rule, mirrored
   return zoneRight > 0 && Number.isFinite(x) && x < Math.max(zoneRight, viewW * 0.5);
 }
 

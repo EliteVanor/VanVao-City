@@ -9,8 +9,8 @@ import {
   formatNowPlaying,
   createAcBgmEngine,
   createAmbientSoundscape,
-} from './bgm-ac.js?v=77';
-import { loadJSON, saveJSON } from './storage.js?v=77';
+} from './bgm-ac.js?v=78';
+import { loadJSON, saveJSON } from './storage.js?v=78';
 
 let ctx = null;
 let master = null;

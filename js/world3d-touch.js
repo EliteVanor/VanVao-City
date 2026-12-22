@@ -1,4 +1,4 @@
-import { inStickArea, ghostFingers } from './world3d-touch-logic.js?v=77';
+import { inStickArea, ghostFingers } from './world3d-touch-logic.js?v=78';
 
 // Mobile & Pointer Touch Controls for Mèowami City 3D.
 // Includes floating auto-sprint joystick, multi-style vehicle steering (arrows | wheel | stick)
@@ -15,6 +15,7 @@ export function createTouchController({
   onDoorAction,
   onKioskAction,
   onContextAction,
+  getSide = () => 'right',
 }) {
   const resets = [];
 
@@ -117,12 +118,13 @@ export function createTouchController({
     originY = e.clientY;
     updateJoy(e);
   };
-  /** Right edge of the joystick zone while it is on screen, else 0 (no stick area). */
+  /** Right edge of the joystick zone while it is on screen (V_78: mirrored for a left-handed player), else 0. */
   const stickZoneRight = () => {
     // (offsetParent is always null: the zone is position: fixed. A hidden zone, in cars, has a 0 box.)
     if (!joyZone) return 0;
     const r = joyZone.getBoundingClientRect();
-    return r.width > 0 ? r.right : 0;
+    if (!(r.width > 0)) return 0;
+    return getSide() === 'left' ? window.innerWidth - r.left : r.right;
   };
   joyZone?.addEventListener('pointerdown', (e) => {
     if (joyPtrId !== null) return;
@@ -133,7 +135,7 @@ export function createTouchController({
   });
   window.addEventListener('pointerdown', (e) => {
     if (!joyZone || joyPtrId !== null || e.pointerType !== 'touch' || e.target?.id !== 'world3d-canvas') return;
-    if (!inStickArea({ x: e.clientX, zoneRight: stickZoneRight(), viewW: window.innerWidth })) return;
+    if (!inStickArea({ x: e.clientX, zoneRight: stickZoneRight(), viewW: window.innerWidth, side: getSide() })) return;
     startJoy(e);
   }, true);
   window.addEventListener('pointermove', (e) => {

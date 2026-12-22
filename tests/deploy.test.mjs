@@ -17,7 +17,7 @@ function walk(dir) {
 }
 
 test('V_34: the build copies index.html, _headers and every folder the game loads', () => {
-  assert.match(build, /^cp index\.html _headers dist\/$/m);
+  assert.match(build, /^cp index\.html manifest\.webmanifest _headers dist\/$/m);
   assert.deepEqual([...copied].sort(), ['assets', 'css', 'js', 'vendor']);
   const sources = [readFileSync(join(ROOT, 'index.html'), 'utf8'),
     ...walk(join(ROOT, 'js')).filter((f) => f.endsWith('.js')).map((f) => readFileSync(f, 'utf8'))];

@@ -3,23 +3,23 @@
 // and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadJSON, saveJSON } from './storage.js?v=77';
-import * as audio from './audio.js?v=77';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=77';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=77';
-import { buildingColliders } from './world3d-city-logic.js?v=77';
-import * as A from './world3d-aim-logic.js?v=77';
-import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=77';
-import * as C from './world3d-combat-logic.js?v=77';
-import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=77';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=77';
-import * as G from './world3d-gear-logic.js?v=77';
-import * as C_FX from './world3d-wreck-logic.js?v=77';
-import { CROWD } from './world3d-crowd-logic.js?v=77';
-import { VIETNAM_COLLIDERS, VIETNAM_WALL_COLLIDERS } from './world3d-vietnam-logic.js?v=77';
-import { npcFoe } from './world3d-npcsync-logic.js?v=77';
-import { wantedTarget } from './world3d-worldsync-logic.js?v=77';
-import { policeMayFire, POLICE_RESPONSE } from './world3d-police-logic.js?v=77';
+import { loadJSON, saveJSON } from './storage.js?v=78';
+import * as audio from './audio.js?v=78';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=78';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=78';
+import { buildingColliders } from './world3d-city-logic.js?v=78';
+import * as A from './world3d-aim-logic.js?v=78';
+import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=78';
+import * as C from './world3d-combat-logic.js?v=78';
+import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=78';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=78';
+import * as G from './world3d-gear-logic.js?v=78';
+import * as C_FX from './world3d-wreck-logic.js?v=78';
+import { CROWD } from './world3d-crowd-logic.js?v=78';
+import { VIETNAM_COLLIDERS, VIETNAM_WALL_COLLIDERS } from './world3d-vietnam-logic.js?v=78';
+import { npcFoe } from './world3d-npcsync-logic.js?v=78';
+import { wantedTarget } from './world3d-worldsync-logic.js?v=78';
+import { policeMayFire, POLICE_RESPONSE } from './world3d-police-logic.js?v=78';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
@@ -548,7 +548,7 @@ export class Combat {
     }
     // V_51: co-op friends are targets too while the host has PvP on (not in cars, rooms or down).
     const mp = this.w.mp;
-    if (mp?.connected && mp.pvp) {
+    if (mp?.connected && mp.pvp && !this.w.comfort?.calm) { // V_78: calm takes no hits from friends and gives none
       for (const rp of this.w.remotePlayers?.values?.() || []) {
         if (rp.dead || rp.inCarId || rp.interiorId || !rp.mesh?.root?.visible) continue;
         if (Math.abs(rp.x - p.x) > 120 || Math.abs(rp.z - p.z) > 120) continue;
@@ -939,7 +939,7 @@ export class Combat {
   }
 
   damagePlayer(dmg, attrs = [], weapon = null) {
-    if (this.dead || this.w.activeDoorBuilding || this.w.cinemaOpen) return;
+    if (this.dead || this.w.activeDoorBuilding || this.w.cinemaOpen || this.w.comfort?.calm) return; // V_78: calm: nothing hurts
     // V_26: in a car the car takes the hits (its engine, then fire, then the blast).
     if (this.w.inCar) { this.w.wrecks?.damageCar(this.w.inCar, dmg * 0.8); return; }
     const r = C.applyDamage(this.f, Math.max(1, Math.round(dmg)), attrs, weapon);
@@ -953,7 +953,7 @@ export class Combat {
 
   /** V_26: an explosion hurts the player wherever they are (even a car they sit in); rooms stay safe. */
   hurtPlayer(dmg) {
-    if (this.dead || this.w.activeDoorBuilding || this.w.cinemaOpen || !(dmg > 0)) return;
+    if (this.dead || this.w.activeDoorBuilding || this.w.cinemaOpen || this.w.comfort?.calm || !(dmg > 0)) return;
     const r = C.applyDamage(this.f, Math.max(1, Math.round(dmg)), [], null);
     this.f = r.f;
     this.stats.playerHits++;
@@ -1049,6 +1049,7 @@ export class Combat {
       && dist < POLICE_RESPONSE.officerCarRange && policeMayFire({ stars: w.wanted?.stars || 0, inCar: true });
     if (atCar) intent = 'shoot';
     else if (!playerHere && intent !== 'flee') intent = 'calm';
+    if (!rp && w.comfort?.calm && intent !== 'flee') intent = 'calm'; // V_78: nobody hits back
     cs.intent = intent; // V_57: guests draw it from the rows
     if (intent === 'calm' && cs.f.stun <= 0) { this._endFlinch(npc); return false; }
     const mul = C.moveMul(cs.f);

@@ -3,13 +3,13 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=77';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=78';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=77';
+} from './world3d-city-logic.js?v=78';
 import {
   VIETNAM_WORLD_BOXES, VIETNAM_DISTRICTS, VIETNAM_PLATFORMS, VIETNAM_BUILDING_SPECS, resolveVietnamCollisions,
-} from './world3d-vietnam-logic.js?v=77';
+} from './world3d-vietnam-logic.js?v=78';
 
 export const WORLD = {
   minX: -320,
@@ -1683,7 +1683,7 @@ function makeVehicleSpec(base, seats) {
 
 export const VEHICLE_SPECS = [
   // 2 chỗ ngồi (6 chiếc)
-  makeVehicleSpec({ id: 'pink-sports', kind: 'car', name: 'Siêu Xe Hồng', color: '#ff6fb5', accent: '#ffe14d', maxSpeed: 32, accel: 27, turnSpeed: 2.6, convertible: true, x: 7, z: 8, yaw: 0, parked: true }, SEATS_2_CAR),
+  makeVehicleSpec({ id: 'pink-sports', kind: 'car', name: 'Siêu Xe Hồng', color: '#ff6fb5', accent: '#ffe14d', maxSpeed: 32, accel: 27, turnSpeed: 2.6, convertible: true, x: 7, z: 8, yaw: Math.PI, parked: true }, SEATS_2_CAR),
   makeVehicleSpec({ id: 'red-coupe', kind: 'car', name: 'Xe Đỏ Thể Thao', color: '#ff5252', accent: '#ffe14d', maxSpeed: 30, accel: 25, turnSpeed: 2.55, x: -108.5, z: 24, yaw: Math.PI, loop: 'outerCCW' }, SEATS_2_CAR),
   makeVehicleSpec({ id: 'purple-buggy', kind: 'car', name: 'Xe Bãi Biển Tím', color: '#b892ff', accent: '#ffe14d', maxSpeed: 26, accel: 22, turnSpeed: 2.7, convertible: true, x: 172, z: 18, yaw: Math.PI, parked: true }, SEATS_2_CAR),
   makeVehicleSpec({ id: 'garage-gt', kind: 'car', name: 'Siêu Xe Gara', color: '#4df5ff', accent: '#ff4fd8', maxSpeed: 33, accel: 28, turnSpeed: 2.65, convertible: true, x: -22, z: 52, yaw: Math.PI / 2, parked: true }, SEATS_2_CAR),
@@ -3092,7 +3092,7 @@ export function clampDt(dt, max = 0.05) {
 }
 
 // V_32: room codes live with the other co-op trust rules (one source of truth).
-export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=77';
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=78';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [

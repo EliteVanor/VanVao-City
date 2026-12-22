@@ -6,15 +6,20 @@
   <title>Đấm Mặt</title>
   <meta name="description" content="Trò chơi đấm mặt bạn thân, vẽ bằng bút sáp.">
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="apple-touch-icon" href="assets/logo.png">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#9cd8ff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="VanVao City">
   <meta property="og:title" content="Đấm Mặt">
   <meta property="og:description" content="Trò chơi đấm mặt bạn thân, vẽ bằng bút sáp.">
   <meta property="og:image" content="https://vanvaocity.elitevanor.workers.dev/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=77">
+  <link rel="stylesheet" href="css/style.css?v=78">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=77"></script>
+  <script type="module" src="js/main.js?v=78"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -112,7 +117,11 @@
     </div>
 
     <!-- Stunt Jump & Dynamic Street Event Banners -->
+    <!-- V_78: the hand of the first five minutes taps the real button; it takes no touch itself -->
+    <div id="w3d-guide-hand" class="w3d-guide-hand" aria-hidden="true" hidden></div>
+
     <div class="w3d-banners">
+      <div id="w3d-guide" class="w3d-guide" role="status" aria-live="polite" hidden><span id="w3d-guide-ico" aria-hidden="true"></span><span id="w3d-guide-text"></span><span id="w3d-guide-dots" class="w3d-guide-dots" aria-hidden="true"></span></div>
       <div id="w3d-stunt-banner" class="w3d-stunt-banner" hidden role="status" aria-live="polite">
         <div id="w3d-stunt-title" class="w3d-stunt-title">🚀 CÚ NHẢY SIÊU ĐỈNH!</div>
         <div id="w3d-stunt-stats" class="w3d-stunt-stats"></div>
@@ -345,6 +354,49 @@
 
         <!-- Tab 4: Radio, Sky, Weather, View & Driving Controls -->
         <div id="pane-radio" class="w3d-pane" data-pane="radio" role="tabpanel" aria-labelledby="tab-radio" hidden>
+          <!-- V_78: comfort settings (js/settings-logic.js, js/comfort-ui.js) -->
+          <div class="mp-emote-title">🛋️ Dễ chịu</div>
+          <div id="w3d-comfort" class="w3d-comfort">
+              <div class="w3d-set" role="group" aria-label="🔤 Cỡ chữ">
+                <span class="w3d-set-name">🔤 Cỡ chữ</span>
+                <button class="chip-sm" data-set="text" data-value="100" aria-pressed="false" type="button">Vừa</button>
+                <button class="chip-sm" data-set="text" data-value="115" aria-pressed="false" type="button">Lớn</button>
+                <button class="chip-sm" data-set="text" data-value="130" aria-pressed="false" type="button">Rất lớn</button>
+              </div>
+              <div class="w3d-set" role="group" aria-label="🔘 Cỡ nút bấm">
+                <span class="w3d-set-name">🔘 Cỡ nút bấm</span>
+                <button class="chip-sm" data-set="buttons" data-value="100" aria-pressed="false" type="button">Vừa</button>
+                <button class="chip-sm" data-set="buttons" data-value="115" aria-pressed="false" type="button">Lớn</button>
+                <button class="chip-sm" data-set="buttons" data-value="130" aria-pressed="false" type="button">Rất lớn</button>
+              </div>
+              <div class="w3d-set" role="group" aria-label="✋ Tay bấm nút">
+                <span class="w3d-set-name">✋ Tay bấm nút</span>
+                <button class="chip-sm" data-set="side" data-value="right" aria-pressed="false" type="button">Phải</button>
+                <button class="chip-sm" data-set="side" data-value="left" aria-pressed="false" type="button">Trái</button>
+              </div>
+              <div class="w3d-set" role="group" aria-label="📳 Rung màn hình">
+                <span class="w3d-set-name">📳 Rung màn hình</span>
+                <button class="chip-sm" data-set="shake" data-value="full" aria-pressed="false" type="button">Mạnh</button>
+                <button class="chip-sm" data-set="shake" data-value="low" aria-pressed="false" type="button">Nhẹ</button>
+                <button class="chip-sm" data-set="shake" data-value="off" aria-pressed="false" type="button">Tắt</button>
+              </div>
+              <div class="w3d-set" role="group" aria-label="🕊️ Chơi yên bình">
+                <span class="w3d-set-name">🕊️ Chơi yên bình</span>
+                <button class="chip-sm" data-set="calm" data-value="false" aria-pressed="false" type="button">Tắt</button>
+                <button class="chip-sm" data-set="calm" data-value="true" aria-pressed="false" type="button">Bật</button>
+              </div>
+              <div class="w3d-set" role="group" aria-label="🦶 Tự nhấn ga">
+                <span class="w3d-set-name">🦶 Tự nhấn ga</span>
+                <button class="chip-sm" data-set="autoGas" data-value="false" aria-pressed="false" type="button">Tắt</button>
+                <button class="chip-sm" data-set="autoGas" data-value="true" aria-pressed="false" type="button">Bật</button>
+              </div>
+              <div class="w3d-set" id="w3d-set-buzz" role="group" aria-label="📱 Rung điện thoại">
+                <span class="w3d-set-name">📱 Rung điện thoại</span>
+                <button class="chip-sm" data-set="buzz" data-value="false" aria-pressed="false" type="button">Tắt</button>
+                <button class="chip-sm" data-set="buzz" data-value="true" aria-pressed="false" type="button">Bật</button>
+              </div>
+            <div class="mp-map-legend">🕊️ Không cảnh sát, không ai đánh lại, không mất máu. 🦶 Xe tự chạy, bạn chỉ lái và phanh. 🎮 Có tay cầm thì cứ cắm vào chơi.</div>
+          </div>
           <div class="mp-emote-title">📻 Đài Meo FM</div>
           <div id="w3d-now-playing" class="mp-status">🎵 🍃 Làng Mèo • ☀️ Nắng Sáng</div>
           <div class="mp-row" id="w3d-radio-btns">
@@ -402,6 +454,7 @@
             <button id="w3d-save-copy" class="btn primary-btn" type="button">📋 Copy mã lưu</button>
             <button id="w3d-save-paste" class="btn" type="button" aria-expanded="false" aria-controls="w3d-save-box">📥 Dán mã lưu</button>
           </div>
+          <div id="w3d-save-home" class="mp-map-legend" hidden>📲 Thêm game vào màn hình chính thì bên đó lưu riêng: copy mã ở đây, mở game bên đó rồi dán vào.</div>
           <div id="w3d-save-box" class="w3d-save-box" hidden>
             <textarea id="w3d-save-code" class="w3d-save-code" rows="3" spellcheck="false" autocomplete="off" aria-label="Mã lưu tiến trình"></textarea>
             <button id="w3d-save-apply" class="btn danger" type="button" hidden>♻️ Dùng mã này (thay tiến trình hiện tại)</button>

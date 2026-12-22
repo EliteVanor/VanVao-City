@@ -1,10 +1,10 @@
 // V_72: runs the city book (rules: world3d-progress-logic.js). Systems call `world.note(stat, value)`;
 // notes wait in a buffer and reach the book twice a second, so a busy frame costs one Map write.
 // The book is personal: in co-op nothing of it is sent, each screen counts what its own player does.
-import { saveJSON, loadJSON } from './storage.js?v=77';
-import { earnCash } from './world3d-logic.js?v=77';
-import * as audio from './audio.js?v=77';
-import { STATS, PROGRESS, cleanProgress, noteStat, wonText, travelStat, wearTitle } from './world3d-progress-logic.js?v=77';
+import { saveJSON, loadJSON } from './storage.js?v=78';
+import { earnCash } from './world3d-logic.js?v=78';
+import * as audio from './audio.js?v=78';
+import { STATS, PROGRESS, cleanProgress, noteStat, wonText, travelStat, wearTitle } from './world3d-progress-logic.js?v=78';
 
 const KEY = 'w3d-progress';
 
@@ -19,6 +19,7 @@ export class CityBook {
     this.saveT = 0;
     this.dirty = false;
     this.last = null;      // where the traveller was last step
+    this.smooth = 0;
     this.cash = null;      // the wallet at the last flush
     this.seen = { kills: 0, deaths: 0 }; // session counters of the combat system already counted
   }
@@ -51,7 +52,10 @@ export class CityBook {
       const last = this.last;
       if (how && last && last.how === how) {
         const d = Math.hypot(me.x - last.x, me.z - last.z);
-        if (d > 0.001 && d < PROGRESS.maxStepM) this.note(how, d);
+        if (d > 0.001 && d < PROGRESS.maxStepM) {
+          this.note(how, d);
+          if (how === 'drive') { this.smooth += d; this.note('smooth', this.smooth); } // V_78: metres since the last knock
+        }
         if ((me.y || 0) > 0) this.note('height', me.y);
       }
       if (!last) this.last = { how, x: me.x, z: me.z };
