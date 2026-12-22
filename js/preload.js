@@ -22,6 +22,8 @@ export const WORLD_MODULES = [
   'world3d-view.js',
   'world3d-boards-logic.js',
   'world3d-boards.js',
+  'world3d-garage-logic.js',
+  'world3d-garage.js',
   'world3d-karaoke-logic.js',
   'world3d-karaoke.js',
   'world3d-drift-logic.js',

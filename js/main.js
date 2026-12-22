@@ -15,6 +15,7 @@ import { PrizeCinema } from './cinema.js?v=89';
 import { getBlob } from './storage.js?v=89';
 import * as audio from './audio.js?v=89';
 import { createComfortUi } from './comfort-ui.js?v=89';
+import { createGarageUi } from './garage-ui.js?v=89';
 import { padWords } from './gamepad-logic.js?v=89';
 import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=89';
 import { createArmory } from './world3d-armory.js?v=89';
@@ -570,6 +571,7 @@ $('w3d-btn-home').addEventListener('click', () => {
   world3d?.setFullMapCanvas?.(null);
   const shopDlg = $('w3d-shop');
   if (shopDlg?.open) shopDlg.close();
+  garageUi.close();
   const inviteDlg = $('w3d-invite');
   if (inviteDlg?.open) inviteDlg.close();
   $('w3d-door-fade')?.classList.remove('active');
@@ -1613,6 +1615,7 @@ function update3dHud(h) {
 }
 
 let armory = null;
+const garageUi = createGarageUi({ $, getWorld: () => world3d, onCalled: () => setPhoneOpenFn(false) });
 function openShopModal(interaction) {
   if (!interaction || !world3d) return;
   // V_24: both gun vendors open the armory instead of the plain list.
@@ -1679,6 +1682,10 @@ function openShopModal(interaction) {
     });
     return b;
   }));
+
+  const garageBtn = $('shop-garage-btn');
+  garageBtn.hidden = interaction.specialAction !== 'paint'; // V_90
+  garageBtn.onclick = () => { $('w3d-shop').close(); garageUi.open(true); };
 
   const specialBtn = $('shop-special-btn');
   if (specialBtn) {
@@ -2341,6 +2348,7 @@ function wire3dPhone() {
     if (world3d?.setTaxiShift?.(!world3d.taxiShift)) setPhoneOpenFn(false);
     audio.play('pop');
   });
+  $('w3d-open-garage')?.addEventListener('click', () => { if (world3d) garageUi.open(false); });
   $('w3d-call-car')?.addEventListener('click', () => {
     if (world3d?.callMyCar?.()) setPhoneOpenFn(false);
   });

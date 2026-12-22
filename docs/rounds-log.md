@@ -2,7 +2,7 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
-## Round 6 (Dec 22 2026): V_89
+## Round 6 (Dec 22 2026): V_89, V_90
 
 **Plan review 1.** Rounds 2 to 5 fit their five hours, round 5 took under two. The owner's last words are about lag on a laptop, and no bench card has come yet.
 
@@ -36,6 +36,17 @@ Ten minutes of scripted driving and running, 36,000 frames: camera inside a wall
 **Learned:** a car that runs exactly along a wall is pushed out by a rounding error, and the direction of that error means nothing. Ask how long a push is before asking where it points.
 
 **Not checked:** a real laptop, phone or controller.
+
+### V_90: the small garage
+
+- **12 cars for sale**, 300 to 5000 cash, at the two garages and the other two places that paint (the race paddock, the plane hangar). The bought car is the one that already stands or drives in the city, so there is no new model and no new draw.
+- **Yours means:** it leaves the traffic and waits by the garage, nobody takes it, it comes first when you call a car, and it keeps its paint and tuning after a wreck, a reload and a save code.
+- **Paint:** 8 colours, and 3 rare ones for 10, 20 and 30 smash boards. That was owed since V_83.
+- **One tuning step for each car:** engine (faster), tires (sharper) or a bigger nitro tank.
+- **Book:** one new goal, 1, 4 and 12 cars.
+- **In a room:** friends see your paint while you drive. Before you drive it they see the plain car.
+
+**Learned:** the unit tests did not see an import of a name that does not exist, only the browser did, for the third time. A test now checks every imported name in `js/`.
 
 ## Round 5 (Dec 22 2026): V_87, V_88
 
