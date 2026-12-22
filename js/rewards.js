@@ -1,9 +1,9 @@
 // Reward popups for milestone prizes (bundled or uploaded images, videos, and sounds).
 
-import { normalizeRewards } from './game-logic.js?v=83';
-import { DEFAULT_REWARDS } from './defaults.js?v=83';
-import { loadJSON, getBlob } from './storage.js?v=83';
-import * as audio from './audio.js?v=83';
+import { normalizeRewards } from './game-logic.js?v=84';
+import { DEFAULT_REWARDS } from './defaults.js?v=84';
+import { loadJSON, getBlob } from './storage.js?v=84';
+import * as audio from './audio.js?v=84';
 
 const $ = (id) => document.getElementById(id);
 const REWARDS_KEY = 'rewards-v2';
