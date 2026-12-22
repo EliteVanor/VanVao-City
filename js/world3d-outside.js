@@ -15,7 +15,7 @@ import {
   badgeSprite,
   signTexture,
   buildSeagull3D,
-} from './world3d-art.js?v=83';
+} from './world3d-art.js?v=84';
 
 const INK_STR = '#26221f';
 const PAPER_STR = '#fbf7ec';

@@ -8,7 +8,7 @@
 //   counter     : the worker. Opens the shop panel, whose "help" button starts the timing game.
 // The timing game is one game for every kind: a marker sweeps a bar, press when it is in the
 // green zone, three rounds. Each kind gives it its own verb and emoji.
-import { ROOM, PLAYER_RADIUS, resolveInteriorMove } from './world3d-interior-logic.js?v=83';
+import { ROOM, PLAYER_RADIUS, resolveInteriorMove } from './world3d-interior-logic.js?v=84';
 
 export const ROOM_ACTION_RULES = {
   reach: 1.4,          // how close to a spot the prompt shows (m)
@@ -200,7 +200,8 @@ export function spotHud(spot, kind = 'shop') {
         ? { type: 'stairs', dir: 'down', toFloor: target, emoji: '⬇️', label: `Xuống tầng ${target}`, verb: `xuống tầng ${target}` }
         : { type: 'stairs', dir: 'up', toFloor: target, emoji: '⬆️', label: `Lên tầng ${target}`, verb: `lên tầng ${target}` };
     }
-    default: return { type: 'fun', emoji: (ROOM_FUN[kind] || ROOM_FUN.shop)[0], label: 'Thử món đồ đặc biệt', verb: 'thử ngay' };
+    default: if (kind === 'karaoke') return { type: 'fun', emoji: '🎤', label: 'Cầm mic hát', verb: 'cầm mic hát' }; // V_84
+      return { type: 'fun', emoji: (ROOM_FUN[kind] || ROOM_FUN.shop)[0], label: 'Thử món đồ đặc biệt', verb: 'thử ngay' };
   }
 }
 

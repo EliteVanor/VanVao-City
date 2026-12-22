@@ -9,8 +9,9 @@ import {
   formatNowPlaying,
   createAcBgmEngine,
   createAmbientSoundscape,
-} from './bgm-ac.js?v=83';
-import { loadJSON, saveJSON } from './storage.js?v=83';
+} from './bgm-ac.js?v=84';
+import { loadJSON, saveJSON } from './storage.js?v=84';
+import { BGM_STEP_SEC, RADIO_STATIONS } from './songs.js?v=84';
 
 let ctx = null;
 let master = null;
@@ -492,27 +493,8 @@ export function playCustomHit(chance = 0.5) {
 
 // ---- Synthesized playful BGM (AC cozy radio + 8-bar legacy stations, no copyrighted audio) ----
 const BGM_MAX_GAIN = 0.32; // at default bgmVolume = 0.75 => 0.24
-const BGM_STEP_SEC = 60 / 126 / 2; // 8th-note at 126 BPM
 // MIDI note helper (0 = rest)
 const midi = (n) => 440 * 2 ** ((n - 69) / 12);
-
-// 64 eighth-notes = 8 bars: C | G | Am | F | C | G | F | G
-const MELODY = [
-  72, 0, 76, 79, 81, 0, 79, 76,   74, 0, 79, 74, 71, 0, 74, 0,
-  72, 0, 76, 79, 76, 0, 72, 69,   74, 0, 72, 69, 65, 0, 0, 0,
-  72, 76, 79, 0, 84, 0, 81, 79,   74, 79, 83, 0, 79, 0, 74, 0,
-  77, 0, 76, 74, 72, 0, 74, 76,   74, 0, 79, 0, 71, 0, 0, 0,
-];
-const BASS = [
-  48, 0, 55, 0, 48, 0, 55, 0,     43, 0, 50, 0, 43, 0, 50, 0,
-  45, 0, 52, 0, 45, 0, 52, 0,     41, 0, 48, 0, 41, 0, 48, 0,
-  48, 0, 55, 0, 48, 0, 55, 0,     43, 0, 50, 0, 43, 0, 50, 0,
-  41, 0, 48, 0, 41, 0, 48, 0,     43, 0, 50, 0, 43, 0, 50, 0,
-];
-const CHORDS = [
-  [60, 64, 67], [59, 62, 67], [57, 60, 64], [57, 60, 65],
-  [60, 64, 67], [59, 62, 67], [57, 60, 65], [59, 62, 67],
-];
 
 let bgmWanted = false;
 let bgmDucked = false;
@@ -520,7 +502,7 @@ let bgmTimer = null;
 let bgmStep = 0;
 let bgmNextTime = 0;
 
-function bgmNote(freq, at, dur, vol, type = 'triangle') {
+function bgmNote(freq, at, dur, vol, type = 'triangle', out = bgmGain) {
   const o = ctx.createOscillator();
   const g = ctx.createGain();
   o.type = type;
@@ -528,12 +510,12 @@ function bgmNote(freq, at, dur, vol, type = 'triangle') {
   g.gain.setValueAtTime(0.0001, at);
   g.gain.exponentialRampToValueAtTime(vol, at + 0.01);
   g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-  o.connect(g).connect(bgmGain);
+  o.connect(g).connect(out);
   o.start(at);
   o.stop(at + dur + 0.03);
 }
 
-function bgmDrum(at, isKick, soft = false) {
+function bgmDrum(at, isKick, soft = false, out = bgmGain) {
   if (isKick) {
     const o = ctx.createOscillator();
     const g = ctx.createGain();
@@ -543,7 +525,7 @@ function bgmDrum(at, isKick, soft = false) {
     g.gain.setValueAtTime(0.0001, at);
     g.gain.exponentialRampToValueAtTime(soft ? 0.16 : 0.28, at + 0.006);
     g.gain.exponentialRampToValueAtTime(0.0001, at + 0.11);
-    o.connect(g).connect(bgmGain);
+    o.connect(g).connect(out);
     o.start(at);
     o.stop(at + 0.13);
   } else {
@@ -556,83 +538,11 @@ function bgmDrum(at, isKick, soft = false) {
     g.gain.setValueAtTime(0.0001, at);
     g.gain.exponentialRampToValueAtTime(soft ? 0.035 : 0.07, at + 0.003);
     g.gain.exponentialRampToValueAtTime(0.0001, at + 0.045);
-    src.connect(f).connect(g).connect(bgmGain);
+    src.connect(f).connect(g).connect(out);
     src.start(at, Math.random() * 0.5);
     src.stop(at + 0.06);
   }
 }
-
-const MEO_MELODY = [
-  69, 0, 72, 76, 79, 0, 76, 72,   67, 0, 71, 74, 79, 0, 74, 71,
-  65, 0, 69, 72, 76, 0, 72, 69,   64, 0, 67, 71, 76, 0, 74, 71,
-  69, 72, 76, 0, 81, 0, 79, 76,   67, 71, 74, 0, 79, 0, 74, 71,
-  65, 0, 72, 76, 74, 0, 72, 69,   64, 0, 67, 71, 74, 0, 0, 0,
-];
-const MEO_BASS = [
-  45, 45, 57, 45, 45, 45, 57, 45, 43, 43, 55, 43, 43, 43, 55, 43,
-  41, 41, 53, 41, 41, 41, 53, 41, 40, 40, 52, 40, 40, 40, 52, 40,
-  45, 45, 57, 45, 45, 45, 57, 45, 43, 43, 55, 43, 43, 43, 55, 43,
-  41, 41, 53, 41, 41, 41, 53, 41, 40, 40, 52, 40, 43, 43, 55, 43,
-];
-
-const MEO_CHORDS = [
-  [57, 60, 64], [55, 59, 62], [53, 57, 60], [52, 55, 59],
-  [57, 60, 64], [55, 59, 62], [53, 57, 60], [52, 55, 59],
-];
-
-// Mellow tropical island marimba & groove ('chill')
-const CHILL_MELODY = [
-  76, 0, 79, 0, 83, 0, 79, 76,    74, 0, 79, 0, 81, 0, 79, 0,
-  72, 0, 76, 0, 79, 0, 76, 72,    74, 0, 76, 74, 71, 0, 0, 0,
-  76, 0, 81, 0, 84, 0, 81, 79,    74, 0, 79, 0, 83, 0, 79, 0,
-  77, 0, 76, 0, 74, 72, 74, 0,    76, 0, 74, 0, 72, 0, 0, 0,
-];
-const CHILL_BASS = [
-  48, 0, 0, 55, 0, 0, 48, 0,      45, 0, 0, 52, 0, 0, 45, 0,
-  41, 0, 0, 48, 0, 0, 41, 0,      43, 0, 0, 50, 0, 0, 43, 0,
-  48, 0, 0, 55, 0, 0, 48, 0,      45, 0, 0, 52, 0, 0, 45, 0,
-  41, 0, 0, 48, 0, 0, 41, 0,      43, 0, 0, 50, 0, 0, 55, 0,
-];
-const CHILL_CHORDS = [
-  [60, 64, 67, 71], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 64],
-  [60, 64, 67, 71], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 67],
-];
-
-const RADIO_STATIONS = {
-  pop: {
-    melody: MELODY,
-    bass: BASS,
-    chords: CHORDS,
-    leadWave: 'triangle',
-    leadVol: 0.22,
-    bassWave: 'sine',
-    bassVol: 0.24,
-    bassDur: 1.6,
-    chillFeel: false,
-  },
-  meo: {
-    melody: MEO_MELODY,
-    bass: MEO_BASS,
-    chords: MEO_CHORDS,
-    leadWave: 'sawtooth',
-    leadVol: 0.16,
-    bassWave: 'triangle',
-    bassVol: 0.18,
-    bassDur: 0.85,
-    chillFeel: false,
-  },
-  chill: {
-    melody: CHILL_MELODY,
-    bass: CHILL_BASS,
-    chords: CHILL_CHORDS,
-    leadWave: 'sine',
-    leadVol: 0.18,
-    bassWave: 'sine',
-    bassVol: 0.2,
-    bassDur: 2.2,
-    chillFeel: true,
-  },
-};
 
 function normalizeStation(station) {
   const normalized = station === 'vice' ? 'meo' : station;
@@ -762,6 +672,41 @@ function syncAmbient() {
   }
 }
 
+/** One eighth-note of a station. Karaoke plays it without the lead: the player sings that part. */
+function stationStep(st, s, t, { lead = true, out = bgmGain } = {}) {
+  const m = st.melody[s];
+  if (m && lead) {
+    if (st.chillFeel) {
+      bgmNote(midi(m), t, BGM_STEP_SEC * 2.1, st.leadVol, st.leadWave, out);
+      bgmNote(midi(m), t, BGM_STEP_SEC * 0.85, 0.09, 'triangle', out);
+    } else {
+      bgmNote(midi(m), t, BGM_STEP_SEC * 1.45, st.leadVol, st.leadWave, out);
+      bgmNote(midi(m) * 2, t, BGM_STEP_SEC * 0.5, 0.05, 'sine', out);
+    }
+  }
+  const b = st.bass[s];
+  if (b) {
+    bgmNote(midi(b), t, BGM_STEP_SEC * st.bassDur, st.bassVol, st.bassWave, out);
+  }
+  if (st.chillFeel) {
+    if (s % 8 === 2 || s % 8 === 6) {
+      const ch = st.chords[Math.floor(s / 8)];
+      ch.forEach((n, idx) => {
+        bgmNote(midi(n), t + idx * 0.022, BGM_STEP_SEC * 2.0, 0.055, idx % 2 === 0 ? 'triangle' : 'sine', out);
+      });
+    }
+    if (s % 8 === 0 || s % 8 === 3) bgmDrum(t, true, true, out);
+    else if (s % 2 === 1) bgmDrum(t, false, true, out);
+  } else {
+    if (s % 4 === 2) {
+      const ch = st.chords[Math.floor(s / 8)];
+      for (const n of ch) bgmNote(midi(n), t, BGM_STEP_SEC * 0.9, 0.055, 'sine', out);
+    }
+    if (s % 4 === 0) bgmDrum(t, true, false, out);
+    else if (s % 2 === 1) bgmDrum(t, false, false, out);
+  }
+}
+
 function scheduleBgm() {
   if (!ctx || ctx.state !== 'running' || !enabled || !bgmWanted || radioStation === 'off' || bgmDucked || isDocHidden()) return;
   if (bgmNextTime < ctx.currentTime) bgmNextTime = ctx.currentTime + 0.05;
@@ -783,39 +728,7 @@ function scheduleBgm() {
 
   const st = RADIO_STATIONS[radioStation] || RADIO_STATIONS.pop;
   while (bgmNextTime < ctx.currentTime + 0.22) {
-    const s = bgmStep % st.melody.length;
-    const t = bgmNextTime;
-    const m = st.melody[s];
-    if (m) {
-      if (st.chillFeel) {
-        bgmNote(midi(m), t, BGM_STEP_SEC * 2.1, st.leadVol, st.leadWave);
-        bgmNote(midi(m), t, BGM_STEP_SEC * 0.85, 0.09, 'triangle');
-      } else {
-        bgmNote(midi(m), t, BGM_STEP_SEC * 1.45, st.leadVol, st.leadWave);
-        bgmNote(midi(m) * 2, t, BGM_STEP_SEC * 0.5, 0.05, 'sine');
-      }
-    }
-    const b = st.bass[s];
-    if (b) {
-      bgmNote(midi(b), t, BGM_STEP_SEC * st.bassDur, st.bassVol, st.bassWave);
-    }
-    if (st.chillFeel) {
-      if (s % 8 === 2 || s % 8 === 6) {
-        const ch = st.chords[Math.floor(s / 8)];
-        ch.forEach((n, idx) => {
-          bgmNote(midi(n), t + idx * 0.022, BGM_STEP_SEC * 2.0, 0.055, idx % 2 === 0 ? 'triangle' : 'sine');
-        });
-      }
-      if (s % 8 === 0 || s % 8 === 3) bgmDrum(t, true, true);
-      else if (s % 2 === 1) bgmDrum(t, false, true);
-    } else {
-      if (s % 4 === 2) {
-        const ch = st.chords[Math.floor(s / 8)];
-        for (const n of ch) bgmNote(midi(n), t, BGM_STEP_SEC * 0.9, 0.055, 'sine');
-      }
-      if (s % 4 === 0) bgmDrum(t, true);
-      else if (s % 2 === 1) bgmDrum(t, false);
-    }
+    stationStep(st, bgmStep % st.melody.length, bgmNextTime);
     bgmStep++;
     bgmNextTime += BGM_STEP_SEC;
   }
@@ -864,4 +777,67 @@ export function setBgmDucked(ducked) {
 
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', syncBgm);
+}
+
+// ---- V_84: karaoke. The backing of a station, a clock that follows what the player hears, and the voice. ----
+
+/** A cat that sings one note: a buzz through a mouth that opens and closes. Off beat it sounds thinner. */
+function meow(freq, dur, perfect, out) {
+  const at = ctx.currentTime;
+  const o = ctx.createOscillator();
+  const mouth = ctx.createBiquadFilter();
+  const g = ctx.createGain();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(freq * 0.94, at);
+  o.frequency.exponentialRampToValueAtTime(freq, at + 0.05);
+  mouth.type = 'bandpass';
+  mouth.Q.value = 2.2;
+  mouth.frequency.setValueAtTime(500, at);
+  mouth.frequency.exponentialRampToValueAtTime(perfect ? 1900 : 1200, at + 0.09);
+  mouth.frequency.exponentialRampToValueAtTime(600, at + dur);
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(perfect ? 0.9 : 0.5, at + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(mouth).connect(g).connect(out);
+  o.start(at);
+  o.stop(at + dur + 0.03);
+}
+
+/**
+ * Play the backing of a song `passes` times, after a count-in of `lead` seconds. Returns { now, sing, stop }.
+ * `now()` is the second of the song the player hears. With the sound off it runs on the page clock, so the
+ * game stays playable without sound.
+ */
+export function startKaraoke(id, passes, lead) {
+  const st = RADIO_STATIONS[id];
+  const c = enabled ? ac() : null;
+  if (!c || c.state !== 'running') {
+    const t0 = performance.now();
+    return { now: () => (performance.now() - t0) / 1000, sing() {}, stop() {} };
+  }
+  const out = c.createGain();
+  out.gain.value = 0.42 * Math.max(0.4, bgmVolume);
+  out.connect(master);
+  const t0 = c.currentTime + 0.1;
+  const steps = st.melody.length * passes;
+  const count = Math.round(lead / BGM_STEP_SEC / 2); // sticks on the quarter notes before the song
+  for (let i = 1; i <= Math.min(4, count); i++) bgmDrum(t0 + lead - i * 2 * BGM_STEP_SEC, false, false, out);
+  let next = 0;
+  const plan = () => {
+    while (next < steps && t0 + lead + next * BGM_STEP_SEC < c.currentTime + 0.3) {
+      stationStep(st, next % st.melody.length, Math.max(c.currentTime, t0 + lead + next * BGM_STEP_SEC), { lead: false, out });
+      next++;
+    }
+  };
+  plan();
+  const timer = setInterval(plan, 80);
+  return {
+    now: () => c.currentTime - t0 - Math.min(0.3, c.outputLatency || c.baseLatency || 0),
+    sing: (note, perfect) => meow(midi(note), BGM_STEP_SEC * 1.5, perfect, out),
+    stop() {
+      clearInterval(timer);
+      out.gain.setTargetAtTime(0, c.currentTime, 0.04);
+      setTimeout(() => out.disconnect(), 400);
+    },
+  };
 }

@@ -17,9 +17,9 @@
   <meta property="og:image" content="https://vanvaocity.elitevanor.workers.dev/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=83">
+  <link rel="stylesheet" href="css/style.css?v=84">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=83"></script>
+  <script type="module" src="js/main.js?v=84"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -200,6 +200,27 @@
         <p class="w3d-timing-help">Bấm khi kim vào vùng xanh</p>
         <p id="w3d-timing-dots" class="w3d-timing-dots" aria-live="polite"></p>
         <button id="w3d-timing-press" class="btn big-btn w3d-timing-press" type="button">👆 Bấm!</button>
+      </div>
+      <!-- V_84: karaoke. js/world3d-karaoke.js fills it. -->
+      <div id="w3d-karaoke" class="w3d-karaoke" data-view="menu" hidden role="region" aria-labelledby="w3d-kara-title">
+        <div class="kara-head">
+          <strong id="w3d-kara-title"></strong>
+          <span id="w3d-kara-score"></span>
+          <button id="w3d-kara-close" class="chip-sm danger-chip" type="button">✖️ Thôi</button>
+        </div>
+        <div class="kara-menu">
+          <p id="w3d-kara-result" aria-live="polite"></p>
+          <ul id="w3d-kara-list"></ul>
+        </div>
+        <div class="kara-play">
+          <p class="kara-words"><span id="w3d-kara-words"></span><small id="w3d-kara-next"></small></p>
+          <canvas id="w3d-kara-notes" aria-hidden="true"></canvas>
+          <div id="w3d-kara-pads" class="kara-pads">
+            <button type="button" data-lane="0" aria-label="Nốt trái"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 18 3v18z"/></svg><kbd aria-hidden="true">A</kbd></button>
+            <button type="button" data-lane="1" aria-label="Nốt giữa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg><kbd aria-hidden="true">S</kbd></button>
+            <button type="button" data-lane="2" aria-label="Nốt phải"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12 6 3v18z"/></svg><kbd aria-hidden="true">D</kbd></button>
+          </div>
+        </div>
       </div>
       <!-- V_25: the 6-slot hotbar, one slot per weapon category (keys 1-6, mouse wheel, tap). -->
       <div class="w3d-hotbar-wrap" id="w3d-hotbar-wrap">

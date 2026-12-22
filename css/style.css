@@ -1248,6 +1248,55 @@ button, input, select { font: inherit; color: inherit; }
   .w3d-timing-press { min-height: 44px; font-size: calc(20px * var(--ui-text)); }
 }
 
+/* V_84: karaoke panel. The song list, then falling notes over three pads. The other HUD waits. */
+.w3d-karaoke {
+  position: fixed; inset: auto 0 calc(env(safe-area-inset-bottom) + 8px); margin-inline: auto; z-index: 12;
+  width: min(460px, calc(100vw - 16px)); padding: 10px 12px 12px; box-sizing: border-box; pointer-events: auto;
+  border: 3px solid var(--ink); border-radius: 18px; background: var(--grain), var(--paper); box-shadow: var(--shadow);
+}
+.w3d-karaoke[hidden], .w3d-karaoke[data-view="menu"] .kara-play, .w3d-karaoke[data-view="play"] .kara-menu { display: none; }
+.kara-head { display: flex; align-items: center; gap: 8px; }
+.kara-head strong { text-align: left; flex: 1; min-width: 0; font-size: calc(18px * var(--ui-text)); }
+.kara-head span { font-size: calc(16px * var(--ui-text)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.w3d-karaoke button { min-height: 44px; touch-action: manipulation; }
+.kara-menu p { margin: 8px 0; font-size: calc(14px * var(--ui-text)); }
+.kara-menu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 46dvh; overflow-y: auto; }
+.kara-menu li { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.kara-menu li span { flex: 1 1 calc(140px * var(--ui-text)); text-align: left; font-size: calc(15px * var(--ui-text)); }
+.kara-menu li div { display: flex; gap: 8px; }
+.kara-menu .chip-sm { font-size: calc(13px * var(--ui-text)); }
+.kara-words { margin: 6px 0; text-align: center; min-height: calc(44px * var(--ui-text)); }
+.kara-words span {
+  display: inline-block; font-size: calc(20px * var(--ui-text)); line-height: 1.25; color: transparent;
+  background: linear-gradient(90deg, #c2255c var(--sung, 0%), var(--ink) var(--sung, 0%)); -webkit-background-clip: text; background-clip: text;
+}
+.kara-words small { display: block; font-size: calc(13px * var(--ui-text)); opacity: 0.75; }
+#w3d-kara-notes { display: block; width: 100%; height: min(34dvh, 300px); border: 2px solid var(--ink); border-radius: 12px; background: #fffdf5; touch-action: none; }
+.kara-pads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.kara-pads button { min-height: calc(64px * var(--ui-btn)); border: 3px solid var(--ink); border-radius: 14px; background: #5db7ff; touch-action: none; }
+.kara-pads button:nth-child(2) { background: #ffd23f; }
+.kara-pads button:nth-child(3) { background: #ff7a8a; }
+.kara-pads button:active { translate: 0 2px; }
+.kara-pads button { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink); }
+.kara-pads kbd { font: inherit; font-size: calc(18px * var(--ui-text)); }
+@media not ((hover: hover) and (pointer: fine)) { .kara-pads kbd { display: none; } }
+.kara-pads svg { width: 30px; height: 30px; fill: #fffdf5; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+#screen-3d.karaoke-on .w3d-top-left,
+#screen-3d.karaoke-on .w3d-corner,
+#screen-3d.karaoke-on .w3d-minimap-wrap,
+#screen-3d.karaoke-on .w3d-prompt,
+#screen-3d.karaoke-on .w3d-controls-tip,
+#screen-3d.karaoke-on .w3d-hotbar,
+#screen-3d.karaoke-on .w3d-touch { visibility: hidden; }
+@media (max-height: 500px) {
+  .w3d-karaoke { width: min(640px, calc(100vw - 16px)); padding: 6px 10px 8px; }
+  .kara-words { margin: 2px 0 4px; min-height: 0; }
+  .kara-words small { display: none; }
+  #w3d-kara-notes { height: 34dvh; }
+  .kara-pads { margin-top: 5px; }
+  .kara-pads button { min-height: 52px; }
+}
+
 /* ===== V_22: Gangstar-style thumb controls (touch only). Exempt from the crayon rule: clear, sharp,
    flat. See-through white circles, thick white rims, white glyphs (js/touch-icons.js) with a soft dark edge.
    Sizes scale with --k (1 on portrait phones, smaller on landscape phones and tiny screens). ===== */

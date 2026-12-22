@@ -2,7 +2,7 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
-## Round 4 (Dec 22 2026): V_82 and V_83
+## Round 4 (Dec 22 2026): V_82 to V_84
 
 ### V_82: drift boost and stars on the road
 
@@ -35,6 +35,19 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 **Measured, both versions together:** draw calls 411 / 336 / 552 (spawn / street / park), 6 more than V_81. `_step` median of 5 runs 1.41 ms, V_81 on the same machine 1.33 ms.
 
 **Learned:** five of the first seven roofs hid their board inside a raised block. Of 185 flat roofs, 69 are drawn within 0.25 m of the height the code uses (five points per roof).
+
+### V_84: karaoke (from "If time is left")
+
+- The mic in every karaoke room opens a list: 3 songs, easy and hard, 18 stars. Notes fall on three lanes, tapped with a thumb, A S D, the arrows or a controller. The words are our own.
+- The radio's songs moved to one table (`js/songs.js`). The notes on the screen come from it, so they always match the music. The band plays on, and the melody is a meowing cat that sounds only when the player hits a note.
+- Each lane has its own shape and place, not only a colour. It works without sound. Late taps from a Bluetooth speaker: after each song the game moves halfway toward the player's own delay.
+- 2 new goals with 5 steps.
+
+**How the stars were set:** tests sing every song. In time gives 3 stars, always a bit late gives 1, drumming on all three lanes gives none.
+
+**In a room:** friends see the 🎶 bubble. Stars are personal.
+
+**Not checked:** how it feels on a real phone, and the delay of a real Bluetooth speaker.
 
 ## Round 3, extra versions (Dec 22 2026)
 

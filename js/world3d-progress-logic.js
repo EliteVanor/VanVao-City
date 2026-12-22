@@ -18,7 +18,7 @@ export const STATS = new Map(Object.entries({
   // work and money
   tasks: sum, fares: sum, busFares: sum, busStops: set, fares5: sum, work: sum, games: sum, perfect: sum, events: sum, wallet: max, spent: sum,
   // finding things
-  boards: max, storm: sum, snacks: sum, scenic: set, districts: set, rooms: set, landmarks: max, beacons: max, luckyCats: max, fishKinds: max, critterKinds: max,
+  songs: sum, songStars: max, boards: max, storm: sum, snacks: sum, scenic: set, districts: set, rooms: set, landmarks: max, beacons: max, luckyCats: max, fishKinds: max, critterKinds: max,
   fish: sum, fishBig: max, orders: sum, dishes: set, photos: sum, weathers: set,
   // fun and people
   album: max, goals: sum, balloons: sum, ducks: sum, buffalo: sum, monkey: sum, fireworks: sum, sits: sum, sleeps: sum, catVisits: sum, hats: set, friends: max, days: max,
@@ -99,6 +99,8 @@ export const GOALS = [
   { id: 'fireworks', group: 'fun', icon: '🎆', name: 'Pháo hoa', stat: 'fireworks', steps: [1, 15], cash: [50, 150] },
   { id: 'photos', group: 'fun', icon: '📸', name: 'Sống ảo', stat: 'photos', steps: [1, 15, 60], cash: [50, 150, 400] },
   { id: 'album', group: 'fun', icon: '🖼️', name: 'Đầy cuốn album', stat: 'album', steps: [5, 12, 25], cash: [200, 500, 1500], title: 'Phó Nháy Mèowami' },
+  { id: 'songs', group: 'fun', icon: '🎤', name: 'Hát karaoke', stat: 'songs', steps: [1, 10], cash: [50, 300] },
+  { id: 'song-stars', group: 'fun', icon: '🌟', name: 'Sao karaoke', stat: 'songStars', steps: [3, 9, 18], cash: [100, 300, 1000], title: 'Ca Sĩ Mèowami' },
   { id: 'ducks', group: 'fun', icon: '🦆', name: 'Nhường đường cho vịt', stat: 'ducks', steps: [1, 8], cash: [100, 400] },
   { id: 'buffalo', group: 'fun', icon: '🐃', name: 'Mục đồng', stat: 'buffalo', steps: [200, 3000], cash: [100, 400], unit: 'km', title: 'Mục Đồng Mèowami' },
   { id: 'cat-visits', group: 'fun', icon: '😻', name: 'Mèo tới chơi', stat: 'catVisits', steps: [1, 10], cash: [50, 200] },
