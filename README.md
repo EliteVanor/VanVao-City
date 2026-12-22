@@ -42,7 +42,8 @@ Một hòn đảo ven biển: **16 quận**, **200 tòa nhà**, biển, núi, đ
 - 🏖️ **Đời sống chill.** 10 loài bướm và đom đóm, 5 thú cưng đi theo, 4 trò ngắm cảnh, pháo hoa, chụp ảnh MeoGram, **16 Mèo Thần Tài** ẩn khắp phố.
 - 📦 **Mục tiêu.** Tìm 3 món quà (quà 3 trên sân thượng Khách Sạn Meo phát video toàn màn hình) để mở 5 loại nhiệm vụ bất tận. Điện thoại **MeoOS** (`P`) đổi đài, đổi thời tiết, dịch chuyển tới 8 địa danh. Chạm bản đồ để **ghim điểm đến**: đường tím chỉ lối theo phố trên bản đồ nhỏ (giờ là radar quanh bạn), cột sáng tím đứng ở chỗ ghim, và cả phòng co-op cùng thấy. Mỗi ngày mở game nhận **quà mỗi ngày** (💵100, tăng dần tới 300 nếu chơi liên tục).
 - 🚕 **Ca taxi.** Không cần mở khóa. Khách say xe, trễ giờ hay mê drift chấm 1–5★ theo cách bạn lái, 5★ được tip thêm 80%. Bỏ xe ở đâu cũng được: bấm `J` là xe tới bên đường.
-- 🏅 **Sổ Tay Thành Phố.** 47 mục tiêu (131 nấc) từ lái xe, câu cá tới quậy phá: xong nấc nào nhận tiền nấc đó, đủ bộ là có danh hiệu để đeo và ký lên ảnh MeoGram.
+- ⭐ **Thử thách 3 sao.** 4 vòng nhẫn trên trời cho trực thăng và máy bay, 4 vòng phao trên biển cho thuyền, có vòng lách giữa các hòn đá Hạ Long. Mở MeoOS > Map, chạm một vòng để ghim cổng đầu.
+- 🏅 **Sổ Tay Thành Phố.** 48 mục tiêu (134 nấc) từ lái xe, câu cá tới quậy phá: xong nấc nào nhận tiền nấc đó, đủ bộ là có danh hiệu để đeo và ký lên ảnh MeoGram.
 - 📷 **Album ảnh.** 24 tấm phải chụp cho bằng được: 14 nơi nổi tiếng và 10 khoảnh khắc (cầu vồng, mèo vàng, xe cháy...). Khung ngắm báo khi đúng góc, chụp xong nhận tiền.
 - ☔ **Phố có chuyện để nói.** Người đi đường bàn về thời tiết, giờ giấc, khu phố và cả bạn. Trời mưa thì ai có dù bung dù, ai quên thì chạy.
 - 🍃 **Nhạc và thời tiết.** 4 đài nhạc tổng hợp 100% bằng WebAudio, đổi bản phối theo ngày, hoàng hôn, đêm, mưa. 5 kiểu thời tiết, mưa tạnh là cầu vồng.

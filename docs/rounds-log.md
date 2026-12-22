@@ -2,6 +2,34 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Round 2, second part (Dec 21 to 22 2026): V_73 to V_77
+
+**Built**
+
+- V_73 (PR #78): photo album with 24 pictures to take. People talk about what is going on and carry umbrellas in the rain.
+- V_74 (PR #79): 20 kinds of fish, some only at night. Big ones fight back. Three rods and a fish buyer on the beach.
+- V_75 (PR #80): a night market with 14 dishes, a crowd that follows the hour, three night moods for taxi passengers.
+- V_76 (PR #81): the 2D arena. A tap slaps, holding winds up to 4 times the damage, hits in the air pay more, a short stop on big hits, records.
+- V_77 (PR #82): 8 star courses, rings in the sky and buoys at sea. New plan for rounds 3 to 20, with player types, similar games and tools.
+
+**Measured**
+
+- `_step` 1.65 ms on average with the night market open (V_75). The 2D frame draws in 0.19 ms (V_76).
+- Star courses: 2 to 3 draw calls. Hạ Long as a whole: 654 to 753, the heaviest spot seen so far.
+- An autopilot with the real vehicle physics finishes all 8 courses with no wall hit, at the same time at 30 and 60 fps.
+
+**How much fits:** six versions fit in round 2, then the owner's 5-hour usage limit ran out at 23:19 UTC. The limit is shared with two other sessions.
+
+**Learned**
+
+- Counts written into tests (14 fish) broke two later versions. Tests now read the number from the table.
+- One course gate stood inside a rock, and the autopilot did not notice, because rocks do not stop boats. A picture showed it. The test now checks the map too.
+
+**Not checked**
+
+- A real phone and the live site, for all five versions.
+- The co-op test ran on V_72 and V_76, not on V_73 to V_75 one by one.
+
 ## Round 2 (Dec 21 2026): V_72, the city book and phone speed
 
 **Built**

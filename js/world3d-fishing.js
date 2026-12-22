@@ -1,13 +1,13 @@
 // V_74: fishing with a fight, rods and the fish buyer's stall. Rules: world3d-fishing-logic.js.
 import * as THREE from '../vendor/three.module.min.js';
-import { FISH_SPECIES, reelFishing, stepFishing } from './world3d-activities-logic.js?v=76';
+import { FISH_SPECIES, reelFishing, stepFishing } from './world3d-activities-logic.js?v=77';
 import {
   FISHMONGER, RODS, buyRod, cleanAngler, createFight, dailyOrder, deliver, fishHint, pullFight, rodOf, stepFight,
-} from './world3d-fishing-logic.js?v=76';
-import { getTimeOfDayPalette, localDayKey, spendCash } from './world3d-logic.js?v=76';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=76';
-import { loadJSON, saveJSON } from './storage.js?v=76';
-import * as audio from './audio.js?v=76';
+} from './world3d-fishing-logic.js?v=77';
+import { getTimeOfDayPalette, localDayKey, spendCash } from './world3d-logic.js?v=77';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=77';
+import { loadJSON, saveJSON } from './storage.js?v=77';
+import * as audio from './audio.js?v=77';
 
 const KEY = 'w3d-angler';
 const FISH = new Map(FISH_SPECIES.map((f) => [f.id, f]));

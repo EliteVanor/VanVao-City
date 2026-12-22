@@ -34,7 +34,7 @@ An arrow means "the next round uses this part". R3 comes first because every lat
 | Round | Start (UTC) | Name | Main part | For whom first | Status |
 |---|---|---|---|---|---|
 | 1 | done | taxi | Taxi shift, call my car | adults, short sessions | PR #76 |
-| 2 | Dec 21 22:25 | city book and more | V_72 book, V_73 album, V_74 fishing, V_75 night, V_76 arena feel, V_77 sky rings | all | PRs #77 to #81, V_77 in work |
+| 2 | Dec 21 22:25 | city book and more | V_72 book, V_73 album, V_74 fishing, V_75 night, V_76 arena feel, V_77 sky rings | all | merged, PRs #77 to #82 |
 | 3 | Dec 22 03:10 | `easy-start` | First five minutes, comfort settings, controller, install | new players, 50+, kids | planned |
 | 4 | Dec 22 08:10 | `street-challenges` | Drift boost, 3-star driving | teens, drivers | planned |
 | 5 | Dec 22 13:10 | `light-phones` | Low mode, smaller first load, offline | cheap Android, slow network | planned |
@@ -269,7 +269,7 @@ Rules for every part:
 
 **Goal:** the game starts fast and stays smooth on a cheap phone and slow data. **For:** P1, P2, P11. This round has no new content on purpose.
 
-1. **Measure first** (half). A table in the log: bytes and requests until the first control, time to first control at 4G (9 Mb/s, 170 ms) and slow 3G, `_step`, draw calls, triangles, texture memory (`renderer.info`), with CPU slowed 1, 4 and 6 times. Tool: a script in `tools/measure.cjs` that later rounds run again.
+1. **Measure first** (half). A table in the log: bytes and requests until the first control, time to first control at 4G (9 Mb/s, 170 ms) and slow 3G, `_step`, draw calls, triangles, texture memory (`renderer.info`), at spawn, street, park and Hạ Long (654 to 753 draw calls in V_77, the heaviest spot seen), with CPU slowed 1, 4 and 6 times. Tool: a script in `tools/measure.cjs` that later rounds run again.
 2. **Low mode** (main). `js/quality-logic.js`: `pickQuality` watches 8 s of frame times after the start and picks `low`, `mid` or `high`. It may step down again later, and steps up only on a new visit. The settings show Tự động, Nhẹ, Đẹp.
    - Low: shadows off (a blob under cars and people), half the crowd and traffic (`CROWD` target, traffic list), building LOD distance × 0.7, fewer particles (`FX_RATE`), pixel ratio cap 1.25, no water ripples.
    - Change nothing that a friend in co-op depends on: the host's people and cars stay the same.
