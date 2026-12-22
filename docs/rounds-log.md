@@ -27,11 +27,14 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 |---|---|---|
 | Look, the view turns | 1 / 16 | 1 / 1 |
 | Steer, the car or its wheels turn | 2 / 28 | 1 / 28 |
+| Steer, the view follows | 6 / 29 | 3 / 28 |
 | Brake, the body dives | never | 1 / 10 |
 | Walk, jump, gas | 1 | 1 |
 | View behind the car in a full turn | 28° | 15° |
 
 Ten minutes of scripted driving and running, 36,000 frames: camera inside a wall in 44 frames before and 1 after. Draws are the same as V_88.
+
+The target was two frames for every row. The view behind a steering car takes three, on purpose: the wheels answer in the first frame, and a view nailed to the car makes people queasy.
 
 **Learned:** a car that runs exactly along a wall is pushed out by a rounding error, and the direction of that error means nothing. Ask how long a push is before asking where it points.
 
@@ -45,6 +48,8 @@ Ten minutes of scripted driving and running, 36,000 frames: camera inside a wall
 - **One tuning step for each car:** engine (faster), tires (sharper) or a bigger nitro tank.
 - **Book:** one new goal, 1, 4 and 12 cars.
 - **In a room:** friends see your paint while you drive. Before you drive it they see the plain car.
+
+**Measured** against V_88, two runs each, back to back: at most one more draw, the same textures and shaders, and the middle frame of the drive is as quick (5.2 to 5.3 ms on the laptop view, 4.6 to 4.8 ms on the phone view).
 
 **Learned:** the unit tests did not see an import of a name that does not exist, only the browser did, for the third time. A test now checks every imported name in `js/`.
 
