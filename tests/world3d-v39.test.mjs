@@ -31,11 +31,16 @@ test('V_39 stick: a resting thumb does nothing, a light push walks slowly, 60% p
 
 test('V_39 stepPlayer: a half push moves slower than a full push; keys still walk at full speed', () => {
   const p = { x: 0, y: 0, z: 0, vy: 0, yaw: 0 };
-  const run = (forward) => stepPlayer(p, { forward, right: 0, cameraYaw: 0 }, 0.05, [], []);
+  // V_89: legs need a tenth of a second to reach their speed, so look at one step after a second of walking.
+  const run = (forward) => {
+    let q = p;
+    for (let i = 0; i < 20; i++) q = stepPlayer(q, { forward, right: 0, cameraYaw: 0 }, 0.05, [], []);
+    return stepPlayer({ ...q, x: 0, z: 0 }, { forward, right: 0, cameraYaw: 0 }, 0.05, [], []);
+  };
   const keys = run(1);
   const light = run(0.25);
   const rest = run(0.08);
-  assert.ok(Math.abs(Math.hypot(keys.x, keys.z) - PLAYER_RULES.walkSpeed * 0.05) < 1e-9, 'keys: full walk');
+  assert.ok(Math.abs(Math.hypot(keys.x, keys.z) - PLAYER_RULES.walkSpeed * 0.05) < 1e-6, 'keys: full walk');
   assert.ok(Math.hypot(light.x, light.z) < Math.hypot(keys.x, keys.z) * 0.7, 'light push is slower');
   assert.ok(Math.hypot(light.x, light.z) > 0, 'light push moves');
   assert.equal(rest.moving, false, 'a resting thumb does not walk');
@@ -256,7 +261,7 @@ test('V_39 the camera shake is laid on for the draw only and drains in _step', (
   assert.match(src, /cam\.quaternion\.copy\(this\._shakeQuat\);/);
   assert.match(src, /const knock = crashed \? crashShake\(/); // V_78: one knock shakes the view and the phone
   assert.match(src, /if \(knock\) \{ this\.shake\(knock\); this\.buzz\('crash'\); \}/);
-  assert.match(src, /this\._steer = smoothSteer\(this\._steer \|\| 0, -inp\.right, dt\);/);
+  assert.match(src, /this\._steer = smoothSteer\(this\._steer \|\| 0, -inp\.right, dt, steerClass\(car\)\);/);
 });
 
 test('V_39 controls drawn over the 3D view carry no backdrop blur (only the open toy wheel may)', () => {

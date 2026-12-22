@@ -4,6 +4,7 @@
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
 import { BOOST } from './world3d-drift-logic.js?v=88';
+import { HANDBRAKE, STEPS, WALL, ease, hitWall as touchWall, stepJump } from './world3d-feel-logic.js?v=88';
 import { ARMOR_ITEM } from './world3d-combat-logic.js?v=88';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
@@ -2482,6 +2483,8 @@ export function stickThrottle(mag, rules = STICK_RESPONSE) {
   return rules.min + (1 - rules.min) * t;
 }
 
+const moveOf = (v) => (Number.isFinite(v) ? v : 0);
+
 export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms = PLATFORMS) {
   const step = clampDt(dt, 0.05);
   const speedMul = input.speedMul || 1;
@@ -2516,15 +2519,20 @@ export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms =
     mx = 0;
     mz = 0;
   }
+  // V_89: legs reach their speed (and stop) within a tenth of a second instead of in one frame, and turn slowly in the air.
+  const eased = ease(player.grounded === false && !wasSwimming ? STEPS.air : STEPS.ground, step);
+  const vx = moveOf(player.vx) + (mx * speed - moveOf(player.vx)) * eased;
+  const vz = moveOf(player.vz) + (mz * speed - moveOf(player.vz)) * eased;
 
   const allowSwim = Boolean(input.allowSwim);
-  const col = resolveBuildingCollisions(player.x + mx * speed * step, player.z + mz * speed * step, PLAYER_RULES.radius, buildings, y, { allowWater: allowSwim });
+  const col = resolveBuildingCollisions(player.x + vx * step, player.z + vz * step, PLAYER_RULES.radius, buildings, y, { allowWater: allowSwim });
   const floorY = getGroundHeight(col.x, y, col.z, platforms);
   // Bơi: ở biển mở, không đứng trên sàn/cầu nào, và đã chạm mặt nước.
   const overOcean = allowSwim && floorY <= 0.01 && isOceanSwimPoint(col.x, col.z);
   const grounded = y <= floorY + 0.15 && vy <= 0.01;
   let jumped = false;
-  if (input.jump && grounded && !(overOcean && wasSwimming)) {
+  const leap = stepJump(player.leap, { held: Boolean(input.jump), grounded, dt: step });
+  if (leap.jump && !(overOcean && wasSwimming)) {
     vy = PLAYER_RULES.jumpVel * jumpMul;
     jumped = true;
   }
@@ -2552,6 +2560,10 @@ export function stepPlayer(player, input, dt, buildings = BUILDINGS, platforms =
     yaw,
     moving,
     speed: moving ? speed * throttle : 0,
+    vx,
+    vz,
+    leap: leap.st,
+    grounded: y <= floorY + 0.18 && vy <= 0.1,
     jumped,
     swimming,
     parachute,
@@ -2605,7 +2617,9 @@ export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) 
   const minNitroToBoost = car.boosting ? 1 : 15;
   const wantsBoost = typeof input.nitro === 'boolean' ? input.nitro : false;
   const boosting = wantsBoost && nitro > minNitroToBoost && (Math.abs(speed) > 1 || throttle > 0.05);
-  const drifting = Boolean(input.drift) && isGround && Math.abs(speed) > 6;
+  // V_89: a slide that has begun holds down to 3 m/s. With the brake it is a handbrake turn.
+  const drifting = Boolean(input.drift) && isGround && Math.abs(speed) > (car.drifting ? 3 : 6);
+  const swing = Boolean(input.drift) && isGround && throttle < -0.05 && speed > (car.swing ? HANDBRAKE.minSpeed : 6);
 
   const legacyBoost = typeof input.nitro === 'boolean' ? false : Boolean(input.boost);
   // V_82: the drift boost (`input.push`, 1 = none) lifts the top speed like nitro does. The stronger one counts, never both.
@@ -2622,7 +2636,9 @@ export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) 
     nitro = Math.min(100, nitro + rechargeRate * step);
   }
 
-  if (throttle > 0.05) {
+  if (swing) {
+    speed = Math.max(HANDBRAKE.minSpeed, speed - HANDBRAKE.brake * step);
+  } else if (throttle > 0.05) {
     speed += accel * throttle * step;
   } else if (throttle < -0.05) {
     speed += accel * 0.85 * throttle * step;
@@ -2666,8 +2682,9 @@ export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) 
     }
   } else if (Math.abs(speed) > 0.4) {
     const dir = speed >= 0 ? 1 : -1;
-    const speedFactor = steerGrip(Math.abs(speed), car.maxSpeed || 26);
-    const driftBoost = drifting ? 1.65 : (input.handbrake ? 1.35 : 1);
+    const grip = steerGrip(Math.abs(speed), car.maxSpeed || 26);
+    const speedFactor = swing ? Math.max(HANDBRAKE.grip, grip) : grip;
+    const driftBoost = swing ? HANDBRAKE.turn : drifting ? 1.65 : (input.handbrake ? 1.35 : 1);
     yaw += (input.steer || 0) * (car.turnSpeed || 2.4) * speedFactor * driftBoost * dir * step;
   }
 
@@ -2698,7 +2715,15 @@ export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) 
       hitWall = true;
     }
   }
-  if (hitWall) speed *= -0.25;
+  // V_89: a wall slows and turns a car by how straight it is hit. Traffic keeps the plain stop: its own rules read it.
+  let touch = Math.max(0, (car.touch || 0) - step);
+  let scrape = false;
+  if (hitWall && input.hardWalls) speed *= WALL.bounce;
+  else if (hitWall) {
+    const w = touchWall({ speed, yaw, touch }, fx - nx, fz - nz, step);
+    ({ speed, yaw, touch, scrape } = w);
+    hitWall = w.crash;
+  }
 
   return {
     ...car,
@@ -2708,9 +2733,12 @@ export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) 
     yaw,
     speed,
     hitWall,
+    scrape,
+    touch,
     nitro,
     boosting,
     drifting,
+    swing,
   };
 }
 

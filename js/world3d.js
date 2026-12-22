@@ -38,7 +38,7 @@ import {
   findNearestShop, findNearestDoorBuilding, getBuildingInteraction,
   getVehicleSeats, assignVehicleSeat, computeCameraRig, stepCameraZoom, CAMERA_ZOOM, speedFeel,
   cameraPitchLimits, applyLookDelta, lowPitchDist, firstPersonLookDir, FIRST_PERSON_ENTRY_PITCH, scopeViewStep,
-  vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, cameraClearFraction, isPointInsideBuilding, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
+  vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, isPointInsideBuilding, releaseVehicleSeat, getSeatWorldPos, findNearestBoardableCar,
   createWorldPrizes, isPrizeUnlocked, checkPrizePickup, getPrizeHints, compassArrow,
   stepWanted, addWantedStar, FOLLOW_PAUSE_TRAVEL_PX, smoothSteer, addShake, stepShake, shakeOffset, crashShake, lerpAngle, vehicleCameraYaw, cameraFollowPaused, stepAbandonedCar, getTimeOfDayPalette, spendCash, earnCash, cleanCash, hiddenNpcStep, localDayKey, claimDailyGift, driftComboStart, stepDriftCombo,
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, restFrameMs, INDOOR_CAMERA, roomViewClear,
@@ -76,6 +76,7 @@ import {
   paintCrayonLayer,
 } from './world3d-art.js?v=88';
 import { WorldMultiplayer } from './world3d-mp.js?v=88';
+import { BODY, bodyRests, bodyStart, chase, clearWay, ease, easeClear, followYaw, FOLLOW, hitWall, steerClass, stepBody, turnTo } from './world3d-feel-logic.js?v=88';
 import { moodForTask, moodById, honkFare, createFare, stepFare, settleFare, fareChipText, logFare, cleanFareLog, FARE, VALET, canValet, valetSpot } from './world3d-ride-logic.js?v=88';
 import { setupCrayonArray } from './world3d-crayon-array.js?v=88';
 import { CityBook } from './world3d-progress.js?v=88';
@@ -2216,6 +2217,13 @@ export class World3D {
     }
   }
 
+  /** V_89: the camera hangs right on the player, at the full distance. */
+  _camRest(p, y, dist) {
+    this._camAt = Object.assign(this._camAt || {}, { x: p.x, y, z: p.z });
+    this._camDist = dist;
+    this._camClear = 1;
+  }
+
   _snapCamera() {
     this._syncLocalPlayerVisibility();
     if (this.activeRide && !this.photoMode) {
@@ -2257,6 +2265,7 @@ export class World3D {
       desiredY = Math.max(1.4, Math.min(5.0, desiredY));
       desiredZ = Math.max(-6.0, Math.min(6.1, desiredZ));
     }
+    this._camRest(this.player, camTargetY, camDist);
     if (this._applyFirstPersonCamera(this.player, camTargetY)) return;
     this.camera.position.set(desiredX, desiredY, desiredZ);
     this.camera.lookAt(this.player.x, camTargetY, this.player.z);
@@ -5664,7 +5673,7 @@ export class World3D {
     } else if (this.ridingCar) {
       const car = this.ridingCar;
       const seatIdx = this.ridingSeatIndex ?? 1;
-      const pos = getSeatWorldPos(car, seatIdx);
+      const pos = this._seatPos(car, seatIdx);
       const bob = car.kind === 'boat' ? Math.sin(this.elapsed * 3.2 + car.x) * this.storm.wave : 0;
       this.player.x = pos.x;
       this.player.y = pos.y;
@@ -5674,7 +5683,7 @@ export class World3D {
 
       if (!this._followPaused() && !this._recentMouseLook() && (Math.abs(car.speed) > 1.5 || car.kind === 'heli' || car.kind === 'plane')) {
         const targetYaw = vehicleCameraYaw(car.yaw, this.cameraMode);
-        this.cameraYaw = lerpAngle(this.cameraYaw, targetYaw, Math.min(1, dt * 3.2));
+        this.cameraYaw = followYaw(this.cameraYaw, targetYaw, 0, dt);
       }
 
       if (this.playerMesh) {
@@ -5705,7 +5714,9 @@ export class World3D {
       const car = this.inCar;
       const isGroundCar = car.kind !== 'heli' && car.kind !== 'plane' && car.kind !== 'boat';
       const speedBefore = car.speed || 0;
-      this._steer = smoothSteer(this._steer || 0, -inp.right, dt);
+      const yawBefore = car.yaw || 0;
+      this.player.vx = 0; this.player.vz = 0; // V_89: no leftover step when you get out
+      this._steer = smoothSteer(this._steer || 0, -inp.right, dt, steerClass(car));
       const next = stepVehicle(car, {
         throttle: inp.forward,
         steer: this._steer,
@@ -5727,15 +5738,19 @@ export class World3D {
       if (isGroundCar) {
         // Poles, lamps, palms and power lines stop a car like a small wall.
         const bump = resolvePropCollisions(car.x, car.z, VEHICLE_PROP_RADIUS, this.propGrid, car.y || 0);
-        crashed ||= bump.hit;
         if (bump.hit) {
+          // V_89: a car that brushes a post slides round it.
+          const at = hitWall(car, bump.x - car.x, bump.z - car.z, dt);
+          crashed ||= at.crash;
+          car.scrape ||= at.scrape;
+          car.yaw = at.yaw; car.touch = at.touch;
           car.x = bump.x;
           car.z = bump.z;
-          if (Math.abs(car.speed) > 4 && (this._propThudCd || 0) <= 0) {
+          if (at.crash && Math.abs(car.speed) > 4 && (this._propThudCd || 0) <= 0) {
             audio.play('thud');
             this._propThudCd = 0.4;
           }
-          car.speed *= 0.55;
+          car.speed = at.speed;
         }
       }
       if (this._propThudCd > 0) this._propThudCd -= dt;
@@ -5756,7 +5771,12 @@ export class World3D {
         const { fall, ...air } = stepCarHeight(car, floorY, dt);
         Object.assign(car, air);
         if (fall) this.roads.landed(fall);
-        car.mesh.chassis.rotation.x = car.grounded ? 0 : Math.max(-0.35, Math.min(0.35, -car.vy * 0.024));
+        car.landing = fall;
+      }
+      if (car.scrape && Math.abs(car.speed) > 5 && this._puffSpawnCd <= 0) { // V_89: sparks along the wall
+        this._puffSpawnCd = 0.05;
+        this._spawnPuff(car.x + (Math.random() - 0.5) * 2, (car.y || 0) + 0.7, car.z + (Math.random() - 0.5) * 2, { color: '#ffd84a', vy: 1.6, scale: 0.35, life: 0.22 });
+        if (this._driftSfxCd <= 0) { audio.play('drift'); this._driftSfxCd = 0.4; }
       }
 
       // Nitro & Drift audio + speed sparks / tire smoke VFX!
@@ -5796,7 +5816,8 @@ export class World3D {
         }
       }
 
-      const pos = getSeatWorldPos(car, 0);
+      this._stepCarBody(car, dt);
+      const pos = this._seatPos(car, 0);
       const bob = car.kind === 'boat' ? Math.sin(this.elapsed * 3.2 + car.x) * this.storm.wave : 0;
       this.player.x = pos.x;
       this.player.y = pos.y;
@@ -5805,7 +5826,7 @@ export class World3D {
 
       if (!this._followPaused() && !this._recentMouseLook() && (Math.abs(car.speed) > 1.5 || car.kind === 'heli' || car.kind === 'plane')) {
         const targetYaw = vehicleCameraYaw(car.yaw, this.cameraMode);
-        this.cameraYaw = lerpAngle(this.cameraYaw, targetYaw, Math.min(1, dt * 3.5));
+        this.cameraYaw = followYaw(this.cameraYaw, targetYaw, turnTo(yawBefore, car.yaw), dt);
       }
 
       if (this.playerMesh) {
@@ -5816,9 +5837,6 @@ export class World3D {
         this.playerMesh.legR.rotation.x = -1.1;
         this.playerMesh.armL.rotation.x = -0.9;
         this.playerMesh.armR.rotation.x = -0.9;
-      }
-      if (car.kind === 'bike' || car.kind === 'plane') {
-        car.mesh.chassis.rotation.z = inp.right * 0.28 * Math.min(1, Math.abs(car.speed) / 10);
       }
     } else if (!this.activeDoorBuilding && this.roomSeat && this._tickRoomSeat(inp, dt)) {
       // V_64: seated outdoors or inside a walk-in building: hold pose and rest until moving or jumping.
@@ -5899,16 +5917,17 @@ export class World3D {
         this.playerMesh.root.scale.set(1 + sq * 0.22, 1 - sq * 0.28, 1 + sq * 0.22);
         if (sq > 0) this._landSquash = Math.max(0, sq - dt * 6);
         const onSkate = this.toyState.skateActive;
-        const swing = this.player.moving && !onSkate
-          ? Math.sin(this.elapsed * (inp.sprint || this.buffs.speed > 0 ? 16 : 10)) * 0.7
-          : 0;
+        // V_89: the legs go as fast as the ground does.
+        const pace = Math.min(20, Math.hypot(this.player.vx || 0, this.player.vz || 0));
+        this._stride = ((this._stride || 0) + pace * dt * 0.95) % (Math.PI * 2);
+        const swing = onSkate ? 0 : Math.sin(this._stride) * 0.7 * Math.min(1, pace / 5);
         this.playerMesh.legL.rotation.x = onSkate ? -0.18 : swing;
         this.playerMesh.legR.rotation.x = onSkate ? 0.18 : -swing;
         this.playerMesh.armL.rotation.x = onSkate ? -0.35 : -swing * 0.8;
         this.playerMesh.armR.rotation.x = onSkate ? -0.35 : swing * 0.8;
         this.playerMesh.body.position.y = onSkate
           ? 0.24 + Math.sin(this.elapsed * 9) * 0.08
-          : (this.player.moving ? Math.abs(Math.sin(this.elapsed * 10)) * 0.08 : 0);
+          : Math.abs(Math.sin(this._stride)) * 0.08 * Math.min(1, pace / 5);
         if (this.player.swimming) this._poseSwimmer(dt);
         // Sprinting kicks up little dust clouds at the heels.
         if (this.player.moving && inp.sprint && !onSkate && !this.player.swimming && !this.player.parachute
@@ -5968,6 +5987,33 @@ export class World3D {
         this.localBubble = null;
       }
     }
+  }
+
+  /** V_89: the body leans, dives and lands, the nose points into a slide, the front wheels turn. Friends' cars too. */
+  _stepCarBody(car, dt) {
+    const mine = car === this.inCar;
+    const st = (car.body ||= bodyStart(car));
+    stepBody(st, car, { steer: mine ? this._steer || 0 : null, fall: car.landing || 0 }, dt);
+    car.landing = 0;
+    const over = !mine && !car.remoteDriverId && bodyRests(st);
+    const { chassis, wheels } = car.mesh;
+    chassis.rotation.x = over ? 0 : st.pitch;
+    chassis.rotation.z = (car.dentRoll || 0) + (over ? 0 : st.roll);
+    if (car.kind === 'car') {
+      for (let i = 0; i < 2 && i < wheels.length; i++) { wheels[i].rotation.order = 'YXZ'; wheels[i].rotation.y = over ? 0 : st.wheel * BODY.wheel; }
+    }
+    if (over) car.body = null;
+  }
+
+  /** V_89: a seat of a car as it is drawn: in a slide the body points further in than the car goes. */
+  _seatPos(car, seat) {
+    const slip = car.body?.slip;
+    if (!slip) return getSeatWorldPos(car, seat);
+    const { yaw } = car;
+    car.yaw = yaw + slip;
+    const pos = getSeatWorldPos(car, seat);
+    car.yaw = yaw;
+    return pos;
   }
 
   /** V_49: score the drift, bank it as cash when it ends, lose it on a crash. */
@@ -6191,7 +6237,7 @@ export class World3D {
         car.yaw = lerpAngle(car.yaw, chaseAt?.tail ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz), Math.min(1, dt * (chaseAt?.reverse || backing ? 1.6 : chasing ? 3.5 : 4.2)));
         const targetSpd = shouldBrake ? 0 : (chaseAt ? chaseAt.speed : backing ? CHASE.reverseSpeed : (car.bus ? 10 : car.kind === 'bike' ? 9.8 : 11.2));
         car.speed += (targetSpd - car.speed) * Math.min(1, dt * (shouldBrake ? 7 : 3.8));
-        const next = stepVehicle(car, { throttle: 0, steer: 0 }, dt);
+        const next = stepVehicle(car, { throttle: 0, steer: 0, hardWalls: true }, dt);
         car.x = next.x;
         car.z = next.z;
         car.chaseHitWall = Boolean(next.hitWall);
@@ -6245,14 +6291,15 @@ export class World3D {
 
       const bob = car.kind === 'boat' ? Math.sin(this.elapsed * 3.2 + car.x) * this.storm.wave : 0;
       car.mesh.root.position.set(car.x, (car.y || 0) + bob, car.z);
-      car.mesh.root.rotation.y = car.yaw;
+      if (car !== this.inCar && (car.remoteDriverId || car.body)) this._stepCarBody(car, dt);
+      car.mesh.root.rotation.y = car.yaw + (car.body?.slip || 0);
       // V_21: far vehicles are a few pixels in the haze; skip their draws (phones sooner).
       const carCamSq = (car.x - this.camera.position.x) ** 2 + (car.z - this.camera.position.z) ** 2;
       const carShown = car === this.inCar || car === this.ridingCar || inRange(carCamSq, this.view.v.cars);
       car.mesh.root.visible = carShown;
       if (car.npcDriver) car.npcDriver.mesh.root.visible = carShown;
       if (car.kind === 'car') {
-        car.mesh.chassis.position.y = Math.abs(car.speed) > 1 ? Math.sin(this.elapsed * 22) * 0.03 : 0;
+        car.mesh.chassis.position.y = (Math.abs(car.speed) > 1 ? Math.sin(this.elapsed * 22) * 0.03 : 0) + (car.body?.y || 0);
       }
       for (const w of car.mesh.wheels) w.rotation.x += car.speed * dt * 1.4;
       if (car.mesh.rotor) {
@@ -6285,7 +6332,7 @@ export class World3D {
       // Position seated NPC/VIP passengers visibly inside their vehicle seats
       if (car.npcPassengers.length) {
         for (const p of car.npcPassengers) {
-          const seatPos = getSeatWorldPos(car, p.seatIndex);
+          const seatPos = this._seatPos(car, p.seatIndex);
           p.mesh.root.position.set(seatPos.x, seatPos.y + bob, seatPos.z);
           p.mesh.root.rotation.y = seatPos.yaw;
           p.mesh.legL.rotation.x = -1.1;
@@ -6317,12 +6364,16 @@ export class World3D {
             }
           } else {
             const before = this.inCar.speed;
-            this.inCar.speed *= -0.35;
-            audio.play('bonk');
-            // V_26: both cars take the crash (the other one takes a bit less).
-            this.wrecks?.crash(this.inCar, before, this.inCar.speed, car);
-            this._fareBump(before, this.inCar.speed);
-            if (car.police) this._triggerWanted();
+            const again = this.inCar.touch > 0;
+            const at = hitWall(this.inCar, Math.sin(ang), Math.cos(ang), dt); // V_89: brushing past is no crash
+            Object.assign(this.inCar, { speed: at.speed, yaw: at.yaw, touch: at.touch });
+            if (at.crash || !again) {
+              audio.play('bonk');
+              // V_26: both cars take the crash (the other one takes a bit less).
+              this.wrecks?.crash(this.inCar, before, this.inCar.speed, car);
+              this._fareBump(before, this.inCar.speed);
+              if (car.police) this._triggerWanted();
+            }
           }
         }
       }
@@ -7876,11 +7927,20 @@ export class World3D {
       const focus = sh ? { x: orbitFocus.x + sh.x, y: orbitFocus.y, z: orbitFocus.z + sh.z } : orbitFocus;
       const camTargetY = rig.targetY + (sh ? sh.y : 0);
       // V_53: looking up slides the camera in toward the player so it stays above their floor.
-      const camDist = lowPitchDist(rig.dist + (this._speedFeel?.dist || 0), pitch, camTargetY, orbitFocus.y || 0);
+      // V_89: a turn of the view shows in this frame. Only the point the camera hangs on runs after the player, and
+      // the distance eases. Rooms and photos keep the old ease of the whole camera.
+      const free = !this.photoMode && !this.activeDoorBuilding;
+      if (!free || !this._camAt) this._camRest(focus, camTargetY, rig.dist);
+      else {
+        chase(this._camAt, { x: focus.x, y: camTargetY, z: focus.z }, camVeh ? FOLLOW.ride : FOLLOW.walk, dt);
+        this._camDist += (rig.dist - this._camDist) * ease(FOLLOW.dist, dt);
+      }
+      const hang = this._camAt;
+      const camDist = lowPitchDist(this._camDist + (this._speedFeel?.dist || 0), pitch, camTargetY, orbitFocus.y || 0);
 
-      let desiredX = focus.x + Math.sin(this.cameraYaw) * Math.cos(pitch) * camDist;
-      let desiredY = Math.max(0.8, camTargetY + Math.sin(pitch) * camDist);
-      let desiredZ = focus.z + Math.cos(this.cameraYaw) * Math.cos(pitch) * camDist;
+      let desiredX = hang.x + Math.sin(this.cameraYaw) * Math.cos(pitch) * camDist;
+      let desiredY = Math.max(0.8, hang.y + Math.sin(pitch) * camDist);
+      let desiredZ = hang.z + Math.cos(this.cameraYaw) * Math.cos(pitch) * camDist;
       if (this.activeDoorBuilding) {
         // V_63: the player's body never hides the worker: slide the camera to one side of them.
         const npc = this.interiorState?.worker ? this.interiorState.npcPos : null;
@@ -7892,10 +7952,9 @@ export class World3D {
         desiredZ = Math.max(-(ROOM.halfD - 1.0), Math.min(ROOM.halfD - 0.9, desiredZ));
       } else if (!this.photoMode && !indoors && camDist > 2) {
         // Keep the camera out of walls: slide it in front of the first building in the way.
-        const frac = cameraClearFraction(
-          focus.x, camTargetY, focus.z, desiredX, desiredY, desiredZ,
-          (x, y, z) => isPointInsideBuilding(x, y, z),
-        );
+        const from = { x: focus.x, y: camTargetY, z: focus.z };
+        const way = clearWay(from, { x: desiredX, y: desiredY, z: desiredZ }, isPointInsideBuilding);
+        const frac = this._camClear = easeClear(this._camClear ?? 1, way, dt);
         if (frac < 1) {
           desiredX = focus.x + (desiredX - focus.x) * frac;
           // Lift a little as the camera slides in, so it peeks over the shoulder.
@@ -7912,8 +7971,8 @@ export class World3D {
         this.camera.lookAt(this.player.x + fx * 10, eyeY + (camTargetY - desiredY) / Math.max(1, camDist) * 10, this.player.z + fz * 10);
       } else if (!this._applyFirstPersonCamera(orbitFocus, camTargetY)) {
         this._camTarget.set(desiredX, desiredY, desiredZ);
-        const lerpRate = this.photoMode ? 12 : 8;
-        this.camera.position.lerp(this._camTarget, Math.min(1, dt * lerpRate));
+        if (free) this.camera.position.copy(this._camTarget);
+        else this.camera.position.lerp(this._camTarget, ease(this.photoMode ? 12 : 8, dt));
         this.camera.lookAt(focus.x, camTargetY, focus.z);
       }
 

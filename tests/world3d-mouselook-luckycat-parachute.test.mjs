@@ -116,7 +116,7 @@ test('the parachute opens on a long fall and slows it down, then closes on landi
 test('a normal jump never opens the parachute; gliding is faster than walking', () => {
   const jump = fall({ x: 0, y: 0, z: 0, vy: 0, yaw: 0 }, 40, { jump: true });
   assert.ok(jump.every((p) => !p.parachute));
-  const glide = stepPlayer({ x: 0, y: 30, z: 0, vy: -2, yaw: 0, parachute: true }, { forward: 1, cameraYaw: 0 }, 0.05, [], []);
+  const glide = stepPlayer({ x: 0, y: 30, z: 0, vy: -2, yaw: 0, parachute: true, vz: -PLAYER_RULES.parachuteGlideSpeed }, { forward: 1, cameraYaw: 0 }, 0.05, [], []);
   assert.ok(Math.abs(glide.z) > PLAYER_RULES.walkSpeed * 0.05 * 0.8);
   assert.equal(glide.speed, PLAYER_RULES.parachuteGlideSpeed);
 });
