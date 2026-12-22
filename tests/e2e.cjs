@@ -1786,6 +1786,8 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     w.wanted = { stars: 0, timer: 0 };
     const car = w.cars.find((c) => !c.ai && c.kind === 'car' && !c.police && (c.y || 0) < 0.5);
     window.__car26 = car;
+    // V_88: a police car that stopped here after an earlier fight took them too.
+    for (const c of w.cars) if (c.police && Math.hypot(c.x - car.x, c.z - car.z) < 40) { c.x += 80; c.speed = 0; }
     for (const n of w.npcs) if (Math.hypot(n.x - car.x, n.z - car.z) < 40) { n.x += 80; n.homeX = (n.homeX || 0) + 80; }
     w.combat.lo = { ...w.combat.lo, owned: [...new Set([...w.combat.lo.owned, 'pocket-pistol'])] };
     w.combat.equip('pocket-pistol');
