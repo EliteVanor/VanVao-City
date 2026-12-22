@@ -1,7 +1,7 @@
 // V_83: 30 smash boards in alleys, on roofs and on the pier. Pure rules: no DOM, no Three.js.
 // The table is frozen: a board's place in it is its id in the save. Add new ones at the end, never remove one.
 // `along` is the way the alley runs ('x' or 'z'). `roof` is a roof platform to land on. Pick one whose drawn roof
-// is flat: many have a raised block that the platform does not know, and it hides the board (e2e v83 checks).
+// is flat: some have a raised block that the platform does not know, and it hides the board (e2e v83 checks).
 
 const alley = (id, x, z, along) => ({ id, x, z, along });
 const roof = (id, platform) => ({ id, roof: platform });
