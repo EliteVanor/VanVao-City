@@ -950,7 +950,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   const nowPlayingUi = (await page.textContent('#w3d-now-playing')).trim();
   assert.ok(nowPlayingUi.includes('Làng Mèo'), `MeoOS #w3d-now-playing should show Làng Mèo (saw "${nowPlayingUi}")`);
   assert.equal(await page.locator('#w3d-radio-btns [data-radio="ac"].active').count(), 1, 'AC station chip active by default');
-  assert.equal(await page.locator('#w3d-weather-btns [data-weather]').count(), 5, '5 weather buttons in #pane-radio');
+  assert.equal(await page.locator('#w3d-weather-btns [data-weather]').count(), 6, '6 weather buttons in #pane-radio');
   assert.equal(await page.locator('#w3d-bgm-vol').count(), 1, 'BGM volume slider present');
   assert.equal(await page.locator('#w3d-ambient-toggle').count(), 1, 'Nature ambient toggle present');
 
