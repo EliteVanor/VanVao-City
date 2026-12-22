@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import * as THREE from '../vendor/three.module.min.js';
 import { paintKind, nearFirst, MAX_LAYERS } from '../js/world3d-paint-logic.js?v=87';
 import { PaintTable, PictureArray } from '../js/world3d-paint.js?v=87';
+import { VIEWS, pickView, pixelRatios, phoneLateT, PHONE_LATE_S } from '../js/world3d-view-logic.js?v=87';
+import { ADAPTIVE_RES, createAdaptiveRes, stepAdaptiveRes } from '../js/world3d-logic.js?v=87';
 import { runNow, runSliced } from '../js/world3d-slices.js?v=87';
 import { CityBatch, CityMesh } from '../js/world3d-city-batch.js?v=87';
 import { shapeCopy } from '../js/world3d-batch.js?v=87';
@@ -152,4 +154,23 @@ test('V_87 the opening screen: progress only grows, and it leaves on success and
   assert.match(main, /world3d\.start\(\);[\s\S]{0,300}showOpening\(null\)\);\n    lift\(\);/);
   assert.match(main, /show\('entrance'\); showOpening\(null\);/);
   assert.match(main, /await opening\.build\(showOpening\);\n      world3d = opening;/, 'nobody reaches a half-built world');
+});
+
+test('V_87 a phone that stays slow draws less city, one on battery saver does not', () => {
+  const play = (ms) => {
+    let r = createAdaptiveRes(1.5, 1); let t = 0; let sec = 0;
+    while (sec < 60 && t < PHONE_LATE_S) { r = stepAdaptiveRes(r, ms); t = phoneLateT(t, r, ms, ADAPTIVE_RES.slowMs); sec += ms / 1000; }
+    return sec;
+  };
+  assert.equal(Math.round(play(16.7)), 60, 'fast: never');
+  assert.equal(Math.round(play(33.4)), 60, '30 a second whatever the size: never');
+  assert.ok(play(45) < 12, 'slow: within 12 seconds');
+  assert.equal(pickView({ phone: true }), 'phone');
+  assert.equal(pickView({ phone: true, quality: 'light' }), 'phoneLight');
+  assert.equal(pickView({ phone: true, learned: 'phoneLight' }), 'phoneLight');
+  assert.equal(pickView({ phone: true, learned: 'light' }), 'phone', 'learned on a laptop window');
+  assert.equal(pickView({ learned: 'phoneLight' }), 'smooth');
+  assert.deepEqual(pixelRatios('phoneLight', { dpr: 3 }), { max: 1.5, min: 1 });
+  for (const k of ['detail', 'ink', 'people', 'cars', 'near', 'drop', 'far', 'half']) assert.ok(VIEWS.phoneLight[k] < VIEWS.phone[k], k);
+  for (const v of Object.values(VIEWS)) assert.ok(v.fogFar < v.far && v.near < v.drop);
 });

@@ -42,7 +42,8 @@ export function createComfortUi({ $, getWorld, isTouchLayout, setPhoneOpen, togg
   // iPhones have no vibration for web pages: no switch that does nothing.
   $('w3d-set-buzz').hidden = typeof navigator.vibrate !== 'function';
   // Phones have one fixed view (V_86).
-  $('w3d-set-quality').hidden = window.matchMedia('(pointer: coarse), (max-width: 760px)').matches;
+  // V_87: a phone has the light view too, not the nice one.
+  $('w3d-set-quality').querySelector('[data-value=nice]').hidden = window.matchMedia('(pointer: coarse), (max-width: 760px)').matches;
   // Only iPhones and iPads have `standalone`: there a home-screen app does not share the browser's storage.
   $('w3d-save-home').hidden = navigator.standalone !== false;
 

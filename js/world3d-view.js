@@ -1,8 +1,8 @@
 // V_86: draws no more city than this device can keep smooth. Rules and numbers: world3d-view-logic.js.
-// Laptops start with the `smooth` view and step down when frames stay late. Phones keep their own fixed view
-// and the sharpness rule of V_19/V_72 (stepAdaptiveRes).
-import { VIEWS, pickView, pixelRatios, fogForView, createKeeper, stepKeeper, shadowDue } from './world3d-view-logic.js?v=87';
-import { createAdaptiveRes, stepAdaptiveRes } from './world3d-logic.js?v=87';
+// Laptops start with the `smooth` view and step down when frames stay late. Phones have their own view and
+// sharpness rule (V_19, V_72: stepAdaptiveRes), and one lighter view below that (V_87).
+import { VIEWS, pickView, pixelRatios, fogForView, createKeeper, stepKeeper, shadowDue, phoneLateT, PHONE_LATE_S } from './world3d-view-logic.js?v=87';
+import { ADAPTIVE_RES, createAdaptiveRes, stepAdaptiveRes } from './world3d-logic.js?v=87';
 import { loadJSON, saveJSON } from './storage.js?v=87';
 
 const SAVE = 'w3d-view';
@@ -29,6 +29,7 @@ export class ViewKeeper {
   }
 
   _startRes() {
+    this._lateT = 0;
     const lim = this._limits();
     this.w._adaptiveRes = this.phone
       ? createAdaptiveRes(lim.max, lim.min)
@@ -37,7 +38,6 @@ export class ViewKeeper {
 
   /** The player changed the setting. */
   setQuality() {
-    if (this.phone) return;
     if (this.w.comfort.quality === 'auto') saveJSON(SAVE, null); // asked again: measure again
     this.id = this._pick();
     this._startRes();
@@ -81,13 +81,19 @@ export class ViewKeeper {
     const res = w._adaptiveRes;
     const next = resting ? { ...res, changed: false } : this.phone ? stepAdaptiveRes(res, frameMs) : stepKeeper(res, frameMs, workMs);
     w._adaptiveRes = next;
-    if (!next.changed) return;
-    if (next.view && next.view !== this.id) {
-      this.id = next.view;
-      saveJSON(SAVE, next.view); // the next visit starts here
-      this.apply();
+    if (this.id === 'phone' && w.comfort.quality === 'auto' && !resting) {
+      this._lateT = phoneLateT(this._lateT, next, frameMs, ADAPTIVE_RES.slowMs);
+      if (this._lateT >= PHONE_LATE_S) this._lighter('phoneLight');
     }
+    if (!next.changed) return;
+    if (next.view && next.view !== this.id) this._lighter(next.view);
     w.renderer.setPixelRatio(next.ratio);
+  }
+
+  _lighter(id) {
+    this.id = id;
+    saveJSON(SAVE, id); // the next visit starts here
+    this.apply();
   }
 
   /** Just before the draw: is it time to redraw the shadows? */

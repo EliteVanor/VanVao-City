@@ -24,7 +24,7 @@ test('V_86 views: every distance grows from light to smooth to nice', () => {
 });
 
 test('V_86 which view a device starts with', () => {
-  assert.equal(pickView({ phone: true, quality: 'nice' }), 'phone', 'phones have one view');
+  assert.equal(pickView({ phone: true, quality: 'nice' }), 'phone', 'no nice view on a phone');
   assert.equal(pickView({}), 'smooth');
   assert.equal(pickView({ learned: 'light' }), 'light', 'a slow laptop does not start slow again');
   assert.equal(pickView({ learned: '__proto__' }), 'smooth');
