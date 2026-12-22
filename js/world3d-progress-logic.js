@@ -18,7 +18,7 @@ export const STATS = new Map(Object.entries({
   // work and money
   tasks: sum, fares: sum, busFares: sum, busStops: set, fares5: sum, work: sum, games: sum, perfect: sum, events: sum, wallet: max, spent: sum,
   // finding things
-  storm: sum, snacks: sum, scenic: set, districts: set, rooms: set, landmarks: max, beacons: max, luckyCats: max, fishKinds: max, critterKinds: max,
+  boards: max, storm: sum, snacks: sum, scenic: set, districts: set, rooms: set, landmarks: max, beacons: max, luckyCats: max, fishKinds: max, critterKinds: max,
   fish: sum, fishBig: max, orders: sum, dishes: set, photos: sum, weathers: set,
   // fun and people
   album: max, goals: sum, balloons: sum, ducks: sum, buffalo: sum, monkey: sum, fireworks: sum, sits: sum, sleeps: sum, catVisits: sum, hats: set, friends: max, days: max,
@@ -75,6 +75,7 @@ export const GOALS = [
   { id: 'height', group: 'explore', icon: '⛰️', name: 'Nhìn xuống thành phố', stat: 'height', steps: [22, 60, 100], cash: [50, 150, 300], unit: 'm' },
   { id: 'fish-kinds', group: 'explore', icon: '🐟', name: 'Đủ loại cá', stat: 'fishKinds', steps: [3, 8, 14, 20], cash: [100, 200, 400, 1000], title: 'Ngư Ông Sáp Màu' },
   { id: 'stars', group: 'drive', icon: '⭐', name: 'Thợ săn sao', stat: 'stars', steps: [3, 12, 24, 72], cash: [150, 500, 1500, 5000], title: 'Bá Chủ 72 Sao' },
+  { id: 'boards', group: 'explore', icon: '🪧', name: 'Phá bảng gỗ', stat: 'boards', steps: [1, 10, 20, 30], cash: [50, 200, 400, 1200], title: 'Thợ Phá Bảng' },
   { id: 'market', group: 'explore', icon: '🏮', name: 'Ăn sập Chợ Đêm', stat: 'dishes', steps: [1, 6, 14], cash: [50, 200, 700], title: 'Trùm Ăn Đêm' },
   { id: 'snacks', group: 'explore', icon: '🧋', name: 'Trà sữa vỉa hè', stat: 'snacks', steps: [1, 10, 40], cash: [50, 150, 400] },
   { id: 'storm', group: 'explore', icon: '⛈️', name: 'Đội bão ra đường', stat: 'storm', steps: [1, 5], cash: [150, 500], unit: 'phút' },

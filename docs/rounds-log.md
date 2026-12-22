@@ -22,6 +22,18 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 
 **Learned:** unit tests did not see a missing import in `js/world3d.js`, and three drift zones had lamp posts and umbrellas inside. Only the running world showed both.
 
+### V_83: 30 smash boards
+
+- Boards with a cat face: 22 in alleys and gates, 7 on roofs, 1 on the pier, in 15 of 16 districts. Walk or drive through one: it breaks, once. 💵 50 each, 💵 300 more for every tenth.
+- The full map marks the boards of districts you have been to: hollow is still there, crossed is broken.
+- A new goal with 4 steps. Every tenth board owes a paint colour, which round 6 (garage) hands out.
+
+**How places were checked:** a unit test walks the city from the start on a 2 m grid and reaches every ground board. The browser test looks down on every roof board to see that the drawn roof does not hide it.
+
+**In a room:** boards are personal.
+
+**Learned:** the first seven roofs hid four boards inside raised blocks. Only 69 of the 185 flat-topped roofs are drawn where the code says they are.
+
 ## Round 3, extra versions (Dec 22 2026)
 
 These come from the "If time is left" list of the plan.
