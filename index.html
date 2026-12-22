@@ -69,6 +69,18 @@
   <!-- 3. 3D Crayon Mèowami Open World (Mèowami City + Co-Op Multiplayer) -->
   <section id="screen-3d" class="screen" aria-label="Thế giới 3D">
     <canvas id="world3d-canvas"></canvas>
+    <div id="w3d-opening" class="w3d-opening" hidden>
+      <p>Đang vẽ thành phố…</p>
+      <div id="w3d-opening-bar" class="w3d-opening-road" role="progressbar" aria-label="Đang mở thế giới 3D" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span class="w3d-opening-line"></span>
+        <span class="w3d-opening-car"><svg viewBox="10 30 80 46" aria-hidden="true">
+          <path fill="#ff5d8f" stroke="#26221f" stroke-width="4.5" stroke-linejoin="round" d="M16 62 Q17 48 31 46 L42 36 Q55 34 66 44 L80 47 Q86 50 85 62 Z"/>
+          <path fill="#dff4ff" stroke="#26221f" stroke-width="3.5" stroke-linejoin="round" d="M36 46 L45 39 Q55 38 62 45 Z"/>
+          <circle fill="#332e2c" stroke="#26221f" stroke-width="3.5" cx="31" cy="64" r="9"/><circle fill="#332e2c" stroke="#26221f" stroke-width="3.5" cx="70" cy="64" r="9"/>
+          <circle fill="#ffd84d" cx="31" cy="64" r="3.5"/><circle fill="#ffd84d" cx="70" cy="64" r="3.5"/>
+        </svg></span>
+      </div>
+    </div>
     <div class="w3d-crosshair" aria-hidden="true"></div>
     <div class="w3d-look-hint" aria-hidden="true">🖱️ Bấm vào màn hình để xoay bằng chuột · Esc để thả chuột</div>
     <div id="w3d-door-fade" class="w3d-door-fade" aria-hidden="true"></div>

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { VIEWS, PIXELS, KEEP, pickView, pixelRatios, createKeeper, stepKeeper, shadowDue } from '../js/world3d-view-logic.js?v=87';
 import { putToSleep, wakeStatic, movedInSleep, refreshMatrices } from '../js/world3d-batch.js?v=87';
+import { runNow } from '../js/world3d-slices.js?v=87';
 import { CityBatch } from '../js/world3d-city-batch.js?v=87';
 import { setupCrayonArray } from '../js/world3d-crayon-array.js?v=87';
 import { cleanSettings } from '../js/settings-logic.js?v=87';
@@ -131,7 +132,7 @@ test('V_86 crayon batch: pieces move, hide, burn and glow as before', () => {
   for (const t of all) ext.add(t.root);
   ext.updateMatrixWorld(true);
   const cull = [{ obj: all[5].body, shown: true }];
-  const b = new CityBatch(ext, { still: all.slice(3).map((t) => t.root), movers: all.slice(0, 3).map((t) => t.root), cull });
+  const b = runNow(new CityBatch(ext, { still: all.slice(3).map((t) => t.root), movers: all.slice(0, 3).map((t) => t.root), cull }).build());
   assert.equal(b.meshes.length, 2, 'one for the fills, one for the outlines');
   assert.equal(b.count, 12);
   const part = (o) => [...b.still, ...b.groups].flatMap((g) => g.parts).find((p) => p.o === o);

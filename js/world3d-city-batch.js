@@ -123,24 +123,19 @@ export class CityBatch {
     this._pics = new Map(); // picture size -> its arrays
     const culled = new Map(cull.map((it) => [it.obj, it]));
     this._kinds = new Map(); // key -> { key, make, wants: [{ part, look, ... }] }
-    const collect = (root, into) => {
-      const parts = [];
-      const visit = (o) => {
-        for (const c of o.children) visit(c);
-        const looks = this._looksOf(o);
-        if (!looks) return;
-        const part = { o, ink: Boolean(o.isLineSegments), geo: o.geometry, looks, now: null, own: false, cull: culled.get(o) || null };
-        parts.push(part);
-        for (const look of looks) for (const piece of look.pieces) piece.part = part;
-      };
-      visit(root);
-      if (parts.length) into.push({ root, parts, shown: true });
-    };
-    for (const r of still) collect(r, this.still);
-    for (const r of movers) collect(r, this.groups);
+    this._culled = culled;
+    this._todo = { still, movers };
+  }
+
+  /** Do the work in steps (world3d-slices.js). Until it is done nothing changes in the city. */
+  * build() {
+    const { still, movers } = this._todo;
+    for (const r of still) { this._collect(r, this.still); yield; }
+    for (const r of movers) { this._collect(r, this.groups); yield; }
     this._settle();
+    yield;
     for (const arrays of this._pics.values()) for (const a of arrays) a.finish();
-    for (const kind of this._kinds.values()) if (kind.pieces.length) this._build(kind);
+    for (const kind of this._kinds.values()) if (kind.pieces.length) yield* this._build(kind);
     for (const g of [...this.still, ...this.groups]) {
       for (const p of g.parts) {
         p.o.inBatch = true;
@@ -149,10 +144,25 @@ export class CityBatch {
       }
     }
     this.count = [...this.still, ...this.groups].reduce((n, g) => n + g.parts.length, 0);
-    this._kinds = null;
+    this._kinds = this._culled = this._todo = null;
     this.paints.sync();
     this.syncStill();
     this.sync();
+    return this;
+  }
+
+  _collect(root, into) {
+    const parts = [];
+    const visit = (o) => {
+      for (const c of o.children) visit(c);
+      const looks = this._looksOf(o);
+      if (!looks) return;
+      const part = { o, ink: Boolean(o.isLineSegments), geo: o.geometry, looks, now: null, own: false, cull: this._culled.get(o) || null };
+      parts.push(part);
+      for (const look of looks) for (const piece of look.pieces) piece.part = part;
+    };
+    visit(root);
+    if (parts.length) into.push({ root, parts, shown: true });
   }
 
   /** What `o` looks like with each of its materials: [{ mat, pieces }], or null when it must draw itself. */
@@ -255,7 +265,7 @@ export class CityBatch {
     q.kind.array = array;
   }
 
-  _build({ key, make, pieces, array }) {
+  * _build({ key, make, pieces, array }) {
     const shapes = new Map();
     let verts = 0;
     let index = 0;
@@ -265,6 +275,7 @@ export class CityBatch {
       shapes.set(q.shapeKey, { geo, id: -1 });
       verts += geo.attributes.position.count;
       index += geo.index?.count || 0;
+      yield;
     }
     const parts = { value: null };
     const material = make.ink ? make.ink.clone() : make.crayon ? crayonArrayMaterial().clone() : batchPaint(make.paint, this.paints, parts, array);
@@ -278,6 +289,7 @@ export class CityBatch {
       if (make.paint?.see) mesh.renderOrder = 0.5; // after the other see-through things: water would paint over a lamp's glow
     }
     for (const s of shapes.values()) { s.id = mesh.addGeometry(s.geo); s.geo.dispose(); }
+    yield;
     let data = null;
     if (make.paint) {
       const w = Math.ceil(Math.sqrt(pieces.length));
@@ -295,6 +307,9 @@ export class CityBatch {
     this.ext.add(mesh);
     this.meshes.push(mesh);
   }
+
+  /** The picture arrays, to bring to the GPU before the first frame. */
+  textures() { return [...this._pics.values()].flat().map((a) => a.texture); }
 
   _show(look, on) {
     if (look.on === on) return;

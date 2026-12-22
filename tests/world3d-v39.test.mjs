@@ -229,20 +229,22 @@ test('V_39 warmShaders compiles hidden objects too and hides them again', () => 
   hiddenGroup.add(inner);
   scene.add(shown, hidden, hiddenGroup);
   const seen = [];
-  const renderer = { compile: (s) => s.traverseVisible((o) => { if (o.isMesh) seen.push(o); }) };
-  assert.equal(warmShaders(renderer, scene, new THREE.PerspectiveCamera()), 2);
+  const done = Promise.resolve();
+  const renderer = { compileAsync: (s) => { s.traverseVisible((o) => { if (o.isMesh) seen.push(o); }); return done; } };
+  assert.equal(warmShaders(renderer, scene, new THREE.PerspectiveCamera()), done, 'V_87: linked side by side, told when done');
   assert.deepEqual(new Set(seen), new Set([shown, hidden, inner]), 'every mesh reached compile');
   assert.equal(hidden.visible, false);
   assert.equal(hiddenGroup.visible, false);
   assert.equal(shown.visible, true);
-  const throws = { compile: () => { throw new Error('x'); } };
+  const throws = { compileAsync: () => { throw new Error('x'); } };
   assert.throws(() => warmShaders(throws, scene, null));
   assert.equal(hidden.visible, false, 'hidden again even when compile throws');
 });
 
-test('V_39 the world warms shaders once on start and spreads kit builds by a time budget', () => {
+test('V_39 the world warms shaders once before it starts and spreads kit builds by a time budget', () => {
   const src = readFileSync(new URL('js/world3d.js', ROOT), 'utf8');
-  assert.match(src, /if \(!this\._shadersWarmed\) \{/);
+  const main = readFileSync(new URL('js/main.js', ROOT), 'utf8');
+  assert.ok(main.indexOf('await world3d.prepare()') < main.indexOf('started3d = true;'), 'behind the opening screen, on the first open only');
   assert.match(src, /warmShaders\(this\.renderer, this\.scene, this\.camera\)/);
   assert.match(src, /performance\.now\(\) - t0 < lod\.kitMs/);
   for (const v of Object.values(VIEWS)) assert.ok(v.kitMs > 0 && v.kitMs <= 6);

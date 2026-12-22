@@ -203,6 +203,16 @@ let comfortUi = null; // V_78: js/comfort-ui.js
 let album3dMod = null; // V_73: js/world3d-album-logic.js, loaded with the world
 let week3dMod = null; // V_85: js/world3d-week-logic.js
 let book3dMod = null; // V_72: js/world3d-progress-logic.js, loaded with the world
+let opening = null; // V_87: a world that is still being built
+/** The screen over the world while it is built: `p` from 0 to 1, null when the city is ready. */
+function showOpening(p) {
+  const el = $('w3d-opening');
+  if (p === null) { el.classList.add('done'); setTimeout(() => { el.hidden = true; }, 350); return; }
+  el.hidden = false;
+  el.classList.remove('done');
+  el.style.setProperty('--p', p.toFixed(3));
+  $('w3d-opening-bar').setAttribute('aria-valuenow', String(Math.round(p * 100)));
+}
 async function launch3dWorld(autoRoom = '') {
   if (launching3d) return;
   launching3d = true;
@@ -230,7 +240,8 @@ async function launch3dWorld(autoRoom = '') {
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
-      world3d = new mod.World3D($('world3d-canvas'), $('world3d-minimap'), {
+      showOpening(0);
+      opening = new mod.World3D($('world3d-canvas'), $('world3d-minimap'), {
         onHud: (h) => update3dHud(h),
         onPrize: (m) => (m.cinema ? playPrizeCinema(m) : popup.push(m)),
         onToast: (msg) => toast(msg),
@@ -275,6 +286,8 @@ async function launch3dWorld(autoRoom = '') {
         onTrial: (t) => showTrialChip(t),
         onFare: (text) => showFareChip(text),
       });
+      await opening.build(showOpening);
+      world3d = opening;
       world3d.setup({
         face: f.face,
         tone: f.tone,
@@ -343,6 +356,8 @@ async function launch3dWorld(autoRoom = '') {
       });
       comfortUi.apply();
       if (!wired3d.overlays) { wire3dInteractiveOverlays(); wired3d.overlays = true; }
+      showOpening(0.92);
+      await world3d.prepare();
       // V_31: only now is the world really built. A build that threw (no WebGL, lost GPU) used to
       // leave started3d true with world3d null, so every retry failed until a reload.
       started3d = true;
@@ -350,6 +365,9 @@ async function launch3dWorld(autoRoom = '') {
       world3d.setSkin(SKINS[settings.skin]);
     }
     world3d.start();
+    // The first pictures are the slow ones: the opening screen stays over them.
+    const lift = () => (world3d?.running && world3d.renderer.info.render.frame < 3 ? requestAnimationFrame(lift) : showOpening(null));
+    lift();
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
@@ -375,9 +393,10 @@ async function launch3dWorld(autoRoom = '') {
     console.error(err);
     // V_63: a world built but not finished (setup or wiring threw) is torn down, or its window
     // listeners and renderer stayed alive under every retry.
-    if (!started3d) { try { world3d?.dispose(); } catch (e) { console.error(e); } world3d = null; show('entrance'); }
+    if (!started3d) { try { (world3d || opening)?.dispose(); } catch (e) { console.error(e); } world3d = null; show('entrance'); showOpening(null); }
     toast('Không mở được thế giới 3D 😵');
   } finally {
+    opening = null;
     launching3d = false;
     btn.removeAttribute('aria-busy');
   }

@@ -1,9 +1,11 @@
 // V_87 light everywhere: more kinds of paint share a draw.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as THREE from '../vendor/three.module.min.js';
 import { paintKind, nearFirst, MAX_LAYERS } from '../js/world3d-paint-logic.js?v=87';
 import { PaintTable, PictureArray } from '../js/world3d-paint.js?v=87';
+import { runNow, runSliced } from '../js/world3d-slices.js?v=87';
 import { CityBatch, CityMesh } from '../js/world3d-city-batch.js?v=87';
 import { shapeCopy } from '../js/world3d-batch.js?v=87';
 import { setupCrayonArray } from '../js/world3d-crayon-array.js?v=87';
@@ -91,7 +93,7 @@ test('V_87 houses: far and near walls are two looks of one mesh, any other paint
     return { mesh, far, close };
   });
   ext.updateMatrixWorld(true);
-  const b = new CityBatch(ext, { still: houses.map((h) => h.mesh), renderer });
+  const b = runNow(new CityBatch(ext, { still: houses.map((h) => h.mesh), renderer }).build());
   assert.equal(b.count, 5);
   assert.equal(b.meshes.length, 2, 'walls with a picture, and crayon');
   const seen = () => b.meshes.reduce((n, m) => n + m.shown.reduce((x, y) => x + y, 0), 0);
@@ -111,7 +113,7 @@ test('V_87 a mesh with one unknown material stays whole and draws itself', () =>
   const odd = new THREE.MeshBasicMaterial({ blending: THREE.AdditiveBlending }); const flat = new THREE.MeshBasicMaterial();
   for (let i = 0; i < 6; i++) ext.add(new THREE.Mesh(new THREE.BoxGeometry(), i < 5 ? flat : [flat, flat, flat, flat, flat, odd]));
   ext.updateMatrixWorld(true);
-  const b = new CityBatch(ext, { still: [...ext.children], renderer });
+  const b = runNow(new CityBatch(ext, { still: [...ext.children], renderer }).build());
   assert.equal(b.count, 5);
   assert.equal(ext.children[5].layers.isEnabled(0), true);
 });
@@ -129,4 +131,25 @@ test('V_87 the batch finds what a camera sees', () => {
   m.place(ids[1], at(3, -20)); m.shown[ids[0]] = 0;
   assert.deepEqual(look(), [ids[2], ids[1]]);
   assert.equal(m._multiDrawCounts[0], 36);
+});
+
+test('V_87 slices: rest when the time is up, tell how far it is, pass errors on', async () => {
+  let t = 0; let rests = 0; const seen = [];
+  const work = function* () { for (let i = 0; i < 10; i++) { t += 10; yield i / 10; } return 'built'; };
+  const out = await runSliced(work(), { ms: 25, now: () => t, rest: async () => { rests++; }, onProgress: (p) => seen.push(p) });
+  assert.deepEqual([out, rests, seen.length], ['built', 3, 10]);
+  await assert.rejects(runSliced((function* () { yield; throw new Error('no WebGL'); }()), { rest: async () => {} }), /no WebGL/);
+});
+
+test('V_87 the opening screen: progress only grows, and it leaves on success and on failure', () => {
+  const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  const src = read('js/world3d.js');
+  const init = src.slice(src.indexOf('  * _initScene() {'), src.indexOf('  * _batchSmallParts() {'));
+  const marks = [...init.matchAll(/yield (0\.\d+);/g)].map((m) => Number(m[1]));
+  assert.ok(marks.length > 8);
+  assert.deepEqual(marks, [...marks].sort((a, b) => a - b));
+  const main = read('js/main.js');
+  assert.match(main, /world3d\.start\(\);[\s\S]{0,300}showOpening\(null\)\);\n    lift\(\);/);
+  assert.match(main, /show\('entrance'\); showOpening\(null\);/);
+  assert.match(main, /await opening\.build\(showOpening\);\n      world3d = opening;/, 'nobody reaches a half-built world');
 });
