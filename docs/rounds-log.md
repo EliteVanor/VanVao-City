@@ -78,7 +78,9 @@ The owner, on Dec 22: the game is too laggy, most of all on a laptop. All past t
 | Pixels a frame | 5.2 million | 2.6 million |
 | Draws at spawn / street / park / beach | 1443 / 1381 / 1444 / 1220 | 517 / 482 / 502 / 423 |
 | Shadow draws at spawn | 399, every frame | 54, every second frame |
-| CPU time a frame in the drive, median | 27.6 ms | 10.7 ms |
+| CPU time a frame in the drive, median / 95% / worst | 22.6 / 32.2 / 39.7 ms | 9.2 / 14.6 / 42.2 ms |
+
+One run each, back to back on a quiet machine. Without the crayon batch (`?batch=0`) V_86 takes 11.5 / 19.9 / 38.0 ms and 922 draws at spawn. The single worst frame did not get better: that is round 11.
 
 **Changed from the plan:** the plan had ruled out `BatchedMesh`. It is used here for separate moving parts, not in place of merged buildings. The rest of the plan now puts smooth and light first (see the top of `rounds-plan.md`).
 
