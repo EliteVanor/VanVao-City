@@ -32,6 +32,8 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 
 **In a room:** boards are personal.
 
+**Measured, both versions together:** draw calls 411 / 336 / 552 (spawn / street / park), 6 more than V_81. `_step` median of 5 runs 1.41 ms, V_81 on the same machine 1.33 ms.
+
 **Learned:** five of the first seven roofs hid their board inside a raised block. Of 185 flat roofs, 69 are drawn within 0.25 m of the height the code uses (five points per roof).
 
 ## Round 3, extra versions (Dec 22 2026)
