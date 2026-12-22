@@ -2,6 +2,24 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Round 3, extra versions (Dec 22 2026)
+
+These come from the "If time is left" list of the plan.
+
+### V_79: storm, captions, map shapes
+
+- Storm: a sixth weather with lightning, thunder that follows by distance, wind that leans the rain and the umbrellas, and rocking boats. With camera shake off the screen does not flash, and with it low the flash is dimmer.
+- Captions for sounds (MeoOS > Đài > Dễ chịu, off by default): a shot, a blast, a siren, thunder, a bite or an event shows a word and an arrow.
+- Every marker on the map has its own shape, so nobody needs the colours.
+- New goal: minutes outside in a storm. New album picture: a lightning bolt.
+
+**Measured:** draw calls 397 / 310 / 546 (spawn / street / park), the same as V_78. `_step` median of 5 runs 1.58 ms, V_78 on the same machine 1.63 ms. That machine is slower today than in the table below, so compare only numbers from one run.
+
+**Learned**
+
+- Bolts were hidden behind houses. The code now looks for a spot the player can see.
+- Four end-to-end runs side by side on 4 cores make waits of 8 to 10 s fail. Every wait in the page is now 20 s.
+
 ## Round 3 (Dec 22 2026): V_78, easy start
 
 **Built**
