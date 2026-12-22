@@ -115,7 +115,7 @@ export class BusLine {
     const s = routeAt(bus.x, bus.z).s;
     if (w._ownsCar(bus) && bus.ai && bus.npcDriver && !bus.entryPt && !bus.rejoin) {
       const st = this.plan && STOPS[this.plan.next];
-      const someoneNear = Boolean(st) && w._worldPlayers().some((p) => Math.hypot(p.x - st.side.x, p.z - st.side.z) < BUS.nearM);
+      const someoneNear = Boolean(st) && w.ridingCar !== bus && w._worldPlayers().some((p) => Math.hypot(p.x - st.side.x, p.z - st.side.z) < BUS.nearM);
       this.plan = stepBus(this.plan, s, dt, { someoneNear });
       bus._busHold = this.plan.hold > 0;
       this._shortCut(dt, s);
