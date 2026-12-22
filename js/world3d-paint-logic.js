@@ -44,9 +44,9 @@ export function pictureOf(t) {
   return { w, h, wrap: t.wrapS };
 }
 
-/** What a paint row must keep for its material to stay in the batch. */
+/** What a paint row must keep for its material to stay in the batch, as one number: it is compared 5 times a second for all of them. */
 export function paintShape(m) {
-  return `${m.transparent ? 1 : 0}|${m.side}|${m.depthWrite ? 1 : 0}|${m.blending}|${m.visible ? 1 : 0}|${m.map ? m.map.id : 0}`;
+  return (m.map ? m.map.id : 0) * 1000 + m.blending * 100 + m.side * 10 + (m.transparent ? 4 : 0) + (m.depthWrite ? 2 : 0) + (m.visible ? 1 : 0);
 }
 
 /**

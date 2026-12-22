@@ -5,10 +5,10 @@
 //   - A mesh can have more than one look: `userData.looks` lists the materials it is known to swap between (a
 //     building's far and near walls). With any other material or shape (burnt car, target glow) it draws itself.
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonArrayMaterial, crayonBytes } from './world3d-crayon-array.js?v=87';
-import { drawSlots, shapeCopy } from './world3d-batch.js?v=87';
-import { paintKind, nearFirst } from './world3d-paint-logic.js?v=87';
-import { PaintTable, PictureArray, batchPaint } from './world3d-paint.js?v=87';
+import { crayonArrayMaterial, crayonBytes } from './world3d-crayon-array.js?v=88';
+import { drawSlots, shapeCopy } from './world3d-batch.js?v=88';
+import { paintKind, nearFirst } from './world3d-paint-logic.js?v=88';
+import { PaintTable, PictureArray, batchPaint } from './world3d-paint.js?v=88';
 
 const MIN_PARTS = 4; // fewer of a kind are not worth a batch
 const fresh = THREE.Object3D.prototype.onBeforeRender;
@@ -129,6 +129,7 @@ export class CityBatch {
     this.renderer = renderer;
     this.still = [];
     this.groups = [];
+    this._byRoot = new Map();
     this._next = Infinity; // where the spread-out look at the sleepers is
     this.meshes = [];
     this.paints = new PaintTable();
@@ -174,7 +175,9 @@ export class CityBatch {
       for (const look of looks) for (const piece of look.pieces) piece.part = part;
     };
     visit(root);
-    into.push({ root, parts, shown: true });
+    const group = { root, parts, shown: true };
+    into.push(group);
+    this._byRoot.set(root, group);
     root.batchedWhole = false;
   }
 
@@ -387,6 +390,14 @@ export class CityBatch {
   syncStill() {
     this.queueStill();
     this._stillSome(Infinity);
+  }
+
+  /** One root right now: a house whose details just came. */
+  refresh(root) {
+    const g = this._byRoot.get(root);
+    if (!g) return;
+    for (const p of g.parts) this._part(p, false);
+    root.batchedWhole = !drawsItself(root);
   }
 
   _stillSome(budget) {

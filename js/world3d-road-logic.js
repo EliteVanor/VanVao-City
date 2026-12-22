@@ -1,5 +1,5 @@
 // V_82: speed traps, long jumps and drift zones. Pure rules: no DOM, no Three.js. The table is in world3d-challenge-logic.js.
-import { CHALLENGES, KINDS, crossed } from './world3d-challenge-logic.js?v=87';
+import { CHALLENGES, KINDS, crossed } from './world3d-challenge-logic.js?v=88';
 
 export const TRAPS = CHALLENGES.filter((c) => c.kind === 'speed');
 export const JUMP_BY_RAMP = new Map(CHALLENGES.filter((c) => c.kind === 'jump').map((c) => [c.ramp, c]));

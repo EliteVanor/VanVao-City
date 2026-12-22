@@ -2,7 +2,7 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
-## Round 5 (Dec 22 2026): V_87
+## Round 5 (Dec 22 2026): V_87, V_88
 
 ### V_87: light everywhere
 
@@ -48,6 +48,19 @@ Pictures by day and night from four places: at most 0.27% of the pixels differ c
 - `BatchedMesh` checks every piece against the camera by rebuilding its matrix. `CityMesh` keeps a sphere per piece instead.
 
 **Not checked:** a real laptop or phone, and the live site.
+
+### V_88: steady frames
+
+After V_87 the slow frames of a drive all fell on the distance check, five times a second: house details, hiding, outlines and the batch in one frame.
+
+- The check does one part a frame. A house that waits for its details gets them on the next frames, not at the next check.
+- House details are put together with plain numbers instead of a vector per corner, and in one walk instead of three.
+- The list of outlines is made anew a tenth at a time. Before, one frame every 2 s looked through all 13,000 objects.
+- Shaders are asked for their inputs behind the opening screen. three.js did that at the first use, which could be in the middle of a drive.
+
+**Measured** on the hotel loop, three pairs, V_87 against V_88: frames more than 1.9 times as long as the usual one, 18 / 26 / 43 of 900 before and 5 / 11 / 8 after. The slowest 1% start at 9.2 / 9.5 / 10.3 ms before and 7.4 / 7.8 / 10.7 ms after (this machine slowed down in the last run).
+
+**Not checked:** a real laptop or phone.
 
 ## Round 4 (Dec 22 2026): V_82 to V_86
 

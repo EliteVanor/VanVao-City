@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CHARGE, RULES, SLAP, TOOLS, applyHit, chargeLevel, chargeMultiplier, cleanBest, createState, hitStopS, isTap, updateBest,
-} from '../js/game-logic.js?v=87';
+} from '../js/game-logic.js?v=88';
 
 const noCrit = () => 0.99;
 
