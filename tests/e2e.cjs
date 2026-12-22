@@ -577,25 +577,28 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     const { CHALLENGE_BY_ID } = await import('./js/world3d-challenge-logic.js?v=77');
     const { inCar, cash } = w;
     const c = CHALLENGE_BY_ID.get('sky-coast');
+    const heli = w.cars.find((v) => v.kind === 'heli'); // a real one: the HUD reads its seats
+    const { x, y, z, speed } = heli;
     const fly = () => {
-      const heli = { kind: 'heli', speed: 20, ...c.gates[0] };
+      Object.assign(heli, { speed: 20 }, c.gates[0]);
       w.inCar = heli;
       w.challenges.run.cool = 0;
-      const chip = [];
-      for (const g of c.gates) { Object.assign(heli, g); w.challenges.step(0.5); if (w.challenges.nextGate()) chip.push(document.getElementById('w3d-trial')?.hidden === false); }
-      return chip.length;
+      let led = 0; // gates after which the arrow has a next gate to lead to
+      for (const g of c.gates) { Object.assign(heli, g); w.challenges.step(0.5); if (w.challenges.nextGate()) led += 1; }
+      return led;
     };
     const before = w.challenges.list().stars;
-    const gates = fly();
+    const led = fly();
     const first = w.cash - cash;
     const mid = w.cash;
     fly();
-    const out = { gates, stars: w.challenges.list().stars - before, first, again: w.cash - mid, saved: Boolean(JSON.parse(localStorage.getItem('punch-face:w3d-stars'))['sky-coast']) };
+    const out = { led, stars: w.challenges.list().stars - before, first, again: w.cash - mid, saved: Boolean(JSON.parse(localStorage.getItem('punch-face:w3d-stars'))['sky-coast']) };
+    Object.assign(heli, { x, y, z, speed });
     Object.assign(w, { inCar, cash });
     w.challenges.step(0.016);
     return out;
   });
-  assert.deepEqual(course77, { gates: 13, stars: 3, first: 1090, again: 40, saved: true }, 'v77: a star course');
+  assert.deepEqual(course77, { led: 13, stars: 3, first: 1090, again: 40, saved: true }, 'v77: a star course');
   assert.ok(fishRes.fishTotalCount >= 1, 'Critterpedia should record caught fish');
 
   // V_9: Scenic rides (ferris & hot_balloon) + Fireworks + 5 Camera Modes
