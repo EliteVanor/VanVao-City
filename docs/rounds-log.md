@@ -44,7 +44,9 @@ These come from the "If time is left" list of the plan.
 
 **Measured:** 5 more draw calls next to the field, none at the three usual spots. `_step` median 1.41 ms, V_78 on the same machine 1.63 ms.
 
-**Co-op:** the ducks follow the shared clock, so everyone sees the same line. The buffalo and the monkey are personal: a friend sees you walk.
+**Co-op:** the ducks follow the shared clock, so everyone sees the same line. The buffalo and the monkey are personal: a friend sees you walk. The two-browser run passes, but it has no animal step.
+
+**Learned:** the co-op test timed out twice on the invite link. The third world needed 88 s to open beside two running ones (89 s on V_80, so not new), and the limit was 90 s. The test now pauses the other two first.
 
 ## Round 3 (Dec 22 2026): V_78, easy start
 

@@ -404,8 +404,11 @@ const init = () => {
   await ctx3.addInitScript(init);
   const invited = await ctx3.newPage();
   invited.on('pageerror', (e) => errors.push(`invited: ${e.message}`));
+  // Three software-drawn worlds share one graphics process: the third one took 88 s to open beside two running ones.
+  for (const pg of [host, guest]) await pg.evaluate(() => window.__punchFace.getWorld3D().stop());
   await invited.goto(`${BASE}?room=${code.toLowerCase()}`);
   await invited.waitForSelector('#w3d-invite[open]', { timeout: 90000 });
+  await host.evaluate(() => window.__punchFace.getWorld3D().start());
   await invited.waitForTimeout(1500);
   const askState = await invited.evaluate(() => ({
     code: document.getElementById('invite-code').textContent,
