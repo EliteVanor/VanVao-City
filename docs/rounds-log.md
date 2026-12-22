@@ -2,6 +2,29 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Round 7 (Dec 22 2026): V_91, street kitchen
+
+- **Three kitchens** in places that already stand in the city: Phở Béo, the Nắng Mai bakery (bánh mì) and Cà phê Văn Ngu. "Vào bếp nấu, giao món" is in each shop's window.
+- **A shift** is 3 minutes. The guest's dish shows its steps as pictures. Tap them in order, then stop a mark in the green to pour. From the 4th guest on, some want a part left out or added. A wrong tap costs 2 seconds, a late dish pays less, nobody shouts and no shift is lost.
+- **9 dishes**, and a tenth, bún cá, once you have caught a fish.
+- **Delivery:** three doors within about 250 m, near first. The bowl follows the taxi's comfort rule (`stepFare`), so a crash spills it. A cold bowl loses one star. Your car waits outside when you take the round.
+- **Growth:** 3 stars and 3 tools for each place, 5 new goals in the book.
+- **Two cooks:** a friend who stands in the same shop sees "Phụ bếp". The cook who opened the shift owns the orders, one order has one cook, guests come 1.7 times as fast, and both are paid in full.
+- **The way there:** MeoOS > Nhiệm vụ > "Nấu ăn" pins the nearest kitchen.
+
+**Tuning, from 60 simulated shifts for each cook and place:** a perfect script always gets 3 stars, an average player 2 to 3, a slow first try 0 to 1. The longest wait with no guest is under 1.5 seconds.
+
+**Measured** (V_90 and V_91, four pairs in turn on the laptop view): draws are the same in all six places, median CPU per frame 5.9 ms on both, p95 between 8 and 10 on both.
+
+**Found by playing it, each now has a test or a rule:**
+
+- A touch counted twice, once as a press and once as the click after it. Every second tap was "wrong".
+- The last tap of a shift landed on the menu that replaced the tray, and bought a knife.
+- A friend's kitchen "closed" on a slow machine, because the owner repeated the state on the game's clock. It uses real time now.
+- Toasts lay on the tray in landscape. For the kitchen and the karaoke they now sit at the top on phones.
+
+**Not checked:** a real phone, laptop or controller, and how the pay feels over an evening. One average shift pays about 💵 260 to 310 in the simulation, before new stars.
+
 ## Round 6 (Dec 22 2026): V_89, V_90
 
 **Plan review 1.** Rounds 2 to 5 fit their five hours, round 5 took under two. The owner's last words are about lag on a laptop, and no bench card has come yet.

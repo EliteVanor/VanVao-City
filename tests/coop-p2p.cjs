@@ -67,7 +67,7 @@ const init = () => {
 
   // Guest walks into the sea, so the game itself switches to swimming.
   const sea = await guest.evaluate(async () => {
-    const L = await import('./js/world3d-logic.js?v=90');
+    const L = await import('./js/world3d-logic.js?v=91');
     const w = window.__punchFace.getWorld3D();
     let s = null;
     for (let x = 200; x < 260 && !s; x += 2) if (L.isWaterPoint(x, 40) && L.isWaterPoint(x + 8, 40)) s = { x: x + 4, z: 40 };
@@ -211,6 +211,26 @@ const init = () => {
   });
   await host.waitForFunction(() => { const c = window.__punchFace.getWorld3D().garage.car('purple-buggy'); return c.remoteDriverId && c.customColor === '#ff4fd8'; }, null, { timeout: 60000 });
   const own90 = await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); const c = w.inCar; const out = { id: c?.id, color: c?.customColor, fast: c?.maxSpeed > 27, saved: JSON.parse(localStorage.getItem('punch-face:w3d-garage')).cars }; w.toggleVehicle(); return out; });
+  // V_91: the host opens a shift, the guest joins as second cook, makes one dish, and both are paid for it.
+  // The shots above left the guest a wanted star, and a wanted player gets no job.
+  const cook = (pg) => pg.evaluate(() => { const w = window.__punchFace.getWorld3D(); if (w.inCar) w.toggleVehicle(); w.back91 = { x: w.player.x, y: w.player.y, z: w.player.z }; Object.assign(w.player, { x: -38, y: 0, z: -36 }); w.wanted = { stars: 0, timer: 0 }; return w.kitchen.show('cafe-van'); });
+  const kit91 = { host: await cook(host), guest: await cook(guest) };
+  await host.evaluate(() => window.__punchFace.getWorld3D().kitchen.start());
+  await guest.waitForSelector('#w3d-kitchen [data-menu=help]', { timeout: 30000 });
+  await guest.evaluate(() => document.querySelector('#w3d-kitchen [data-menu=help]').click());
+  await host.waitForFunction(() => window.__punchFace.getWorld3D().kitchen.run.cooks === 2, null, { timeout: 30000 });
+  await guest.waitForFunction(() => window.__punchFace.getWorld3D().kitchen.run.orders.length > 0, null, { timeout: 30000 });
+  await guest.evaluate(async () => {
+    const k = window.__punchFace.getWorld3D().kitchen;
+    const o = k._active();
+    for (const s of [...o.steps]) { k.pourT = 0.62 * 1.1; k.tap(s); await new Promise((r) => setTimeout(r, 120)); }
+  });
+  await host.waitForFunction(() => window.__punchFace.getWorld3D().kitchen.run.served === 1, null, { timeout: 30000 });
+  await guest.waitForFunction(() => window.__punchFace.getWorld3D().kitchen.run.served === 1, null, { timeout: 30000 });
+  await host.evaluate(() => { window.__punchFace.getWorld3D().kitchen.run.t = 0.01; });
+  const done91 = (pg) => pg.waitForFunction(() => !window.__punchFace.getWorld3D().kitchen.run, null, { timeout: 30000 })
+    .then(() => pg.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.kitchen.close(); const paid = document.getElementById('w3d-kit-result').textContent; const { x, y, z } = w.back91; Object.assign(w.player, { x, y, z }); return { paid, shut: document.getElementById('w3d-kitchen').hidden }; }));
+  Object.assign(kit91, { hostPay: await done91(host), guestPay: await done91(guest) });
   // V_57: the host runs the NPCs. The guest draws them from rows, its hits go to the host, the
   // host's knock-out and crowd keeper reach the guest, and a host NPC can shoot the guest.
   const v57 = {};
@@ -339,7 +359,7 @@ const init = () => {
   // V_43: a pin the guest drops reaches the host (and clears for both).
   // Pixels come from the game's own map frame: a copy of its numbers here went stale when V_64 grew the map.
   const tapMapAt = (at) => guest.evaluate(async (spot) => {
-    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=90');
+    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=91');
     const w = window.__punchFace.getWorld3D();
     const { x, z } = spot || w.pin;
     const px = worldToMap(x, z, 260);
@@ -469,6 +489,7 @@ const init = () => {
   assert.ok(Math.min(lightGap, 16 - lightGap) < 1.5, `V_56: the guest's lights follow the host's clock (${JSON.stringify(v56)})`);
   assert.ok(v56.trafficGap < 8, `V_56: a traffic car is in the same place on both screens (${v56.trafficGap.toFixed(1)} m apart)`);
   assert.deepEqual(own90, { id: 'purple-buggy', color: '#ff4fd8', fast: true, saved: [{ id: 'purple-buggy', color: '#ff4fd8', tune: 'engine' }] }, 'V_90: the own car keeps paint and tuning in a room');
+  assert.ok(kit91.host && kit91.guest && / 1 món, .*\+💵 [1-9]/.test(kit91.hostPay.paid) && kit91.hostPay.paid === kit91.guestPay.paid && kit91.hostPay.shut && kit91.guestPay.shut, `V_91: two cooks, one dish, the same pay (${JSON.stringify(kit91)})`);
   assert.ok(drive56.inCar === drive56.id, 'V_56: the guest drives the car');
   assert.ok(v56.hitSent, "V_56: with PvP on, the host's hit on a friend's car is sent to them");
   assert.ok(v56.hostBurnSeen, "V_56: the host sees the guest's car burning (the guest owns its engine)");

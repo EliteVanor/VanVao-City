@@ -25,10 +25,11 @@
 - **Karaoke:** take the mic in any karaoke room. 3 songs of our own, 2 levels. Tap in time and a cat sings the melody.
 - **30 smash boards** with a cat face, in alleys, on roofs and on the pier. Walk or drive through one to break it, 💵 50 each. The map marks only the boards of districts you have been to.
 - **Drift boost:** hold a drift through a corner. Blue smoke is charge level 1, orange smoke is level 2. Let go and the car shoots off 18% or 30% faster. Hit a wall and it is gone.
+- **Street kitchen:** three-minute shifts at a pho shop, a banh mi bakery and a coffee shop. Tap the parts in order, stop the mark in the green to pour, and collect 9 stars. Then drive three dishes to three doors without spilling the soup. A friend in your room can cook next to you.
 - **Your own garage:** buy up to 12 cars, from a scooter for 💵 300. Yours wait at the garage, come when you call, nobody takes them, and they keep their paint and tuning even after a wreck. 10, 20 and 30 smash boards open rare colours.
 - **Handbrake turn:** at speed, hold drift and brake together, and the car swings round in about a second.
 - **Easy to start:** five short steps show a new player around, and each pays. MeoOS > Đài > Dễ chịu has bigger words and buttons (up to 130%), a left-handed layout, less shake, auto gas, captions for sounds, and a calm mode (no police, no damage).
-- **City book:** 66 goals in 182 steps, from driving and fishing to making a mess. Every step pays cash, and finished goals give titles to wear, which also sign your MeoGram photos.
+- **City book:** 71 goals in 196 steps, from driving and fishing to making a mess. Every step pays cash, and finished goals give titles to wear, which also sign your MeoGram photos.
 - **Photo album:** 25 pictures to take: 14 famous places and 11 moments (a rainbow, a lightning bolt, a lucky cat, a burning car). The viewfinder tells you when the angle is right, and each picture pays.
 - **People with something to say:** passers-by talk about the weather, the hour, the district and you. When it rains, umbrellas open and everyone without one hurries.
 - **Goals:** find 3 prizes (the third on the hotel roof plays a full-screen video) to unlock 5 endless mission types with streak bonuses.

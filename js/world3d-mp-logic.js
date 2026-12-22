@@ -1,7 +1,7 @@
 // V_32: co-op trust rules, pure (no DOM, no PeerJS). js/world3d-mp.js runs them.
 // A peer is a stranger with a code: everything it sends is checked against these limits.
 
-import { HEADSHOT_MUL } from './world3d-aim-logic.js?v=90';
+import { HEADSHOT_MUL } from './world3d-aim-logic.js?v=91';
 
 export const ROOM_RULES = {
   codeLen: 6,          // generated codes: 32^6 ≈ 1.07 billion, too many to guess by trying
@@ -11,6 +11,7 @@ export const ROOM_RULES = {
 
 export const RATE_RULES = {
   state: { perS: 30, burst: 15 },     // players send about 18 a second
+  kitchen: { perS: 12, burst: 16 },   // V_91: taps of a second cook, and the owner's word on the shift
   name: { minGapS: 2 },               // a name may change once every 2 s
   prize: { cooldownS: 2, slackM: 6, heightM: 6, holdS: 1 }, // holdS: wait this long for the claimer's next spot
 };

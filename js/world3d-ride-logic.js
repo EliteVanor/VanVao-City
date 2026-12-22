@@ -1,6 +1,6 @@
 // V_70: taxi passengers with a mood, and "call my car". Pure rules: no DOM, no Three.js.
-import { clampDt, WORLD } from './world3d-logic.js?v=90';
-import { roadSegments } from './world3d-city-logic.js?v=90';
+import { clampDt, WORLD } from './world3d-logic.js?v=91';
+import { roadSegments } from './world3d-city-logic.js?v=91';
 
 /**
  * What each passenger likes. Rates are points per second on a 0-100 score; `hit` and the event values
@@ -15,7 +15,9 @@ export const RIDER_MOODS = [
   { id: 'sleepy', emoji: '😴', name: 'Khách buồn ngủ', wish: 'Cho tui ngủ xíu, đừng bóp còi nha...', start: 65, hit: -26, smooth: 1.8, drift: -10, honk: -14, times: ['night'] },
   { id: 'hungry', emoji: '🍜', name: 'Khách đi ăn đêm', wish: 'Lẹ lên bác tài, quán sắp dọn rồi!', start: 50, hit: -10, fast: 3.2, slow: -3, times: ['sunset', 'night'] },
 ];
-const MOOD_BY_ID = new Map(RIDER_MOODS.map((m) => [m.id, m]));
+/** V_91: a bowl of soup on the back seat. Never a taxi passenger, the same rules. */
+export const BOWL_MOOD = { id: 'bowl', emoji: '🍜', name: 'Tô nước lèo', wish: '', start: 95, hit: -22, smooth: 0.8, drift: -14, nitro: -5, air: -16, tooFast: -5 };
+const MOOD_BY_ID = new Map([...RIDER_MOODS, BOWL_MOOD].map((m) => [m.id, m]));
 
 export const FARE = {
   fastMps: 17,      // "quick" for a passenger who is late

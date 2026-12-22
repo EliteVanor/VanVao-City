@@ -5,10 +5,10 @@
 //   - A mesh can have more than one look: `userData.looks` lists the materials it is known to swap between (a
 //     building's far and near walls). With any other material or shape (burnt car, target glow) it draws itself.
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonArrayMaterial, crayonBytes } from './world3d-crayon-array.js?v=90';
-import { drawSlots, shapeCopy } from './world3d-batch.js?v=90';
-import { paintKind, nearFirst } from './world3d-paint-logic.js?v=90';
-import { PaintTable, PictureArray, batchPaint } from './world3d-paint.js?v=90';
+import { crayonArrayMaterial, crayonBytes } from './world3d-crayon-array.js?v=91';
+import { drawSlots, shapeCopy } from './world3d-batch.js?v=91';
+import { paintKind, nearFirst } from './world3d-paint-logic.js?v=91';
+import { PaintTable, PictureArray, batchPaint } from './world3d-paint.js?v=91';
 
 const MIN_PARTS = 4; // fewer of a kind are not worth a batch
 const fresh = THREE.Object3D.prototype.onBeforeRender;
