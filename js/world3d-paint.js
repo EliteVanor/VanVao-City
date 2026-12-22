@@ -76,6 +76,13 @@ export class PaintTable {
   }
 }
 
+function pixelsOf(image, w, h) {
+  const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const g = c.getContext('2d');
+  g.drawImage(image, 0, 0, w, h);
+  return new Uint8Array(g.getImageData(0, 0, w, h).data.buffer);
+}
+
 /** Pictures of one size as the layers of one texture. */
 export class PictureArray {
   constructor(renderer, { w, h, wrap }) {
@@ -125,7 +132,7 @@ export class PictureArray {
     // One question at the end: asking after each picture makes the page wait for the GPU every time.
     try { for (const i of layers) put(i, this.images[i]); ok = gl.getError() === gl.NO_ERROR; } catch { ok = false; }
     if (!ok) { // a browser that cannot copy a canvas into a layer gets the raw pixels
-      for (const i of layers) put(i, new Uint8Array(this.images[i].getContext('2d').getImageData(0, 0, this.w, this.h).data.buffer));
+      for (const i of layers) put(i, pixelsOf(this.images[i], this.w, this.h));
     }
     this.dirty.clear();
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);

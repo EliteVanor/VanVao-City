@@ -207,6 +207,7 @@ let opening = null; // V_87: a world that is still being built
 /** The screen over the world while it is built: `p` from 0 to 1, null when the city is ready. */
 function showOpening(p) {
   const el = $('w3d-opening');
+  for (const c of el.parentElement.children) if (c !== el) c.inert = p !== null; // no button before there is a world
   if (p === null) { el.classList.add('done'); setTimeout(() => { el.hidden = true; }, 350); return; }
   el.hidden = false;
   el.classList.remove('done');
