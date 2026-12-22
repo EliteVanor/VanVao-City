@@ -2,6 +2,41 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Round 6 (Dec 22 2026): V_89
+
+**Plan review 1.** Rounds 2 to 5 fit their five hours, round 5 took under two. The owner's last words are about lag on a laptop, and no bench card has come yet.
+
+- **Changed:** "no hitches" moves from round 11 to round 8, and the neighbours take its place. The slowest frames matter more to the owner than new content, and the content rounds after it then start from a clean base. Stories (round 12) still come after the neighbours.
+- **Kept:** the kitchen next, Noel before Christmas, everything after round 11.
+- **Smaller:** round 17 loses the look lag, which is fixed here.
+- **Dropped:** nothing.
+
+### V_89: moving answers at once
+
+- **The view turns in the same frame.** The whole camera used to glide after its goal, turns too, so a turn of the mouse was 90% done after 16 frames, a quarter of a second. Now only the point it hangs on runs after the player.
+- **No camera in a wall.** The old check looked at 8 points, and the glide went through corners after it. Now it looks every 0.6 m and closes in on the wall. With a wall at your back it looks ahead over your head.
+- **Walls.** Any touch used to throw the car back at a quarter of its speed. Now a slant slides along and turns the nose, a hard slant is one crash, straight in still bounces. Posts, coasts and other cars follow the same rule. Traffic and police keep the plain stop, because their "am I stuck" rule reads it.
+- **Handbrake turn:** slide and brake at once swings the car half round within about a second, and it never starts to reverse.
+- **Body:** it squats, dives, leans, lands and points into a slide, and the front wheels turn. Bikes lean in with their rider. Friends' cars do it too, from what is already sent.
+- **Steering** by class: sport, normal, heavy, bike.
+- **Walking:** legs reach full speed in a tenth of a second, steps match the ground speed, and a jump counts 0.1 s after an edge and 0.13 s before landing.
+
+**Measured** with the new `tools/feel.cjs` (frames at 60 a second):
+
+| | V_88: first / 90% | V_89: first / 90% |
+|---|---|---|
+| Look, the view turns | 1 / 16 | 1 / 1 |
+| Steer, the car or its wheels turn | 2 / 28 | 1 / 28 |
+| Brake, the body dives | never | 1 / 10 |
+| Walk, jump, gas | 1 | 1 |
+| View behind the car in a full turn | 28° | 15° |
+
+Ten minutes of scripted driving and running, 36,000 frames: camera inside a wall in 44 frames before and 1 after. Draws are the same as V_88.
+
+**Learned:** a car that runs exactly along a wall is pushed out by a rounding error, and the direction of that error means nothing. Ask how long a push is before asking where it points.
+
+**Not checked:** a real laptop, phone or controller.
+
 ## Round 5 (Dec 22 2026): V_87, V_88
 
 ### V_87: light everywhere

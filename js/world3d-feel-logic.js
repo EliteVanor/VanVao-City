@@ -149,7 +149,7 @@ export function chase(at, to, rate, dt, r = FOLLOW) {
  * How much of the way from the player (`f`) to the camera (`c`) is free, `min`..1. Looks every `step` metres,
  * then closes in on the wall it found, so the camera does not jump along it. `blocked(x, y, z)`: inside something solid.
  */
-export function clearWay(f, c, blocked, { step = 1.1, min = 0.1, gap = 0.25 } = {}) {
+export function clearWay(f, c, blocked, { step = 0.6, min = 0.02, gap = 0.2 } = {}) {
   const dx = c.x - f.x; const dy = c.y - f.y; const dz = c.z - f.z;
   const len = Math.hypot(dx, dy, dz);
   if (len < 0.01) return 1;
