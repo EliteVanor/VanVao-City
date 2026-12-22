@@ -681,6 +681,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     const { book, cash } = w;
     const save = book.week;
     book.week = { week: save.week, nums: {}, steps: {} };
+    document.getElementById('w3d-btn-phone').click(); // the book is drawn only in an open phone
     document.getElementById('tab-dex').click();
     const out = { rows: document.querySelectorAll('#book-week .book-goal').length, title: document.getElementById('book-week-title').textContent.startsWith('🗓️ Tuần này • ') };
     book.flush();
@@ -700,6 +701,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     w.cash = cash;
     book.cash = cash;
     document.getElementById('tab-map')?.click();
+    document.getElementById('w3d-phone-close').click();
     return out;
   });
   assert.deepEqual(week85, { rows: 3, title: true, paid: [300, 300, 1000], saved: 3 }, 'v85: goals of the week');
