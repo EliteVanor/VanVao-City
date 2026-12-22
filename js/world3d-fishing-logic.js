@@ -1,7 +1,7 @@
 // V_74: the fight with a hooked fish, the three rods and the fish buyer's daily order.
 // Pure rules: no DOM, no Three.js, no storage. The species, spots and bite are in world3d-activities-logic.js.
-import { clampDt } from './world3d-logic.js?v=88';
-import { FISH_SPECIES } from './world3d-activities-logic.js?v=88';
+import { clampDt } from './world3d-logic.js?v=89';
+import { FISH_SPECIES } from './world3d-activities-logic.js?v=89';
 
 /**
  * A fight: every pull brings the fish closer and tightens the line. The line loosens by itself, and

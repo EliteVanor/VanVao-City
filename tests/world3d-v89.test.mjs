@@ -1,8 +1,8 @@
 // V_89: driving, walking and camera feel.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as F from '../js/world3d-feel-logic.js?v=88';
-import { BUILDINGS, PLATFORMS, PLAYER_RULES, VEHICLE_SPECS, isPointInsideBuilding, smoothSteer, stepPlayer, stepVehicle } from '../js/world3d-logic.js?v=88';
+import * as F from '../js/world3d-feel-logic.js?v=89';
+import { BUILDINGS, PLATFORMS, PLAYER_RULES, VEHICLE_SPECS, isPointInsideBuilding, resolveBuildingCollisions, smoothSteer, stepPlayer, stepVehicle } from '../js/world3d-logic.js?v=89';
 
 const HZ = 1 / 60;
 const deg = (d) => (d * Math.PI) / 180;
@@ -166,18 +166,19 @@ test('the point the camera hangs on is never far behind, at any speed or after a
 });
 
 test('the camera is never inside a building: 40,000 places and angles round the city', () => {
+  const inWall = (x, y, z) => resolveBuildingCollisions(x, z, 0.1, BUILDINGS, y, { allowWater: true, solidEnterable: true }).hit;
   let near = 0; let bad = 0; let seed = 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   for (let i = 0; i < 40000; i++) {
     const b = BUILDINGS[Math.floor(rnd() * BUILDINGS.length)];
     const f = { x: b.x + (rnd() - 0.5) * (b.w + 14), y: 2.3, z: b.z + (rnd() - 0.5) * (b.d + 14) };
-    if (isPointInsideBuilding(f.x, f.y, f.z)) continue;
+    if (resolveBuildingCollisions(f.x, f.z, PLAYER_RULES.radius, BUILDINGS, 0, { allowWater: true, solidEnterable: true }).hit) continue; // nobody can stand here
     const a = rnd() * Math.PI * 2; const p = rnd() * 0.8; const d = 9 + rnd() * 9;
     const c = { x: f.x + Math.sin(a) * Math.cos(p) * d, y: f.y + Math.sin(p) * d, z: f.z + Math.cos(a) * Math.cos(p) * d };
     const k = F.clearWay(f, c, isPointInsideBuilding);
-    if (k === 1) continue;
-    near++;
-    if (k > 0.1001 && isPointInsideBuilding(f.x + (c.x - f.x) * k, f.y + (c.y - f.y) * k, f.z + (c.z - f.z) * k)) bad++;
+    if (k < 1) near++;
+    // 0.35 m of air is part of `isPointInsideBuilding`. A real wall starts behind that.
+    if (inWall(f.x + (c.x - f.x) * k, f.y + (c.y - f.y) * k, f.z + (c.z - f.z) * k)) bad++;
   }
   assert.ok(near > 5000, `${near} looks met a wall`);
   assert.equal(bad, 0);

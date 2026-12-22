@@ -8,7 +8,7 @@ What that changed in this plan:
 
 - Every round now ends **as light as it began, or lighter**, measured on the laptop view first (`tools/measure.cjs`).
 - Half of every round is speed or feel. A round adds one new thing, not two or three.
-- Round 5 is about laptops and load weight. Round 6 is driving and walking feel, with a small garage. Round 11 is "no hitches" (rescue jobs moved to "If time is left"). Round 17 is laptop controls (the 2D arena ladder is gone).
+- Round 5 is about laptops and load weight. Round 6 is driving and walking feel, with a small garage. Round 8 is "no hitches" (rescue jobs moved to "If time is left"). Round 17 is laptop controls (the 2D arena ladder is gone).
 - All 2D work is out: the ladder, the new prize animation, the 2D files in the load work.
 
 How to use this file in a round: read "Every round, in order", then your round's section, then "Limits". The section names the functions to change, the numbers to start from and the checks to pass. Where this file and a scheduled message differ, this file wins.
@@ -16,13 +16,13 @@ How to use this file in a round: read "Every round, in order", then your round's
 ```
  SMOOTH AND LIGHT        FEEL                    ONE NEW THING                    TOGETHER
  ────────────────        ────                    ─────────────                    ────────
- V_86 laptop view ─────▶ R6 Drive and walk ────▶ R7 Kitchen ─dishes─▶ R8 Neighbours ──▶ R12 Stories
+ V_86 laptop view ─────▶ R6 Drive and walk ────▶ R7 Kitchen ─dishes─▶ R11 Neighbours ─▶ R12 Stories
       │ budget                │ + small garage        │                   │
       ▼                       │                       ▼                   ▼
  R5 Light everywhere          │                  R10 Party games     R16 Home and friends
       │ far city, load        │                       │ lobby
       ▼                       │                       └──▶ R13 Table games
- R11 No hitches               │                  R9 Noel ─festival parts──▶ R15 Tet
+ R8 No hitches                │                  R9 Noel ─festival parts──▶ R15 Tet
       │ long frames, memory   ▼                  R14 Camera studio
       │                  R17 Laptop controls
       ▼
@@ -40,12 +40,12 @@ An arrow means "the next round uses this part". The left column comes first: it 
 | 3 | Dec 22 03:10 | `easy-start` | First five minutes, comfort settings, controller, install | new players, 50+, kids | shipped, V_78 to V_81 |
 | 4 | Dec 22 08:10 | `street-challenges` | Drift boost, 3-star driving | teens, drivers | shipped, V_82 to V_85, and V_86 smooth on a laptop |
 | 5 | Dec 22 13:10 | `light-everywhere` | City in a few draws, no freeze at the start, lighter view for phones | laptops, then cheap phones | shipped, V_87 and V_88. Offline left out |
-| 6 | Dec 22 18:10 | `drive-feel` | Driving, walking and camera feel, a small garage. **Plan review 1** | everyone | planned |
+| 6 | Dec 22 18:10 | `drive-feel` | Driving, walking and camera feel, a small garage. **Plan review 1** | everyone | V_89 shipped, garage next |
 | 7 | Dec 22 23:10 | `street-kitchen` | Cook and deliver | adults, families, overseas Vietnamese | planned |
-| 8 | Dec 23 04:10 | `neighbours` | 12 residents, favours | cozy players, 30+ | planned |
+| 8 | Dec 23 04:10 | `no-hitches` | No long frame, steady memory, an hour of play | laptops, old phones | planned |
 | 9 | Dec 23 09:10 | `noel` | Christmas in Saigon, festival parts | all | planned |
 | 10 | Dec 23 14:10 | `party-games` | Co-op games with a lobby. **Plan review 2** | friends, teens, kids | planned |
-| 11 | Dec 23 19:10 | `no-hitches` | No long frame, steady memory, an hour of play | laptops, old phones | planned |
+| 11 | Dec 23 19:10 | `neighbours` | 12 residents, favours | cozy players, 30+ | planned |
 | 12 | Dec 24 00:10 | `stories` | 4 short stories with choices | adults, overseas Vietnamese | planned |
 | 13 | Dec 24 05:10 | `table-games` | Ô ăn quan, caro, cards on the sidewalk | 50+, puzzle players | planned |
 | 14 | Dec 24 10:10 | `camera-studio` | Poses, clips, sharing. **Plan review 3** | teens, creators | planned |
@@ -200,10 +200,10 @@ The round that builds a part owns its shape. A later round may add to it, but do
 | Controller: `js/gamepad-logic.js` | R3 | `readPad(pad, prev)` gives `{ move, look, gas, brake, pressed }` | all |
 | How much city to draw: `js/world3d-view-logic.js`, `js/world3d-view.js` | V_86 | `VIEWS` (phone, light, smooth, nice), `world.view.v`, `stepKeeper`, setting `quality` | all |
 | Your cars: `js/world3d-garage-logic.js` | R6 | `{ carId: { paint, engine, grip, nitro } }`, `tunedSpec(spec, owned)`, saved as `w3d-garage` | R7, R10 |
-| Orders: `js/world3d-kitchen-logic.js` | R7 | `{ dish, steps, patience }`, `stepOrder`, `rateOrder` | R8, R10, R15 |
-| Friendship: `js/world3d-neighbour-logic.js` | R8 | `{ residentId: { hearts, lastDay } }`, saved as `w3d-neighbours` | R12, R15, R16 |
+| Orders: `js/world3d-kitchen-logic.js` | R7 | `{ dish, steps, patience }`, `stepOrder`, `rateOrder` | R10, R11, R15 |
+| Friendship: `js/world3d-neighbour-logic.js` | R11 | `{ residentId: { hearts, lastDay } }`, saved as `w3d-neighbours` | R12, R15, R16 |
 | Festival: `js/world3d-festival-logic.js` | R9 | `FESTIVALS` `{ id, from, to, area, props, games }`, `festivalOn(date, choice)` | R15 |
-| Party: `js/world3d-party-logic.js` | R10 | `{ game, phase, players, scores }`, `stepParty`, host owns it | R11, R13, R15 |
+| Party: `js/world3d-party-logic.js` | R10 | `{ game, phase, players, scores }`, `stepParty`, host owns it | R13, R15 |
 
 Rules for every part:
 
@@ -330,23 +330,21 @@ Budget, measured with `tools/measure.cjs`. It counts what the graphics chip gets
 
 **Cut first:** two cooks, then tools.
 
-## Round 8: neighbours
+## Round 8: no hitches
 
-**Goal:** the city knows you. A reason to come back that never feels like a chore. **For:** P5, P6, P7.
+**Goal:** an hour of play is as smooth as the first minute. **For:** laptops, P2, P11.
 
-1. **12 residents** (main). Each has a home (existing buildings), a morning, afternoon and evening place, a favorite dish, a hobby and a look (hat and color through the NPC parts that exist). Names stay pure names. They replace 12 walkers, so the crowd does not grow.
-2. **Hearts** (main). 5 hearts. Lines come from `talkTopics` and `pickLine` with hearts, time, weather and the last thing you did together. At least 12 lines for each person, and no line repeats within 10 talks (a test counts).
-3. **Favours** (second). Up to 3 a day, built from what exists: a dish, a ride home, a photo of a place, a lost cat, a fish. A missed day costs nothing and hearts never fall. A changed clock gives nothing extra (`lastDay` only moves forward).
-4. **Thank-yous** (half). 3 hearts: a gift. 5 hearts: a photo together in the album and a small change in the city (a painted wall, a planted tree).
+0. **Known already** (V_88): the slowest single frame of the drive is still 17 to 22 ms here. House details are made and sent to the graphics chip when you come near, and that is the first suspect.
+1. **Find every long frame** (main). A recorder in `?perf=1` keeps the worst 20 frames with what ran in them (kit builds, first sight of a texture, a shop opening, a save, a garbage collection). Drive, fly, enter ten rooms, open every MeoOS tab.
+2. **Take them out** (main). Textures go to the graphics chip ahead of time, a few a frame. Kits are built in idle time before you arrive. Saves are written in idle time. No new objects in the per-frame code (`_step`, HUD, minimap).
+3. **Memory** (second). Enter and leave 50 rooms, spawn and drop every event: `renderer.info` and the heap come back to the same numbers.
+4. **HUD cost** (half). The minimap and HUD only touch the page when something changed.
 
 **Done when**
-- A new player finishes a first favour in under 5 minutes (script).
-- All 12 people reach each of their places on the sidewalk graph.
-- In co-op both players see the same person at the same place.
+- The 40 s drive in `tools/measure.cjs` has no frame over 16 ms from our code on this machine (V_86: worst 42 ms).
+- After 50 rooms the texture and geometry counts are back within 2%.
 
-**Cut first:** the small changes in the city.
-
-Note: the home you can buy moved to R16, so this round is about people only.
+**Cut first:** HUD cost.
 
 ## Round 9: Noel in Saigon
 
@@ -379,24 +377,27 @@ Note: the home you can buy moved to R16, so this round is about people only.
 
 **Cut first:** prop hunt, then the QR code.
 
-## Round 11: no hitches
+## Round 11: neighbours
 
-**Goal:** an hour of play is as smooth as the first minute. **For:** laptops, P2, P11.
+**Goal:** the city knows you. A reason to come back that never feels like a chore. **For:** P5, P6, P7.
 
-1. **Find every long frame** (main). A recorder in `?perf=1` keeps the worst 20 frames with what ran in them (kit builds, first sight of a texture, a shop opening, a save, a garbage collection). Drive, fly, enter ten rooms, open every MeoOS tab.
-2. **Take them out** (main). Textures go to the graphics chip ahead of time, a few a frame. Kits are built in idle time before you arrive. Saves are written in idle time. No new objects in the per-frame code (`_step`, HUD, minimap).
-3. **Memory** (second). Enter and leave 50 rooms, spawn and drop every event: `renderer.info` and the heap come back to the same numbers.
-4. **HUD cost** (half). The minimap and HUD only touch the page when something changed.
+1. **12 residents** (main). Each has a home (existing buildings), a morning, afternoon and evening place, a favorite dish, a hobby and a look (hat and color through the NPC parts that exist). Names stay pure names. They replace 12 walkers, so the crowd does not grow.
+2. **Hearts** (main). 5 hearts. Lines come from `talkTopics` and `pickLine` with hearts, time, weather and the last thing you did together. At least 12 lines for each person, and no line repeats within 10 talks (a test counts).
+3. **Favours** (second). Up to 3 a day, built from what exists: a dish, a ride home, a photo of a place, a lost cat, a fish. A missed day costs nothing and hearts never fall. A changed clock gives nothing extra (`lastDay` only moves forward).
+4. **Thank-yous** (half). 3 hearts: a gift. 5 hearts: a photo together in the album and a small change in the city (a painted wall, a planted tree).
 
 **Done when**
-- The 40 s drive in `tools/measure.cjs` has no frame over 16 ms from our code on this machine (V_86: worst 42 ms).
-- After 50 rooms the texture and geometry counts are back within 2%.
+- A new player finishes a first favour in under 5 minutes (script).
+- All 12 people reach each of their places on the sidewalk graph.
+- In co-op both players see the same person at the same place.
 
-**Cut first:** HUD cost.
+**Cut first:** the small changes in the city.
+
+Note: the home you can buy moved to R16, so this round is about people only.
 
 ## Round 12: stories
 
-**Goal:** four short stories that people tell friends about. **For:** P5, P7. **Needs:** residents (R8).
+**Goal:** four short stories that people tell friends about. **For:** P5, P7. **Needs:** residents (R11).
 
 1. **Story player** (main). `js/world3d-story-logic.js`: a story is data, `{ id, resident, steps: [{ do, say, choice }] }`. Steps reuse jobs that exist (ride, dish, photo, fish, challenge, find). Talks use the speech bubble with 2 or 3 big choices. At most 3 bubbles before the player does something: reviews of Forza call long story missions dull.
 2. **Four stories** (main), 10 to 15 minutes each, 4 to 5 steps, two endings:
@@ -451,7 +452,7 @@ Big pieces, no timer, undo of the last move against the computer, a rules page m
 
 ## Round 15: Tet
 
-**Goal:** the best Tet in a browser. **For:** everyone, P6 and P7 most. **Needs:** festival parts (R9), kitchen rules (R7), residents (R8).
+**Goal:** the best Tet in a browser. **For:** everyone, P6 and P7 most. **Needs:** festival parts (R9), kitchen rules (R7), residents (R11).
 
 1. **Flower street** (main). Kumquat trees, peach blossom in the north, yellow apricot in the south, banners, a calligraphy master, all merged and only near it. On from MeoOS any day, and by itself from Jan 23 to Feb 20 2027. Tet is on Feb 6 2027. The days come from a table: 2027-02-06, 2028-01-26, 2029-02-13, 2030-02-02. Check it once more against a Vietnamese calendar. The browser's own Chinese calendar is wrong for 2027.
 2. **Festival games** (main). Lion dance (rhythm, two players in one lion in co-op), banh chung wrapping (kitchen rules), red envelopes hidden in the city.
@@ -486,7 +487,7 @@ Big pieces, no timer, undo of the last move against the computer, a rules page m
 
 **Goal:** the city feels made for a laptop, not a phone game on a big screen. **For:** P9, and the owner.
 
-1. **Mouse and trackpad** (main). Look speed with its own setting, no smoothing lag, no jump when the pointer lock starts, a two-finger scroll for the zoom that does not race. Drag to look still works without the lock.
+1. **Mouse and trackpad** (main). Look speed with its own setting (the smoothing lag is gone since V_89), no jump when the pointer lock starts, a two-finger scroll for the zoom that does not race. Drag to look still works without the lock.
 2. **Keyboard** (main). Steering with keys ramps like a stick. Every key can be changed. A key card on one press (H), icons first.
 3. **Aim and hits in the city** (second). The feel numbers of round 6, now for shooting: recoil, hit tick, target help for the pad only.
 4. **Windows** (half). Full screen on F, a clean picture at 1280×720 up to 3840×2160, a pause when the tab is hidden.
