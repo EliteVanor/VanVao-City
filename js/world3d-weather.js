@@ -2,7 +2,7 @@
 // Tối ưu hiệu năng: tối đa 4 draw calls (InstancedMesh & Points), 0 cấp phát bộ nhớ trong update().
 
 import * as THREE from '../vendor/three.module.min.js';
-import { WEATHER_META } from './world3d-weather-logic.js?v=78';
+import { WEATHER_META, isWet } from './world3d-weather-logic.js?v=79';
 
 const PETAL_COLORS = ['#ffb3d9', '#ffd1e8', '#ffe4f2', '#fbf7ec', '#ffd6ba', '#ff99c8'];
 const RAIN_COLORS = ['#e8fbff', '#cff5ff', '#b3edff', '#ffffff'];
@@ -191,6 +191,10 @@ export function buildWeatherSystem3D(exteriorGroup, { isMobile = false, reducedM
   const _rainDir = new THREE.Vector3(-rainVx, -rainVy, -rainVz).normalize();
   const _rainQuat = new THREE.Quaternion().setFromUnitVectors(_upVec, _rainDir);
 
+  // V_79: storm wind leans the rain; the mix goes from 0 (rain) to 1 (storm).
+  const STORM_WIND = 11;
+  let stormMix = 0;
+
   const rainSpanXZ = 46;
   const rainSpanY = 24;
   const rainX = new Float32Array(rainCount);
@@ -356,10 +360,11 @@ export function buildWeatherSystem3D(exteriorGroup, { isMobile = false, reducedM
     const weatherId = WEATHER_META[rawWeather] ? rawWeather : 'sunny';
 
     const petalTarget = weatherId === 'petals' ? 1 : 0;
-    const rainTarget = weatherId === 'rain' ? 1 : 0;
+    const rainTarget = isWet(weatherId) ? 1 : 0;
+    const stormTarget = weatherId === 'storm' ? 1 : 0;
     const fireflyTarget = weatherId === 'fireflies'
       ? 1
-      : (weatherId !== 'rain' ? Math.max(0, (nightFactor - 0.35) / 0.65) : 0);
+      : (!isWet(weatherId) ? Math.max(0, (nightFactor - 0.35) / 0.65) : 0);
     const sunMoteTarget = weatherId === 'sunny'
       ? Math.max(0, 1 - Math.max(0, (nightFactor - 0.25) / 0.45))
       : 0;
@@ -423,7 +428,12 @@ export function buildWeatherSystem3D(exteriorGroup, { isMobile = false, reducedM
     // 2. Cập nhật mưa nhiệt đới + vòng nước loang trên mặt đất
     if (rainAlpha > 0.001) {
       rainMesh.visible = true;
-      rainMat.opacity = rainAlpha * 0.64;
+      if (stormMix !== stormTarget) {
+        stormMix = stepAlpha(stormMix, stormTarget, fadeStep * 0.4);
+        _rainDir.set(-rainVx - STORM_WIND * stormMix, -rainVy, -rainVz - STORM_WIND * 0.4 * stormMix).normalize();
+        _rainQuat.setFromUnitVectors(_upVec, _rainDir);
+      }
+      rainMat.opacity = rainAlpha * (0.64 + 0.2 * stormMix);
       splashMesh.visible = true;
       splashMat.opacity = rainAlpha * 0.85;
 
@@ -432,16 +442,16 @@ export function buildWeatherSystem3D(exteriorGroup, { isMobile = false, reducedM
 
       for (let i = 0; i < rainCount; i++) {
         const spd = rainSpeed[i] * rainMotion;
-        rainX[i] = wrapAround(rainX[i] + rainVx * spd * simStep, ax, rainSpanXZ);
+        rainX[i] = wrapAround(rainX[i] + (rainVx + STORM_WIND * stormMix) * spd * simStep, ax, rainSpanXZ);
         rainY[i] = wrapAround(
           rainY[i] + rainVy * spd * simStep,
           baseRainY + rainSpanY * 0.5,
           rainSpanY,
         );
-        rainZ[i] = wrapAround(rainZ[i] + rainVz * spd * simStep, az, rainSpanXZ);
+        rainZ[i] = wrapAround(rainZ[i] + (rainVz + STORM_WIND * 0.4 * stormMix) * spd * simStep, az, rainSpanXZ);
 
         _pos.set(rainX[i], rainY[i], rainZ[i]);
-        _scale.set(1, rainLen[i], 1);
+        _scale.set(1 + 0.7 * stormMix, rainLen[i] * (1 + 1.2 * stormMix), 1 + 0.7 * stormMix);
         _mat4.compose(_pos, _rainQuat, _scale);
         rainMesh.setMatrixAt(i, _mat4);
       }

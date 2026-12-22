@@ -3,13 +3,14 @@
 // Everyone keeps a line of their own (`npc.line`, from the job or the big list). On top of it, people
 // near you now and then talk about what is going on: you, the weather, the hour, the district.
 
-import { NPC_JOBS } from './world3d-city-logic.js?v=78';
+import { NPC_JOBS } from './world3d-city-logic.js?v=79';
 
 export const TALK = {
   everyS: [9, 20], // game seconds between two remarks nobody asked for
   nearM: 9, // the speaker is at most this far from you
   ownLine: 0.3, // how often someone says their own line although there is news
   remember: 10, // no line comes back within this many remarks
+  stormHurry: 1.6, // everybody runs in a storm, umbrella or not
   hurry: 1.35, // how much faster people without an umbrella walk in the rain
   wrap: 17, // letters on one line of a bubble before it takes two
 };
@@ -18,6 +19,7 @@ const LINES = {
   wanted: ['Tui không thấy gì hết!', 'Ê, mặt này trên ti vi nè!', 'Chạy lẹ đi, họ tới kìa!', 'Đừng đứng gần tui nha!', 'Tối nay lên thời sự rồi!'],
   fire: ['Cháy kìa! Lùi ra!', 'Xe ai mà khói dữ vậy?', 'Gọi 114 đi mấy bạn!', 'Bảo hiểm có chịu không ta?'],
   rain: ['Quên mang dù rồi!', 'Mưa vầy ăn phở là nhất.', 'Mới giặt đồ xong mà...', 'Trú tạm hiên này đi!', 'Đường trơn, chạy từ từ nha!', 'Mưa Sài Gòn, chút là tạnh.'],
+  storm: ['Sét kìa! Vô nhà lẹ!', 'Bay mất cái dù rồi!', 'Ai lái máy bay giờ này trời?', 'Bữa nay cá to nổi lên nè.', 'Gió vầy tóc tai chi nữa.', 'Đóng cửa sổ chưa ta?'],
   petals: ['Hoa rơi đẹp quá trời!', 'Đứng im, để tui chụp cho!', 'Quét mệt nghỉ luôn...', 'Ước gì ngày nào cũng vầy.'],
   fireflies: ['Đom đóm kìa, nhỏ tiếng thôi!', 'Hồi nhỏ hay bắt bỏ hũ nè.', 'Tắt đèn ngắm mới đẹp.'],
   day: ['Nắng này phơi cá khô được.', 'Trưa nay ăn gì ta?', 'Đi làm mà như đi chơi.', 'Cà phê sữa đá không?', 'Kẹt xe nữa rồi...'],
@@ -54,6 +56,7 @@ export function talkTopics(now) {
   if (now.stars >= 2) return LINES.wanted;
   if (now.fire) return LINES.fire;
   const out = [...(DISTRICT_LINES.get(now.district) || [])];
+  if (now.weather === 'storm') return LINES.storm;
   if (now.weather === 'rain') out.push(...LINES.rain);
   else if (now.weather === 'petals') out.push(...LINES.petals);
   else if (now.weather === 'fireflies' && now.time === 'night') out.push(...LINES.fireflies);
@@ -106,7 +109,8 @@ export function ownsUmbrella(npc) {
 }
 
 /** How fast people walk now: those without an umbrella hurry through the rain. */
-export function rainPace(npc, raining) {
+export function rainPace(npc, raining, storm = false) {
+  if (storm && (npc.role === 'walker' || npc.role === 'beachgoer')) return TALK.stormHurry;
   return raining && !ownsUmbrella(npc) && !hasRainHat(npc) && (npc.role === 'walker' || npc.role === 'beachgoer') ? TALK.hurry : 1;
 }
 

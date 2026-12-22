@@ -3,11 +3,11 @@
 // The rules are pure in world3d-wreck-logic.js; world3d.js and world3d-combat.js call the hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=78';
-import * as W from './world3d-wreck-logic.js?v=78';
-import * as PL from './world3d-police-logic.js?v=78';
-import { wreckChange, carBoomAllowed } from './world3d-carsync-logic.js?v=78';
-import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=78';
+import * as audio from './audio.js?v=79';
+import * as W from './world3d-wreck-logic.js?v=79';
+import * as PL from './world3d-police-logic.js?v=79';
+import { wreckChange, carBoomAllowed } from './world3d-carsync-logic.js?v=79';
+import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=79';
 
 const WR = W.WRECK_RULES;
 const CHAR_MAT = new THREE.MeshLambertMaterial({ color: '#2d2926' });
@@ -248,7 +248,7 @@ export class Wrecks {
 
   /** Blast visuals only (also used for rockets and co-op). */
   blastFx(c, r = WR.blastR, { sound = true } = {}) {
-    if (sound) audio.play('blast');
+    if (sound) { audio.play('blast'); this.w.hear('boom', c); }
     if (!this.w.activeDoorBuilding) {
       const a = this.w.inCar || this.w.player;
       this.w.shake?.(blastShake(Math.hypot(a.x - c.x, a.z - c.z))); // V_39
@@ -520,6 +520,7 @@ export class Wrecks {
       const miss = hit ? 0 : 1.1;
       w.combat?._tracer(from, { x: tgt.x + miss, y: (tgt.y || 0) + 1.1, z: tgt.z - miss }, '#bfe3ff');
       audio.play('shot');
+      w.hear('shot', from);
       this.stats.policeShots++;
       if (heli) this.stats.heliShots++;
       if (!hit) continue;

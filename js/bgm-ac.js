@@ -9,7 +9,7 @@ export function midiToFreq(n) {
 }
 
 export function resolveAcMood({ timeMode, weather } = {}) {
-  if (weather === 'rain') return 'rain';
+  if (weather === 'rain' || weather === 'storm') return 'rain';
   if (timeMode === 'night') return 'night';
   if (timeMode === 'sunset') return 'sunset';
   return 'day';
@@ -1020,7 +1020,7 @@ export function createAmbientSoundscape(ctx, masterGain, noiseBuf) {
 
   function canPlayCrickets(opts) {
     if (!isMasterOn(opts)) return false;
-    return opts.timeMode === 'night' && opts.weather !== 'rain';
+    return opts.timeMode === 'night' && opts.weather !== 'rain' && opts.weather !== 'storm';
   }
 
   function update(opts = {}) {
@@ -1063,11 +1063,11 @@ export function createAmbientSoundscape(ctx, masterGain, noiseBuf) {
       waveChain = null;
     }
 
-    if (lastOpts.weather === 'rain') {
+    if (lastOpts.weather === 'rain' || lastOpts.weather === 'storm') {
       const rc = ensureRainChain();
       if (rc) {
         rc.gain.gain.cancelScheduledValues(now);
-        rc.gain.gain.setTargetAtTime(0.075, now, 0.14);
+        rc.gain.gain.setTargetAtTime(lastOpts.weather === 'storm' ? 0.13 : 0.075, now, 0.14);
       }
     } else if (rainChain) {
       stopChain(rainChain);

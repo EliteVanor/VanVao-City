@@ -5,8 +5,8 @@
 // rewards stay personal: a guest who stands in a finished event's ring (or by the pitch for a goal)
 // gets the reward on their own screen.
 
-import { WEATHER_MODES } from './world3d-weather-logic.js?v=78';
-import { STREET_EVENT_TYPES, EVENT_CONFIG } from './world3d-events.js?v=78';
+import { WEATHER_MODES } from './world3d-weather-logic.js?v=79';
+import { STREET_EVENT_TYPES, EVENT_CONFIG } from './world3d-events.js?v=79';
 
 export const WORLD_SYNC = {
   rewardPadM: 4, // a guest this close to a finished event's ring shares the reward
@@ -16,7 +16,7 @@ export const WORLD_SYNC = {
   starsMax: 5,
 };
 
-const WEATHER_KINDS = ['sunny', 'petals', 'rain', 'fireflies'];
+const WEATHER_KINDS = ['sunny', 'petals', 'rain', 'fireflies', 'storm']; // new kinds go last: friends send the index
 const num = (v, lo, hi, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;

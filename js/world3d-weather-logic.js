@@ -1,14 +1,22 @@
 // Hệ thống logic Thời Tiết Bút Sáp thuần túy cho Thành Phố Mèowami 3D.
 // Hoàn toàn không phụ thuộc DOM hay Three.js để unit test độc lập.
 
-export const WEATHER_MODES = ['auto', 'sunny', 'petals', 'rain', 'fireflies'];
+export const WEATHER_MODES = ['auto', 'sunny', 'petals', 'rain', 'fireflies', 'storm'];
 
 export const WEATHER_META = {
   sunny: { id: 'sunny', icon: '☀️', label: 'Nắng Đẹp' },
   petals: { id: 'petals', icon: '🌸', label: 'Gió Hoa Đào' },
   rain: { id: 'rain', icon: '🌦️', label: 'Mưa Nhiệt Đới' },
   fireflies: { id: 'fireflies', icon: '✨', label: 'Đêm Đom Đóm' },
+  storm: { id: 'storm', icon: '⛈️', label: 'Bão Mèo' },
 };
+
+/** V_79: water falls from the sky (rain or storm). */
+export const isWet = (weather) => weather === 'rain' || weather === 'storm';
+
+/** V_79: in auto mode a rain turns into a storm now and then: the second one, then every third. */
+export const STORM_CYCLE = { first: 2, every: 3, lastS: 70 };
+export const brewsStorm = (rains) => rains >= STORM_CYCLE.first && (rains - STORM_CYCLE.first) % STORM_CYCLE.every === 0;
 
 const AUTO_CYCLE_DURATION_SEC = 80;
 const RAINBOW_DURATION_SEC = 45;
@@ -41,6 +49,7 @@ export function createWeatherState(mode = 'auto', timeMode = 'day') {
     timer: AUTO_CYCLE_DURATION_SEC,
     rainbowTimer: 0,
     cycleIndex: 0,
+    rains: 0,
   };
 }
 
@@ -70,9 +79,9 @@ export function setWeatherMode(state, mode, timeMode = 'day') {
   let nextCycleIndex = Number.isInteger(prev.cycleIndex) ? prev.cycleIndex : 0;
 
   if (mode === 'auto') {
-    if (prev.mode === 'auto' && cycle.includes(prevActive)) {
+    if (prev.mode === 'auto' && (cycle.includes(prevActive) || prevActive === 'storm')) {
       nextActive = prevActive;
-      nextCycleIndex = cycle.indexOf(prevActive);
+      nextCycleIndex = Math.max(0, cycle.indexOf(prevActive));
     } else {
       nextActive = cycle[0];
       nextTimer = AUTO_CYCLE_DURATION_SEC;
@@ -85,9 +94,9 @@ export function setWeatherMode(state, mode, timeMode = 'day') {
   }
 
   let rainbowTimer = Math.max(0, Number(prev.rainbowTimer) || 0);
-  if (prevActive === 'rain' && (nextActive === 'sunny' || nextActive === 'petals')) {
+  if (isWet(prevActive) && (nextActive === 'sunny' || nextActive === 'petals')) {
     rainbowTimer = RAINBOW_DURATION_SEC;
-  } else if (nextActive === 'rain') {
+  } else if (isWet(nextActive)) {
     rainbowTimer = 0;
   }
 
@@ -97,6 +106,7 @@ export function setWeatherMode(state, mode, timeMode = 'day') {
     timer: nextTimer,
     rainbowTimer,
     cycleIndex: nextCycleIndex,
+    rains: prev.rains || 0,
   };
 }
 
@@ -118,12 +128,21 @@ export function stepWeatherState(state, dt = 0, { timeMode = 'day' } = {}) {
       mode: manualMode,
       active: manualMode,
       timer: Number.isFinite(prev.timer) ? Math.max(0, prev.timer) : AUTO_CYCLE_DURATION_SEC,
-      rainbowTimer: manualMode === 'rain' ? 0 : rainbowTimer,
+      rainbowTimer: isWet(manualMode) ? 0 : rainbowTimer,
       cycleIndex: Number.isInteger(prev.cycleIndex) ? prev.cycleIndex : 0,
     };
   }
 
   const cycle = getAutoCycle(tm);
+  let rains = prev.rains || 0;
+
+  // V_79: a storm runs its time, whatever the clock says, and then the sky clears.
+  if (prevActive === 'storm') {
+    const left = Math.min(STORM_CYCLE.lastS, Number.isFinite(prev.timer) ? prev.timer : STORM_CYCLE.lastS) - step;
+    return left > 0
+      ? { mode: 'auto', active: 'storm', timer: left, rainbowTimer: 0, cycleIndex: 0, rains }
+      : { mode: 'auto', active: cycle[0], timer: AUTO_CYCLE_DURATION_SEC, rainbowTimer: RAINBOW_DURATION_SEC, cycleIndex: 0, rains };
+  }
 
   if (!cycle.includes(prevActive)) {
     const nextActive = cycle[0];
@@ -136,6 +155,7 @@ export function stepWeatherState(state, dt = 0, { timeMode = 'day' } = {}) {
       timer: AUTO_CYCLE_DURATION_SEC,
       rainbowTimer,
       cycleIndex: 0,
+      rains,
     };
   }
 
@@ -149,6 +169,10 @@ export function stepWeatherState(state, dt = 0, { timeMode = 'day' } = {}) {
     cycleIndex = (cycleIndex + 1) % cycle.length;
     active = cycle[cycleIndex];
     timer = AUTO_CYCLE_DURATION_SEC;
+    if (before === 'rain') {
+      rains += 1;
+      if (brewsStorm(rains)) return { mode: 'auto', active: 'storm', timer: STORM_CYCLE.lastS, rainbowTimer: 0, cycleIndex: 0, rains };
+    }
     if (before === 'rain' && active !== 'rain') {
       rainbowTimer = RAINBOW_DURATION_SEC;
     } else if (active === 'rain') {
@@ -162,6 +186,7 @@ export function stepWeatherState(state, dt = 0, { timeMode = 'day' } = {}) {
     timer,
     rainbowTimer,
     cycleIndex,
+    rains,
   };
 }
 
@@ -183,6 +208,7 @@ export function getWeatherAtmosphere(weatherState, basePalette = {}) {
   let lightMul = 1.0;
   let rainbowAlpha = 0;
   let puddleBoost = 0;
+  let gloom = 0; // V_79: how far the sky turns dark grey
 
   if (weatherId === 'sunny') {
     fogNear = 280;
@@ -202,6 +228,12 @@ export function getWeatherAtmosphere(weatherState, basePalette = {}) {
     lightMul = 0.78;
     rainbowAlpha = 0;
     puddleBoost = 0.42;
+  } else if (weatherId === 'storm') {
+    fogNear = 130;
+    fogFar = 560;
+    lightMul = 0.5;
+    puddleBoost = 0.5;
+    gloom = isNight ? 0.35 : 0.62;
   } else if (weatherId === 'fireflies') {
     fogNear = 220;
     fogFar = 980;
@@ -216,6 +248,7 @@ export function getWeatherAtmosphere(weatherState, basePalette = {}) {
     lightMul,
     rainbowAlpha,
     puddleBoost,
+    gloom,
     weatherId,
     weatherIcon: meta.icon,
     weatherLabel: meta.label,
