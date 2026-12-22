@@ -2630,7 +2630,7 @@ export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) 
   const accel = (car.accel || 22) * accelMul;
 
   if (boosting) {
-    nitro = Math.max(0, nitro - 28 * step);
+    nitro = Math.max(0, nitro - 28 * (car.nitroUse || 1) * step);
   } else {
     const rechargeRate = drifting ? 24 : 12;
     nitro = Math.min(100, nitro + rechargeRate * step);

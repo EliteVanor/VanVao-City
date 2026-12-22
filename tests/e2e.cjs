@@ -774,6 +774,36 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   assert.equal(batch89.inside, 0, 'v89: no camera inside a wall');
   assert.ok(batch89.dive > 0.03 && batch89.lean > 0.03, `v89: the car dives and leans (${JSON.stringify(batch89)})`);
   assert.ok(batch89.scrape > 0 && batch89.slow > 8, `v89: a scrape is no dead stop (${JSON.stringify(batch89)})`);
+  // V_90: buy a car in the garage window, paint and tune it. A wreck gives it back, and it never goes back into the traffic.
+  const batch90 = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D(); const { cash } = w; const { x, y, z } = w.player;
+    const saved = localStorage.getItem('punch-face:w3d-garage'); const old = w.garage.g; const pinned = w.pin;
+    const car = w.garage.car('scooter-mint');
+    Object.assign(w.player, { x: -22, y: 0, z: 35.4 }); w.cash = 320;
+    w.cb.onOpenShop({ id: 'mint-garage', name: 'Gara', workerName: 'Bảy', workerQuote: '', items: [], specialAction: 'paint' });
+    const tap = (k) => { const b = document.querySelector(`#w3d-garage [data-key="${k}"]`); b?.click(); return Boolean(b && !b.disabled); };
+    document.getElementById('shop-garage-btn').click();
+    const out = { rows: document.querySelectorAll('#garage-list button').length };
+    out.poor = (tap('car-neon-bike'), tap('buy'), w.garage.has('neon-bike'));
+    tap('car-scooter-mint'); tap('buy');
+    out.own = w.garage.has('scooter-mint') && !car.ai && !car.npcDriver && !car.homeLoop;
+    out.near = Math.hypot(car.x - w.player.x, car.z - w.player.z) < 60;
+    w.cash = 1000; tap('paint-#ff4fd8'); tap('tune-engine');
+    out.look = [car.customColor, car.maxSpeed > 27, w.cash];
+    out.locked = document.querySelector('#w3d-garage [data-key="paint-#0f8f78"]').disabled;
+    w.wrecks._char(car, true); w.wrecks._respawn(car);
+    out.back = [car.customColor, car.maxSpeed > 27, car.ai];
+    car.idleS = 1e4; w._tickAbandonedCar = ((f) => function t(c, dt) { if (c === car) out.taken = true; f.call(this, c, dt); })(w._tickAbandonedCar); w._step(1 / 60); delete w._tickAbandonedCar;
+    out.save = JSON.parse(localStorage.getItem('punch-face:w3d-garage'));
+    document.getElementById('w3d-garage').close();
+    w.garage.g = old; if (saved) localStorage.setItem('punch-face:w3d-garage', saved); else localStorage.removeItem('punch-face:w3d-garage');
+    w.cash = cash; Object.assign(w.player, { x, y, z }); w.setPin(pinned); w._snapCamera();
+    return out;
+  });
+  assert.deepEqual(batch90, {
+    rows: 12, poor: false, own: true, near: true, look: ['#ff4fd8', true, 520], locked: true, back: ['#ff4fd8', true, false],
+    save: { cars: [{ id: 'scooter-mint', color: '#ff4fd8', tune: 'engine' }], pick: 'scooter-mint' },
+  }, 'v90: the garage');
   // V_84: the mic in a karaoke room opens the songs, a song sung in time pays three stars once, and leaving closes it.
   const kara84 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();

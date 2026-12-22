@@ -88,6 +88,8 @@ import { CityNight } from './world3d-night.js?v=89';
 import { StarCourses } from './world3d-challenges.js?v=89';
 import { RoadStars } from './world3d-roads.js?v=89';
 import { SmashBoards } from './world3d-boards.js?v=89';
+import { Garage } from './world3d-garage.js?v=89';
+import { PAINTS } from './world3d-garage-logic.js?v=89';
 import { Karaoke } from './world3d-karaoke.js?v=89';
 import { CHALLENGES, starsFor } from './world3d-challenge-logic.js?v=89';
 import { MARKET } from './world3d-night-logic.js?v=89';
@@ -623,6 +625,7 @@ export class World3D {
     yield 0.55;
     // V_26: vehicle damage, smashable props, police cars that shoot.
     this.wrecks = new Wrecks(this, { lite: this._isMobile });
+    this.garage = new Garage(this); // V_90: after the drivers and the wrecks, it changes both
     for (const it of this._propItems) if (it.obj) this.wrecks.addProp(it.kind, it, { obj: it.obj });
     const slPlan = this.streetLife?.plan;
     const slPieces = this.streetLife?.pieces;
@@ -3537,8 +3540,8 @@ export class World3D {
     } else if (item.effect === 'paint') {
       const target = this.inCar || this.lastDrivenCar || findNearestCar(this.player.x, this.player.z, this.cars, 26, this.player.y) || this.cars[0];
       if (target) {
-        target.customColor = item.color;
-        repaintVehicle3D(target.mesh, item.color);
+        this.paintCar(target, item.color);
+        this.garage.painted(target, item.color);
         this.cb.onToast?.(`🎨 Đã sơn ${target.name} màu mới cực cháy!`);
       }
     }
@@ -3611,10 +3614,10 @@ export class World3D {
     if (inter.specialAction === 'paint') {
       const target = this.inCar || this.lastDrivenCar || findNearestCar(this.player.x, this.player.z, this.cars, 26, this.player.y) || this.cars[0];
       if (!target) return false;
-      const cols = ['#ff4fd8', '#4df5ff', '#ffe14d', '#7cff6b', '#b892ff'];
-      const nextCol = cols[Math.floor(Math.random() * cols.length)];
-      target.customColor = nextCol;
-      repaintVehicle3D(target.mesh, nextCol);
+      const cols = PAINTS.filter((c) => !c.boards && c.hex !== target.customColor);
+      const nextCol = cols[Math.floor(Math.random() * cols.length)].hex;
+      this.paintCar(target, nextCol);
+      this.garage.painted(target, nextCol);
       audio.play('pickup');
       this.cb.onToast?.(`🎨 Sơn nhanh neon cho ${target.name}!`);
       this._emitHud();
@@ -4630,6 +4633,7 @@ export class World3D {
     this.player.swimming = false;
     this.inCar = near;
     this.lastDrivenCar = near;
+    this.garage.drove(near); // V_90
     this.ridingSeatIndex = 0;
     near.ai = false;
     // Start behind the vehicle: the camera used to stay where it was on foot, often facing
@@ -4644,11 +4648,31 @@ export class World3D {
     this._emitHud();
   }
 
+  /** V_90: the one way a car changes colour (null: its first one). A wreck gets it when it is whole again. */
+  paintCar(car, color) {
+    car.customColor = color;
+    const parts = car.mesh?.paintTargets || [];
+    const burnt = car.wkMats ? parts.map((m) => m.material) : null;
+    repaintVehicle3D(car.mesh, color || car.color);
+    if (burnt) parts.forEach((m, i) => { car.wkMats.set(m, m.material); m.material = burnt[i]; });
+  }
+
+  /** A free place by the curb near a point: { x, z, yaw } or null. */
+  curbSpot(px, pz, car = null) {
+    return valetSpot(px, pz, {
+      cars: this.cars.filter((c) => c !== car),
+      blocked: (x, z) => isPointInsideBuilding(x, 1, z) || isWaterPoint(x, z)
+        || getGroundHeight(x, 0.5, z, PLATFORMS) > 0.4
+        || resolvePropCollisions(x, z, VEHICLE_PROP_RADIUS + 0.6, this.propGrid, 0).hit,
+    });
+  }
+
   /**
-   * V_70: bring the player's car to the nearest road: the last one they drove, else a starter car.
+   * V_70: bring the player's car to the nearest road: their own one (V_90), the last one they drove, else a starter car.
+   * With an `id` it is that car or none.
    * Returns the car, or null with a toast that says why not.
    */
-  callMyCar() {
+  callMyCar(id = null, { quiet = false } = {}) {
     const no = (msg) => { this.cb.onToast?.(msg); audio.play('bonk'); return null; };
     if (this._deadLock() || this.inCar || this.ridingCar || this.ridingPeerId || this._boarding) return null;
     if (this.activeDoorBuilding || this.activeRide) return no('🚪 Ra ngoài đường rồi hẵng gọi xe nhé!');
@@ -4657,15 +4681,11 @@ export class World3D {
     if ((this.wanted?.stars || 0) > VALET.maxStars) return no('🚨 Cảnh sát đông quá, không ai dám mang xe tới!');
     const wait = Math.ceil(VALET.cooldownS - (this.elapsed - (this._valetAt ?? -Infinity)));
     if (wait > 0) return no(`⏳ Chờ ${wait}s nữa để gọi xe tiếp!`);
-    const mine = [this.lastDrivenCar, ...VALET.spares.map((id) => this.cars.find((c) => c.id === id))];
+    const mine = id ? [this.garage.car(id)] : [this.garage.pick, this.lastDrivenCar, ...VALET.spares.map((spare) => this.garage.car(spare))];
+    mine.forEach((c) => { if (c && this.garage.has(c.id) && this._ownsCar(c)) this.garage.free(c); });
     const car = mine.find((c) => canValet(c) && this._ownsCar(c));
     if (!car) return no('🚗 Xe của bạn đang có người dùng hoặc hỏng rồi!');
-    const spot = valetSpot(this.player.x, this.player.z, {
-      cars: this.cars.filter((c) => c !== car),
-      blocked: (x, z) => isPointInsideBuilding(x, 1, z) || isWaterPoint(x, z)
-        || getGroundHeight(x, 0.5, z, PLATFORMS) > 0.4
-        || resolvePropCollisions(x, z, VEHICLE_PROP_RADIUS + 0.6, this.propGrid, 0).hit,
-    });
+    const spot = this.curbSpot(this.player.x, this.player.z, car);
     if (!spot) return no('🛣️ Gần đây không có đường, đi ra chỗ có đường nhé!');
     this._valetAt = this.elapsed;
     this.note('valets');
@@ -4676,7 +4696,7 @@ export class World3D {
     audio.play('honk');
     const d = Math.round(Math.hypot(car.x - this.player.x, car.z - this.player.z));
     const arrow = compassArrow(car.x - this.player.x, car.z - this.player.z);
-    this.cb.onToast?.(`🔑 ${car.name} tới rồi! ${arrow} ${d}m`);
+    this.cb.onToast?.(`${quiet ? '🔑 Xe của bạn đợi ngoài đường:' : `🔑 ${car.name} tới rồi!`} ${arrow} ${d}m`);
     this._emitHud();
     return car;
   }
@@ -5174,8 +5194,7 @@ export class World3D {
             car.mesh.root.rotation.y = car.yaw;
           }
           if (st.carColor && car.customColor !== st.carColor) {
-            car.customColor = st.carColor;
-            repaintVehicle3D(car.mesh, st.carColor);
+            this.paintCar(car, st.carColor);
           }
           if (this.ridingCar === car) this.ridingPeerId = id;
           if (st.carWk) this.wrecks?.applyOwnerWreck(car, st.carWk); // V_56: the driver owns the engine
@@ -6262,7 +6281,7 @@ export class World3D {
         car.braking = false;
         // A car nobody drives stands still (its wheels used to keep spinning at the exit speed).
         if (car.kind !== 'boat' && !car.remoteDriverId) car.speed = 0;
-        if (this._ownsCar(car)) this._tickAbandonedCar(car, dt); // V_56: only the owner hands it to an NPC
+        if (this._ownsCar(car) && !this.garage.has(car.id)) this._tickAbandonedCar(car, dt); // V_56: only the owner hands it to an NPC
         const groundY = car.kind === 'boat' ? 0 : getGroundHeight(car.x, car.y || 0, car.z, PLATFORMS);
         if ((car.y || 0) > groundY + 0.05) {
           car.vy = (car.vy || 0) - 20 * dt;

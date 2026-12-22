@@ -197,6 +197,20 @@ const init = () => {
   await host.evaluate(() => window.__punchFace.getWorld3D().toggleVehicle());
   await host.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.x = 0; w.player.z = 40; });
 
+  // V_90: a guest's own car keeps its paint and tuning while the guest drives it, and the host sees the paint.
+  await guest.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    if (w.inCar) w.toggleVehicle();
+    const car = w.garage.car('purple-buggy');
+    w.cash = 9999;
+    w.garage.do('buy', car.id);
+    w.garage.do('paint', car.id, '#ff4fd8');
+    w.garage.do('tune', car.id, 'engine');
+    Object.assign(w.player, { x: car.x + 2, y: car.y, z: car.z });
+    w.toggleVehicle(car);
+  });
+  await host.waitForFunction(() => { const c = window.__punchFace.getWorld3D().garage.car('purple-buggy'); return c.remoteDriverId && c.customColor === '#ff4fd8'; }, null, { timeout: 60000 });
+  const own90 = await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); const c = w.inCar; const out = { id: c?.id, color: c?.customColor, fast: c?.maxSpeed > 27, saved: JSON.parse(localStorage.getItem('punch-face:w3d-garage')).cars }; w.toggleVehicle(); return out; });
   // V_57: the host runs the NPCs. The guest draws them from rows, its hits go to the host, the
   // host's knock-out and crowd keeper reach the guest, and a host NPC can shoot the guest.
   const v57 = {};
@@ -454,6 +468,7 @@ const init = () => {
   const lightGap = Math.abs(v56.lights.guestT - v56.hostLightT) % 16;
   assert.ok(Math.min(lightGap, 16 - lightGap) < 1.5, `V_56: the guest's lights follow the host's clock (${JSON.stringify(v56)})`);
   assert.ok(v56.trafficGap < 8, `V_56: a traffic car is in the same place on both screens (${v56.trafficGap.toFixed(1)} m apart)`);
+  assert.deepEqual(own90, { id: 'purple-buggy', color: '#ff4fd8', fast: true, saved: [{ id: 'purple-buggy', color: '#ff4fd8', tune: 'engine' }] }, 'V_90: the own car keeps paint and tuning in a room');
   assert.ok(drive56.inCar === drive56.id, 'V_56: the guest drives the car');
   assert.ok(v56.hitSent, "V_56: with PvP on, the host's hit on a friend's car is sent to them");
   assert.ok(v56.hostBurnSeen, "V_56: the host sees the guest's car burning (the guest owns its engine)");
