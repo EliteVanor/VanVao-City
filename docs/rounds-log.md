@@ -20,6 +20,20 @@ These come from the "If time is left" list of the plan.
 - Bolts were hidden behind houses. The code now looks for a spot the player can see.
 - Four end-to-end runs side by side on 4 cores make waits of 8 to 10 s fail. Every wait in the page is now 20 s.
 
+### V_80: a bus line you can ride or drive
+
+- The Mèowami bus runs a line of 10 stops with shelters. It stops by itself. F gets on for free. At a stop, G (🪑 on a phone) asks for the wheel: no police star.
+- At the wheel: stop inside the blue ring, people get on and off, each one pays 💵 25, a drive without a knock adds a tip, a full loop adds 💵 200.
+- A player who waits does not wait long: when nobody can see the bus, it takes a short cut.
+- Drivers brake for a person in their lane, not for one on the sidewalk. Before, one person at a stop held up the whole lane.
+- 2 new goals: ride past all stops, passengers dropped off.
+
+**Measured:** draw calls 405 / 330 / 547 (V_79: 397 / 310 / 546). `_step` median 1.45 ms. On the phone profile a waiting player had the bus after 15.5 s. A scripted shift over 11 stops paid 💵 1,040 and the loop bonus once.
+
+**Co-op:** the bus belongs to the host like all traffic, and a guest may ride or drive it. The five passengers show only on the driver's screen. The two-browser run passes, but it has no bus step.
+
+**Learned:** four of the first ten stops lay in reach of a shop door, and the door won the F key. A test now keeps every stop clear of doors, shops and junctions.
+
 ## Round 3 (Dec 22 2026): V_78, easy start
 
 **Built**
