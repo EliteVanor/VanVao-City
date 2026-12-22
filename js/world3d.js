@@ -6845,7 +6845,7 @@ export class World3D {
         px: anchor.x,
         py: this.activeDoorBuilding ? 0 : this.player.y,
         pz: anchor.z,
-        inCar: this.inCar || null,
+        inCar: this.bus.shift ? null : this.inCar || null, // V_80: a waiting taxi customer does not get on the bus
         hasTaxiVip,
         passengerCount: activeCar ? activeCar.seatsState.filter((occ, idx) => idx >= 1 && occ != null).length : 0,
         nearBuildingId: nearBldg?.id || null,

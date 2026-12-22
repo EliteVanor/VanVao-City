@@ -32,7 +32,7 @@ These come from the "If time is left" list of the plan.
 
 **Co-op:** the bus belongs to the host like all traffic, and a guest may ride or drive it. The five passengers show only on the driver's screen. The two-browser run passes, but it has no bus step.
 
-**Learned:** four of the first ten stops lay in reach of a shop door, and the door won the F key. A test now keeps every stop clear of doors, shops and junctions.
+**Learned:** four of the first ten stops lay in reach of a shop door, and the door won the F key. A test now keeps every stop clear of doors, shops and junctions. A waiting taxi job also blocked the bus shift without a word. The end-to-end check failed only when the game drew that job, so it now always sets it.
 
 ## Round 3 (Dec 22 2026): V_78, easy start
 

@@ -706,6 +706,9 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     const { bus } = line;
     const before = { x: w.player.x, y: w.player.y, z: w.player.z, yaw: w.cameraYaw };
     if (w.inCar || w.ridingCar) w.toggleVehicle();
+    // A taxi job that still waits for its pick-up must not stop the bus shift.
+    const tasks = w.taskState;
+    w.taskState = { ...tasks, activeTask: { type: 'taxi', stage: 'pickup', target: { x: 0, z: 0 } } };
     const st = B.STOPS[3];
     Object.assign(bus, { ...B.routePoint(st.s - 1), y: 0, speed: 0 });
     line.plan = null;
@@ -724,6 +727,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     const cash = w.cash;
     for (let i = 0; i < 40 && !(line.shift?.carried > 0); i++) {
       line.step(0.05);
+      if (!line.shift) return { ...out, shift: false };
       const bay = B.STOPS[line.shift.next].bay;
       Object.assign(bus, { x: bay.x, z: bay.z, speed: 0 });
       for (let k = 0; k < 25; k++) line.step(0.05);
@@ -737,6 +741,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     Object.assign(bus, B.routePoint(st.s + 30));
     Object.assign(bus, { ai: true, loop: B.BUS.loop, entryPt: null, homeRoute: null });
     w._seatNpcDriver(bus);
+    w.taskState = tasks;
     Object.assign(w.player, { x: before.x, y: before.y, z: before.z });
     w.cameraYaw = before.yaw;
     return out;
