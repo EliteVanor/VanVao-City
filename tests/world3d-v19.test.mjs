@@ -1,35 +1,28 @@
 // V_19: phones render sharper and lighter (MSAA, pixel-ratio floor, tight shadow box, far ink culled).
+import { VIEWS, inRange, pixelRatios } from '../js/world3d-view-logic.js?v=86';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  renderProfile, isInkInRange, DETAIL_CULL, createAdaptiveRes, stepAdaptiveRes, ADAPTIVE_RES,
-} from '../js/world3d-logic.js?v=85';
+  createAdaptiveRes, stepAdaptiveRes, ADAPTIVE_RES,
+} from '../js/world3d-logic.js?v=86';
 
 test('V_19 render profile: phones get MSAA, a 1.0 pixel-ratio floor and at most 1.5x (V_21: smooth first)', () => {
-  const phone = renderProfile(true, 3);
-  assert.equal(phone.antialias, true);
-  assert.equal(phone.maxRatio, 1.5);
-  assert.equal(renderProfile(false, 3).maxRatio, 2, 'desktops keep 2x');
-  assert.equal(phone.minRatio, 1);
-  const lowDpr = renderProfile(true, 1);
-  assert.equal(lowDpr.maxRatio, 1);
-  assert.equal(lowDpr.minRatio, 1);
-  const desk = renderProfile(false, 1);
-  assert.equal(desk.minRatio, Math.min(1, ADAPTIVE_RES.minRatio));
+  assert.deepEqual(pixelRatios('phone', { dpr: 3, w: 932, h: 430 }), { max: 1.5, min: 1 });
+  assert.deepEqual(pixelRatios('phone', { dpr: 1 }), { max: 1, min: 1 });
+  assert.equal(pixelRatios('smooth', { dpr: 1, w: 1280, h: 720 }).min, 0.75);
+  assert.match(readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8'), /antialias: true/);
 });
 
 test('V_19 render profile: the phone shadow box is tight and every profile has a shadow bias', () => {
-  const phone = renderProfile(true, 3);
-  const desk = renderProfile(false, 2);
-  assert.ok(phone.shadowHalf <= 60, `phone shadow half-size ${phone.shadowHalf}`);
-  assert.ok(phone.shadowHalf < desk.shadowHalf);
-  for (const p of [phone, desk]) {
-    assert.ok(p.shadowBias < 0, 'negative depth bias against acne');
-    assert.ok(p.shadowNormalBias > 0, 'normal bias against acne');
-    // texel size stays under 12 cm on phones so shadows are not blocky
-  }
-  assert.ok((phone.shadowHalf * 2) / phone.shadowMap < 0.12);
+  assert.ok(VIEWS.phone.half <= 60, `phone shadow half-size ${VIEWS.phone.half}`);
+  assert.ok(VIEWS.phone.half < VIEWS.nice.half);
+  const src = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
+  assert.match(src, /shadow\.bias = -0\.0006/, 'negative depth bias against acne');
+  assert.match(src, /shadow\.normalBias = 0\.05/, 'normal bias against acne');
+  assert.match(src, /mapSize\.set\(1024, 1024\)/);
+  // texel size stays under 12 cm so shadows are not blocky
+  for (const id of ['phone', 'light', 'smooth']) assert.ok((VIEWS[id].half * 2) / 1024 < 0.12, id);
 });
 
 test('V_19 adaptive res never drops below the profile floor', () => {
@@ -43,11 +36,9 @@ test('V_19 adaptive res never drops below the profile floor', () => {
 });
 
 test('V_19 ink outlines: phones cull them sooner than desktops', () => {
-  assert.ok(DETAIL_CULL.mobileInkDist < DETAIL_CULL.desktopInkDist);
-  assert.equal(isInkInRange((DETAIL_CULL.mobileInkDist - 1) ** 2, true), true);
-  assert.equal(isInkInRange((DETAIL_CULL.mobileInkDist + 1) ** 2, true), false);
-  assert.equal(isInkInRange(130 * 130, false), true);
-  assert.equal(isInkInRange(150 * 150, false), false);
+  assert.ok(VIEWS.phone.ink < VIEWS.smooth.ink && VIEWS.smooth.ink < VIEWS.nice.ink);
+  assert.equal(inRange((VIEWS.phone.ink - 1) ** 2, VIEWS.phone.ink), true);
+  assert.equal(inRange((VIEWS.phone.ink + 1) ** 2, VIEWS.phone.ink), false);
 });
 
 test('V_19 HUD: task, street event and hints sit in one dock that starts closed', () => {
