@@ -1,0 +1,132 @@
+// V_87 light everywhere: more kinds of paint share a draw.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from '../vendor/three.module.min.js';
+import { paintKind, nearFirst, MAX_LAYERS } from '../js/world3d-paint-logic.js?v=87';
+import { PaintTable, PictureArray } from '../js/world3d-paint.js?v=87';
+import { CityBatch, CityMesh } from '../js/world3d-city-batch.js?v=87';
+import { shapeCopy } from '../js/world3d-batch.js?v=87';
+import { setupCrayonArray } from '../js/world3d-crayon-array.js?v=87';
+
+const canvas = (w = 256, h = w) => ({ width: w, height: h, getContext: () => ({ getImageData: () => ({ data: new Uint8ClampedArray(w * h * 4) }) }) });
+const picture = (w, h) => { const t = new THREE.CanvasTexture(canvas(w, h)); t.colorSpace = THREE.SRGBColorSpace; return t; };
+const renderer = { getContext: () => ({}), properties: { get: () => ({}) }, coordinateSystem: THREE.WebGLCoordinateSystem };
+
+test('V_87 paint kinds: colour and opacity never split a draw, anything the batch cannot do does', () => {
+  const kind = (o, lit) => paintKind(new (lit ? THREE.MeshToonMaterial : THREE.MeshBasicMaterial)(o))?.key ?? null;
+  assert.equal(kind({ color: 1 }), kind({ color: 0xff0000 }));
+  assert.equal(kind({ transparent: true, opacity: 0.2 }), kind({ transparent: true, opacity: 0.9, color: 5 }));
+  assert.notEqual(kind({}), kind({}, true));
+  assert.notEqual(kind({}), kind({ side: THREE.DoubleSide }));
+  assert.equal(kind({ map: picture(256, 64) }), kind({ map: picture(256, 64), color: 9 }));
+  assert.notEqual(kind({ map: picture(256, 64) }), kind({ map: picture(64, 128) }));
+  const rolling = picture(64, 64); rolling.wrapS = rolling.wrapT = THREE.RepeatWrapping; rolling.offset.y = 0.4;
+  const photo = new THREE.Texture({ width: 64, height: 64 }); photo.colorSpace = THREE.SRGBColorSpace;
+  for (const o of [{ blending: THREE.AdditiveBlending }, { fog: false }, { alphaTest: 0.5 }, { vertexColors: true }, { side: THREE.BackSide },
+    { depthTest: false }, { polygonOffset: true }, { map: rolling }, { map: photo }, { map: picture(1024, 512) }]) assert.equal(kind(o), null, JSON.stringify(Object.keys(o)));
+  assert.equal(paintKind(new THREE.ShaderMaterial()), null);
+  const patched = new THREE.MeshBasicMaterial(); patched.onBeforeCompile = () => {};
+  assert.equal(paintKind(patched), null);
+});
+
+test('V_87 near pieces are drawn first, none lost', () => {
+  const depth = Float32Array.from([90, 2, 400, 0, 30, -3]);
+  const out = [...nearFirst(Uint32Array.from([10, 11, 12, 13, 14, 15]), depth, 6, new Uint32Array(6))];
+  assert.deepEqual(new Set(out.slice(0, 2)), new Set([13, 15]));
+  assert.deepEqual(out.slice(2), [11, 14, 10, 12]);
+});
+
+test('V_87 the paint table follows a fading material, grows, and spots a changed one', () => {
+  const t = new PaintTable();
+  const glow = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 });
+  const r = t.row(glow);
+  assert.equal(t.row(glow), r);
+  t.sync();
+  const v = t.texture.version;
+  t.sync();
+  assert.equal(t.texture.version, v, 'nothing changed: no upload');
+  glow.opacity = 0.75; t.sync();
+  assert.equal(t.texture.image.data[r.i * 8 + 3], 0.75);
+  assert.ok(t.texture.version > v);
+  for (let i = 0; i < 300; i++) t.row(new THREE.MeshBasicMaterial());
+  assert.equal(t.uniform.value.image.data[r.i * 8 + 3], 0.75, 'still there in the bigger table');
+  t.check(); assert.equal(r.odd, false);
+  glow.blending = THREE.AdditiveBlending; t.check(); assert.equal(r.odd, true);
+});
+
+test('V_87 a picture that is painted again reaches its layer; one that changed size does not', () => {
+  const a = new PictureArray(renderer, { w: 64, h: 64, wrap: THREE.ClampToEdgeWrapping });
+  const maps = [picture(64, 64), picture(64, 64)];
+  assert.deepEqual([a.layerOf(maps[0]), a.layerOf(maps[1]), a.layerOf(maps[0])], [0, 1, 0]);
+  a.finish();
+  const t = new PaintTable();
+  const r = t.row(new THREE.MeshBasicMaterial({ map: maps[1] }));
+  r.pic = { array: a, layer: 1 };
+  t.check(); assert.equal(a.dirty.size, 0);
+  maps[1].needsUpdate = true; t.check();
+  assert.deepEqual([...a.dirty], [1]);
+  maps[1].image = canvas(128); maps[1].needsUpdate = true; t.check();
+  assert.equal(r.odd, true);
+  assert.equal(MAX_LAYERS, 256);
+});
+
+test('V_87 a slot of a shape keeps only its own corners', () => {
+  const box = new THREE.BoxGeometry(2, 2, 2);
+  const geo = shapeCopy({ geometry: box }, new THREE.MeshBasicMaterial(), [box.groups[2]], { uv: true });
+  assert.deepEqual([geo.attributes.position.count, geo.index.count], [4, 6]);
+  for (let i = 0; i < 4; i++) assert.equal(geo.attributes.position.getY(i), 1, 'the top');
+});
+
+test('V_87 houses: far and near walls are two looks of one mesh, any other paint draws itself', () => {
+  setupCrayonArray({ getContext: () => ({}) }, () => {});
+  const wax = (n) => { const map = new THREE.Texture(); map.userData.crayon = new Uint8Array([n, 1, 1, 0]); const m = new THREE.MeshToonMaterial({ map }); m.userData.shared = true; return m; };
+  const roof = wax(9); const near = wax(5);
+  const ext = new THREE.Group();
+  const houses = Array.from({ length: 5 }, (_, i) => {
+    const wall = new THREE.MeshToonMaterial({ color: i * 1000, map: picture(256) });
+    const far = [wall, wall, roof, roof, wall, wall]; const close = [near, near, roof, roof, near, near];
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4), far);
+    mesh.userData.swaps = [0, 1, 4, 5]; mesh.userData.looks = [far, close];
+    mesh.position.x = i * 10; ext.add(mesh);
+    return { mesh, far, close };
+  });
+  ext.updateMatrixWorld(true);
+  const b = new CityBatch(ext, { still: houses.map((h) => h.mesh), renderer });
+  assert.equal(b.count, 5);
+  assert.equal(b.meshes.length, 2, 'walls with a picture, and crayon');
+  const seen = () => b.meshes.reduce((n, m) => n + m.shown.reduce((x, y) => x + y, 0), 0);
+  assert.equal(seen(), 10, 'far: walls and roof apart');
+  houses[0].mesh.material = houses[0].close; b.syncStill();
+  assert.equal(seen(), 9, 'near: all crayon, one piece');
+  assert.equal(houses[0].mesh.layers.isEnabled(0), false);
+  houses[1].mesh.material = new THREE.MeshBasicMaterial(); b.syncStill();
+  assert.equal(seen(), 7);
+  assert.equal(houses[1].mesh.layers.isEnabled(0), true);
+  houses[1].mesh.material = houses[1].far; houses[0].mesh.material = houses[0].far; b.syncStill();
+  assert.deepEqual([seen(), houses[1].mesh.layers.isEnabled(0)], [10, false]);
+});
+
+test('V_87 a mesh with one unknown material stays whole and draws itself', () => {
+  const ext = new THREE.Group();
+  const odd = new THREE.MeshBasicMaterial({ blending: THREE.AdditiveBlending }); const flat = new THREE.MeshBasicMaterial();
+  for (let i = 0; i < 6; i++) ext.add(new THREE.Mesh(new THREE.BoxGeometry(), i < 5 ? flat : [flat, flat, flat, flat, flat, odd]));
+  ext.updateMatrixWorld(true);
+  const b = new CityBatch(ext, { still: [...ext.children], renderer });
+  assert.equal(b.count, 5);
+  assert.equal(ext.children[5].layers.isEnabled(0), true);
+});
+
+test('V_87 the batch finds what a camera sees', () => {
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const m = new CityMesh(3, 24, 36, new THREE.MeshBasicMaterial());
+  m.nearFirst = true;
+  const shape = m.addGeometry(box);
+  const at = (x, z) => new THREE.Matrix4().makeTranslation(x, 0, z);
+  const ids = [m.addPiece(shape, at(0, -50)), m.addPiece(shape, at(0, 50)), m.addPiece(shape, at(0, -5))];
+  const cam = new THREE.PerspectiveCamera(60, 1, 0.1, 200); cam.updateMatrixWorld(true);
+  const look = () => { m.onBeforeRender(renderer, null, cam, m.geometry); return [...m._indirectTexture.image.data.slice(0, m._multiDrawCount)]; };
+  assert.deepEqual(look(), [ids[2], ids[0]], 'behind the camera is out, near first');
+  m.place(ids[1], at(3, -20)); m.shown[ids[0]] = 0;
+  assert.deepEqual(look(), [ids[2], ids[1]]);
+  assert.equal(m._multiDrawCounts[0], 36);
+});

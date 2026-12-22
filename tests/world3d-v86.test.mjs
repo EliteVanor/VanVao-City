@@ -2,11 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { VIEWS, PIXELS, KEEP, pickView, pixelRatios, createKeeper, stepKeeper, shadowDue } from '../js/world3d-view-logic.js?v=86';
-import { putToSleep, wakeStatic, movedInSleep, refreshMatrices } from '../js/world3d-batch.js?v=86';
-import { CrayonBatch } from '../js/world3d-crayon-batch.js?v=86';
-import { setupCrayonArray } from '../js/world3d-crayon-array.js?v=86';
-import { cleanSettings } from '../js/settings-logic.js?v=86';
+import { VIEWS, PIXELS, KEEP, pickView, pixelRatios, createKeeper, stepKeeper, shadowDue } from '../js/world3d-view-logic.js?v=87';
+import { putToSleep, wakeStatic, movedInSleep, refreshMatrices } from '../js/world3d-batch.js?v=87';
+import { CityBatch } from '../js/world3d-city-batch.js?v=87';
+import { setupCrayonArray } from '../js/world3d-crayon-array.js?v=87';
+import { cleanSettings } from '../js/settings-logic.js?v=87';
 import * as THREE from '../vendor/three.module.min.js';
 
 const run = (s, frameMs, workMs, sec) => {
@@ -131,15 +131,16 @@ test('V_86 crayon batch: pieces move, hide, burn and glow as before', () => {
   for (const t of all) ext.add(t.root);
   ext.updateMatrixWorld(true);
   const cull = [{ obj: all[5].body, shown: true }];
-  const b = new CrayonBatch(ext, { still: all.slice(3).map((t) => t.root), movers: all.slice(0, 3).map((t) => t.root), cull });
+  const b = new CityBatch(ext, { still: all.slice(3).map((t) => t.root), movers: all.slice(0, 3).map((t) => t.root), cull });
   assert.equal(b.meshes.length, 2, 'one for the fills, one for the outlines');
   assert.equal(b.count, 12);
   const part = (o) => [...b.still, ...b.groups].flatMap((g) => g.parts).find((p) => p.o === o);
-  const shown = (o) => { const p = part(o); return p.mesh.getVisibleAt(p.id); };
+  const piece = (o) => part(o).looks[0].pieces[0];
+  const shown = (o) => { const q = piece(o); return Boolean(q.mesh.shown[q.id]); };
   const drawnOnce = (o) => shown(o) !== o.layers.isEnabled(0);
   const m = new THREE.Matrix4();
   all[0].root.position.x = 77; refreshMatrices(ext); b.sync();
-  const p0 = part(all[0].body);
+  const p0 = piece(all[0].body);
   assert.equal(p0.mesh.getMatrixAt(p0.id, m).elements[12], 77, 'it follows');
   all[1].root.visible = false; b.sync();
   assert.deepEqual([shown(all[1].body), shown(all[1].line)], [false, false]);

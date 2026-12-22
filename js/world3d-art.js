@@ -2,14 +2,14 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes } from './world3d-batch.js?v=86';
-import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=86';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=86';
-import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=86';
-import { facadePieces, shade } from './world3d-facade-logic.js?v=86';
-import { mergePieces } from './world3d-kit.js?v=86';
-import { ROOM } from './world3d-interior-logic.js?v=86';
-import { walkInInteriorPlan } from './world3d-seats-logic.js?v=86';
+import { batchStaticMeshes } from './world3d-batch.js?v=87';
+import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=87';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=87';
+import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=87';
+import { facadePieces, shade } from './world3d-facade-logic.js?v=87';
+import { mergePieces } from './world3d-kit.js?v=87';
+import { ROOM } from './world3d-interior-logic.js?v=87';
+import { walkInInteriorPlan } from './world3d-seats-logic.js?v=87';
 
 export const INK_HEX = 0x26221f;
 const INK_STR = '#26221f';
@@ -2495,6 +2495,7 @@ function buildStationBody(g, detailGroup, b, { facadeMat, roofMat, accent, glowL
     const near = [wallMat, wallMat, roofMat, roofMat, wallMat, wallMat];
     back.userData.swaps = [0, 1, 4, 5];
     upper.userData.swaps = [0, 1, 4, 5];
+    back.userData.looks = upper.userData.looks = [mats, near]; // V_87: the city batch knows both
     g.userData.setNear = (n) => {
       back.material = n ? near : mats;
       upper.material = n ? near : mats;
@@ -2828,6 +2829,7 @@ export function buildBuilding3D(bWorld, indexOrGlow = 0, nightGlowList = null) {
     const upperWall = crayonMat(b.color, wallSeed, { border: false, repeat: 2 });
     const nearUpper = [upperWall, upperWall, roofMat, roofMat, upperWall, upperWall];
     upper.userData.swaps = [0, 1, 4, 5];
+    upper.userData.looks = [farUpper, nearUpper];
     g.userData.setNear = (near) => { upper.material = near ? nearUpper : farUpper; };
   } else if (b.bays) {
     buildStationBody(g, detailGroup, b, { facadeMat, roofMat, accent, glowList, wallSeed, roofSeed });
@@ -2846,6 +2848,7 @@ export function buildBuilding3D(bWorld, indexOrGlow = 0, nightGlowList = null) {
     const wallMat = crayonMat(b.color, wallSeed, { border: false, repeat: 2 });
     const nearMats = [wallMat, wallMat, roofMat, roofMat, wallMat, wallMat];
     mesh.userData.swaps = [0, 1, 4, 5];
+    mesh.userData.looks = [farMats, nearMats];
     g.userData.setNear = (near) => { mesh.material = near ? nearMats : farMats; };
 
     if (b.doorEnterable) {

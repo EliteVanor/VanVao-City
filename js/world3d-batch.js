@@ -5,7 +5,7 @@
 // materials get swapped, e.g. setNear), transparent meshes, sprites, instanced meshes, anything
 // with children other than ink, and every subtree in `skip` (detail kits, animated parts).
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonBytes, crayonArrayMaterial, toArrayUv } from './world3d-crayon-array.js?v=86';
+import { crayonBytes, crayonArrayMaterial, toArrayUv } from './world3d-crayon-array.js?v=87';
 
 function isInkOnly(obj) {
   return obj.children.every((c) => c.isLineSegments && c.userData.ink && c.children.length === 0);
@@ -86,7 +86,7 @@ function toRootSpace(geo, matrix) {
 }
 
 /** The materials a mesh really draws with: [{ mat, start, count }] over its index. */
-function drawSlots(o) {
+export function drawSlots(o) {
   if (!Array.isArray(o.material)) return [{ mat: o.material, start: 0, count: Infinity }];
   return o.geometry.groups.map((g) => ({ mat: o.material[g.materialIndex], start: g.start, count: g.count }));
 }
@@ -115,8 +115,10 @@ function toCrayonVertices(o, geo) {
   const done = new Uint8Array(n);
   const put = (v, mat) => {
     if (done[v]) return;
+    const bytes = crayonBytes(mat);
+    if (!bytes) return; // V_87: a side with other paint, left out by shapeCopy
     done[v] = 1;
-    out.set(crayonBytes(mat), v * 4);
+    out.set(bytes, v * 4);
     toArrayUv(uv.subarray(v * 2, v * 2 + 2), mat.map.repeat);
   };
   for (const { mat, start, count } of drawSlots(o)) {
@@ -127,13 +129,36 @@ function toCrayonVertices(o, geo) {
   geo.setAttribute('crayon', new THREE.BufferAttribute(out, 4));
 }
 
-/** V_86: the shape of a crayon mesh as the array material wants it, in the mesh's own space. */
-export function crayonCopy(o) {
+/**
+ * V_86: a mesh's shape in its own space, as a batch wants it: always an index, only the vertices it uses.
+ * V_87: `slots` (from drawSlots) limits it to some of its materials, `crayon` writes the crayon attribute and uv.
+ */
+export function shapeCopy(o, material, slots, { crayon = false, uv = crayon } = {}) {
   const src = toRootSpace(o.geometry, new THREE.Matrix4());
-  toCrayonVertices(o, src);
-  const geo = mergeInto([src], true); // always the same attributes, always an index
+  if (crayon) toCrayonVertices({ geometry: o.geometry, material }, src);
+  else src.deleteAttribute('crayon');
+  if (!uv) src.deleteAttribute('uv');
+  const geo = mergeInto([src], uv);
   src.dispose();
-  return geo;
+  if (slots[0].count === Infinity) return geo;
+  const all = geo.index.array;
+  const seen = new Map();
+  const index = [];
+  for (const { start, count } of slots) {
+    for (let k = start; k < Math.min(all.length, start + count); k++) {
+      if (!seen.has(all[k])) seen.set(all[k], seen.size);
+      index.push(seen.get(all[k]));
+    }
+  }
+  const out = new THREE.BufferGeometry();
+  for (const [name, a] of Object.entries(geo.attributes)) {
+    const data = new a.array.constructor(seen.size * a.itemSize);
+    for (const [from, to] of seen) for (let c = 0; c < a.itemSize; c++) data[to * a.itemSize + c] = a.array[from * a.itemSize + c];
+    out.setAttribute(name, new THREE.BufferAttribute(data, a.itemSize));
+  }
+  out.setIndex(new THREE.BufferAttribute(Uint32Array.from(index), 1));
+  out.computeBoundingSphere();
+  return out;
 }
 
 /** Merge copies of `list` (meshes with one materialKey) into one geometry; `matrixOf(o)` places each. */

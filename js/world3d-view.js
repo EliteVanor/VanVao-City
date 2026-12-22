@@ -1,9 +1,9 @@
 // V_86: draws no more city than this device can keep smooth. Rules and numbers: world3d-view-logic.js.
 // Laptops start with the `smooth` view and step down when frames stay late. Phones keep their own fixed view
 // and the sharpness rule of V_19/V_72 (stepAdaptiveRes).
-import { VIEWS, pickView, pixelRatios, fogForView, createKeeper, stepKeeper, shadowDue } from './world3d-view-logic.js?v=86';
-import { createAdaptiveRes, stepAdaptiveRes } from './world3d-logic.js?v=86';
-import { loadJSON, saveJSON } from './storage.js?v=86';
+import { VIEWS, pickView, pixelRatios, fogForView, createKeeper, stepKeeper, shadowDue } from './world3d-view-logic.js?v=87';
+import { createAdaptiveRes, stepAdaptiveRes } from './world3d-logic.js?v=87';
+import { loadJSON, saveJSON } from './storage.js?v=87';
 
 const SAVE = 'w3d-view';
 
