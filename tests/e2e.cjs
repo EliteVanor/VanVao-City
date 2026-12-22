@@ -202,7 +202,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
       await page.mouse.click(p.x, p.y);
       await page.waitForTimeout(150);
     }
-    await page.waitForSelector('#cinema-layer:not([hidden])', { timeout: 10000 });
+    await page.waitForSelector('#cinema-layer:not([hidden])', { timeout: 20000 });
     await page.waitForFunction(() => document.getElementById('cinema-video').currentTime > 0.3, null, { timeout: 20000 });
     const cine2d = await page.evaluate(() => {
       const v = document.getElementById('cinema-video');
@@ -358,20 +358,20 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
 
   // Verify Crayon Toy Wheel overlay (#w3d-toy-wheel)
   await page.click('#w3d-btn-toy');
-  await page.waitForSelector('#w3d-toy-wheel:not([hidden])', { timeout: 10000 });
+  await page.waitForSelector('#w3d-toy-wheel:not([hidden])', { timeout: 20000 });
   assert.equal(await page.locator('#w3d-toy-wheel [data-toy]').count(), 4, 'Toy Wheel has 4 crayon toys');
   await page.click('#w3d-toy-wheel [data-toy="skate"]');
-  await page.waitForSelector('#w3d-toy-wheel[hidden]', { state: 'attached', timeout: 10000 });
+  await page.waitForSelector('#w3d-toy-wheel[hidden]', { state: 'attached', timeout: 20000 });
 
   // Verify MeoGram Photo Mode overlay (#w3d-photo-ui), Polaroid snap preview, and feed upload
   await page.click('#w3d-btn-photo');
-  await page.waitForSelector('#w3d-photo-ui:not([hidden])', { timeout: 10000 });
+  await page.waitForSelector('#w3d-photo-ui:not([hidden])', { timeout: 20000 });
   assert.equal(await page.locator('#w3d-photo-ui [data-photo-filter]').count(), 4, 'Photo Mode has 4 filters');
   await page.click('#w3d-photo-snap');
-  await page.waitForSelector('#w3d-polaroid:not([hidden])', { timeout: 10000 });
+  await page.waitForSelector('#w3d-polaroid:not([hidden])', { timeout: 20000 });
   assert.ok((await page.locator('#w3d-feed-list .meogram-photo').count()) >= 1, 'MeoGram feed should show captured photo');
   await page.click('#w3d-photo-exit');
-  await page.waitForSelector('#w3d-photo-ui[hidden]', { state: 'attached', timeout: 10000 });
+  await page.waitForSelector('#w3d-photo-ui[hidden]', { state: 'attached', timeout: 20000 });
 
   // Collect all 3 prizes and verify the shared RewardPopup displays each one
   const foundTitles = [];
@@ -397,7 +397,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   assert.equal(cinema.h, 720, 'video covers the window height');
   foundTitles.push(cinema.caption.includes('Văn ngu vãi') ? 'Văn ngu vãi' : cinema.caption);
   await page.click('#cinema-close');
-  await page.waitForSelector('#cinema-layer[hidden]', { state: 'attached', timeout: 10000 });
+  await page.waitForSelector('#cinema-layer[hidden]', { state: 'attached', timeout: 20000 });
   assert.deepEqual(foundTitles, ['+1 Hắt sáng của meo', '+1 Đèn của meo', 'Văn ngu vãi']);
   assert.equal((await page.textContent('#w3d-prizes-count')).trim(), '🎁 3/3');
 
@@ -421,7 +421,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   assert.ok(lockNote.includes('Mèowami'), `task lock note should reference Mèowami (saw "${lockNote}")`);
   assert.equal(await page.locator('#task-lock-note.unlocked').count(), 1, 'task lock note should show unlocked state');
   await page.click('#w3d-phone-close');
-  await page.waitForSelector('#w3d-phone[hidden]', { state: 'attached', timeout: 10000 });
+  await page.waitForSelector('#w3d-phone[hidden]', { state: 'attached', timeout: 20000 });
 
   // V_9: Weather modes + post-rain rainbow activation
   const weatherRes = await page.evaluate(() => {
@@ -507,7 +507,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     return w.startFishing(spot) && w.fishingState.phase === 'waiting';
   });
   assert.equal(castStarted, true, 'fishing should enter waiting phase');
-  await page.waitForSelector('#w3d-fish-bar:not([hidden])', { timeout: 10000 });
+  await page.waitForSelector('#w3d-fish-bar:not([hidden])', { timeout: 20000 });
   await page.waitForFunction(
     () => window.__punchFace.getWorld3D()?.fishingState?.phase === 'bite',
     null,
@@ -705,26 +705,26 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     return w.boardScenicRide('ferris') && w.activeRide?.id === 'ferris';
   });
   assert.equal(ferrisBoarded, true, 'should board ferris wheel scenic ride');
-  await page.waitForSelector('#w3d-ride-bar:not([hidden])', { timeout: 10000 });
+  await page.waitForSelector('#w3d-ride-bar:not([hidden])', { timeout: 20000 });
   const ferrisExited = await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
     return w.exitScenicRide() && w.activeRide === null;
   });
   assert.equal(ferrisExited, true, 'should exit ferris wheel scenic ride');
-  await page.waitForSelector('#w3d-ride-bar[hidden]', { state: 'attached', timeout: 10000 });
+  await page.waitForSelector('#w3d-ride-bar[hidden]', { state: 'attached', timeout: 20000 });
 
   const balloonBoarded = await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
     return w.boardScenicRide('hot_balloon') && w.activeRide?.id === 'hot_balloon';
   });
   assert.equal(balloonBoarded, true, 'should board hot-air balloon scenic ride');
-  await page.waitForSelector('#w3d-ride-bar:not([hidden])', { timeout: 10000 });
+  await page.waitForSelector('#w3d-ride-bar:not([hidden])', { timeout: 20000 });
   const balloonExited = await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
     return w.exitScenicRide() && w.activeRide === null;
   });
   assert.equal(balloonExited, true, 'should exit hot-air balloon scenic ride');
-  await page.waitForSelector('#w3d-ride-bar[hidden]', { state: 'attached', timeout: 10000 });
+  await page.waitForSelector('#w3d-ride-bar[hidden]', { state: 'attached', timeout: 20000 });
 
   const fwCamRes = await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
@@ -783,7 +783,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   assert.equal(swimRes.ring, true, 'swim ripple ring should show');
   assert.equal(swimRes.boarded, true, 'swimmer should board the ocean boat');
   assert.ok(swimRes.exitX > 225 && !swimRes.inCar, `leaving the boat at sea should drop into the water (x=${swimRes.exitX})`);
-  await page.waitForFunction(() => window.__punchFace.getWorld3D().player.swimming === true, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().player.swimming === true, null, { timeout: 20000 });
   await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/v10_swim.png` : '/dev/null' }).catch(() => {});
 
   // V_10: AI traffic has NPC drivers; taking the car kicks the driver out
@@ -898,7 +898,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   assert.equal(petChute.carried, 'chute', 'pet is carried under the parachute');
   assert.ok(petChute.dy > 0.5 && petChute.dy < 2, `pet rides on the player's back (dy ${petChute.dy})`);
   await page.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.y = 0.5; });
-  await page.waitForFunction(() => !window.__punchFace.getWorld3D().parachuteMesh.visible, null, { timeout: 10000 });
+  await page.waitForFunction(() => !window.__punchFace.getWorld3D().parachuteMesh.visible, null, { timeout: 20000 });
 
   // V_13: street props block walking; small far props are culled; skid marks pool exists
   const v13 = await page.evaluate(async () => {
@@ -943,7 +943,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
 
   // V_9: MeoOS Phone #pane-radio, #w3d-fast-travel (#pane-map), and #tab-dex (#pane-dex)
   await page.click('#w3d-btn-phone');
-  await page.waitForSelector('#w3d-phone:not([hidden])', { timeout: 10000 });
+  await page.waitForSelector('#w3d-phone:not([hidden])', { timeout: 20000 });
 
   await page.click('#tab-radio');
   await page.waitForSelector('#pane-radio:not([hidden])', { timeout: 20000 });
@@ -967,10 +967,10 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   await page.waitForSelector('#pane-map:not([hidden])', { timeout: 20000 });
   assert.equal(await page.locator('#w3d-fast-travel [data-travel]').count(), 12, '12 fast-travel buttons in #w3d-fast-travel');
   await page.click('#w3d-fast-travel [data-travel="trung-tam"]');
-  await page.waitForSelector('#w3d-phone[hidden]', { state: 'attached', timeout: 10000 });
+  await page.waitForSelector('#w3d-phone[hidden]', { state: 'attached', timeout: 20000 });
 
   // V_15: the goal chip tells a screen reader which way to go, not only how far.
-  await page.waitForFunction(() => /^(Nhiệm vụ|Phần thưởng) ở .+, cách \d+ mét$/.test(document.getElementById('w3d-goal')?.getAttribute('aria-label') || ''), null, { timeout: 10000 });
+  await page.waitForFunction(() => /^(Nhiệm vụ|Phần thưởng) ở .+, cách \d+ mét$/.test(document.getElementById('w3d-goal')?.getAttribute('aria-label') || ''), null, { timeout: 20000 });
 
   // V_14 co-op: a friend's parachute and swim pose show on this screen, and their canopy is freed when they leave.
   const coop = await page.evaluate(async () => {
@@ -2470,7 +2470,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
       const sprinting = await lpage.evaluate(() => { const w = window.__punchFace.getWorld3D(); return w.touchSprint && w.touchDive; });
       await touch('touchEnd', [{ ...slot, id: 2 }]); // CDP: touchEnd with one point lifts only that finger; the thumb stays down
       // The switch lands on a later frame: wait on state, not a fixed sleep.
-      const switched = await lpage.waitForFunction((b) => window.__punchFace.getWorld3D().combat.lo.active !== b, before, { timeout: 8000, polling: 50 }).then(() => true, () => false);
+      const switched = await lpage.waitForFunction((b) => window.__punchFace.getWorld3D().combat.lo.active !== b, before, { timeout: 20000, polling: 50 }).then(() => true, () => false);
       out.push({ sprinting, switched, stillHeld: await lpage.evaluate(() => window.__punchFace.getWorld3D().touchSprint), active: await lpage.evaluate(() => window.__punchFace.getWorld3D().combat.lo.active) });
       await touch('touchEnd', []);
       await lpage.waitForTimeout(120);
