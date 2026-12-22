@@ -777,6 +777,7 @@ export class World3D {
 
   /** V_86: everything with a plain crayon fill that stands still, and people, cars and props, in a few draws. */
   _batchCrayons() {
+    if (new URLSearchParams(location.search).get('batch') === '0') return; // to compare on a real device
     const props = new Set((this._propItems || []).map((it) => it.obj));
     // Made anew or emptied during play: these keep drawing themselves.
     const alone = new Set([this.playerMesh?.root, this.pinGroup, this.taskVisualGroup, this.streetEventGroup]);
