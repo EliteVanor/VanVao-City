@@ -383,7 +383,9 @@ button, input, select { font: inherit; color: inherit; }
   .w3d-region-title { font-size: calc(15px * var(--ui-text)); }
   .w3d-region-sub { display: none; }
 }
-/* V_49: live drift combo counter, under the stunt banner. */
+/* V_49: live drift combo counter, under the stunt banner. V_82: its edge fills with the boost charge. */
+.w3d-drift-chip[data-level='1'] { outline: 4px solid #4df5ff; }
+.w3d-drift-chip[data-level='2'] { outline: 5px solid #ffe14d; }
 .w3d-drift-chip {
   padding: 3px 12px; font-size: calc(16px * var(--ui-text)); line-height: 1.2; white-space: nowrap;
   border: 3px solid var(--ink); border-radius: var(--wobble);
@@ -769,6 +771,11 @@ button, input, select { font: inherit; color: inherit; }
 #w3d-full-map { width: 100%; aspect-ratio: 1; border: 3px solid var(--ink); border-radius: 16px; background: #9be077; display: block; cursor: crosshair; }
 .mp-map-legend { font-size: calc(12px * var(--ui-text)); text-align: center; color: #47413c; line-height: 1.3; }
 .w3d-fast-travel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.w3d-courses { display: grid; gap: 6px; }
+.w3d-courses summary { cursor: pointer; padding: 11px 10px; border: 2px solid var(--ink); border-radius: 12px; background: #fff3c4; font-size: calc(14px * var(--ui-text)); line-height: 1.3; }
+.w3d-courses summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.w3d-courses details[open] > summary { margin-bottom: 6px; }
+.w3d-courses .chip-sm { min-height: 44px; }
 .w3d-fast-travel .chip-sm { text-align: left; font-size: calc(12.5px * var(--ui-text)); padding: 6px 8px; line-height: 1.2; }
 
 /* Critterpedia (Sổ Tay) inside MeoOS */

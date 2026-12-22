@@ -1,10 +1,10 @@
 // V_78: runs the guide of the first five minutes (rules: world3d-guide-logic.js). It lends the purple pin
 // marker for its places, so it adds no mesh and no draw call. The page draws the chip and the hand (cb.onGuide).
-import { saveJSON, loadJSON } from './storage.js?v=81';
-import { earnCash } from './world3d-logic.js?v=81';
-import { nearestRoadPoint } from './world3d-gps-logic.js?v=81';
-import * as audio from './audio.js?v=81';
-import { GUIDE, GUIDE_STEPS, guideWanted, createGuide, stepGuide, guidePlaces } from './world3d-guide-logic.js?v=81';
+import { saveJSON, loadJSON } from './storage.js?v=82';
+import { earnCash } from './world3d-logic.js?v=82';
+import { nearestRoadPoint } from './world3d-gps-logic.js?v=82';
+import * as audio from './audio.js?v=82';
+import { GUIDE, GUIDE_STEPS, guideWanted, createGuide, stepGuide, guidePlaces } from './world3d-guide-logic.js?v=82';
 
 const KEY = 'w3d-guide';
 const TICK_S = 0.2;

@@ -1,12 +1,17 @@
 // V_77: challenges with three stars. Pure rules: no DOM, no Three.js.
 // This is the shared shape for every star in the city: { id, kind, x, z, goals: [1★, 2★, 3★] }.
-// V_77 fills it with courses: rings in the sky and buoys on the water. A later kind (speed traps,
-// long jumps, drift zones) adds a row to KINDS and its challenges to CHALLENGES.
+// V_77 fills it with courses: rings in the sky and buoys on the water. V_82 adds the road: speed traps, long
+// jumps, drift zones and laps. A new kind adds a row to KINDS and its challenges to CHALLENGES.
+import { TRIAL_COURSES, formatLap } from './world3d-trial-logic.js?v=82';
 
-/** How a result is read. `low`: a smaller number is better (a time). */
+/** How a result is read. `low`: a smaller number is better (a time). `pay`: a try of a few seconds pays half. */
 export const KINDS = Object.assign(Object.create(null), {
   ring: { emoji: '🛩️', low: true, vehicles: ['heli', 'plane'], gateR: 8, need: 'Lái trực thăng hoặc máy bay' },
   buoy: { emoji: '🚤', low: true, vehicles: ['boat'], gateR: 9, need: 'Lái thuyền' },
+  speed: { emoji: '📸', low: false, vehicles: ['car', 'bike'], gateR: 9, unit: 'km/h', pay: 0.5, need: 'Phóng xe hết ga' },
+  jump: { emoji: '🚀', low: false, vehicles: ['car', 'bike'], unit: 'm', pay: 0.5, need: 'Lấy đà bay khỏi cầu nhảy' },
+  drift: { emoji: '🌀', low: false, vehicles: ['car', 'bike'], unit: 'điểm', need: 'Drift trong vòng tròn, 10 giây' },
+  course: { emoji: '🏁', low: true, vehicles: ['car', 'bike'], need: 'Lái xe' },
 });
 
 export const RUN = {
@@ -21,6 +26,13 @@ export const RUN = {
 const course = (id, kind, name, goals, gates) => ({
   id, kind, name, goals, x: gates[0][0], z: gates[0][2], gates: gates.map(([x, y, z]) => ({ x, y, z })),
 });
+
+/** A challenge at one spot on the road. */
+const spot = (id, kind, name, x, z, goals, more = {}) => ({ id, kind, name, goals, x, z, ...more });
+const lap = (id, goals) => {
+  const c = TRIAL_COURSES.find((q) => q.id === id);
+  return { id, kind: 'course', name: c.name, goals, x: c.start.x, z: c.start.z };
+};
 
 export const CHALLENGES = [
   course('sky-coast', 'ring', 'Lượn Bờ Biển', [52, 34, 27], [
@@ -47,6 +59,23 @@ export const CHALLENGES = [
   course('sea-swamp', 'buoy', 'Xuyên Đầm Lầy', [58, 38, 30], [
     [-140, 0, 186], [-166, 0, 212], [-200, 0, 192], [-240, 0, 212], [-272, 0, 184], [-296, 0, 226], [-256, 0, 262], [-200, 0, 276],
     [-150, 0, 262], [-190, 0, 236], [-236, 0, 236], [-280, 0, 274], [-240, 0, 296], [-180, 0, 296]]),
+  // V_82. `yaw` is the way the road runs through a trap. Goals: tests/world3d-v82.test.mjs drives them.
+  spot('trap-lantern', 'speed', 'Phố Đêm Chớp Đèn', 0, -186, [75, 110, 140], { yaw: 0 }),
+  spot('trap-coast', 'speed', 'Gió Biển Bến Tàu', 168, -170, [75, 110, 140], { yaw: 0 }),
+  spot('trap-port', 'speed', 'Chạy Trước Container', 168, 190, [75, 110, 140], { yaw: 0 }),
+  spot('trap-crayon', 'speed', 'Phố Sáp Màu Vèo Vèo', -56, 0, [75, 110, 140], { yaw: Math.PI / 2 }),
+  spot('trap-hills', 'speed', 'Chân Đồi Lộng Gió', -224, 56, [75, 110, 140], { yaw: 0 }),
+  spot('jump-pink', 'jump', 'Cầu Nhảy Hồng', -189, -198, [18, 30, 45], { ramp: 'stunt-ramp-north' }),
+  spot('jump-gold', 'jump', 'Cầu Nhảy Vàng', -170, -169, [18, 28, 38], { ramp: 'stunt-ramp-east' }),
+  spot('jump-blue', 'jump', 'Cầu Nhảy Xanh', -174, -141, [18, 28, 38], { ramp: 'stunt-ramp-west' }),
+  spot('jump-beach', 'jump', 'Cầu Nhảy Biển', 189, 16, [18, 30, 42], { ramp: 'beach-jump-ramp' }),
+  spot('drift-hanoi', 'drift', 'Xoáy Phố Cổ', -236, 460, [150, 350, 650]),
+  spot('drift-saigon', 'drift', 'Xoáy Sài Gòn', 120, 528, [150, 350, 650]),
+  spot('drift-runway', 'drift', 'Xoáy Sân Bay', 86, -278, [150, 350, 650]),
+  spot('drift-beach', 'drift', 'Xoáy Cát Vàng', 186, -28, [150, 350, 650]),
+  lap('san-dua-loop', [24, 16.5, 11.6]),
+  lap('hue-loop', [24, 16.5, 11.6]),
+  lap('uni-loop', [36, 25, 17.5]),
 ];
 
 export const CHALLENGE_BY_ID = new Map(CHALLENGES.map((c) => [c.id, c]));
@@ -58,6 +87,9 @@ export function starsFor(challenge, result) {
   const low = KINDS[challenge.kind].low;
   return challenge.goals.filter((g) => (low ? result <= g : result >= g)).length;
 }
+
+/** A result in words: a time for a course, else a number with its unit. */
+export const formatResult = (challenge, v) => (KINDS[challenge.kind].unit ? `${Math.round(v)} ${KINDS[challenge.kind].unit}` : formatLap(v));
 
 export const isBetter = (challenge, result, old) => !Number.isFinite(old) || (KINDS[challenge.kind].low ? result < old : result > old);
 
@@ -107,13 +139,13 @@ export function stepRun(st, v, dt, list = CHALLENGES) {
   return { st: newRun(RUN.rearmS), event: 'finish', id: c.id, time: Math.round(s.t * 100) / 100 };
 }
 
-/** Settle a result: { best, stars, gained, record, cash }. Each star pays once. */
-export function settle(challenge, result, old) {
+/** Settle a result: { best, stars, gained, record, cash }. Each star pays once, on top of `again`. */
+export function settle(challenge, result, old, again = RUN.againCash) {
   const stars = starsFor(challenge, result);
   const had = starsFor(challenge, old);
   const record = isBetter(challenge, result, old);
-  let cash = RUN.againCash;
-  for (let i = had; i < stars; i++) cash += RUN.starCash[i];
+  let cash = again;
+  for (let i = had; i < stars; i++) cash += Math.round(RUN.starCash[i] * (KINDS[challenge.kind].pay ?? 1));
   return { best: record ? result : old, stars, gained: Math.max(0, stars - had), record, cash };
 }
 

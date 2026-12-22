@@ -2,6 +2,26 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Round 4 (Dec 22 2026): V_82 and V_83
+
+### V_82: drift boost and stars on the road
+
+- Drift boost: a slide charges at 0.9 s and 2.2 s, letting go gives +18% for 1.2 s or +30% for 2 s. Blue and orange smoke, a coloured edge on the combo chip, a sound and a buzz show the level. A crash loses it.
+- 16 challenges on the road, 72 stars in all: 5 speed traps, 4 long jumps, 4 drift zones (10 s in a ring), 3 laps with a ghost (the V_50 lap counts as one, and an old best time gets its stars).
+- MeoOS > Map folds the 24 challenges by kind.
+- Speed lines above 80% of top speed, and a tip of the picture of at most 2° on a hard landing. Both follow the camera shake setting.
+- 3 new goals, and a fourth step for the star goal (72).
+
+**How the goals were set:** a test drives every challenge with stock cars and real walls. A small car always gets a star. In 10 of 16, the fastest vehicle without boost or nitro misses the third star. Real players also meet traffic, so the goals keep 15% or more of slack on the laps.
+
+**In a room:** a friend sees the push as a nitro flame. Stars and zones are personal.
+
+**Measured:** draw calls 410 / 335 / 551 (spawn / street / park), 5 more than V_81.
+
+**Changed from the plan:** traps and jumps pay half of a flown course per star. A pass of five seconds paid 💵 1,050 at first.
+
+**Learned:** unit tests did not see a missing import in `js/world3d.js`, and three drift zones had lamp posts and umbrellas inside. Only the running world showed both.
+
 ## Round 3, extra versions (Dec 22 2026)
 
 These come from the "If time is left" list of the plan.

@@ -15,6 +15,23 @@ export const TRIAL_COURSE = {
   ],
 };
 
+/** V_82: every lap in the city. The first one has its own save (`w3d-trial`, V_50), the others sit in `w3d-trials`. */
+export const TRIAL_COURSES = [
+  TRIAL_COURSE,
+  {
+    id: 'hue-loop',
+    name: 'Vòng Hoàng Thành',
+    start: { x: -56, z: 336 },
+    gates: [{ x: 0, z: 392 }, { x: -56, z: 448 }, { x: -112, z: 392 }],
+  },
+  {
+    id: 'uni-loop',
+    name: 'Vòng Sinh Viên',
+    start: { x: -56, z: 224 },
+    gates: [{ x: -112, z: 168 }, { x: -56, z: 112 }, { x: 56, z: 112 }, { x: 112, z: 168 }, { x: 56, z: 224 }],
+  },
+];
+
 export const TRIAL_RULES = {
   gateR: 9, // a car this close to a gate's centre passes it
   minSpeed: 3, // rolling start: below this the start line does nothing

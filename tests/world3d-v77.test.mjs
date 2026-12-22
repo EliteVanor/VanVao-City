@@ -2,9 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import * as C from '../js/world3d-challenge-logic.js?v=81';
-import { VEHICLE_SPECS, stepVehicle, isWaterPoint } from '../js/world3d-logic.js?v=81';
-import { VIETNAM_KARSTS } from '../js/world3d-vietnam-logic.js?v=81';
+import * as C from '../js/world3d-challenge-logic.js?v=82';
+import { VEHICLE_SPECS, stepVehicle, isWaterPoint } from '../js/world3d-logic.js?v=82';
+import { VIETNAM_KARSTS } from '../js/world3d-vietnam-logic.js?v=82';
+
+/** V_82 added the road to the same table: these tests are about the flown and sailed courses. */
+const COURSES = C.CHALLENGES.filter((c) => c.gates);
 
 const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
@@ -34,7 +37,7 @@ function fly(c, id, dt) {
 const PILOTS = (c) => (c.kind === 'ring' ? ['meo-heli', 'meo-plane'] : c.id === 'sea-swamp' ? ['swamp-airboat'] : ['ocean-boat', 'island-yacht']);
 
 test('every course can be flown clean, and earns 3 stars, with each stock vehicle', () => {
-  for (const c of C.CHALLENGES) {
+  for (const c of COURSES) {
     for (const id of PILOTS(c)) {
       const r = fly(c, id, 1 / 60);
       assert.ok(r.time, `${c.id} with ${id}: ${JSON.stringify(r)}`);
@@ -45,7 +48,7 @@ test('every course can be flown clean, and earns 3 stars, with each stock vehicl
 });
 
 test('30 fps is as fast as 60 fps', () => {
-  for (const c of C.CHALLENGES) {
+  for (const c of COURSES) {
     const id = PILOTS(c)[0];
     const [a, b] = [fly(c, id, 1 / 60).time, fly(c, id, 1 / 30).time];
     assert.ok(Math.abs(a - b) / a < 0.03, `${c.id}: ${a} and ${b}`);
@@ -53,9 +56,9 @@ test('30 fps is as fast as 60 fps', () => {
 });
 
 test('the course table is sound', () => {
-  assert.equal(C.STAR_MAX, 24);
+  assert.equal(COURSES.length, 8);
   assert.equal(C.CHALLENGE_BY_ID.size, C.CHALLENGES.length);
-  for (const c of C.CHALLENGES) {
+  for (const c of COURSES) {
     assert.ok(c.gates.length >= 12 && c.gates.length <= 14, c.id);
     assert.ok(c.goals[0] > c.goals[1] && c.goals[1] > c.goals[2], c.id);
     if (c.kind === 'buoy') assert.ok(c.gates.every((g) => g.y === 0), c.id);
@@ -68,7 +71,7 @@ test('the course table is sound', () => {
 
 // Rocks do not stop a boat, so the autopilot sails through them: look at the map itself.
 test('no gate and no leg goes through a rock, and both buoys of a gate float', () => {
-  for (const c of C.CHALLENGES) {
+  for (const c of COURSES) {
     c.gates.forEach((a, i) => {
       const b = c.gates[i + 1] || a;
       const len2 = (b.x - a.x) ** 2 + (b.z - a.z) ** 2;
