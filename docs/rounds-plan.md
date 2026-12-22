@@ -222,7 +222,7 @@ Budget, measured with `tools/measure.cjs` at V_86. It counts what the graphics c
 | Draws at spawn, street, park | 1443, 1381, 1444 | 517, 482, 502 | 520 |
 | Most draws in any direction | 2099 | 800 | 800 |
 | Shadow draws | about 400, every frame | about 50, every second frame | 60 |
-| CPU time a frame in the drive, median | 27.6 ms | 10.7 ms | 11 ms, and compare with the start of the round |
+| CPU time a frame in the drive, median (95%) | 22.6 ms (32.2) | 9.2 ms (14.6) | 10 ms (15), and compare with the start of the round |
 
 - A new thing that adds draws takes as many out. Anything with a plain crayon fill joins the crayon batch (`js/world3d-crayon-batch.js`), what stands still sleeps (`putToSleep`).
 - iPhone 15 Pro Max: 95% of frames at or under 33.3 ms. Only the owner's phone can confirm this.
@@ -389,7 +389,7 @@ Note: the home you can buy moved to R16, so this round is about people only.
 4. **HUD cost** (half). The minimap and HUD only touch the page when something changed.
 
 **Done when**
-- The 40 s drive in `tools/measure.cjs` has no frame over 16 ms from our code on this machine (V_86: worst 41 ms).
+- The 40 s drive in `tools/measure.cjs` has no frame over 16 ms from our code on this machine (V_86: worst 42 ms).
 - After 50 rooms the texture and geometry counts are back within 2%.
 
 **Cut first:** HUD cost.
