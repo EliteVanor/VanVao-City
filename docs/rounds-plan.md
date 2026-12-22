@@ -39,7 +39,7 @@ An arrow means "the next round uses this part". The left column comes first: it 
 | 2 | Dec 21 22:25 | city book and more | V_72 book, V_73 album, V_74 fishing, V_75 night, V_76 arena feel, V_77 sky rings | all | merged, PRs #77 to #82 |
 | 3 | Dec 22 03:10 | `easy-start` | First five minutes, comfort settings, controller, install | new players, 50+, kids | shipped, V_78 to V_81 |
 | 4 | Dec 22 08:10 | `street-challenges` | Drift boost, 3-star driving | teens, drivers | shipped, V_82 to V_85, and V_86 smooth on a laptop |
-| 5 | Dec 22 13:10 | `light-everywhere` | City in a few draws, no freeze at the start, lighter view for phones | laptops, then cheap phones | shipped, V_87. Offline left out |
+| 5 | Dec 22 13:10 | `light-everywhere` | City in a few draws, no freeze at the start, lighter view for phones | laptops, then cheap phones | shipped, V_87 and V_88. Offline left out |
 | 6 | Dec 22 18:10 | `drive-feel` | Driving, walking and camera feel, a small garage. **Plan review 1** | everyone | planned |
 | 7 | Dec 22 23:10 | `street-kitchen` | Cook and deliver | adults, families, overseas Vietnamese | planned |
 | 8 | Dec 23 04:10 | `neighbours` | 12 residents, favours | cozy players, 30+ | planned |

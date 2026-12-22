@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {
   CROWD, roadJunctions, buildSidewalkGraph, redLeft, mayCross, crossTime, onRoad, nearestNode,
   newWalk, stepWalk, walkPoint, sidewalkSpots, pickCrowdSpot, crowdShortfall,
-} from '../js/world3d-crowd-logic.js?v=87';
-import { roadSegments } from '../js/world3d-city-logic.js?v=87';
-import { WORLD } from '../js/world3d-logic.js?v=87';
-import { lightsAt, LIGHT_CYCLE_S } from '../js/world3d-carsync-logic.js?v=87';
+} from '../js/world3d-crowd-logic.js?v=88';
+import { roadSegments } from '../js/world3d-city-logic.js?v=88';
+import { WORLD } from '../js/world3d-logic.js?v=88';
+import { lightsAt, LIGHT_CYCLE_S } from '../js/world3d-carsync-logic.js?v=88';
 import { readFileSync } from 'node:fs';
 
 const SEGS = roadSegments(WORLD);
@@ -167,7 +167,7 @@ test('V_57: a wanderer knows the road; nearestNode finds a corner', () => {
 });
 
 // ---- co-op NPC sync ----
-import * as N from '../js/world3d-npcsync-logic.js?v=87';
+import * as N from '../js/world3d-npcsync-logic.js?v=88';
 
 const npc = (i, x, z, extra = {}) => ({ index: i, x, z, yaw: 0.5, dead: false, cs: { f: { hp: 60, maxHp: 60 } }, ...extra });
 
