@@ -166,6 +166,7 @@ test('V_87 the opening screen: progress only grows, and it leaves on success and
   assert.deepEqual(marks, [...marks].sort((a, b) => a - b));
   const main = read('js/main.js');
   assert.match(main, /world3d\.start\(\);[\s\S]{0,300}showOpening\(null\)\);\n    lift\(\);/);
+  assert.match(main, /c\.inert = p !== null/, 'no button can be reached before there is a world');
   assert.match(main, /show\('entrance'\); showOpening\(null\);/);
   assert.match(main, /await opening\.build\(showOpening\);\n      world3d = opening;/, 'nobody reaches a half-built world');
 });
