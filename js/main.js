@@ -1,22 +1,22 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=76';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=76';
-import { loadJSON, saveJSON } from './storage.js?v=76';
-import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=76';
-import { loadFriendFace } from './face.js?v=76';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=76';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=76';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=76';
-import { Entrance } from './entrance.js?v=76';
-import { setBoil } from './crayon.js?v=76';
-import { loadRewards, RewardPopup } from './rewards.js?v=76';
-import { PrizeCinema } from './cinema.js?v=76';
-import { getBlob } from './storage.js?v=76';
-import * as audio from './audio.js?v=76';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=76';
-import { createArmory } from './world3d-armory.js?v=76';
-import { preloadWorld } from './preload.js?v=76';
+import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=77';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=77';
+import { loadJSON, saveJSON } from './storage.js?v=77';
+import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=77';
+import { loadFriendFace } from './face.js?v=77';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=77';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=77';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=77';
+import { Entrance } from './entrance.js?v=77';
+import { setBoil } from './crayon.js?v=77';
+import { loadRewards, RewardPopup } from './rewards.js?v=77';
+import { PrizeCinema } from './cinema.js?v=77';
+import { getBlob } from './storage.js?v=77';
+import * as audio from './audio.js?v=77';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=77';
+import { createArmory } from './world3d-armory.js?v=77';
+import { preloadWorld } from './preload.js?v=77';
 
 const $ = (id) => document.getElementById(id);
 
@@ -209,19 +209,19 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod, bmod, amod] = await Promise.all([
       friend,
-      import('./world3d.js?v=76'),
-      import('./world3d-logic.js?v=76'),
-      import('./world3d-events.js?v=76'),
-      import('./world3d-touch.js?v=76'),
-      import('./world3d-progress-logic.js?v=76'),
-      import('./world3d-album-logic.js?v=76'),
+      import('./world3d.js?v=77'),
+      import('./world3d-logic.js?v=77'),
+      import('./world3d-events.js?v=77'),
+      import('./world3d-touch.js?v=77'),
+      import('./world3d-progress-logic.js?v=77'),
+      import('./world3d-album-logic.js?v=77'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
     book3dMod = bmod;
     album3dMod = amod;
-    import('./world3d-room-actions-logic.js?v=76').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=77').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -333,14 +333,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=76')
+      import('./world3d-perf.js?v=77')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=76')
+      import('./world3d-touch-debug.js?v=77')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -476,6 +476,27 @@ function renderBeaconTravel() {
   const empty = $('w3d-beacon-travel-empty');
   if (empty) empty.hidden = count > 0;
 }
+
+/** V_77: the star courses on the map screen: a tap pins the start. */
+function renderCourses() {
+  const box = $('w3d-courses');
+  if (!box || !world3d?.challenges) return;
+  const { stars, max, rows } = world3d.challenges.list();
+  $('w3d-courses-head').textContent = `⭐ Thử thách (${stars}/${max} sao)`;
+  box.replaceChildren(...rows.map((r) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip-sm';
+    btn.dataset.course = r.id;
+    btn.setAttribute('aria-label', `${r.name}, ${r.stars} trên 3 sao. ${r.need}. Bấm để ghim cổng đầu.`);
+    btn.textContent = `${r.emoji} ${r.name} ${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)} ${r.best || `(3★: ${r.goal})`}`;
+    return btn;
+  }));
+}
+$('w3d-courses').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-course]');
+  if (btn && world3d?.challenges.pin(btn.dataset.course)) setPhoneOpenFn(false);
+});
 
 $('enter-3d-btn').addEventListener('click', () => launch3dWorld());
 $('w3d-btn-home').addEventListener('click', () => {
@@ -2049,7 +2070,7 @@ function wire3dPhone() {
       p.hidden = !on;
     });
     world3d?.setFullMapCanvas?.(!phone.hidden && target === 'map' ? $('w3d-full-map') : null);
-    if (!phone.hidden && target === 'map') renderBeaconTravel();
+    if (!phone.hidden && target === 'map') { renderBeaconTravel(); renderCourses(); }
     if (!phone.hidden && target === 'tasks' && lastHudSnap) {
       renderTasksPane(lastHudSnap.tasks, lastHudSnap);
     } else if (!phone.hidden && target === 'dex') {
@@ -2080,6 +2101,7 @@ function wire3dPhone() {
         renderBook();
         renderDexPane(lastHudSnap?.collection, lastHudSnap || {});
       } else if (activeTab === 'feed') renderAlbum();
+      else if (activeTab === 'map') { renderBeaconTravel(); renderCourses(); }
       const focusTarget = phone.querySelector('.w3d-tab.active') || $('w3d-phone-close');
       focusTarget?.focus?.();
     } else {

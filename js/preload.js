@@ -15,6 +15,8 @@ export const WORLD_MODULES = [
   'world3d-batch.js',
   'world3d-board-logic.js',
   'world3d-carsync-logic.js',
+  'world3d-challenge-logic.js',
+  'world3d-challenges.js',
   'world3d-city-logic.js',
   'world3d-combat-logic.js',
   'world3d-combat.js',

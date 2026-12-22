@@ -2,8 +2,8 @@
 // and the wheel or the touch slider steps the zoom 1x at a time while scoped.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as C from '../js/world3d-combat-logic.js?v=76';
-import { ARSENAL } from '../js/world3d-arsenal-logic.js?v=76';
+import * as C from '../js/world3d-combat-logic.js?v=77';
+import { ARSENAL } from '../js/world3d-arsenal-logic.js?v=77';
 import { createRequire } from 'node:module';
 const require_ = createRequire(import.meta.url);
 

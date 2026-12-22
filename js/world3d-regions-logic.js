@@ -4,7 +4,7 @@
 // material contrast, glowing Protocol Anchor beacons).
 // Pure data and math only: zero DOM or Three.js dependencies.
 
-import { DISTRICTS, isWaterPoint } from './world3d-logic.js?v=76';
+import { DISTRICTS, isWaterPoint } from './world3d-logic.js?v=77';
 
 export const REGION_TRANSITION_S = 1.6;
 export const BEACON_REWARD = 120;
