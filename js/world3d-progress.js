@@ -1,12 +1,15 @@
 // V_72: runs the city book (rules: world3d-progress-logic.js). Systems call `world.note(stat, value)`;
 // notes wait in a buffer and reach the book twice a second, so a busy frame costs one Map write.
 // The book is personal: in co-op nothing of it is sent, each screen counts what its own player does.
-import { saveJSON, loadJSON } from './storage.js?v=84';
-import { earnCash } from './world3d-logic.js?v=84';
-import * as audio from './audio.js?v=84';
-import { STATS, PROGRESS, cleanProgress, noteStat, wonText, travelStat, wearTitle } from './world3d-progress-logic.js?v=84';
+import { saveJSON, loadJSON } from './storage.js?v=85';
+import { earnCash } from './world3d-logic.js?v=85';
+import * as audio from './audio.js?v=85';
+import { STATS, PROGRESS, cleanProgress, noteStat, wonText, travelStat, wearTitle } from './world3d-progress-logic.js?v=85';
+
+import { POOL, WEEK, cleanWeek, noteWeek, weekNumber } from './world3d-week-logic.js?v=85';
 
 const KEY = 'w3d-progress';
+const WEEK_KEY = 'w3d-week';
 
 export class CityBook {
   constructor(world) {
@@ -14,6 +17,8 @@ export class CityBook {
     const saved = loadJSON(KEY, null);
     this.p = cleanProgress(saved);
     this.isNew = !saved;
+    this.week = cleanWeek(loadJSON(WEEK_KEY, null), weekNumber()); // V_85
+    this.weekDirty = false;
     this.buf = new Map();
     this.flushT = 0;
     this.saveT = 0;
@@ -108,24 +113,58 @@ export class CityBook {
   }
 
   flush(force = false) {
+    const seeding = this.isNew; // old saves fill the book, not this week's goals
     if (this.isNew) this._seed();
     this._poll();
     const won = [];
+    this._turnWeek();
     for (const [stat, v] of this.buf) {
       for (const one of v instanceof Set ? v : [v]) {
         const out = noteStat(this.p, stat, one);
         if (out.p !== this.p) { this.p = out.p; this.dirty = true; }
         won.push(...out.won);
+        if (!seeding) this._noteWeek(stat, one);
       }
     }
     this.buf.clear();
     if (won.length) this._pay(won);
+    if (this.weekDirty && (force || this.saveT >= PROGRESS.saveS)) this._saveWeek();
     if (this.dirty && (force || won.length || this.saveT >= PROGRESS.saveS)) {
       this.dirty = false;
       this.saveT = 0;
       saveJSON(KEY, this.p);
     }
     return won;
+  }
+
+  /** V_85: a new Monday, even while playing: new goals from zero. */
+  _turnWeek() {
+    const now = weekNumber();
+    if (now !== this.week.week) { this.week = cleanWeek(null, now); this.weekDirty = true; }
+  }
+
+  _saveWeek() {
+    this.weekDirty = false;
+    saveJSON(WEEK_KEY, this.week);
+  }
+
+  _noteWeek(stat, value) {
+    const out = noteWeek(this.week, stat, value);
+    if (out.st === this.week) return;
+    this.week = out.st;
+    this.weekDirty = true;
+    if (!out.won.length) return;
+    const w = this.w;
+    const cash = WEEK.cash + (out.all ? WEEK.allCash : 0);
+    w.cash = earnCash(w.cash, cash);
+    this.cash = w.cash;
+    saveJSON('w3d-cash', w.cash);
+    this._saveWeek();
+    if (out.all) this.note('weeks'); // lands in the buffer the running flush still reads
+    audio.play('taskDone');
+    const n = Object.keys(this.week.steps).length;
+    w.cb?.onGoal?.({ title: out.all ? '🗓️ Xong cả tuần!' : `🗓️ ${out.won[0].name}`, statsText: `Tuần này ${n}/${POOL.length} • +💵 ${cash}`, count: 1, cash });
+    w._emitHud?.();
   }
 
   _pay(won) {

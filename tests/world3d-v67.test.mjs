@@ -3,19 +3,19 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   DISTRICTS, BUILDINGS, WORLD, isWaterPoint, getDistrictAt,
-} from '../js/world3d-logic.js?v=84';
-import { roadSegments } from '../js/world3d-city-logic.js?v=84';
-import { FAST_TRAVEL_SPOTS } from '../js/world3d-activities-logic.js?v=84';
-import { VIETNAM_COLLIDERS, VIETNAM_WALL_COLLIDERS } from '../js/world3d-vietnam-logic.js?v=84';
+} from '../js/world3d-logic.js?v=85';
+import { roadSegments } from '../js/world3d-city-logic.js?v=85';
+import { FAST_TRAVEL_SPOTS } from '../js/world3d-activities-logic.js?v=85';
+import { VIETNAM_COLLIDERS, VIETNAM_WALL_COLLIDERS } from '../js/world3d-vietnam-logic.js?v=85';
 import {
   REGION_THEMES, REGION_THEME_BY_ID, REGION_BORDER_GATES, REGION_BEACONS,
   BEACON_REWARD, getRegionTheme, lerpHexColor, stepRegionMix,
   blendRegionAtmosphere, cleanUnlockedBeacons, activateRegionBeacon,
   findNearestBeacon, stepRegionBanner,
-} from '../js/world3d-regions-logic.js?v=84';
+} from '../js/world3d-regions-logic.js?v=85';
 import {
   AC_MOODS, resolveAcMood, REGION_MUSIC_THEMES, getRegionMusicTheme,
-} from '../js/bgm-ac.js?v=84';
+} from '../js/bgm-ac.js?v=85';
 
 const HEX_RE = /^#[0-9a-f]{6}$/i;
 
