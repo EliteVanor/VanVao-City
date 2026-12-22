@@ -5,7 +5,7 @@
 // while the cars on that road have a red light with time left to get across. The crowd keeper
 // brings knocked-out people back out of sight, so the city stays full up to CROWD.target.
 
-import { lightsAt, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=79';
+import { lightsAt, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=80';
 
 export const CROWD = {
   target: 160, // people on the street (one constant: tune it from the phone bench)
@@ -230,4 +230,13 @@ export function pickCrowdSpot(graph, players, cam = null, rand = Math.random) {
 /** How many more walkers the city needs to reach the target (the keeper never goes past it). */
 export function crowdShortfall(alive, target = CROWD.target) {
   return Math.max(0, target - Math.max(0, alive | 0));
+}
+
+/**
+ * V_80: does a driver brake for a person at (dx, dz) from the car, which looks along (fx, fz)? Only for one
+ * in front and in or right beside the lane: someone who waits on the sidewalk used to stop the whole street.
+ */
+export function personInLane(dx, dz, fx, fz) {
+  const ahead = dx * fx + dz * fz;
+  return ahead > -1 && ahead < 7.8 && Math.abs(dx * fz - dz * fx) < 2.6;
 }

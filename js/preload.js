@@ -55,6 +55,8 @@ export const WORLD_MODULES = [
   'world3d-ride-logic.js',
   'world3d-room-actions-logic.js',
   'world3d-seats-logic.js',
+  'world3d-bus-logic.js',
+  'world3d-bus.js',
   'world3d-storm-logic.js',
   'world3d-storm.js',
   'world3d-streetlife-logic.js',

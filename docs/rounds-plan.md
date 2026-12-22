@@ -35,7 +35,7 @@ An arrow means "the next round uses this part". R3 comes first because every lat
 |---|---|---|---|---|---|
 | 1 | done | taxi | Taxi shift, call my car | adults, short sessions | PR #76 |
 | 2 | Dec 21 22:25 | city book and more | V_72 book, V_73 album, V_74 fishing, V_75 night, V_76 arena feel, V_77 sky rings | all | merged, PRs #77 to #82 |
-| 3 | Dec 22 03:10 | `easy-start` | First five minutes, comfort settings, controller, install | new players, 50+, kids | shipped, V_78, V_79 |
+| 3 | Dec 22 03:10 | `easy-start` | First five minutes, comfort settings, controller, install | new players, 50+, kids | shipped, V_78 to V_80 |
 | 4 | Dec 22 08:10 | `street-challenges` | Drift boost, 3-star driving | teens, drivers | planned |
 | 5 | Dec 22 13:10 | `light-phones` | Low mode, smaller first load, offline | cheap Android, slow network | planned |
 | 6 | Dec 22 18:10 | `my-garage` | Own, tune, paint cars. **Plan review 1** | teens, collectors | planned |
@@ -531,7 +531,7 @@ In this order. Any round may take the first open one, and marks it here.
 
 1. One new prize animation for the 2D game (also in R17).
 2. ~~Bầu trời: a storm.~~ Done in round 3 (V_79). No boat drives itself, so boats rock instead of going home.
-3. A bus line with stops that you can ride or drive (`P5`, calm).
+3. ~~A bus line with stops that you can ride or drive.~~ Done in round 3 (V_80).
 4. A karaoke room: rhythm with the radio songs (`karaoke` rooms exist).
 5. Animals on the edge of the city: buffalo, ducks in a row, a monkey that steals hats.
 6. A weekly list of 3 challenges, the same for everyone, from the date.

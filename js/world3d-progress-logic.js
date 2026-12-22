@@ -16,7 +16,7 @@ export const STATS = new Map(Object.entries({
   drift: sum, driftBest: max, stunts: sum, jumpBest: max, laps: sum, courses: sum, stars: max, honks: sum, cars: set,
   smooth: max, valets: sum,
   // work and money
-  tasks: sum, fares: sum, fares5: sum, work: sum, games: sum, perfect: sum, events: sum, wallet: max, spent: sum,
+  tasks: sum, fares: sum, busFares: sum, busStops: set, fares5: sum, work: sum, games: sum, perfect: sum, events: sum, wallet: max, spent: sum,
   // finding things
   storm: sum, snacks: sum, scenic: set, districts: set, rooms: set, landmarks: max, beacons: max, luckyCats: max, fishKinds: max, critterKinds: max,
   fish: sum, fishBig: max, orders: sum, dishes: set, photos: sum, weathers: set,
@@ -75,11 +75,13 @@ export const GOALS = [
   { id: 'market', group: 'explore', icon: '🏮', name: 'Ăn sập Chợ Đêm', stat: 'dishes', steps: [1, 6, 14], cash: [50, 200, 700], title: 'Trùm Ăn Đêm' },
   { id: 'snacks', group: 'explore', icon: '🧋', name: 'Trà sữa vỉa hè', stat: 'snacks', steps: [1, 10, 40], cash: [50, 150, 400] },
   { id: 'storm', group: 'explore', icon: '⛈️', name: 'Đội bão ra đường', stat: 'storm', steps: [1, 5], cash: [150, 500], unit: 'phút' },
+  { id: 'bus-tour', group: 'explore', icon: '🚏', name: 'Một vòng xe buýt', stat: 'busStops', steps: [3, 10], cash: [50, 300] },
   { id: 'scenic', group: 'explore', icon: '🎡', name: 'Ngồi ngắm cảnh', stat: 'scenic', steps: [1, 4], cash: [50, 250] },
   { id: 'critters', group: 'explore', icon: '🦋', name: 'Nhà côn trùng học', stat: 'critterKinds', steps: [3, 6, 10], cash: [100, 200, 600] },
   // Làm ăn
   { id: 'tasks', group: 'work', icon: '📋', name: 'Việc gì cũng nhận', stat: 'tasks', steps: [1, 10, 50, 150], cash: [50, 200, 600, 1500], title: 'Siêu Nhân Chạy Việc' },
   { id: 'fares', group: 'work', icon: '🚕', name: 'Chạy taxi', stat: 'fares', steps: [1, 10, 50], cash: [50, 250, 800] },
+  { id: 'bus', group: 'work', icon: '🚌', name: 'Bác tài xe buýt', stat: 'busFares', steps: [3, 30, 120], cash: [100, 300, 900], title: 'Bác Tài Số Một' },
   { id: 'orders', group: 'work', icon: '🧊', name: 'Mối ruột của vựa cá', stat: 'orders', steps: [1, 10, 40], cash: [100, 300, 900] },
   { id: 'fares5', group: 'work', icon: '⭐', name: 'Khách chấm 5 sao', stat: 'fares5', steps: [1, 10, 30], cash: [100, 300, 900], title: 'Tài Xế 5 Sao' },
   { id: 'work', group: 'work', icon: '🧹', name: 'Phụ việc khắp phố', stat: 'work', steps: [3, 20, 80], cash: [50, 200, 500] },
