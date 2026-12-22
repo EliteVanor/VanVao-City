@@ -7,6 +7,11 @@ export const VIEWS = {
     detail: 75, ink: 40, people: 70, cars: 120, near: 85, drop: 140, kitMs: 3,
     fogScale: 0.5, fogFar: 560, far: 620, sky: 0.58, half: 55, lite: true,
   },
+  // V_87: a phone that stays slow at its lowest sharpness, or the setting "Nhẹ" on a phone.
+  phoneLight: {
+    detail: 52, ink: 28, people: 50, cars: 85, near: 60, drop: 105, kitMs: 2,
+    fogScale: 0.42, fogFar: 430, far: 480, sky: 0.45, half: 40, lite: true,
+  },
   light: {
     detail: 70, ink: 45, people: 65, cars: 110, near: 75, drop: 125, kitMs: 2,
     fogScale: 0.45, fogFar: 480, far: 540, sky: 0.5, half: 40, lite: true,
@@ -26,7 +31,7 @@ export const PIXELS = { light: 1.5e6, smooth: 2.6e6, nice: 5.2e6 };
 
 /** Which view a device starts with. `quality` is the player's setting: auto, light or nice. */
 export function pickView({ phone = false, quality = 'auto', learned = null } = {}) {
-  if (phone) return 'phone';
+  if (phone) return quality === 'light' || (quality !== 'nice' && learned === 'phoneLight') ? 'phoneLight' : 'phone';
   if (quality === 'light' || quality === 'nice') return quality;
   return learned === 'light' ? 'light' : 'smooth';
 }
@@ -34,7 +39,7 @@ export function pickView({ phone = false, quality = 'auto', learned = null } = {
 /** Sharpness: the highest and lowest pixel ratio for a view on a screen of w × h CSS pixels. */
 export function pixelRatios(id, { dpr = 1, w = 0, h = 0 } = {}) {
   const d = dpr > 0 ? dpr : 1;
-  if (id === 'phone') { const max = Math.min(d, 1.5); return { max, min: Math.min(max, 1) }; }
+  if (id === 'phone' || id === 'phoneLight') { const max = Math.min(d, 1.5); return { max, min: Math.min(max, 1) }; }
   const budget = w > 0 && h > 0 ? Math.sqrt(PIXELS[id] / (w * h)) : 2;
   const max = Math.max(0.75, Math.floor(Math.min(d, 2, budget) * 100) / 100);
   return { max, min: Math.min(max, 0.75) };
@@ -83,6 +88,16 @@ export function stepKeeper(s, frameMs, workMs, k = KEEP) {
     n.changed = true; n.wait = k.settleS;
   }
   return n;
+}
+
+/**
+ * V_87: seconds a phone has been late although it already draws its fewest pixels. After `PHONE_LATE_S` it draws
+ * less city. A phone held at 30 a second by its battery saver (`capMs`) is not slow.
+ */
+export const PHONE_LATE_S = 4;
+export function phoneLateT(t, res, frameMs, slowMs) {
+  if (!(frameMs > 0) || frameMs > KEEP.ignoreMs) return t;
+  return !res.capMs && res.ratio <= res.minRatio && res.avgMs > slowMs ? t + frameMs / 1000 : 0;
 }
 
 /** Redraw the sun's shadows now? At most every second frame and 30 times a second, but at once when the box moved. */
