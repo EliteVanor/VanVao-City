@@ -11,19 +11,20 @@ import {
   setWeatherMode,
   stepWeatherState,
   getWeatherAtmosphere,
-} from '../js/world3d-weather-logic.js?v=78';
-import { buildWeatherSystem3D } from '../js/world3d-weather.js?v=78';
+} from '../js/world3d-weather-logic.js?v=79';
+import { buildWeatherSystem3D } from '../js/world3d-weather.js?v=79';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
 
-test('WEATHER_MODES and WEATHER_META expose all 5 modes and 4 Vietnamese weather definitions', () => {
-  assert.deepEqual(WEATHER_MODES, ['auto', 'sunny', 'petals', 'rain', 'fireflies']);
+test('WEATHER_MODES and WEATHER_META expose all 6 modes and 5 Vietnamese weather definitions', () => {
+  assert.deepEqual(WEATHER_MODES, ['auto', 'sunny', 'petals', 'rain', 'fireflies', 'storm']);
   assert.deepEqual(WEATHER_META, {
     sunny: { id: 'sunny', icon: '☀️', label: 'Nắng Đẹp' },
     petals: { id: 'petals', icon: '🌸', label: 'Gió Hoa Đào' },
     rain: { id: 'rain', icon: '🌦️', label: 'Mưa Nhiệt Đới' },
     fireflies: { id: 'fireflies', icon: '✨', label: 'Đêm Đom Đóm' },
+    storm: { id: 'storm', icon: '⛈️', label: 'Bão Mèo' },
   });
 });
 
@@ -164,6 +165,7 @@ test('getWeatherAtmosphere computes exact fog, lightMul, rainbowAlpha, puddleBoo
     lightMul: 1.0,
     rainbowAlpha: 0.2,
     puddleBoost: 0,
+    gloom: 0,
     weatherId: 'sunny',
     weatherIcon: '☀️',
     weatherLabel: 'Nắng Đẹp',
@@ -185,6 +187,7 @@ test('getWeatherAtmosphere computes exact fog, lightMul, rainbowAlpha, puddleBoo
     lightMul: 0.96,
     rainbowAlpha: 0.15,
     puddleBoost: 0,
+    gloom: 0,
     weatherId: 'petals',
     weatherIcon: '🌸',
     weatherLabel: 'Gió Hoa Đào',
@@ -203,6 +206,7 @@ test('getWeatherAtmosphere computes exact fog, lightMul, rainbowAlpha, puddleBoo
     lightMul: 0.78,
     rainbowAlpha: 0,
     puddleBoost: 0.42,
+    gloom: 0,
     weatherId: 'rain',
     weatherIcon: '🌦️',
     weatherLabel: 'Mưa Nhiệt Đới',
@@ -215,6 +219,7 @@ test('getWeatherAtmosphere computes exact fog, lightMul, rainbowAlpha, puddleBoo
     lightMul: 0.92,
     rainbowAlpha: 0,
     puddleBoost: 0.12,
+    gloom: 0,
     weatherId: 'fireflies',
     weatherIcon: '✨',
     weatherLabel: 'Đêm Đom Đóm',
@@ -349,5 +354,5 @@ test('weather modules contain zero forbidden branding leaks and pure logic has z
   assert.equal(leakPattern.test(logicSrc), false, 'world3d-weather-logic.js has forbidden substring');
   assert.equal(leakPattern.test(weather3dSrc), false, 'world3d-weather.js has forbidden substring');
   assert.equal(/\b(document|window|THREE)\b/.test(logicSrc), false, 'world3d-weather-logic.js must stay pure (no DOM/Three)');
-  assert.match(weather3dSrc, /\.\/world3d-weather-logic\.js\?v=78/, 'must use ?v=78 on relative import');
+  assert.match(weather3dSrc, /\.\/world3d-weather-logic\.js\?v=79/, 'must use ?v=79 on relative import');
 });

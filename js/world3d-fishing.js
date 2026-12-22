@@ -1,13 +1,14 @@
 // V_74: fishing with a fight, rods and the fish buyer's stall. Rules: world3d-fishing-logic.js.
 import * as THREE from '../vendor/three.module.min.js';
-import { FISH_SPECIES, reelFishing, stepFishing } from './world3d-activities-logic.js?v=78';
+import { FISH_SPECIES, reelFishing, stepFishing } from './world3d-activities-logic.js?v=79';
 import {
   FISHMONGER, RODS, buyRod, cleanAngler, createFight, dailyOrder, deliver, fishHint, pullFight, rodOf, stepFight,
-} from './world3d-fishing-logic.js?v=78';
-import { getTimeOfDayPalette, localDayKey, spendCash } from './world3d-logic.js?v=78';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=78';
-import { loadJSON, saveJSON } from './storage.js?v=78';
-import * as audio from './audio.js?v=78';
+} from './world3d-fishing-logic.js?v=79';
+import { getTimeOfDayPalette, localDayKey, spendCash } from './world3d-logic.js?v=79';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=79';
+import { loadJSON, saveJSON } from './storage.js?v=79';
+import { STORM } from './world3d-storm-logic.js?v=79';
+import * as audio from './audio.js?v=79';
 
 const KEY = 'w3d-angler';
 const FISH = new Map(FISH_SPECIES.map((f) => [f.id, f]));
@@ -49,7 +50,7 @@ export class Angler {
       audio.play(fight.surging ? 'bonk' : 'pop');
       return fight.end ? this._endFight(fight) : { ok: false, event: 'pull' };
     }
-    const res = reelFishing(st, getTimeOfDayPalette(w.timePhase).mode, Math.random, { luck: this.rod.luck });
+    const res = reelFishing(st, getTimeOfDayPalette(w.timePhase).mode, Math.random, { luck: this.rod.luck * (w.storm?.on ? STORM.luck : 1) });
     const fight = res.ok ? createFight(res.fish, res.sizeCm) : null;
     if (!fight) { w.fishingState = res.state; return res; }
     // Hooked, not landed: the catch counts only when the fight is won.

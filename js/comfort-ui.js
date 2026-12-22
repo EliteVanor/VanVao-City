@@ -1,8 +1,9 @@
 // V_78: the page side of the easy start: the "Dễ chịu" settings block, the guide's chip and hand, controller
 // menus, and keeping the phone awake. Rules: settings-logic.js, gamepad-logic.js, world3d-guide-logic.js.
-import { nextFocus } from './gamepad-logic.js?v=78';
-import { wantsAwake } from './settings-logic.js?v=78';
-import { glyphSvg } from './touch-icons.js?v=78';
+import { nextFocus } from './gamepad-logic.js?v=79';
+import { wantsAwake } from './settings-logic.js?v=79';
+import { SOUNDS, addCaption } from './captions-logic.js?v=79';
+import { glyphSvg } from './touch-icons.js?v=79';
 
 const FOCUSABLE = 'button, [role="button"], a[href], input, select, textarea, [tabindex="0"]';
 
@@ -72,12 +73,33 @@ export function createComfortUi({ $, getWorld, isTouchLayout, setPhoneOpen, togg
     if (show) hand.style.transform = `translate(${Math.round(r.left + r.width / 2)}px, ${Math.round(r.top + r.height / 2)}px)`;
   }
 
+  // ---------- captions for sounds (V_79) ----------
+  const capBox = $('w3d-captions');
+  let caps = [];
+  let capTimer = 0;
+  function drawCaps() {
+    const now = performance.now() / 1000;
+    caps = caps.filter((c) => c.until > now);
+    capBox.hidden = !caps.length;
+    capBox.replaceChildren(...caps.map((c) => {
+      const s = SOUNDS.get(c.kind);
+      const el = document.createElement('div');
+      el.textContent = `${s.icon} ${s.text} ${c.arrow}`.trim();
+      return el;
+    }));
+    clearTimeout(capTimer);
+    if (caps.length) capTimer = setTimeout(drawCaps, Math.max(50, (Math.min(...caps.map((c) => c.until)) - now) * 1000));
+  }
+  function onCaption(kind, arrow) {
+    caps = addCaption(caps, kind, arrow, performance.now() / 1000);
+    drawCaps();
+  }
+
   // ---------- controller ----------
   function onPad(on) {
     padOn = on;
     screen.classList.toggle('pad-on', on);
     root.classList.toggle('pad-nav', on);
-    
     drawChip();
   }
   function openMenu() {
@@ -148,7 +170,7 @@ export function createComfortUi({ $, getWorld, isTouchLayout, setPhoneOpen, togg
   setInterval(keepAwake, 5000);
 
   return {
-    apply, onHud, onPad, onPadMenu,
+    apply, onHud, onPad, onPadMenu, onCaption,
     onGuide(g) { guide = g; drawChip(); },
     get padOn() { return padOn; },
   };

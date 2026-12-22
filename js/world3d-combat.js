@@ -3,23 +3,23 @@
 // and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadJSON, saveJSON } from './storage.js?v=78';
-import * as audio from './audio.js?v=78';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=78';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=78';
-import { buildingColliders } from './world3d-city-logic.js?v=78';
-import * as A from './world3d-aim-logic.js?v=78';
-import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=78';
-import * as C from './world3d-combat-logic.js?v=78';
-import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=78';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=78';
-import * as G from './world3d-gear-logic.js?v=78';
-import * as C_FX from './world3d-wreck-logic.js?v=78';
-import { CROWD } from './world3d-crowd-logic.js?v=78';
-import { VIETNAM_COLLIDERS, VIETNAM_WALL_COLLIDERS } from './world3d-vietnam-logic.js?v=78';
-import { npcFoe } from './world3d-npcsync-logic.js?v=78';
-import { wantedTarget } from './world3d-worldsync-logic.js?v=78';
-import { policeMayFire, POLICE_RESPONSE } from './world3d-police-logic.js?v=78';
+import { loadJSON, saveJSON } from './storage.js?v=79';
+import * as audio from './audio.js?v=79';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=79';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=79';
+import { buildingColliders } from './world3d-city-logic.js?v=79';
+import * as A from './world3d-aim-logic.js?v=79';
+import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=79';
+import * as C from './world3d-combat-logic.js?v=79';
+import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=79';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=79';
+import * as G from './world3d-gear-logic.js?v=79';
+import * as C_FX from './world3d-wreck-logic.js?v=79';
+import { CROWD } from './world3d-crowd-logic.js?v=79';
+import { VIETNAM_COLLIDERS, VIETNAM_WALL_COLLIDERS } from './world3d-vietnam-logic.js?v=79';
+import { npcFoe } from './world3d-npcsync-logic.js?v=79';
+import { wantedTarget } from './world3d-worldsync-logic.js?v=79';
+import { policeMayFire, POLICE_RESPONSE } from './world3d-police-logic.js?v=79';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
@@ -828,6 +828,7 @@ export class Combat {
 
   _explode(c, wpn, dmg) {
     audio.play('boom');
+    this.w.hear('boom', c);
     this._sendFx({ k: 'boom', x: c.x, y: c.y, z: c.z, r: wpn.radius });
     // V_26: rockets and grenades hurt vehicles in the blast too.
     for (const { t, falloff } of C.areaHits(c, this.w.wrecks?.shootables(c, wpn.radius + 3) || [], wpn.radius + 1)) {
@@ -1004,7 +1005,7 @@ export class Combat {
     if (far > 160) return;
     if (fx.k === 'shot') {
       this._tracer({ x: fx.x, y: fx.y, z: fx.z }, { x: fx.x2, y: fx.y2, z: fx.z2 }, '#ffe9a3');
-      if (far < 60) audio.play('shot');
+      if (far < 60) { audio.play('shot'); this.w.hear('shot', fx); }
     } else if (fx.k === 'hit') {
       this._bloodDrop(fx.x, fx.y, fx.z);
       this._floater(fx.x, fx.y + 0.8, fx.z, fx.n, false);
@@ -1142,6 +1143,7 @@ export class Combat {
     const miss = hit ? 0 : 0.8;
     this._tracer(from, { x: p.x + miss, y: (p.y || 0) + 1.2, z: p.z - miss }, '#ffd0a0');
     audio.play('shot');
+    this.w.hear('shot', from);
     // V_57: a friend's screen draws the shot and takes the hit.
     if (remote) this.w.mp?.sendNpcAtk?.(remote.id, { i: npc.index, n: R.npcGunDmg, kind: 'shot', hit });
     else if (hit && this.w.inCar) this.w.wrecks?.damageCar(this.w.inCar, C_FX.POLICE_FIRE.dmgCar); // V_59: the car takes it
@@ -1175,6 +1177,7 @@ export class Combat {
     const miss = d.hit ? 0 : 0.8;
     this._tracer(from, { x: p.x + miss, y: (p.y || 0) + 1.2, z: p.z - miss }, '#ffd0a0');
     audio.play('shot');
+    this.w.hear('shot', from);
     if (d.hit) this.damagePlayer(d.n);
   }
 

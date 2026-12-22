@@ -530,13 +530,13 @@ Big pieces, no timer, undo of the last move against the computer, a rules page m
 In this order. Any round may take the first open one, and marks it here.
 
 1. One new prize animation for the 2D game (also in R17).
-2. Bầu trời: a weather day with a storm that makes people run and boats go home.
+2. ~~Bầu trời: a storm.~~ Done in round 3 (V_79). No boat drives itself, so boats rock instead of going home.
 3. A bus line with stops that you can ride or drive (`P5`, calm).
 4. A karaoke room: rhythm with the radio songs (`karaoke` rooms exist).
 5. Animals on the edge of the city: buffalo, ducks in a row, a monkey that steals hats.
 6. A weekly list of 3 challenges, the same for everyone, from the date.
-7. Color-blind check of the map and the star colors: add shapes.
-8. Subtitles for sounds that matter (siren behind you, a honk) for people who play without sound.
+7. ~~Shapes on the map.~~ Done in round 3 (V_79).
+8. ~~Subtitles for sounds.~~ Done in round 3 (V_79).
 
 Done early in round 2: day and night, photo album, sky rings and sea buoys (V_77), fish, street talk, the 2D feel.
 

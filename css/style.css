@@ -1702,3 +1702,14 @@ button, input, select { font: inherit; color: inherit; }
 
 /* A controller moves the focus in menus, so it must be easy to see from the sofa. */
 .pad-nav :focus { outline: 4px solid #2f7bff; outline-offset: 2px; }
+
+/* V_79: captions for sounds. Plain words on dark, readable over any scene. */
+.w3d-captions { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.w3d-captions[hidden] { display: none; }
+.w3d-captions div {
+  padding: 3px 10px; width: max-content; max-width: calc(100vw - 116px); border-radius: 9px;
+  background: rgba(20, 18, 16, 0.86); color: #fff; font-size: calc(15px * var(--ui-text)); line-height: 1.25;
+}
+/* The crosshair on a target closes in, so it does not take red to see it. */
+.w3d-aim-cross.on i { transform: scale(1.5); }
+.w3d-aim-cross.on.head::after { transform: scale(2); }

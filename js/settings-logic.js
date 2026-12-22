@@ -12,6 +12,7 @@ export const COMFORT = new Map(Object.entries({
   calm: [false, true],             // no police, nobody hits back, nothing hurts
   autoGas: [false, true],          // touch: the car drives by itself, the thumb only steers
   buzz: [true, false],             // phone vibration
+  captions: [false, true],         // V_79: words and an arrow for sounds that matter
 }));
 
 /** Settings from anything (a save, a pasted code, nothing at all). */

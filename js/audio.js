@@ -9,8 +9,8 @@ import {
   formatNowPlaying,
   createAcBgmEngine,
   createAmbientSoundscape,
-} from './bgm-ac.js?v=78';
-import { loadJSON, saveJSON } from './storage.js?v=78';
+} from './bgm-ac.js?v=79';
+import { loadJSON, saveJSON } from './storage.js?v=79';
 
 let ctx = null;
 let master = null;
@@ -424,6 +424,13 @@ const SFX = {
       tone({ type: 'sine', f0: f * 2, dur: 0.18, vol: 0.05, t: i * 0.07 + 0.02, attack: 0.003 });
     });
   },
+  // V_79: a low roll, louder and sharper when the strike was near
+  thunder(vol = 1) {
+    if (vol > 0.7) hiss({ dur: 0.16, vol: 0.4 * vol, type: 'highpass', freq: 1400, attack: 0.004 });
+    hiss({ dur: 1.9, vol: 0.75 * vol, type: 'lowpass', freq: 260, freq1: 70, q: 0.8, attack: 0.05 });
+    tone({ type: 'sine', f0: 62, f1: 34, dur: 1.5, vol: 0.5 * vol, attack: 0.04 });
+    hiss({ dur: 1.1, vol: 0.4 * vol, type: 'lowpass', freq: 180, freq1: 60, t: 0.75, attack: 0.12 });
+  },
   // Soft atmospheric breeze + wind-chime triad for weather shifts
   weatherChange() {
     hiss({ dur: 0.42, vol: 0.18, type: 'bandpass', freq: 420, freq1: 1350, q: 1.4, attack: 0.04 });
@@ -433,9 +440,9 @@ const SFX = {
   },
 };
 
-export function play(name) {
+export function play(name, arg) {
   if (!enabled || !ac() || !SFX[name]) return;
-  try { SFX[name](); } catch (err) { console.warn(err); }
+  try { SFX[name](arg); } catch (err) { console.warn(err); }
 }
 
 // ---- Uploaded sounds ----

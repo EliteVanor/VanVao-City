@@ -1,8 +1,9 @@
 // V_73: the street at work: people near you make remarks, and umbrellas open when it rains.
 // Rules and lines: world3d-talk-logic.js. All umbrellas are one InstancedMesh, so one draw call.
 import * as THREE from '../vendor/three.module.min.js';
-import { TALK, UMBRELLA, nextTalkIn, ownsUmbrella, pickLine, remember, stepUmbrella } from './world3d-talk-logic.js?v=78';
-import { getDistrictAt, getTimeOfDayPalette } from './world3d-logic.js?v=78';
+import { TALK, UMBRELLA, nextTalkIn, ownsUmbrella, pickLine, remember, stepUmbrella } from './world3d-talk-logic.js?v=79';
+import { isWet } from './world3d-weather-logic.js?v=79';
+import { getDistrictAt, getTimeOfDayPalette } from './world3d-logic.js?v=79';
 
 /** Cone and pole in one geometry; the pole's dark vertex colour keeps it dark under any umbrella colour. */
 function umbrellaGeometry() {
@@ -35,6 +36,8 @@ function umbrellaGeometry() {
 const M = new THREE.Matrix4();
 const Q = new THREE.Quaternion();
 const UP = new THREE.Vector3(0, 1, 0);
+const LEAN = new THREE.Quaternion();
+const WIND_AXIS = new THREE.Vector3(0.37, 0, -0.93); // across the storm wind (x 3.2, z 1.3)
 const AT = new THREE.Vector3();
 const SIZE = new THREE.Vector3();
 const COLOR = new THREE.Color();
@@ -58,7 +61,9 @@ export class StreetPeople {
     this.mesh = mesh;
   }
 
-  raining() { return this.w.weatherState?.active === 'rain'; }
+  raining() { return isWet(this.w.weatherState?.active); }
+
+  storm() { return this.w.weatherState?.active === 'storm'; }
 
   /** What there is to talk about now. */
   now() {
@@ -107,6 +112,7 @@ export class StreetPeople {
   _umbrellas(dt) {
     this.open = stepUmbrella(this.open, this.raining(), dt);
     const mesh = this.mesh;
+    const storm = this.storm();
     let n = 0;
     if (this.open > 0 && !this.w.activeDoorBuilding) {
       const cam = this.w.camera.position;
@@ -118,7 +124,10 @@ export class StreetPeople {
         if ((root.position.x - cam.x) ** 2 + (root.position.z - cam.z) ** 2 > far) continue;
         AT.copy(root.position);
         SIZE.set(this.open, 0.4 + 0.6 * this.open, this.open);
-        mesh.setMatrixAt(n, M.compose(AT, Q.setFromAxisAngle(UP, root.rotation.y), SIZE));
+        Q.setFromAxisAngle(UP, root.rotation.y);
+        // V_79: storm wind pulls the umbrella over, each one in its own time.
+        if (storm) Q.premultiply(LEAN.setFromAxisAngle(WIND_AXIS, 0.42 + Math.sin(this.w.elapsed * 5 + npc.index) * 0.16));
+        mesh.setMatrixAt(n, M.compose(AT, Q, SIZE));
         mesh.setColorAt(n, COLOR.set(UMBRELLA.colors[npc.index % UMBRELLA.colors.length]));
         n += 1;
       }
