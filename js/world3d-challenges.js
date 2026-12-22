@@ -2,12 +2,12 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {
   CHALLENGES, CHALLENGE_BY_ID, KINDS, STAR_MAX, cleanStars, gateYaw, newRun, settle, starTotal, starsFor, stepRun,
-} from './world3d-challenge-logic.js?v=80';
-import { badgeSprite } from './world3d-art.js?v=80';
-import { formatLap } from './world3d-trial-logic.js?v=80';
-import { earnCash } from './world3d-logic.js?v=80';
-import { loadJSON, saveJSON } from './storage.js?v=80';
-import * as audio from './audio.js?v=80';
+} from './world3d-challenge-logic.js?v=81';
+import { badgeSprite } from './world3d-art.js?v=81';
+import { formatLap } from './world3d-trial-logic.js?v=81';
+import { earnCash } from './world3d-logic.js?v=81';
+import { loadJSON, saveJSON } from './storage.js?v=81';
+import * as audio from './audio.js?v=81';
 
 const GATES_MAX = Math.max(...CHALLENGES.map((c) => c.gates.length));
 const M = new THREE.Matrix4();

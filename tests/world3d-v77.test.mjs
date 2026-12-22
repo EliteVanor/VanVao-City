@@ -2,9 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import * as C from '../js/world3d-challenge-logic.js?v=80';
-import { VEHICLE_SPECS, stepVehicle, isWaterPoint } from '../js/world3d-logic.js?v=80';
-import { VIETNAM_KARSTS } from '../js/world3d-vietnam-logic.js?v=80';
+import * as C from '../js/world3d-challenge-logic.js?v=81';
+import { VEHICLE_SPECS, stepVehicle, isWaterPoint } from '../js/world3d-logic.js?v=81';
+import { VIETNAM_KARSTS } from '../js/world3d-vietnam-logic.js?v=81';
 
 const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
