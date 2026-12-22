@@ -16,11 +16,12 @@
 - **Getting around:** parachute out of anything that flies, swim in the sea, warp to 8 landmarks from the MeoOS phone (`P`). Tap the map to **pin a destination**: a purple route follows the streets on the minimap (now a radar around you), a purple beam stands at the pin, and the whole co-op room sees it. Open the game each day for a **daily gift** (💵100, rising to 300 for a streak).
 - **Chill:** 8 fishing spots (20 fish, many only at night), 10 butterflies and fireflies, 5 pets that follow you, 4 scenic rides, 4 toys, fireworks, MeoGram photos with 4 filters, and 16 hidden lucky cats (+150💵 each, +3000💵 for all).
 - **Taxi shift:** no unlock needed. Carsick, late or thrill-seeking passengers rate your driving 1–5★ (a 5★ ride tips 80% more), and `J` brings your car to the nearest road.
+- **City bus:** 10 stops, from Saigon up to the night market and back. Ride for free and watch the city go by, or ask for the wheel at a stop: pick people up, drop them off, and earn more for a smooth drive.
 - **Fish that fight back:** pull while the fish is tired, let go while it surges, or the line snaps. Three rods, and a fish buyer on the beach who orders three fish a day.
 - **The city at night:** after dark people drift to the lantern street, Saigon and Hanoi, and a night market opens with 14 stalls, one dish each. Taxi passengers change with the hour too: the sleepy one hates the horn.
 - **Three-star challenges:** 4 ring courses in the sky for helicopters and planes, 4 buoy courses at sea for boats, one of them between the rocks of Hạ Long. Open MeoOS > Map and tap a course to pin its first gate.
 - **Easy to start:** five short steps show a new player around, and each pays. MeoOS > Đài > Dễ chịu has bigger words and buttons (up to 130%), a left-handed layout, less shake, auto gas, captions for sounds, and a calm mode (no police, no damage).
-- **City book:** 53 goals in 146 steps, from driving and fishing to making a mess. Every step pays cash, and finished goals give titles to wear, which also sign your MeoGram photos.
+- **City book:** 55 goals in 151 steps, from driving and fishing to making a mess. Every step pays cash, and finished goals give titles to wear, which also sign your MeoGram photos.
 - **Photo album:** 25 pictures to take: 14 famous places and 11 moments (a rainbow, a lightning bolt, a lucky cat, a burning car). The viewfinder tells you when the angle is right, and each picture pays.
 - **People with something to say:** passers-by talk about the weather, the hour, the district and you. When it rains, umbrellas open and everyone without one hurries.
 - **Goals:** find 3 prizes (the third on the hotel roof plays a full-screen video) to unlock 5 endless mission types with streak bonuses.

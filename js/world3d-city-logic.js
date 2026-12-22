@@ -1,4 +1,4 @@
-import { rewardOpensCinema } from './game-logic.js?v=79';
+import { rewardOpensCinema } from './game-logic.js?v=80';
 // Mèowami city layout rules (V_16): which way each building faces, where its door is,
 // its collision walls, civic stations and NPC jobs. Pure data and math: no DOM, no THREE.
 //
@@ -434,6 +434,7 @@ export const TRAFFIC_LOOP_CENTERS = {
   saigonLoop: [[0, 336], [112, 336], [112, 448], [0, 448]],
   heritageLoop: [[-112, 224], [0, 224], [0, 448], [-112, 448]],
   coastalSouthLoop: [[112, 224], [168, 224], [168, 448], [112, 448]],
+  busLoop: [[112, 448], [0, 448], [0, -112], [112, -112]], // V_80: the bus line, from Sài Gòn to the night market and back
 };
 
 /** How far right of the road centre each kind of vehicle drives (roads are 16 m wide). */
