@@ -91,7 +91,7 @@ export class BusLine {
     w.toggleVehicle();
     w._ejectNpcDriver(bus, { silent: true });
     w.toggleVehicle(bus);
-    if (w.inCar === bus) w.cb.onToast?.('🚌 Bác tài: "Lái giùm nha, tui đi uống cà phê!" Ghé vòng xanh ở mỗi trạm để đón khách.');
+    if (w.inCar === bus) w.cb.onToast?.(`🚌 Bác tài: "Lái giùm nha, tui đi uống cà phê!"${this._taxiBusy() ? '' : ' Ghé vòng xanh ở mỗi trạm để đón khách.'}`);
     return w.inCar === bus;
   }
 
@@ -172,10 +172,12 @@ export class BusLine {
     this.chip = `🚌 ${STOPS[i].name} · ${Math.round(metresTo(s, i) / 10) * 10} m`;
   }
 
+  /** A taxi shift or a taxi passenger on board keeps the bus shift off. A taxi job still waiting does not. */
+  _taxiBusy() { return Boolean(this.w.taxiShift || this.w.fare); }
+
   _drive(dt, s) {
     const { w, bus } = this;
-    const taxi = w.taxiShift || w.fare || w.taskState.activeTask?.type === 'taxi';
-    if (w.inCar !== bus || taxi) { if (this.shift) this._endShift(); return; }
+    if (w.inCar !== bus || this._taxiBusy()) { if (this.shift) this._endShift(); return; }
     const free = () => bus.seatsState.filter((o, i) => i >= 1 && (o == null || String(o).startsWith('bus-rider-'))).length;
     if (!this.shift) this.shift = startShift(s, free());
     const bay = STOPS[this.shift.next].bay;
