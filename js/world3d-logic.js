@@ -3,13 +3,14 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=81';
+import { BOOST } from './world3d-drift-logic.js?v=82';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=82';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=81';
+} from './world3d-city-logic.js?v=82';
 import {
   VIETNAM_WORLD_BOXES, VIETNAM_DISTRICTS, VIETNAM_PLATFORMS, VIETNAM_BUILDING_SPECS, resolveVietnamCollisions,
-} from './world3d-vietnam-logic.js?v=81';
+} from './world3d-vietnam-logic.js?v=82';
 
 export const WORLD = {
   minX: -320,
@@ -2671,8 +2672,10 @@ export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) 
   const drifting = Boolean(input.drift) && isGround && Math.abs(speed) > 6;
 
   const legacyBoost = typeof input.nitro === 'boolean' ? false : Boolean(input.boost);
-  const maxSpdMul = boosting ? 1.45 : (legacyBoost ? 1.28 : 1);
-  const accelMul = boosting ? 1.8 : (legacyBoost ? 1.35 : 1);
+  // V_82: the drift boost (`input.push`, 1 = none) lifts the top speed like nitro does. The stronger one counts, never both.
+  const push = isGround ? Math.max(1, Number(input.push) || 1) : 1;
+  const maxSpdMul = Math.max(push, boosting ? 1.45 : (legacyBoost ? 1.28 : 1));
+  const accelMul = Math.max(push > 1 ? BOOST.accel : 1, boosting ? 1.8 : (legacyBoost ? 1.35 : 1));
   const maxSpd = (car.maxSpeed || 26) * maxSpdMul;
   const accel = (car.accel || 22) * accelMul;
 
@@ -2687,7 +2690,7 @@ export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) 
     speed += accel * throttle * step;
   } else if (throttle < -0.05) {
     speed += accel * 0.85 * throttle * step;
-  } else if (boosting && speed >= 0) {
+  } else if ((boosting || push > 1) && speed >= 0) {
     speed += accel * 0.65 * step;
   } else {
     const drag = Math.min(Math.abs(speed), (kind === 'boat' ? 8 : kind === 'plane' ? 5 : 14) * step);
@@ -2773,6 +2776,25 @@ export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) 
     boosting,
     drifting,
   };
+}
+
+/**
+ * V_82 (out of world3d.js): the height of a ground car over `floorY`: up a ramp, through the air, down again.
+ * Returns { y, vy, grounded, fall } with `fall` the speed (m/s) of a landing in this frame, else 0.
+ */
+export function stepCarHeight(car, floorY, dt) {
+  const prevY = car.y || 0;
+  let vy = car.vy || 0;
+  if (floorY > prevY + 0.02) {
+    const climbRate = (floorY - prevY) / Math.max(dt, 0.016);
+    return { y: floorY, vy: Math.min(18, Math.max(vy, climbRate * 0.94)), grounded: true, fall: 0 };
+  }
+  if (prevY > floorY + 0.08 || vy > 0.25) {
+    vy -= 23 * dt;
+    const y = prevY + vy * dt;
+    return y <= floorY ? { y: floorY, vy: 0, grounded: true, fall: -vy } : { y, vy, grounded: false, fall: 0 };
+  }
+  return { y: floorY, vy: 0, grounded: true, fall: 0 };
 }
 
 /**
@@ -3092,7 +3114,7 @@ export function clampDt(dt, max = 0.05) {
 }
 
 // V_32: room codes live with the other co-op trust rules (one source of truth).
-export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=81';
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=82';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [

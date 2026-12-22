@@ -1,24 +1,24 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=81';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=81';
-import { loadJSON, saveJSON } from './storage.js?v=81';
-import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=81';
-import { loadFriendFace } from './face.js?v=81';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=81';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=81';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=81';
-import { Entrance } from './entrance.js?v=81';
-import { setBoil } from './crayon.js?v=81';
-import { loadRewards, RewardPopup } from './rewards.js?v=81';
-import { PrizeCinema } from './cinema.js?v=81';
-import { getBlob } from './storage.js?v=81';
-import * as audio from './audio.js?v=81';
-import { createComfortUi } from './comfort-ui.js?v=81';
-import { padWords } from './gamepad-logic.js?v=81';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=81';
-import { createArmory } from './world3d-armory.js?v=81';
-import { preloadWorld } from './preload.js?v=81';
+import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=82';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=82';
+import { loadJSON, saveJSON } from './storage.js?v=82';
+import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=82';
+import { loadFriendFace } from './face.js?v=82';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=82';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=82';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=82';
+import { Entrance } from './entrance.js?v=82';
+import { setBoil } from './crayon.js?v=82';
+import { loadRewards, RewardPopup } from './rewards.js?v=82';
+import { PrizeCinema } from './cinema.js?v=82';
+import { getBlob } from './storage.js?v=82';
+import * as audio from './audio.js?v=82';
+import { createComfortUi } from './comfort-ui.js?v=82';
+import { padWords } from './gamepad-logic.js?v=82';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=82';
+import { createArmory } from './world3d-armory.js?v=82';
+import { preloadWorld } from './preload.js?v=82';
 
 const $ = (id) => document.getElementById(id);
 
@@ -212,19 +212,19 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod, bmod, amod] = await Promise.all([
       friend,
-      import('./world3d.js?v=81'),
-      import('./world3d-logic.js?v=81'),
-      import('./world3d-events.js?v=81'),
-      import('./world3d-touch.js?v=81'),
-      import('./world3d-progress-logic.js?v=81'),
-      import('./world3d-album-logic.js?v=81'),
+      import('./world3d.js?v=82'),
+      import('./world3d-logic.js?v=82'),
+      import('./world3d-events.js?v=82'),
+      import('./world3d-touch.js?v=82'),
+      import('./world3d-progress-logic.js?v=82'),
+      import('./world3d-album-logic.js?v=82'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
     book3dMod = bmod;
     album3dMod = amod;
-    import('./world3d-room-actions-logic.js?v=81').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=82').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -351,14 +351,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=81')
+      import('./world3d-perf.js?v=82')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=81')
+      import('./world3d-touch-debug.js?v=82')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -495,20 +495,36 @@ function renderBeaconTravel() {
   if (empty) empty.hidden = count > 0;
 }
 
-/** V_77: the star courses on the map screen: a tap pins the start. */
+const COURSE_GROUPS = [['ring', '🛩️ Vòng trên trời'], ['buoy', '🚤 Đường biển'], ['speed', '📸 Bắn tốc độ'], ['jump', '🚀 Nhảy xa'], ['drift', '🌀 Vòng drift'], ['course', '🏁 Đua một vòng']];
+
+/** V_77: the star challenges on the map screen, folded by kind (V_82): a tap pins the start. */
 function renderCourses() {
   const box = $('w3d-courses');
   if (!box || !world3d?.challenges) return;
   const { stars, max, rows } = world3d.challenges.list();
   $('w3d-courses-head').textContent = `⭐ Thử thách (${stars}/${max} sao)`;
-  box.replaceChildren(...rows.map((r) => {
+  const open = new Set([...box.querySelectorAll('details[open]')].map((d) => d.dataset.kind));
+  const chip = (r) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'chip-sm';
     btn.dataset.course = r.id;
-    btn.setAttribute('aria-label', `${r.name}, ${r.stars} trên 3 sao. ${r.need}. Bấm để ghim cổng đầu.`);
-    btn.textContent = `${r.emoji} ${r.name} ${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)} ${r.best || `(3★: ${r.goal})`}`;
+    btn.setAttribute('aria-label', `${r.name}, ${r.stars} trên 3 sao. ${r.need}. Bấm để ghim điểm bắt đầu.`);
+    btn.textContent = `${r.name} ${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)} ${r.best || `(3★: ${r.goal})`}`;
     return btn;
+  };
+  box.replaceChildren(...COURSE_GROUPS.map(([kind, title]) => {
+    const list = rows.filter((r) => r.kind === kind);
+    const group = document.createElement('details');
+    group.dataset.kind = kind;
+    group.open = open.has(kind);
+    const head = document.createElement('summary');
+    head.textContent = `${title} · ${list.reduce((n, r) => n + r.stars, 0)}/${list.length * 3} ★`;
+    const chips = document.createElement('div');
+    chips.className = 'w3d-fast-travel';
+    chips.append(...list.map(chip));
+    group.append(head, chips);
+    return group;
   }));
 }
 $('w3d-courses').addEventListener('click', (e) => {
@@ -1859,7 +1875,7 @@ function showTrialChip(t) {
   const chip = $('w3d-trial-chip');
   if (!chip) return;
   if (!t) { chip.hidden = true; return; }
-  const text = `⏱️ ${t.time} · ${t.gate}/${t.gates}${t.best ? ` · 🏆 ${t.best}` : ''}`;
+  const text = t.text || `⏱️ ${t.time} · ${t.gate}/${t.gates}${t.best ? ` · 🏆 ${t.best}` : ''}`;
   if (chip.textContent !== text) chip.textContent = text;
   chip.hidden = false;
 }
@@ -1883,6 +1899,7 @@ function showDriftChip(d) {
   const ptsEl = $('w3d-drift-pts');
   if (mulEl && mulEl.textContent !== mul) mulEl.textContent = mul;
   if (ptsEl && ptsEl.textContent !== pts) ptsEl.textContent = pts;
+  chip.dataset.level = d.level || 0; // V_82: the boost charge
   chip.hidden = false;
 }
 

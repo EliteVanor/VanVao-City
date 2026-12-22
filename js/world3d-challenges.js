@@ -1,15 +1,16 @@
 // V_77: the star courses in the world: rings in the sky, buoys on the water. Rules: world3d-challenge-logic.js.
 import * as THREE from '../vendor/three.module.min.js';
 import {
-  CHALLENGES, CHALLENGE_BY_ID, KINDS, STAR_MAX, cleanStars, gateYaw, newRun, settle, starTotal, starsFor, stepRun,
-} from './world3d-challenge-logic.js?v=81';
-import { badgeSprite } from './world3d-art.js?v=81';
-import { formatLap } from './world3d-trial-logic.js?v=81';
-import { earnCash } from './world3d-logic.js?v=81';
-import { loadJSON, saveJSON } from './storage.js?v=81';
-import * as audio from './audio.js?v=81';
+  CHALLENGES, CHALLENGE_BY_ID, KINDS, RUN, STAR_MAX, cleanStars, formatResult, gateYaw, newRun, settle, starTotal, starsFor, stepRun,
+} from './world3d-challenge-logic.js?v=82';
+import { badgeSprite } from './world3d-art.js?v=82';
+import { formatLap } from './world3d-trial-logic.js?v=82';
+import { earnCash } from './world3d-logic.js?v=82';
+import { loadJSON, saveJSON } from './storage.js?v=82';
+import * as audio from './audio.js?v=82';
 
-const GATES_MAX = Math.max(...CHALLENGES.map((c) => c.gates.length));
+const COURSES = CHALLENGES.filter((c) => c.gates); // V_82: the road's challenges live in world3d-roads.js
+const GATES_MAX = Math.max(...COURSES.map((c) => c.gates.length));
 const M = new THREE.Matrix4();
 const Q = new THREE.Quaternion();
 const UP = new THREE.Vector3(0, 1, 0);
@@ -21,15 +22,8 @@ const LATER = '#ffffff';
 const START = { ring: '#4df5ff', buoy: '#ff7b54' };
 const BADGE_M = 260; // a start's badge shows within this distance
 
-/** Two buoys and a banner between them, for a gate 14 m wide. White: the instance colours it. */
-function buoyGeometry() {
-  const parts = [];
-  for (const x of [-7, 7]) {
-    parts.push(new THREE.CylinderGeometry(0.9, 1.1, 1, 10).translate(x, 0.4, 0));
-    parts.push(new THREE.ConeGeometry(0.75, 2.2, 10).translate(x, 2, 0));
-    parts.push(new THREE.CylinderGeometry(0.08, 0.08, 3.4, 5).translate(x, 4.6, 0));
-  }
-  parts.push(new THREE.BoxGeometry(14, 0.7, 0.1).translate(0, 6, 0));
+/** One geometry out of several (position and normal only). The parts are used up. */
+export function mergeParts(parts) {
   const pos = [];
   const nor = [];
   for (const part of parts) {
@@ -43,6 +37,18 @@ function buoyGeometry() {
   out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   return out;
+}
+
+/** Two buoys and a banner between them, for a gate 14 m wide. White: the instance colours it. */
+function buoyGeometry() {
+  const parts = [];
+  for (const x of [-7, 7]) {
+    parts.push(new THREE.CylinderGeometry(0.9, 1.1, 1, 10).translate(x, 0.4, 0));
+    parts.push(new THREE.ConeGeometry(0.75, 2.2, 10).translate(x, 2, 0));
+    parts.push(new THREE.CylinderGeometry(0.08, 0.08, 3.4, 5).translate(x, 4.6, 0));
+  }
+  parts.push(new THREE.BoxGeometry(14, 0.7, 0.1).translate(0, 6, 0));
+  return mergeParts(parts);
 }
 
 export class StarCourses {
@@ -65,7 +71,7 @@ export class StarCourses {
       this.starts[kind] = starts;
       this.gates[kind] = this._instances(geo[kind], GATES_MAX, 0.9);
     }
-    this.badges = CHALLENGES.map((c) => {
+    this.badges = COURSES.map((c) => {
       const b = badgeSprite(KINDS[c.kind].emoji, { bg: '#fff3c4', size: 3.4, fontSize: 42 });
       b.position.set(c.gates[0].x, c.gates[0].y + (c.kind === 'ring' ? 11 : 9), c.gates[0].z);
       b.visible = false;
@@ -103,17 +109,17 @@ export class StarCourses {
       max: STAR_MAX,
       rows: CHALLENGES.map((c) => ({
         id: c.id, name: c.name, emoji: KINDS[c.kind].emoji, need: KINDS[c.kind].need, x: c.x, z: c.z,
-        stars: starsFor(c, this.best.get(c.id)), best: this.best.has(c.id) ? formatLap(this.best.get(c.id)) : null, goal: formatLap(c.goals[2]),
+        kind: c.kind, stars: starsFor(c, this.best.get(c.id)), best: this.best.has(c.id) ? formatResult(c, this.best.get(c.id)) : null, goal: formatResult(c, c.goals[2]),
       })),
     };
   }
 
-  /** Pin a course's start on the map. */
+  /** Pin a challenge's start on the map. */
   pin(id) {
     const c = CHALLENGE_BY_ID.get(id);
     if (!c) return false;
     this.w.pinPlace({ x: c.x, z: c.z });
-    this.w.cb.onToast?.(`${KINDS[c.kind].emoji} ${c.name}: ${KINDS[c.kind].need} qua cổng đầu tiên`);
+    this.w.cb.onToast?.(`${KINDS[c.kind].emoji} ${c.name}: ${KINDS[c.kind].need}${c.gates || c.kind === 'course' ? ' qua vạch đầu tiên' : ''}`);
     return true;
   }
 
@@ -148,31 +154,48 @@ export class StarCourses {
   }
 
   _finish(c, time) {
-    const w = this.w;
     const old = this.best.get(c.id);
-    const res = settle(c, time, old);
-    this.best.set(c.id, res.best);
-    saveJSON('w3d-stars', Object.fromEntries(this.best));
-    w.cash = earnCash(w.cash, res.cash);
-    saveJSON('w3d-cash', w.cash);
-    w.note('stars', starTotal(this.best));
-    w.note('courses');
-    if (res.gained) w.fireConfetti();
-    audio.play(res.gained || res.record ? 'stunt' : 'taskDone');
+    const res = this.award(c, time);
+    this.w.note('courses');
+    this.banner(c, time, old, res, res.cash);
+  }
+
+  /** V_82: settle any challenge, save it, pay it. `again` is the pay without a new star. */
+  award(c, value, again = RUN.againCash) {
+    const w = this.w;
+    const res = settle(c, value, this.best.get(c.id), again);
+    if (res.record) {
+      this.best.set(c.id, res.best);
+      saveJSON('w3d-stars', Object.fromEntries(this.best));
+    }
+    if (res.cash) {
+      w.cash = earnCash(w.cash, res.cash);
+      saveJSON('w3d-cash', w.cash);
+    }
+    if (res.gained) {
+      w.note('stars', starTotal(this.best));
+      w.fireConfetti();
+    }
+    return res;
+  }
+
+  /** The star banner for a result just settled. */
+  banner(c, value, old, res, cash, { quiet = false } = {}) {
+    if (!quiet) audio.play(res.gained || res.record ? 'stunt' : 'taskDone');
     const next = c.goals[res.stars];
-    w.cb.onStuntJump?.({
+    this.w.cb.onStuntJump?.({
       title: `${'⭐'.repeat(res.stars)}${'☆'.repeat(3 - res.stars)} ${c.name}`,
-      statsText: `${formatLap(time)}${old && res.record ? ' • kỷ lục mới' : ''}${next ? ` • sao tới: ${formatLap(next)}` : ''} • +💵 ${res.cash}`,
-      reward: res.cash,
+      statsText: `${formatResult(c, value)}${old && res.record ? ' • kỷ lục mới' : ''}${next ? ` • sao tới: ${formatResult(c, next)}` : ''}${cash ? ` • +💵 ${cash}` : ''}`,
+      reward: cash,
     });
-    w._emitHud();
+    this.w._emitHud();
   }
 
   _draw() {
     const c = this.active;
     const key = c ? `${c.id}|${this.run.next}` : '';
     const p = this.w.player;
-    CHALLENGES.forEach((q, i) => { this.badges[i].visible = !c && Math.hypot(q.x - p.x, q.z - p.z) < BADGE_M; });
+    COURSES.forEach((q, i) => { this.badges[i].visible = !c && Math.hypot(q.x - p.x, q.z - p.z) < BADGE_M; });
     if (key === this._gatesFor) return;
     this._gatesFor = key;
     for (const kind of Object.keys(this.gates)) {
