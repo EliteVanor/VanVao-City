@@ -6,6 +6,6 @@ set -e
 cd "$(dirname "$0")/.."
 rm -rf dist
 mkdir dist
-cp index.html _headers dist/
+cp index.html manifest.webmanifest _headers dist/
 cp -R css js assets vendor dist/
 echo "dist ready: $(find dist -type f | wc -l) files"

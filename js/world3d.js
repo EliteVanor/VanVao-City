@@ -8,19 +8,23 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=77';
-import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=77';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=77';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=77';
-import { Combat } from './world3d-combat.js?v=77';
-import { Wrecks } from './world3d-wreck.js?v=77';
-import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=77';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=77';
-import { SKINS } from './bodies.js?v=77';
-import { loadJSON, saveJSON } from './storage.js?v=77';
-import { shoulderOffset, lineOfSight } from './world3d-aim-logic.js?v=77';
-import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=77';
-import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=77';
+import { freezeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=78';
+import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=78';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=78';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=78';
+import { Combat } from './world3d-combat.js?v=78';
+import { Wrecks } from './world3d-wreck.js?v=78';
+import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=78';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=78';
+import { SKINS } from './bodies.js?v=78';
+import { loadJSON, saveJSON } from './storage.js?v=78';
+import { cleanSettings, shakeMul, autoGas, BUZZ } from './settings-logic.js?v=78';
+import { padWords } from './gamepad-logic.js?v=78';
+import { PadControls } from './world3d-pad.js?v=78';
+import { FirstGuide } from './world3d-guide.js?v=78';
+import { shoulderOffset, lineOfSight } from './world3d-aim-logic.js?v=78';
+import { TRIAL_COURSE, trialStart, stepTrial, trialPoint, trialLegs, trialResult, ghostAt, cleanTrialSave, formatLap } from './world3d-trial-logic.js?v=78';
+import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=78';
 import {
   WORLD, DISTRICTS, BUILDINGS, SHOPS, HOTEL_PLATFORMS, STUNT_RAMPS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES,
   INTERIOR_THEMES, STREET_NPC_NAMES,
@@ -35,21 +39,21 @@ import {
   pickNpcFaceVariant, PARACHUTE_SHAPE, parachuteRiserAnchors, DETAIL_CULL, isDetailInRange, isVehicleInRange, BUILDING_LOD, fogForDevice, PHONE_VIEW, createAdaptiveRes, stepAdaptiveRes, restFrameMs, renderProfile, isInkInRange, INDOOR_CAMERA, roomViewClear,
   buildPropGrid, resolvePropCollisions, viewBlockingProps, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, goalBearingDeg,
   remotePose, swimPose, chutePose, kneeBend, SEAT_FIT, seatedRootY, lyingRoot, LIE_FIT,
-} from './world3d-logic.js?v=77';
+} from './world3d-logic.js?v=78';
 import {
   doorPoint, exitPose, bayParkingSpots, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema,
   trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved, roadSegments,
-} from './world3d-city-logic.js?v=77';
+} from './world3d-city-logic.js?v=78';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=77';
+} from './world3d-tasks.js?v=78';
 import {
   TOY_ITEMS, getToyItem, createToyState, selectToy, triggerToy, stepToyState,
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall, SOCCER_GOAL_REWARD, EVENT_CONFIG,
-} from './world3d-events.js?v=77';
+} from './world3d-events.js?v=78';
 import {
   crayonTexture, crayonMat, addInkOutline, badgeSprite,
   buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D, buildVehicle3D, buildNpc3D, preloadNpcFaces,
@@ -65,42 +69,42 @@ import {
   buildDanceRing3D, buildBoombox3D, buildWaterBalloon3D, buildSplashBurst3D,
   buildHoverSkate3D, buildSoccerBall3D,
   paintCrayonLayer,
-} from './world3d-art.js?v=77';
-import { WorldMultiplayer } from './world3d-mp.js?v=77';
-import { moodForTask, moodById, honkFare, createFare, stepFare, settleFare, fareChipText, logFare, cleanFareLog, FARE, VALET, canValet, valetSpot } from './world3d-ride-logic.js?v=77';
-import { setupCrayonArray } from './world3d-crayon-array.js?v=77';
-import { CityBook } from './world3d-progress.js?v=77';
-import { PhotoAlbum } from './world3d-album.js?v=77';
-import { Angler } from './world3d-fishing.js?v=77';
-import { FISHMONGER } from './world3d-fishing-logic.js?v=77';
-import { StreetPeople } from './world3d-people.js?v=77';
-import { CityNight } from './world3d-night.js?v=77';
-import { StarCourses } from './world3d-challenges.js?v=77';
-import { CHALLENGES, starsFor } from './world3d-challenge-logic.js?v=77';
-import { MARKET } from './world3d-night-logic.js?v=77';
-import { rainPace, wrapBubble } from './world3d-talk-logic.js?v=77';
-import { mapToWorld, pinTap, pinReached, planRoute, nearestRoadPoint, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=77';
-import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES, cleanAccessory } from './world3d-mp-logic.js?v=77';
-import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=77';
-import { packWeather, packEvent, packBall, sharesEventReward, nearestPlayer, wantedTarget, friendKicker, WORLD_SYNC } from './world3d-worldsync-logic.js?v=77';
-import { theftStars, theftStarsToAdd, helisFor, stationCarsFor, pickStationCars, stepHeliChase, WANTED_MAX, CHASE, chaseAim, mayRam, advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, pushApart, slotBehind, assignSlots, separateCars, doorLocked, chaseAvoid, targetAirborne, holdAim, homeAim } from './world3d-police-logic.js?v=77';
-import { startBoarding, stepBoarding, boardingProgress, ejectDue, boardPose } from './world3d-board-logic.js?v=77';
-import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=77';
-import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=77';
-import * as audio from './audio.js?v=77';
-import { buildOutsideVista3D } from './world3d-outside.js?v=77';
-import { buildVietnamWorld3D } from './world3d-vietnam.js?v=77';
-import { isInVietnamLandmark, VIETNAM_KARSTS, VIETNAM_PRECINCT_NPCS, resolveVietnamCollisions } from './world3d-vietnam-logic.js?v=77';
+} from './world3d-art.js?v=78';
+import { WorldMultiplayer } from './world3d-mp.js?v=78';
+import { moodForTask, moodById, honkFare, createFare, stepFare, settleFare, fareChipText, logFare, cleanFareLog, FARE, VALET, canValet, valetSpot } from './world3d-ride-logic.js?v=78';
+import { setupCrayonArray } from './world3d-crayon-array.js?v=78';
+import { CityBook } from './world3d-progress.js?v=78';
+import { PhotoAlbum } from './world3d-album.js?v=78';
+import { Angler } from './world3d-fishing.js?v=78';
+import { FISHMONGER } from './world3d-fishing-logic.js?v=78';
+import { StreetPeople } from './world3d-people.js?v=78';
+import { CityNight } from './world3d-night.js?v=78';
+import { StarCourses } from './world3d-challenges.js?v=78';
+import { CHALLENGES, starsFor } from './world3d-challenge-logic.js?v=78';
+import { MARKET } from './world3d-night-logic.js?v=78';
+import { rainPace, wrapBubble } from './world3d-talk-logic.js?v=78';
+import { mapToWorld, pinTap, pinReached, planRoute, nearestRoadPoint, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=78';
+import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES, cleanAccessory } from './world3d-mp-logic.js?v=78';
+import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad } from './world3d-crowd-logic.js?v=78';
+import { packWeather, packEvent, packBall, sharesEventReward, nearestPlayer, wantedTarget, friendKicker, WORLD_SYNC } from './world3d-worldsync-logic.js?v=78';
+import { theftStars, theftStarsToAdd, helisFor, stationCarsFor, pickStationCars, stepHeliChase, WANTED_MAX, CHASE, chaseAim, mayRam, advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, pushApart, slotBehind, assignSlots, separateCars, doorLocked, chaseAvoid, targetAirborne, holdAim, homeAim } from './world3d-police-logic.js?v=78';
+import { startBoarding, stepBoarding, boardingProgress, ejectDue, boardPose } from './world3d-board-logic.js?v=78';
+import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=78';
+import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, wreckChange, lightOffset, lightsAt, seatTaken, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=78';
+import * as audio from './audio.js?v=78';
+import { buildOutsideVista3D } from './world3d-outside.js?v=78';
+import { buildVietnamWorld3D } from './world3d-vietnam.js?v=78';
+import { isInVietnamLandmark, VIETNAM_KARSTS, VIETNAM_PRECINCT_NPCS, resolveVietnamCollisions } from './world3d-vietnam-logic.js?v=78';
 import {
   REGION_BEACONS, REGION_THEMES, getRegionTheme, stepRegionMix, blendRegionAtmosphere,
   cleanUnlockedBeacons, activateRegionBeacon, findNearestBeacon, stepRegionBanner, beaconTravelSpot, beaconTravelList,
-} from './world3d-regions-logic.js?v=77';
-import { buildRegionWorld3D } from './world3d-regions.js?v=77';
+} from './world3d-regions-logic.js?v=78';
+import { buildRegionWorld3D } from './world3d-regions.js?v=78';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=77';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=77';
+} from './world3d-weather-logic.js?v=78';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=78';
 import {
   FISHING_SPOTS, createFishingState, findNearestFishingSpot, castFishingLine,
   cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -109,21 +113,21 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordFirework, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=77';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=77';
+} from './world3d-activities-logic.js?v=78';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=78';
 import {
   ROOM, buildingFloorLayout, buildingFloorCount,
   floorRoomId, resolveInteriorMove, PLAYER_RADIUS,
-} from './world3d-interior-logic.js?v=77';
+} from './world3d-interior-logic.js?v=78';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=77';
+} from './world3d-room-actions-logic.js?v=78';
 import {
   buildingExteriorSeats, propSeatsFor, streetCafeSeats, landmarkWorldSeats,
   createWorldSpotGrid, queryWorldSpotGrid,
-} from './world3d-seats-logic.js?v=77';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=77';
+} from './world3d-seats-logic.js?v=78';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=78';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -469,6 +473,8 @@ export class World3D {
 
     this.collection = createCollectionState(loadJSON('w3d-collection', null));
     this.book = new CityBook(this);
+    this.guide = new FirstGuide(this); // V_78
+    this.comfort = cleanSettings(loadJSON('comfort', null), { reducedMotion: Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) });
     this.album = new PhotoAlbum(this);
     this.fishingState = createFishingState();
     this.critters = spawnCritters(initPal.mode);
@@ -488,6 +494,7 @@ export class World3D {
     this._initMultiplayer();
     this.mp.hostPvpPref = loadJSON('w3d-pvp', false) === true;
     this._bindEvents();
+    this.pad = new PadControls(this, this._life.signal); // V_78
   }
 
   getWorldAnchorPos() {
@@ -2227,7 +2234,7 @@ export class World3D {
     const el = t?.closest ? t : null;
     return classifyTouchTarget({
       canvas,
-      stick: canvas ? inStickArea({ x: e.clientX, zoneRight: this.cb.stickZoneRight?.() || 0, viewW: window.innerWidth }) : Boolean(el?.closest('#w3d-joy-zone')),
+      stick: canvas ? inStickArea({ x: e.clientX, zoneRight: this.cb.stickZoneRight?.() || 0, viewW: window.innerWidth, side: this.comfort.side }) : Boolean(el?.closest('#w3d-joy-zone')),
       owned: Boolean(el?.closest('.w3d-steer-wheel, .w3d-steer-stick, .w3d-scope-slider, [data-hold]:not([data-look])')),
       hold: Boolean(el?.closest('[data-hold]')),
       button: Boolean(el?.closest('button, input, select, [role="slider"]')),
@@ -2669,6 +2676,7 @@ export class World3D {
       viewPitch: 0,
     };
     this._lastRidePose = null;
+    this.note('scenic', ride.id);
     audio.play('rideBell');
     this._syncLocalPlayerVisibility();
     this.cb.onToast?.(`${ride.emoji} Đang trải nghiệm ${ride.name}! ${this._ctl('Kéo chuột xoay 360° • F để xuống', 'Vuốt để xoay 360° • Chạm 🚪 để xuống')}`);
@@ -2822,16 +2830,19 @@ export class World3D {
     return group;
   }
 
+  _placePinMarker(at) {
+    const y = getGroundHeight(at.x, 200, at.z, PLATFORMS);
+    this.pinGroup.position.set(at.x, Number.isFinite(y) ? y : 0, at.z);
+  }
+
   /** V_43: set the pin at a world point, or clear it with null. */
   setPin(point) {
     this.pin = point ? { x: point.x, z: point.z } : null;
     this._pinPlan = null;
     this._pinRoute = null;
-    if (this.pin) {
-      const y = getGroundHeight(this.pin.x, 200, this.pin.z, PLATFORMS);
-      this.pinGroup.position.set(this.pin.x, Number.isFinite(y) ? y : 0, this.pin.z);
-    }
-    this.pinGroup.visible = Boolean(this.pin);
+    const marked = this.pin || this.guide.place;
+    if (marked) this._placePinMarker(marked);
+    this.pinGroup.visible = Boolean(marked);
     this._stepPin(true);
     this._emitHud();
   }
@@ -2866,7 +2877,8 @@ export class World3D {
     }
     const ring = this.challenges.nextGate();
     if (ring) return { kind: 'trial', x: ring.x, z: ring.z };
-    if (this.pin) return { kind: 'pin', x: this.pin.x, z: this.pin.z };
+    const spot = this.pin || this.guide.place; // V_78: the guide's ring is a pin the player did not set
+    if (spot) return { kind: 'pin', x: spot.x, z: spot.z };
     const g = pickGoal(this.prizes, this.taskState.activeTask, ref.x, ref.z);
     return g ? { kind: g.kind, x: g.x, z: g.z } : null;
   }
@@ -2876,7 +2888,8 @@ export class World3D {
     if (this.pin && !this.activeDoorBuilding && pinReached(this.pin, ref.x, ref.z)) {
       this.pin = null;
       this._pinRoute = null;
-      this.pinGroup.visible = false;
+      if (this.guide.place) this._placePinMarker(this.guide.place);
+      this.pinGroup.visible = Boolean(this.guide.place);
       audio.play('ding');
       this.cb.onToast?.('📍 Đã tới điểm ghim!');
       this._emitHud();
@@ -2897,7 +2910,7 @@ export class World3D {
       this._pinPlan = { fx: ref.x, fz: ref.z, at: this.elapsed };
       this._navKey = key;
     }
-    if (!this.pin) return;
+    if (!this.pin && !this.guide.place) return;
     const { ring, label } = this.pinGroup.userData;
     const pulse = 1 + Math.sin(this.elapsed * 4) * 0.08;
     ring.scale.set(pulse, pulse, pulse);
@@ -3639,9 +3652,107 @@ export class World3D {
     this.buffs.speed = Math.max(this.buffs.speed, 12);
     audio.play('pickup');
     this._showLocalBubble('🧋 Ngon xỉu! ⚡12s');
+    this.guide.snack();
+    this.note('snacks');
     this.cb.onToast?.('🧋 Mua trà sữa vỉa hè (-💵 15) — Chạy nhanh 12s!');
     this._emitHud();
     return true;
+  }
+
+  /** The one action key (F, the pad's X): the nearest thing to do, in this order. */
+  pressAction() {
+    if (this.activeDoorBuilding && this.interiorState) {
+      const npcPos = this.interiorState.npcPos || { x: 0, z: -2.0 };
+      const exitPos = this.interiorState.exitPos || { x: 0, z: 5.4 };
+      const nearNpc = Math.hypot(this.player.x - npcPos.x, this.player.z - npcPos.z) <= 3.8;
+      if (this.timingGame || this.roomSeat || this._nearRoomSpot) {
+        this.roomAction();
+      } else if (nearNpc) {
+        this.cb.onOpenShop?.(getBuildingInteraction(this.activeDoorBuilding.id));
+      } else if (this.player.z >= exitPos.z - 1.5) {
+        this.exitDoorBuilding();
+      } else {
+        this.cb.onToast?.('🚶 Lại gần quầy nói chuyện hoặc ra thảm xanh để rời phòng!');
+      }
+      return;
+    }
+
+    if (this.fishingState.phase !== 'idle') {
+      this.reelFishing();
+      return;
+    }
+
+    if (this.activeRide) {
+      this.exitScenicRide();
+      return;
+    }
+
+    if (!this.inCar && !this.ridingCar && !this.ridingPeerId) {
+      if (this.roomSeat) {
+        this.standUp();
+        return;
+      }
+      if (this.nearVendor()) {
+        this.cb.onOpenShop?.(this.vendorInteraction());
+        return;
+      }
+      const nearShop = findNearestShop(this.player.x, this.player.z, this.player.y);
+      if (this._nearRoomSpot?.type === 'stairs') {
+        const stairD = Math.hypot(this._nearRoomSpot.x - this.player.x, this._nearRoomSpot.z - this.player.z);
+        const shopD = nearShop?.workerPos
+          ? Math.hypot(nearShop.workerPos.x - this.player.x, nearShop.workerPos.z - this.player.z)
+          : Infinity;
+        if (stairD < shopD) {
+          this.roomAction();
+          return;
+        }
+      }
+      if (nearShop) {
+        this.cb.onOpenShop?.(getBuildingInteraction(nearShop.id) || nearShop);
+        return;
+      }
+      const nearDoor = findNearestDoorBuilding(this.player.x, this.player.z, this.player.y);
+      if (nearDoor) {
+        this.enterDoorBuilding(nearDoor);
+        return;
+      }
+      const nearCar = findNearestCar(this.player.x, this.player.z, this.cars, PLAYER_RULES.enterCarRadius, this.player.y);
+      if (nearCar) {
+        this.useVehicle();
+        return;
+      }
+      const nearRide = findNearestScenicRide(this.player.x, this.player.z, this.player.y || 0);
+      if (nearRide) {
+        this.boardScenicRide(nearRide.id);
+        return;
+      }
+      const nearFishingSpot = findNearestFishingSpot(this.player.x, this.player.z, this.player.y || 0);
+      if (nearFishingSpot) {
+        this.startFishing(nearFishingSpot);
+        return;
+      }
+      const nearCritter = findNearestCritter(this.player.x, this.player.z, this.player.y || 0, this.critters);
+      if (nearCritter) {
+        this.catchNearbyCritter();
+        return;
+      }
+      const nearFirework = Math.abs((this.player.y || 0) - (FIREWORK_STAND_POS.y || 0)) <= 4.0
+        && Math.hypot(this.player.x - FIREWORK_STAND_POS.x, this.player.z - FIREWORK_STAND_POS.z) <= 4.5;
+      if (nearFirework) {
+        this.launchFireworks(FIREWORK_STAND_POS);
+        return;
+      }
+      const nearKiosk = this.findNearestKiosk(this.player.x, this.player.z, this.player.y);
+      if (nearKiosk) {
+        this.buyStreetSnack();
+        return;
+      }
+      if (this._nearRoomSpot) {
+        this.roomAction();
+        return;
+      }
+    }
+    this.useVehicle();
   }
 
   _bindEvents() {
@@ -3666,98 +3777,7 @@ export class World3D {
       if (e.repeat) return;
       if (k === 'f') {
         e.preventDefault();
-        if (this.activeDoorBuilding && this.interiorState) {
-          const npcPos = this.interiorState.npcPos || { x: 0, z: -2.0 };
-          const exitPos = this.interiorState.exitPos || { x: 0, z: 5.4 };
-          const nearNpc = Math.hypot(this.player.x - npcPos.x, this.player.z - npcPos.z) <= 3.8;
-          if (this.timingGame || this.roomSeat || this._nearRoomSpot) {
-            this.roomAction();
-          } else if (nearNpc) {
-            this.cb.onOpenShop?.(getBuildingInteraction(this.activeDoorBuilding.id));
-          } else if (this.player.z >= exitPos.z - 1.5) {
-            this.exitDoorBuilding();
-          } else {
-            this.cb.onToast?.('🚶 Lại gần quầy nói chuyện hoặc ra thảm xanh để rời phòng!');
-          }
-          return;
-        }
-
-        if (this.fishingState.phase !== 'idle') {
-          this.reelFishing();
-          return;
-        }
-
-        if (this.activeRide) {
-          this.exitScenicRide();
-          return;
-        }
-
-        if (!this.inCar && !this.ridingCar && !this.ridingPeerId) {
-          if (this.roomSeat) {
-            this.standUp();
-            return;
-          }
-          if (this.nearVendor()) {
-            this.cb.onOpenShop?.(this.vendorInteraction());
-            return;
-          }
-          const nearShop = findNearestShop(this.player.x, this.player.z, this.player.y);
-          if (this._nearRoomSpot?.type === 'stairs') {
-            const stairD = Math.hypot(this._nearRoomSpot.x - this.player.x, this._nearRoomSpot.z - this.player.z);
-            const shopD = nearShop?.workerPos
-              ? Math.hypot(nearShop.workerPos.x - this.player.x, nearShop.workerPos.z - this.player.z)
-              : Infinity;
-            if (stairD < shopD) {
-              this.roomAction();
-              return;
-            }
-          }
-          if (nearShop) {
-            this.cb.onOpenShop?.(getBuildingInteraction(nearShop.id) || nearShop);
-            return;
-          }
-          const nearDoor = findNearestDoorBuilding(this.player.x, this.player.z, this.player.y);
-          if (nearDoor) {
-            this.enterDoorBuilding(nearDoor);
-            return;
-          }
-          const nearCar = findNearestCar(this.player.x, this.player.z, this.cars, PLAYER_RULES.enterCarRadius, this.player.y);
-          if (nearCar) {
-            this.useVehicle();
-            return;
-          }
-          const nearRide = findNearestScenicRide(this.player.x, this.player.z, this.player.y || 0);
-          if (nearRide) {
-            this.boardScenicRide(nearRide.id);
-            return;
-          }
-          const nearFishingSpot = findNearestFishingSpot(this.player.x, this.player.z, this.player.y || 0);
-          if (nearFishingSpot) {
-            this.startFishing(nearFishingSpot);
-            return;
-          }
-          const nearCritter = findNearestCritter(this.player.x, this.player.z, this.player.y || 0, this.critters);
-          if (nearCritter) {
-            this.catchNearbyCritter();
-            return;
-          }
-          const nearFirework = Math.abs((this.player.y || 0) - (FIREWORK_STAND_POS.y || 0)) <= 4.0
-            && Math.hypot(this.player.x - FIREWORK_STAND_POS.x, this.player.z - FIREWORK_STAND_POS.z) <= 4.5;
-          if (nearFirework) {
-            this.launchFireworks(FIREWORK_STAND_POS);
-            return;
-          }
-          const nearKiosk = this.findNearestKiosk(this.player.x, this.player.z, this.player.y);
-          if (nearKiosk) {
-            this.buyStreetSnack();
-            return;
-          }
-          if (this._nearRoomSpot) {
-            this.roomAction();
-            return;
-          }
-        }
-        this.useVehicle();
+        this.pressAction();
       } else if (k === 'g') {
         e.preventDefault();
         this.togglePassenger();
@@ -3785,6 +3805,8 @@ export class World3D {
     window.addEventListener('keydown', this._onKeyDown, { signal });
     const awake = () => { this._lastInputAt = performance.now(); }; // V_72: restFrameMs
     for (const type of ['keydown', 'pointerdown', 'pointermove', 'wheel']) window.addEventListener(type, awake, { capture: true, passive: true, signal });
+    // V_78: a key, a finger or the mouse button takes over from the controller.
+    for (const type of ['keydown', 'pointerdown']) window.addEventListener(type, () => this.pad?.release(), { capture: true, passive: true, signal });
     window.addEventListener('keyup', this._onKeyUp, { signal });
     window.addEventListener('blur', this._onBlur, { signal });
 
@@ -3921,7 +3943,26 @@ export class World3D {
 
   /** Pick the keyboard or the touch wording, so a phone never says "press F". */
   _ctl(keyText, touchText) {
+    if (this.pad?.using) return padWords(keyText);
     return this.cb.isTouchLayout?.() ? touchText : keyText;
+  }
+
+  /** V_78: comfort settings (js/settings-logic.js), saved. Returns what was really set. */
+  setComfort(patch) {
+    this.comfort = cleanSettings({ ...this.comfort, ...patch });
+    saveJSON('comfort', this.comfort);
+    if (this.comfort.calm && this.wanted.stars) this.wanted = { stars: 0, timer: 0 };
+    this._emitHud();
+    return this.comfort;
+  }
+
+  /** V_78: a short vibration (Android phones) and a rumble (controllers). `kind` is a key of BUZZ. */
+  buzz(kind) {
+    const ms = BUZZ.get(kind);
+    if (!ms || !this.comfort.buzz) return;
+    this.pad?.rumble(ms);
+    // Chrome logs an error when a page vibrates before the first tap.
+    if (this.cb.isTouchLayout?.() && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms);
   }
 
   setTouchMove(x, y) { this.touchMove.x = x; this.touchMove.y = y; }
@@ -4602,6 +4643,7 @@ export class World3D {
     });
     if (!spot) return no('🛣️ Gần đây không có đường, đi ra chỗ có đường nhé!');
     this._valetAt = this.elapsed;
+    this.note('valets');
     const puff = (x, z) => this._spawnPuff(x, 0.8, z, { color: '#fff7e8', vy: 1.8, scale: 1.6, life: 0.6 });
     puff(car.x, car.z);
     Object.assign(car, { x: spot.x, z: spot.z, y: 0, vy: 0, yaw: spot.yaw, speed: 0, grounded: true, drifting: false, boosting: false, braking: false, idleS: 0 });
@@ -5269,6 +5311,7 @@ export class World3D {
       const t0 = perf ? performance.now() : 0;
       try {
         perf?.beforeStep(dt, frameMs);
+        this.pad.poll(dt);
         // V_63 (tests only): `simSteps` runs several game steps per drawn frame, each of the normal
         // dt, so e2e waits on game time pass faster on swiftshader (a step is ~4 ms, a frame ~700 ms).
         const steps = this.simSteps > 1 ? Math.min(SIM_STEPS_MAX, Math.floor(this.simSteps)) : 1;
@@ -5361,23 +5404,31 @@ export class World3D {
     const down = this.keys.has('s') || this.keys.has('arrowdown');
     const left = this.keys.has('a') || this.keys.has('arrowleft');
     const right = this.keys.has('d') || this.keys.has('arrowright');
-    const forward = (up ? 1 : 0) - (down ? 1 : 0) - this.touchMove.y + this.touchDrive.throttle;
-    const strafe = (right ? 1 : 0) - (left ? 1 : 0) + this.touchMove.x + this.touchDrive.steer;
-    const climb = (this.keys.has(' ') ? 1 : 0) - (this.keys.has('shift') ? 1 : 0) + this.touchDrive.climb;
+    const pad = this.pad?.input();
+    let forward = (up ? 1 : 0) - (down ? 1 : 0) - this.touchMove.y + this.touchDrive.throttle + (pad?.forward || 0);
+    const strafe = (right ? 1 : 0) - (left ? 1 : 0) + this.touchMove.x + this.touchDrive.steer + (pad?.right || 0);
+    const climb = (this.keys.has(' ') ? 1 : 0) - (this.keys.has('shift') ? 1 : 0) + this.touchDrive.climb + (pad?.climb || 0);
     const isAir = Boolean(this.inCar && (this.inCar.kind === 'heli' || this.inCar.kind === 'plane'));
     const nitro = isAir
       ? (this.keys.has('n') || !!this.touchDrive.nitro)
       : (this.keys.has('shift') || this.keys.has('n') || !!this.touchDrive.nitro);
     const drift = isAir ? false : (this.keys.has(' ') || !!this.touchDrive.drift);
+    // V_78: auto gas (touch, on the ground or on water): the thumb only steers and brakes.
+    const auto = autoGas(this._autoGasHeld, {
+      on: this.comfort.autoGas && Boolean(this.inCar) && !isAir && !this.menuOpen && !pad && Boolean(this.cb.isTouchLayout?.()),
+      throttle: forward, steer: strafe, speed: this.inCar?.speed || 0,
+    });
+    this._autoGasHeld = auto.held;
+    forward = auto.throttle;
     return {
       forward: Math.max(-1, Math.min(1, forward)),
       right: Math.max(-1, Math.min(1, strafe)),
       climb: Math.max(-1, Math.min(1, climb)),
-      sprint: this.keys.has('shift') || this.touchSprint,
-      dive: this.keys.has('shift') || !!this.touchDive,
-      jump: this.keys.has(' ') || this.touchJump,
-      nitro,
-      drift,
+      sprint: this.keys.has('shift') || this.touchSprint || Boolean(pad?.sprint),
+      dive: this.keys.has('shift') || !!this.touchDive || Boolean(pad?.dive),
+      jump: this.keys.has(' ') || this.touchJump || Boolean(pad?.jump),
+      nitro: nitro || Boolean(pad?.nitro),
+      drift: drift || Boolean(pad?.drift),
     };
   }
 
@@ -5506,6 +5557,7 @@ export class World3D {
     this._stepRegions(dt);
     this._stepNetwork(dt);
     this.book.step(dt);
+    this.guide.tick(dt);
     this._stepCamera(dt);
     this.album.step(dt);
     this._stepHud(dt);
@@ -5656,7 +5708,8 @@ export class World3D {
       // V_53: only a real hit dents the engine; a speed drop alone (nitro released) is no crash.
       if (crashed) this.wrecks?.crash(car, speedBefore, car.speed);
       if (crashed) this._fareBump(speedBefore, car.speed);
-      if (crashed) this.shake(crashShake(Math.abs(speedBefore) - Math.abs(car.speed)));
+      const knock = crashed ? crashShake(Math.abs(speedBefore) - Math.abs(car.speed)) : 0;
+      if (knock) { this.shake(knock); this.buzz('crash'); }
       if (isGroundCar) this._stepDriftCombo(dt, car, crashed);
 
       // Smooth ramp climbing & airborne arc physics for ground vehicles on STUNT_RAMPS!
@@ -5901,6 +5954,7 @@ export class World3D {
   /** V_49: score the drift, bank it as cash when it ends, lose it on a crash. */
   _stepDriftCombo(dt, car, crashed) {
     const out = stepDriftCombo(this.driftCombo, { drifting: car.drifting, steer: this._steer, speed: car.speed, crashed }, dt);
+    if (out.st.mul > (this.driftCombo?.mul || 1)) this.buzz('drift');
     this.driftCombo = out.st;
     if (out.banked) {
       const b = out.banked;
@@ -6716,6 +6770,7 @@ export class World3D {
 
   /** V_70: a hit the passenger feels (only one that really costs speed). */
   _fareBump(before, after) {
+    if (Math.abs(before) - Math.abs(after) >= FARE.crashDropMps) this.book.smooth = 0; // V_78: the goal for a calm drive
     if (this.fare && Math.abs(before) - Math.abs(after) >= FARE.crashDropMps) this._fareCrash = true;
   }
 
@@ -6810,7 +6865,7 @@ export class World3D {
           this.cb.onToast?.(`${mood.emoji} ${mood.name}: "${mood.wish}" 📍 ${curTask.dropoff.landmark}`);
         } else if (curTask.type === 'secret_drop') {
           const targetStars = stepRes.wantedStars || curTask.wantedOnPickup || 2;
-          while (this.wanted.stars < targetStars) this._triggerWanted();
+          while (this.wanted.stars < targetStars && !this.comfort.calm) this._triggerWanted();
           this.cb.onToast?.(`🕶️ Đã lấy mật thư! Cắt đuôi cảnh sát giao tới ${curTask.dropoff.landmark}!`);
         } else {
           this.cb.onToast?.(`📦 Đã nhận hàng! Giao ngay tới ${curTask.dropoff.landmark}!`);
@@ -7397,6 +7452,7 @@ export class World3D {
       this.cb.onFight?.(this.fishingState.phase === 'fight' ? this.fishingState.fight : null);
       if (prevFishPhase === 'waiting' && this.fishingState.phase === 'bite') {
         audio.play('fishingBite');
+        this.buzz('bite');
         this._emitHud();
       } else if (prevFishPhase === 'bite' && this.fishingState.event === 'escaped') {
         audio.play('bonk');
@@ -7782,7 +7838,7 @@ export class World3D {
       const feelVeh = this.inCar && this.inCar.kind !== 'heli' && this.inCar.kind !== 'plane'
         && !this.photoMode && this.cameraMode !== 'firstperson' && !this.combat?.scoped ? this.inCar : null;
       this._speedFeel = feelVeh
-        ? speedFeel(feelVeh.speed, feelVeh.maxSpeed, { boosting: Boolean(feelVeh.boosting), reducedMotion: this._reducedMotion })
+        ? speedFeel(feelVeh.speed, feelVeh.maxSpeed, { boosting: Boolean(feelVeh.boosting), reducedMotion: this.comfort.shake !== 'full' })
         : null;
       const pitch = rig.pitch;
       // V_51: over the shoulder while a weapon is in hand on foot, so the centre crosshair clears
@@ -7930,6 +7986,7 @@ export class World3D {
   }
 
   _triggerWanted() {
+    if (this.comfort.calm) return; // V_78: calm mode has no police
     this.wanted = addWantedStar(this.wanted, WANTED_MAX); // V_59: up to 5 stars
     if (this.sirenCooldown <= 0) {
       audio.play('siren');
@@ -8139,8 +8196,8 @@ export class World3D {
     const gate = this.trial.running ? trialPoint(this.trial.next) : this.challenges.nextGate();
     const goal = gate
       ? { kind: 'trial', emoji: '⏱️', x: gate.x, z: gate.z }
-      : this.pin
-      ? { kind: 'pin', emoji: '📍', x: this.pin.x, z: this.pin.z }
+      : this.pin || this.guide.place
+      ? { kind: 'pin', emoji: '📍', x: (this.pin || this.guide.place).x, z: (this.pin || this.guide.place).z }
       : pickGoal(this.prizes, this.taskState.activeTask, refPos.x, refPos.z);
     if (!goal) return null;
     const dx = goal.x - refPos.x;
@@ -8548,7 +8605,7 @@ export class World3D {
 
   /** V_39: knock the camera (see CAMERA_SHAKE). Shots, hits, blasts and crashes call this. */
   shake(amount) {
-    this._trauma = addShake(this._trauma, amount);
+    this._trauma = addShake(this._trauma, amount * shakeMul(this.comfort));
   }
 
   _render() {
@@ -8558,7 +8615,7 @@ export class World3D {
     // V_39: the shake is laid on for the draw only, so the follow camera's lerp never sees it.
     const cam = this.camera;
     const sh = this._trauma > 0 && !this.photoMode
-      ? shakeOffset(this._trauma, this.elapsed, { reducedMotion: this._reducedMotion })
+      ? shakeOffset(this._trauma, this.elapsed, { reducedMotion: this.comfort.shake === 'off' })
       : null;
     if (sh && (sh.x || sh.roll)) {
       this._shakePos ||= new THREE.Vector3();

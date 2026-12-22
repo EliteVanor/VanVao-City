@@ -14,10 +14,11 @@ export const STATS = new Map(Object.entries({
   drive: sum, walk: sum, fly: sum, sail: sum, glide: sum, swim: sum, height: max,
   // driving
   drift: sum, driftBest: max, stunts: sum, jumpBest: max, laps: sum, courses: sum, stars: max, honks: sum, cars: set,
+  smooth: max, valets: sum,
   // work and money
   tasks: sum, fares: sum, fares5: sum, work: sum, games: sum, perfect: sum, events: sum, wallet: max, spent: sum,
   // finding things
-  districts: set, rooms: set, landmarks: max, beacons: max, luckyCats: max, fishKinds: max, critterKinds: max,
+  snacks: sum, scenic: set, districts: set, rooms: set, landmarks: max, beacons: max, luckyCats: max, fishKinds: max, critterKinds: max,
   fish: sum, fishBig: max, orders: sum, dishes: set, photos: sum, weathers: set,
   // fun and people
   album: max, goals: sum, balloons: sum, fireworks: sum, sits: sum, sleeps: sum, catVisits: sum, hats: set, friends: max, days: max,
@@ -54,6 +55,8 @@ export const GOALS = [
   { id: 'stunt', group: 'drive', icon: '🚀', name: 'Bánh không chạm đất', stat: 'stunts', steps: [1, 10, 50], cash: [50, 200, 500], title: 'Phi Công Xe Máy' },
   { id: 'jump', group: 'drive', icon: '📏', name: 'Nhảy xa', stat: 'jumpBest', steps: [15, 30, 45], cash: [100, 200, 400], unit: 'm' },
   { id: 'garage', group: 'drive', icon: '🔑', name: 'Xe nào cũng lái', stat: 'cars', steps: [3, 12, 30], cash: [100, 300, 800], title: 'Nhà Sưu Tầm Chìa Khóa' },
+  { id: 'smooth', group: 'drive', icon: '🍃', name: 'Êm như ru', stat: 'smooth', steps: [500, 2000, 6000], cash: [100, 250, 700], unit: 'km', title: 'Tay Lái Lụa' },
+  { id: 'valet', group: 'drive', icon: '📲', name: 'Xe ơi, ra đây!', stat: 'valets', steps: [1, 10], cash: [50, 200] },
   { id: 'laps', group: 'drive', icon: '🏁', name: 'Ôm cua Sân Đua', stat: 'laps', steps: [1, 10, 40], cash: [100, 250, 600] },
   { id: 'honk', group: 'drive', icon: '📯', name: 'Bóp còi cho vui', stat: 'honks', steps: [10, 100], cash: [50, 150] },
   { id: 'fly', group: 'drive', icon: '🚁', name: 'Đường hàng không', stat: 'fly', steps: [1000, 10000, 50000], cash: [100, 250, 600], unit: 'km' },
@@ -70,6 +73,8 @@ export const GOALS = [
   { id: 'fish-kinds', group: 'explore', icon: '🐟', name: 'Đủ loại cá', stat: 'fishKinds', steps: [3, 8, 14, 20], cash: [100, 200, 400, 1000], title: 'Ngư Ông Sáp Màu' },
   { id: 'stars', group: 'drive', icon: '⭐', name: 'Thợ săn sao', stat: 'stars', steps: [3, 12, 24], cash: [150, 500, 1500], title: 'Phi Công Ba Sao' },
   { id: 'market', group: 'explore', icon: '🏮', name: 'Ăn sập Chợ Đêm', stat: 'dishes', steps: [1, 6, 14], cash: [50, 200, 700], title: 'Trùm Ăn Đêm' },
+  { id: 'snacks', group: 'explore', icon: '🧋', name: 'Trà sữa vỉa hè', stat: 'snacks', steps: [1, 10, 40], cash: [50, 150, 400] },
+  { id: 'scenic', group: 'explore', icon: '🎡', name: 'Ngồi ngắm cảnh', stat: 'scenic', steps: [1, 4], cash: [50, 250] },
   { id: 'critters', group: 'explore', icon: '🦋', name: 'Nhà côn trùng học', stat: 'critterKinds', steps: [3, 6, 10], cash: [100, 200, 600] },
   // Làm ăn
   { id: 'tasks', group: 'work', icon: '📋', name: 'Việc gì cũng nhận', stat: 'tasks', steps: [1, 10, 50, 150], cash: [50, 200, 600, 1500], title: 'Siêu Nhân Chạy Việc' },

@@ -8,10 +8,10 @@ import {
   steerGrip, smoothSteer, STEER_FEEL, stepVehicle,
   addShake, stepShake, shakeOffset, blastShake, crashShake, CAMERA_SHAKE, SHAKE_KICK,
   BUILDING_LOD,
-} from '../js/world3d-logic.js?v=77';
-import { WEAPONS, shotKick, flinchPush, flinchLean, COMBAT_RULES, WEAPON_BY_ID } from '../js/world3d-combat-logic.js?v=77';
-import { trackRemote, predictRemote, stepRemote, REMOTE_SMOOTH } from '../js/world3d-mp-logic.js?v=77';
-import { warmShaders } from '../js/world3d-batch.js?v=77';
+} from '../js/world3d-logic.js?v=78';
+import { WEAPONS, shotKick, flinchPush, flinchLean, COMBAT_RULES, WEAPON_BY_ID } from '../js/world3d-combat-logic.js?v=78';
+import { trackRemote, predictRemote, stepRemote, REMOTE_SMOOTH } from '../js/world3d-mp-logic.js?v=78';
+import { warmShaders } from '../js/world3d-batch.js?v=78';
 
 const ROOT = new URL('../', import.meta.url);
 
@@ -252,7 +252,8 @@ test('V_39 the camera shake is laid on for the draw only and drains in _step', (
   const src = readFileSync(new URL('js/world3d.js', ROOT), 'utf8');
   assert.match(src, /if \(this\._trauma > 0\) this\._trauma = stepShake\(this\._trauma, dt\);/);
   assert.match(src, /cam\.quaternion\.copy\(this\._shakeQuat\);/);
-  assert.match(src, /if \(crashed\) this\.shake\(crashShake\(/);
+  assert.match(src, /const knock = crashed \? crashShake\(/); // V_78: one knock shakes the view and the phone
+  assert.match(src, /if \(knock\) \{ this\.shake\(knock\); this\.buzz\('crash'\); \}/);
   assert.match(src, /this\._steer = smoothSteer\(this\._steer \|\| 0, -inp\.right, dt\);/);
 });
 
@@ -278,7 +279,7 @@ test('V_39 every InstancedMesh that takes instance colours gets its colour buffe
 });
 
 test('V_39 the follow camera waits FOLLOW_RESUME_S after a touch look drag lifts', async () => {
-  const { cameraFollowPaused, FOLLOW_RESUME_S } = await import('../js/world3d-logic.js?v=77');
+  const { cameraFollowPaused, FOLLOW_RESUME_S } = await import('../js/world3d-logic.js?v=78');
   const base = { dragging: false, touch: true, lastDragMoveAt: 9, now: 10 };
   assert.equal(cameraFollowPaused(base), false, 'no drag ended: follows');
   assert.equal(cameraFollowPaused({ ...base, lastDragEndAt: 9.5 }), true, 'just lifted: waits');

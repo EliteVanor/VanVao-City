@@ -1,22 +1,24 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=77';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=77';
-import { loadJSON, saveJSON } from './storage.js?v=77';
-import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=77';
-import { loadFriendFace } from './face.js?v=77';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=77';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=77';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=77';
-import { Entrance } from './entrance.js?v=77';
-import { setBoil } from './crayon.js?v=77';
-import { loadRewards, RewardPopup } from './rewards.js?v=77';
-import { PrizeCinema } from './cinema.js?v=77';
-import { getBlob } from './storage.js?v=77';
-import * as audio from './audio.js?v=77';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=77';
-import { createArmory } from './world3d-armory.js?v=77';
-import { preloadWorld } from './preload.js?v=77';
+import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=78';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=78';
+import { loadJSON, saveJSON } from './storage.js?v=78';
+import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=78';
+import { loadFriendFace } from './face.js?v=78';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=78';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=78';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=78';
+import { Entrance } from './entrance.js?v=78';
+import { setBoil } from './crayon.js?v=78';
+import { loadRewards, RewardPopup } from './rewards.js?v=78';
+import { PrizeCinema } from './cinema.js?v=78';
+import { getBlob } from './storage.js?v=78';
+import * as audio from './audio.js?v=78';
+import { createComfortUi } from './comfort-ui.js?v=78';
+import { padWords } from './gamepad-logic.js?v=78';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=78';
+import { createArmory } from './world3d-armory.js?v=78';
+import { preloadWorld } from './preload.js?v=78';
 
 const $ = (id) => document.getElementById(id);
 
@@ -197,6 +199,7 @@ const wired3d = { phone: false, overlays: false };
 let launching3d = false;
 let logic3dMod = null;
 let events3dMod = null;
+let comfortUi = null; // V_78: js/comfort-ui.js
 let album3dMod = null; // V_73: js/world3d-album-logic.js, loaded with the world
 let book3dMod = null; // V_72: js/world3d-progress-logic.js, loaded with the world
 async function launch3dWorld(autoRoom = '') {
@@ -209,19 +212,19 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod, bmod, amod] = await Promise.all([
       friend,
-      import('./world3d.js?v=77'),
-      import('./world3d-logic.js?v=77'),
-      import('./world3d-events.js?v=77'),
-      import('./world3d-touch.js?v=77'),
-      import('./world3d-progress-logic.js?v=77'),
-      import('./world3d-album-logic.js?v=77'),
+      import('./world3d.js?v=78'),
+      import('./world3d-logic.js?v=78'),
+      import('./world3d-events.js?v=78'),
+      import('./world3d-touch.js?v=78'),
+      import('./world3d-progress-logic.js?v=78'),
+      import('./world3d-album-logic.js?v=78'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
     book3dMod = bmod;
     album3dMod = amod;
-    import('./world3d-room-actions-logic.js?v=77').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=78').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -230,6 +233,9 @@ async function launch3dWorld(autoRoom = '') {
         onPrize: (m) => (m.cinema ? playPrizeCinema(m) : popup.push(m)),
         onToast: (msg) => toast(msg),
         isTouchLayout: () => isTouchLayout,
+        onGuide: (g) => comfortUi?.onGuide(g), // V_78: first five minutes, controller
+        onPad: (on) => comfortUi?.onPad(on),
+        onPadMenu: (s, dt) => Boolean(comfortUi?.onPadMenu(s, dt)),
         stickZoneRight: () => touchCtrl?.stickZoneRight?.() || 0,
         stickHeld: () => Boolean(touchCtrl?.stickHeld?.()),
         onOpenShop: (interaction) => openShopModal(interaction),
@@ -284,6 +290,7 @@ async function launch3dWorld(autoRoom = '') {
         STEER_MODES,
         applySteerMode,
         getSteerMode: () => currentSteerMode,
+        getSide: () => world3d?.comfort.side,
         onOpenShop: () => {
           if (!currentNearShop) return false;
           openShopModal(currentNearShop);
@@ -322,6 +329,16 @@ async function launch3dWorld(autoRoom = '') {
         },
       });
       if (!wired3d.phone) { wire3dPhone(); wired3d.phone = true; }
+      comfortUi ||= createComfortUi({
+        $,
+        getWorld: () => world3d,
+        isTouchLayout: () => isTouchLayout,
+        setPhoneOpen: (on) => setPhoneOpenFn(on),
+        togglePhone: () => togglePhoneFn(),
+        exitPhoto: () => exitPhotoModeUI(),
+        closeWheel: () => toggleToyWheel(false),
+      });
+      comfortUi.apply();
       if (!wired3d.overlays) { wire3dInteractiveOverlays(); wired3d.overlays = true; }
       // V_31: only now is the world really built. A build that threw (no WebGL, lost GPU) used to
       // leave started3d true with world3d null, so every retry failed until a reload.
@@ -333,14 +350,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=77')
+      import('./world3d-perf.js?v=78')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=77')
+      import('./world3d-touch-debug.js?v=78')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -1120,6 +1137,8 @@ function syncPvpToggle(h) {
 
 function update3dHud(h) {
   lastHudSnap = h;
+  comfortUi?.onHud(h);
+  const touchWords = isTouchLayout && !comfortUi?.padOn; // V_78: a controller on a phone reads its own buttons
   syncWarpChips(h.peers);
   syncPvpToggle(h);
   currentNearShop = h.nearShop || null;
@@ -1240,7 +1259,7 @@ function update3dHud(h) {
     fishBar.classList.toggle('fight', currentFishingPhase === 'fight');
     const fishMsg = $('w3d-fish-msg');
     if (fishMsg && isFishing) {
-      fishMsg.textContent = currentFishingPhase === 'fight' ? (isTouchLayout ? '💪 Chạm để kéo, ❗ thì buông tay' : '💪 Bấm F để kéo, ❗ thì buông tay')
+      fishMsg.textContent = currentFishingPhase === 'fight' ? (touchWords ? '💪 Chạm để kéo, ❗ thì buông tay' : '💪 Bấm F để kéo, ❗ thì buông tay')
         : currentFishingPhase === 'bite'
         ? '❗ Cá cắn câu rồi! Giật ngay!'
         : `🎣 Đang thả câu${h.fishing?.spotName ? ` (${h.fishing.spotName})` : ''}...`;
@@ -1369,18 +1388,18 @@ function update3dHud(h) {
   } else if (isPassenger) {
     const rideLabel = h.ridingPeer || h.ridingCar || 'Xe bạn';
     prompt.hidden = false;
-    prompt.textContent = isTouchLayout
+    prompt.textContent = touchWords
       ? `🪑 Ngồi nhờ ${rideLabel} • Chạm 🚪 để xuống`
       : `🪑 Đang ngồi xe của ${rideLabel} • Bấm F để xuống`;
   } else if (h.inCar) {
     if (h.nearNpcForRide) {
       const npcName = typeof h.nearNpcForRide === 'string' ? h.nearNpcForRide : (h.nearNpcForRide.name || 'bạn');
       prompt.hidden = false;
-      prompt.textContent = isTouchLayout
+      prompt.textContent = touchWords
         ? `🪑 Chạm 🪑 để mời ${npcName} lên xe! • 🚪: Xuống`
         : `🪑 Bấm G để mời ${npcName} lên xe! • F: Xuống`;
     } else {
-      prompt.hidden = isTouchLayout;
+      prompt.hidden = touchWords;
       prompt.textContent = (h.vehicleKind === 'heli' || h.vehicleKind === 'plane')
         ? '✈️ Space: Bay lên • Shift: Hạ xuống • F: Xuống'
         : '🔥 Shift: Nitro • Space: Drift • C: Camera • F: Xuống xe';
@@ -1389,14 +1408,14 @@ function update3dHud(h) {
     prompt.hidden = true;
   } else if (currentRoomSeated) {
     prompt.hidden = false;
-    prompt.textContent = isTouchLayout ? '🧍 Chạm 🧍 hoặc kéo cần để đứng dậy' : '🧍 Bấm F hoặc đi để đứng dậy';
+    prompt.textContent = touchWords ? '🧍 Chạm 🧍 hoặc kéo cần để đứng dậy' : '🧍 Bấm F hoặc đi để đứng dậy';
   } else if (currentNearRoomSpot) {
     const what = currentNearRoomSpot.verb;
     prompt.hidden = false;
-    prompt.textContent = isTouchLayout ? `${currentNearRoomSpot.emoji} Chạm ${currentNearRoomSpot.emoji} để ${what}` : `${currentNearRoomSpot.emoji} Bấm F để ${what}`;
+    prompt.textContent = touchWords ? `${currentNearRoomSpot.emoji} Chạm ${currentNearRoomSpot.emoji} để ${what}` : `${currentNearRoomSpot.emoji} Bấm F để ${what}`;
   } else if (h.nearInteriorExit) {
     prompt.hidden = false;
-    prompt.textContent = isTouchLayout
+    prompt.textContent = touchWords
       ? '🚪 Chạm 🚪 hoặc đi vào thảm xanh để ra phố'
       : '🚪 Bấm F hoặc đi vào thảm xanh để ra phố';
   } else if (h.nearDoor && h.doorLocked) {
@@ -1406,46 +1425,46 @@ function update3dHud(h) {
   } else if (h.nearDoor) {
     const doorLabel = h.nearDoor.label || h.nearDoor.name || 'Tòa nhà';
     prompt.hidden = false;
-    prompt.textContent = isTouchLayout
+    prompt.textContent = touchWords
       ? `🚪 Chạm 🚪 để vào ${doorLabel}`
       : `🚪 Bấm F để vào ${doorLabel}`;
   } else if (h.nearShop) {
     prompt.hidden = false;
-    prompt.textContent = isTouchLayout
+    prompt.textContent = touchWords
       ? `🛍️ Chạm 🛍️ để gặp ${h.nearShop.workerName}`
       : `🛍️ Bấm F để nói chuyện với ${h.nearShop.workerName}`;
   } else if (h.nearPeerCar) {
     prompt.hidden = false;
-    prompt.textContent = isTouchLayout
+    prompt.textContent = touchWords
       ? `🪑 Chạm 🪑 để ngồi nhờ xe ${h.nearPeerCar}`
       : `🪑 Bấm G để ngồi nhờ xe ${h.nearPeerCar}`;
   } else if (h.nearCar) {
     const nearCarLabel = typeof h.nearCar === 'string' ? h.nearCar : 'xe';
     prompt.hidden = false;
-    prompt.textContent = isTouchLayout
+    prompt.textContent = touchWords
       ? `🚗 Chạm 🚗 để lái ${nearCarLabel}`
       : `🚗 Bấm F để lái ${nearCarLabel}`;
   } else if (h.nearRide) {
     const rideName = h.nearRide.name || 'Công trình ngắm cảnh';
     const rideEmoji = h.nearRide.emoji || '🎡';
     prompt.hidden = false;
-    prompt.textContent = isTouchLayout
+    prompt.textContent = touchWords
       ? `${rideEmoji} Chạm ${rideEmoji} để lên ${rideName}`
       : `${rideEmoji} Bấm F để lên ${rideName}`;
   } else if (h.nearFishingSpot) {
     prompt.hidden = false;
-    prompt.textContent = isTouchLayout
+    prompt.textContent = touchWords
       ? `🎣 Chạm 🎣 để câu cá tại ${h.nearFishingSpot.name}`
       : `🎣 Bấm F để câu cá tại ${h.nearFishingSpot.name}`;
   } else if (h.nearCritter) {
     const cEmoji = h.nearCritter.emoji || '🦋';
     prompt.hidden = false;
-    prompt.textContent = isTouchLayout
+    prompt.textContent = touchWords
       ? `${cEmoji} Chạm ${cEmoji} để bắt ${h.nearCritter.name}`
       : `${cEmoji} Bấm F để bắt ${h.nearCritter.name}`;
   } else if (h.nearFireworkStand) {
     prompt.hidden = false;
-    prompt.textContent = isTouchLayout
+    prompt.textContent = touchWords
       ? '🎆 Chạm 🎆 để bắn pháo hoa bãi biển!'
       : '🎆 Bấm F để bắn pháo hoa bãi biển!';
   } else if (h.nearBeacon) {
@@ -1453,18 +1472,19 @@ function update3dHud(h) {
     if (h.nearBeacon.unlocked) {
       prompt.textContent = `⚡ Trụ ${h.nearBeacon.name} đã kích hoạt • Mở điện thoại (P) > Map để dịch chuyển`;
     } else {
-      prompt.textContent = isTouchLayout
+      prompt.textContent = touchWords
         ? `⚡ Chạm ★ để kích hoạt Trụ ${h.nearBeacon.name} (+💵 120)`
         : `⚡ Bấm F để kích hoạt Trụ ${h.nearBeacon.name} (+💵 120)`;
     }
   } else if (h.nearKiosk) {
     prompt.hidden = false;
-    prompt.textContent = isTouchLayout
+    prompt.textContent = touchWords
       ? '🧋 Chạm 🧋 để mua trà sữa (-💵 15)'
       : '🧋 Bấm F để mua trà sữa vỉa hè (-💵 15)';
   } else {
     prompt.hidden = true;
   }
+  if (comfortUi?.padOn && !prompt.hidden) prompt.textContent = padWords(prompt.textContent);
 
   const hints = h.hints || [];
   // V_31: while the dock is closed the list is hidden, so distances and arrows (which change every
@@ -2664,4 +2684,4 @@ document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListen
 document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
 
 // For debugging and automated tests.
-window.__punchFace = { game, popup, settings, friend, entrance, getWorld3D: () => world3d };
+window.__punchFace = { game, popup, settings, friend, entrance, getWorld3D: () => world3d, applyComfort: () => comfortUi?.apply() };

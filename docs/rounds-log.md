@@ -2,6 +2,38 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Round 3 (Dec 22 2026): V_78, easy start
+
+**Built**
+
+- First five minutes: walk, get in the pink car, drive to the ring, buy a snack, open the phone. A chip, a moving hand on the real button and the purple ring show the way. Pays 💵 180 in total. Only an empty save sees it. It leaves after 90 s without progress.
+- Comfort settings (MeoOS > Đài > Dễ chịu): words and buttons at 100, 115 or 130%, left-handed layout, camera shake, calm mode, auto gas, phone vibration. The save code carries them.
+- Controller: walk, drive, fly, shoot, and move through MeoOS. Prompts show the button names of the device in use.
+- Phone manners: the screen stays on while you play, a knock or a bite buzzes on Android, the game has its own icon on the home screen.
+- 4 new goals (52 goals, 144 steps): a long drive without a knock, call your car, street snacks, scenic rides.
+
+**Measured** (iPhone profile, four directions averaged, `main` and then V_78)
+
+| | Before | After |
+|---|---|---|
+| Draw calls, spawn / street / park | 397 / 310 / 546 | 397 / 310 / 546 |
+| `_step` | 0.80 ms | 0.89 ms |
+
+These draw call numbers come from standing still and looking four ways. Do not compare them with the bench numbers in round 2. With the CPU slowed 4 times, `_step` takes 5.5 ms on average and 10.1 ms at the 95th percentile. A script finishes the guide in 23 game seconds.
+
+**Co-op:** the guide and the settings are personal. A player in calm mode neither hits friends nor gets hit in PvP.
+
+**Not checked**
+
+- A real phone, a real controller, a real vibration, and the wake lock on a device. The controller test uses a made-up pad.
+- The live site.
+- That an iPhone home-screen app keeps its own storage. The hint about the save code rests on that.
+
+**Learned**
+
+- At 130% the thumb buttons ran off the screen in the helicopter. Every new HUD size needs the 360×740 check on foot, in a car and in the helicopter.
+- The V_26 test fired one shot from behind the pink car, where a bike lane runs. A passing scooter took it. It now shoots from the front.
+
 ## Round 2, second part (Dec 21 to 22 2026): V_73 to V_77
 
 **Built**

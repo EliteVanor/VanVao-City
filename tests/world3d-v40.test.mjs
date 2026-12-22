@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
   createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, lookOwner, isLookFinger, lookFingerCount,
   classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_RULES, TOUCH_PLAY_SURFACE,
-} from '../js/world3d-touch-logic.js?v=77';
+} from '../js/world3d-touch-logic.js?v=78';
 
 const ROOT = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
@@ -152,7 +152,7 @@ test('V_40 the joystick reads its finger on window and starts where the thumb la
   const src = read('js/world3d-touch.js');
   assert.match(src, /window\.addEventListener\('pointermove', \(e\) => \{\n    if \(joyPtrId !== null && e\.pointerId === joyPtrId\) updateJoy\(e\);/);
   assert.match(src, /originX = e\.clientX;\n    originY = e\.clientY;/);
-  assert.match(src, /inStickArea\(\{ x: e\.clientX, zoneRight: stickZoneRight\(\), viewW: window\.innerWidth \}\)/);
+  assert.match(src, /inStickArea\(\{ x: e\.clientX, zoneRight: stickZoneRight\(\), viewW: window\.innerWidth, side: getSide\(\) \}\)/);
 });
 
 test('V_40 no browser gesture can start from the play HUD (iOS pinch/pan cancel every finger)', () => {
