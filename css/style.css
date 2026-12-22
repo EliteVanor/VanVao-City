@@ -1308,12 +1308,25 @@ button, input, select { font: inherit; color: inherit; }
 @media not ((hover: hover) and (pointer: fine)) { .kara-pads kbd { display: none; } }
 .kara-pads svg { width: 30px; height: 30px; fill: #fffdf5; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
 #screen-3d.karaoke-on .w3d-top-left,
+#screen-3d.kitchen-on .w3d-top-left,
 #screen-3d.karaoke-on .w3d-corner,
+#screen-3d.kitchen-on .w3d-corner,
 #screen-3d.karaoke-on .w3d-minimap-wrap,
+#screen-3d.kitchen-on .w3d-minimap-wrap,
 #screen-3d.karaoke-on .w3d-prompt,
+#screen-3d.kitchen-on .w3d-prompt,
 #screen-3d.karaoke-on .w3d-controls-tip,
+#screen-3d.kitchen-on .w3d-controls-tip,
 #screen-3d.karaoke-on .w3d-hotbar,
-#screen-3d.karaoke-on .w3d-touch { visibility: hidden; }
+#screen-3d.kitchen-on .w3d-hotbar,
+#screen-3d.kitchen-on .w3d-crosshair,
+#screen-3d.kitchen-on .w3d-aim-cross,
+#screen-3d.karaoke-on #w3d-region-banner,
+#screen-3d.kitchen-on #w3d-region-banner,
+#screen-3d.karaoke-on #w3d-event-banner,
+#screen-3d.kitchen-on #w3d-event-banner,
+#screen-3d.karaoke-on .w3d-touch,
+#screen-3d.kitchen-on .w3d-touch { visibility: hidden; }
 @media (max-height: 500px) {
   .w3d-karaoke { width: min(640px, calc(100vw - 16px)); padding: 6px 10px 8px; }
   .kara-words { margin: 2px 0 4px; min-height: 0; }
@@ -1321,6 +1334,91 @@ button, input, select { font: inherit; color: inherit; }
   #w3d-kara-notes { height: 34dvh; }
   .kara-pads { margin-top: 5px; }
   .kara-pads button { min-height: 52px; }
+}
+
+/* V_91: the kitchen panel. The menu of the place, then orders on a rail, the steps, and the tray under the thumb. */
+.w3d-kitchen {
+  position: fixed; inset: auto 0 calc(env(safe-area-inset-bottom) + 8px); margin-inline: auto; z-index: 12;
+  width: min(560px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); padding: 10px 12px 12px; box-sizing: border-box; pointer-events: auto;
+  display: flex; flex-direction: column;
+  border: 3px solid var(--ink); border-radius: 18px; background: var(--grain), var(--paper); box-shadow: var(--shadow);
+}
+.w3d-kitchen[hidden], .w3d-kitchen[data-view="menu"] .kit-play, .w3d-kitchen[data-view="play"] .kit-menu { display: none; }
+.w3d-kitchen button { touch-action: manipulation; }
+.kit-head { display: flex; align-items: center; gap: 8px; }
+.kit-head strong { flex: 1; min-width: 0; text-align: left; font-size: calc(18px * var(--ui-text)); }
+.kit-head span { font-size: calc(16px * var(--ui-text)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kit-head .chip-sm { min-height: 44px; }
+.kit-pic { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; line-height: 1; flex: none; }
+.kit-pic svg { width: 100%; height: 100%; }
+.kit-menu { overflow-y: auto; min-height: 0; }
+.kit-menu p { margin: 8px 0; font-size: calc(14px * var(--ui-text)); }
+.kit-go { display: flex; flex-wrap: wrap; gap: 8px; }
+.kit-go .btn { flex: 1 1 calc(130px * var(--ui-text)); min-height: 56px; margin: 0; font-size: calc(16px * var(--ui-text)); }
+.kit-dishes { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 4px; }
+.kit-dishes li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; font-size: calc(15px * var(--ui-text)); }
+.kit-steps { display: flex; gap: 4px; font-size: calc(20px * var(--ui-text)); }
+.kit-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(140px * var(--ui-text)), 1fr)); gap: 8px; }
+.kit-tools .kit-tool { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 0; padding: 8px 10px; min-height: 56px; text-align: left; font-size: calc(13px * var(--ui-text)); }
+.kit-tool em { font-style: normal; font-weight: 700; margin-top: auto; }
+.kit-play { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.kit-clock { height: 8px; margin-top: 6px; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; background: #fffdf5; }
+.kit-clock span { display: block; height: 100%; width: 100%; background: #ff9f1c; }
+.kit-rail { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; min-height: calc(62px * var(--ui-text)); }
+.kit-order {
+  display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 56px; padding: 4px 6px; text-align: left; color: var(--ink);
+  border: 2px solid var(--ink); border-radius: 12px; background: #fffdf5; font: inherit; font-size: calc(12px * var(--ui-text)); line-height: 1.15;
+}
+.kit-order[aria-pressed="true"] { background: #ffe88a; box-shadow: inset 0 0 0 2px var(--ink); }
+.kit-order:disabled { opacity: 0.6; }
+.kit-order-text { min-width: 0; overflow-wrap: anywhere; }
+.kit-guest { font-size: 20px; line-height: 1; }
+@media (max-width: 520px) and (min-height: 501px) {
+  .kit-order { flex-wrap: wrap; align-content: center; gap: 2px 6px; }
+  .kit-order-text { flex: 1 0 100%; }
+  .kit-rail { min-height: calc(92px * var(--ui-text)); }
+}
+.kit-order em { display: block; font-style: normal; font-weight: 700; color: #a61e4d; }
+.kit-ring {
+  flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font-size: 18px;
+  background: radial-gradient(#fffdf5 0 58%, transparent 60%), conic-gradient(#2f9e44 calc(var(--left, 1) * 360deg), #e4dccb 0);
+}
+.kit-now { display: flex; justify-content: center; align-items: center; gap: 6px; min-height: calc(46px * var(--ui-text)); font-size: calc(24px * var(--ui-text)); }
+.kit-now .kit-pic { padding: 3px; border: 2px solid transparent; border-radius: 10px; }
+.kit-now [data-state="done"] { opacity: 0.3; }
+.kit-now [data-state="now"] { border-color: var(--ink); background: #ffe88a; font-size: calc(30px * var(--ui-text)); }
+.kit-wait { font-size: calc(15px * var(--ui-text)); }
+.kit-say { margin: 0; min-height: calc(20px * var(--ui-text)); text-align: center; font-weight: 700; font-size: calc(15px * var(--ui-text)); }
+.kit-say[data-tone="bad"] { color: #a61e4d; }
+.kit-say[data-tone="good"] { color: #226d32; }
+.kit-hands { position: relative; }
+.kit-tray { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.kit-tray.waiting { opacity: 0.35; }
+.kit-part {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: calc(68px * var(--ui-btn)); padding: 4px 2px;
+  border: 3px solid var(--ink); border-radius: 14px; background: #fffdf5; color: var(--ink); font: inherit; font-size: calc(12px * var(--ui-text)); line-height: 1.1;
+}
+.kit-part .kit-pic { font-size: 28px; }
+.kit-part:active { translate: 0 2px; background: #ffe88a; }
+.kit-part kbd { position: absolute; top: 2px; left: 6px; font: inherit; font-size: calc(12px * var(--ui-text)); opacity: 0.7; }
+@media not ((hover: hover) and (pointer: fine)) { .kit-part kbd { display: none; } }
+.kit-pour {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 10px 16px;
+  border: 3px solid var(--ink); border-radius: 16px; background: #ffd9a8; color: var(--ink); font: inherit; font-size: calc(20px * var(--ui-text));
+}
+.kit-pour[hidden] { display: none; }
+.kit-bar { position: relative; display: block; width: min(100%, 420px); height: 26px; border: 3px solid var(--ink); border-radius: 14px; background: #fffdf5; overflow: hidden; }
+.kit-bar span { position: absolute; top: 0; bottom: 0; }
+#w3d-kit-zone { background: #69db7c; }
+#w3d-kit-mark { width: 6px; margin-left: -3px; background: var(--ink); }
+@media (max-height: 500px) {
+  .w3d-kitchen { width: min(720px, calc(100vw - 16px)); padding: 6px 10px 8px; }
+  .kit-clock { margin-top: 2px; }
+  .kit-play { gap: 4px; }
+  .kit-order { min-height: 48px; }
+  .kit-now { min-height: 40px; }
+  .kit-say { min-height: 0; position: absolute; inset: 14px 0 auto; pointer-events: none; }
+  .kit-part { min-height: 56px; }
 }
 
 /* ===== V_22: Gangstar-style thumb controls (touch only). Exempt from the crayon rule: clear, sharp,
@@ -1813,3 +1911,8 @@ button, input, select { font: inherit; color: inherit; }
 .w3d-opening-car svg { position: absolute; left: 0; bottom: 14px; width: 62px; animation: w3d-opening-hop 0.36s ease-in-out infinite alternate; }
 @keyframes w3d-opening-hop { to { transform: translateY(-3px) rotate(-2deg); } }
 @media (prefers-reduced-motion: reduce) { .w3d-opening-car svg { animation: none; } .w3d-opening { transition: none; } }
+
+/* V_91: on a phone a toast sits above the tray or the pads of a panel game, never on them. */
+@media (pointer: coarse), (max-width: 760px) {
+  #screen-3d.kitchen-on ~ .toast, #screen-3d.karaoke-on ~ .toast { bottom: auto; top: calc(env(safe-area-inset-top) + 8px); }
+}

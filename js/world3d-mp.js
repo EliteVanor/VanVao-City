@@ -5,12 +5,13 @@
 import {
   normalizeRoomCode, hostRoomCode, bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName,
   remotePrizeAllowed, RATE_RULES, PVP_RATE, ALLOWED_ACCESSORIES,
-} from './world3d-mp-logic.js?v=90';
-import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=90';
-import { cleanPin } from './world3d-gps-logic.js?v=90';
-import { cleanStars, cleanWeather, cleanEvent, cleanEventDone, cleanBall, cleanPropKnock } from './world3d-worldsync-logic.js?v=90';
-import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=90';
-import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=90';
+} from './world3d-mp-logic.js?v=91';
+import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=91';
+import { cleanKitchenMsg, packShift } from './world3d-kitchen-logic.js?v=91';
+import { cleanPin } from './world3d-gps-logic.js?v=91';
+import { cleanStars, cleanWeather, cleanEvent, cleanEventDone, cleanBall, cleanPropKnock } from './world3d-worldsync-logic.js?v=91';
+import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=91';
+import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=91';
 
 const PEER_PREFIX = 'vanngu-3d-';
 const ALLOWED_TOYS = new Set(['confetti', 'balloon', 'boombox', 'skate']);
@@ -85,6 +86,7 @@ export class WorldMultiplayer {
     this.carTimer = 0;
     this._carTick = 0;
     this._carDmgBuckets = new Map();
+    this._kitchenBuckets = new Map();
     // V_57: NPC sync (host → guests rows; guests' hits to the host; NPC attacks to a guest).
     this.npcTimer = 0;
     this._npcTick = 0;
@@ -258,6 +260,7 @@ export class WorldMultiplayer {
     this._prizeAt.delete(pid);
     this._prizeHeld.delete(pid);
     this._carDmgBuckets.delete(pid);
+    this._kitchenBuckets.delete(pid);
     this._npcDmgBuckets.delete(pid);
   }
 
@@ -443,6 +446,19 @@ export class WorldMultiplayer {
       };
       this.hooks.onToy?.(packet);
       if (this.isHost) this._broadcast(packet, fromId);
+      return;
+    }
+
+    // V_91: two cooks in one kitchen. The cook who opened the shift owns it, the host only passes the words on.
+    if (msg.t === 'kitchen') {
+      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
+      const m = pid === this.myId ? null : cleanKitchenMsg(msg.m);
+      if (!m) return;
+      const r = bucketAllow(this._kitchenBuckets.get(pid), this.now(), RATE_RULES.kitchen);
+      this._kitchenBuckets.set(pid, r.bucket);
+      if (!r.ok) return;
+      this.hooks.onKitchen?.(pid, m);
+      if (this.isHost) this._broadcast({ t: 'kitchen', id: pid, m: m.k === 's' ? packShift(m.run) : m }, fromId);
       return;
     }
 
@@ -711,6 +727,12 @@ export class WorldMultiplayer {
     this._broadcast({ t: 'confetti', id: this.myId, ...pos });
   }
 
+  /** V_91: a word about a kitchen shift (see world3d-kitchen-logic.js). */
+  sendKitchen(m) {
+    if (!this.connected) return;
+    this._broadcast({ t: 'kitchen', id: this.myId, m });
+  }
+
   sendToy(toyId, x = 0, z = 0, extra = {}) {
     if (!this.connected) return;
     const payload = (toyId && typeof toyId === 'object')
@@ -783,6 +805,7 @@ export class WorldMultiplayer {
     this._pvpBuckets.clear();
     this._stateBuckets.clear();
     this._carDmgBuckets.clear();
+    this._kitchenBuckets.clear();
     this._npcDmgBuckets.clear();
     this.hostId = null;
     this._names.clear();

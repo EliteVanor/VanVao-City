@@ -41,7 +41,7 @@ An arrow means "the next round uses this part". The left column comes first: it 
 | 4 | Dec 22 08:10 | `street-challenges` | Drift boost, 3-star driving | teens, drivers | shipped, V_82 to V_85, and V_86 smooth on a laptop |
 | 5 | Dec 22 13:10 | `light-everywhere` | City in a few draws, no freeze at the start, lighter view for phones | laptops, then cheap phones | shipped, V_87 and V_88. Offline left out |
 | 6 | Dec 22 18:10 | `drive-feel` | Driving, walking and camera feel, a small garage. **Plan review 1** | everyone | done: V_89, V_90 |
-| 7 | Dec 22 23:10 | `street-kitchen` | Cook and deliver | adults, families, overseas Vietnamese | planned |
+| 7 | Dec 22 23:10 | `street-kitchen` | Cook and deliver | adults, families, overseas Vietnamese | done: V_91 |
 | 8 | Dec 23 04:10 | `no-hitches` | No long frame, steady memory, an hour of play | laptops, old phones | planned |
 | 9 | Dec 23 09:10 | `noel` | Christmas in Saigon, festival parts | all | planned |
 | 10 | Dec 23 14:10 | `party-games` | Co-op games with a lobby. **Plan review 2** | friends, teens, kids | planned |

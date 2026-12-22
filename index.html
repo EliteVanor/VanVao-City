@@ -17,9 +17,9 @@
   <meta property="og:image" content="https://vanvaocity.elitevanor.workers.dev/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=90">
+  <link rel="stylesheet" href="css/style.css?v=91">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=90"></script>
+  <script type="module" src="js/main.js?v=91"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -234,6 +234,28 @@
           </div>
         </div>
       </div>
+      <!-- V_91: the kitchen. js/world3d-kitchen.js fills it. -->
+      <div id="w3d-kitchen" class="w3d-kitchen" data-view="menu" hidden role="region" aria-labelledby="w3d-kit-title">
+        <div class="kit-head">
+          <strong id="w3d-kit-title"></strong>
+          <span id="w3d-kit-score"></span>
+          <button id="w3d-kit-close" class="chip-sm danger-chip" type="button">✖️ Thôi</button>
+        </div>
+        <div id="w3d-kit-menu" class="kit-menu"></div>
+        <div class="kit-play">
+          <div class="kit-clock" aria-hidden="true"><span id="w3d-kit-time"></span></div>
+          <div id="w3d-kit-rail" class="kit-rail"></div>
+          <div id="w3d-kit-steps" class="kit-now" aria-hidden="true"></div>
+          <p id="w3d-kit-say" class="kit-say" aria-live="polite"></p>
+          <div class="kit-hands">
+            <div id="w3d-kit-tray" class="kit-tray"></div>
+            <button id="w3d-kit-pour" class="kit-pour" type="button" data-tap="pour" hidden>
+              <strong></strong>
+              <span class="kit-bar" aria-hidden="true"><span id="w3d-kit-zone"></span><span id="w3d-kit-mark"></span></span>
+            </button>
+          </div>
+        </div>
+      </div>
       <!-- V_25: the 6-slot hotbar, one slot per weapon category (keys 1-6, mouse wheel, tap). -->
       <div class="w3d-hotbar-wrap" id="w3d-hotbar-wrap">
         <p class="w3d-ammo-line" id="w3d-ammo-line" aria-live="off"></p>
@@ -369,6 +391,7 @@
             </div>
             <div class="mp-row">
               <button id="task-btn-taxi" class="btn" type="button" aria-pressed="false">🚕 Vào ca taxi</button>
+              <button id="task-btn-kitchen" class="btn" type="button">🍳 Nấu ăn</button>
             </div>
             <div id="task-fares" class="mp-map-legend">🚕 Đã chở 0 khách · 0 chuyến 5★</div>
           </div>
@@ -689,6 +712,7 @@
       <div id="shop-worker-quote" class="shop-quote"></div>
       <div id="shop-balance" class="shop-balance"></div>
       <div id="shop-order" class="shop-order" hidden><strong id="shop-order-title"></strong><ul id="shop-order-list"></ul></div>
+      <button id="shop-kitchen-btn" class="big-btn primary" type="button" hidden>🍳 Vào bếp nấu, giao món</button>
       <button id="shop-garage-btn" class="big-btn primary" type="button" hidden>🏠 Mua xe, sơn, độ xe của tôi</button>
       <div id="shop-items" class="shop-items"></div>
       <button id="shop-special-btn" class="big-btn shop-special-btn" type="button" hidden></button>

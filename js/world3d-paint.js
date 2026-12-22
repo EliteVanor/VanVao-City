@@ -4,7 +4,7 @@
 //   - PictureArray: the pictures (canvas textures) of one size, each a layer of one texture array.
 //   - Each piece looks up its own row, layer and picture repeat in the batch's `parts` table.
 import * as THREE from '../vendor/three.module.min.js';
-import { MAX_LAYERS, paintShape } from './world3d-paint-logic.js?v=90';
+import { MAX_LAYERS, paintShape } from './world3d-paint-logic.js?v=91';
 
 const ROWS = 64; // paints side by side in the table
 

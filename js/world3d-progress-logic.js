@@ -14,6 +14,8 @@ export const STATS = new Map(Object.entries({
   drive: sum, walk: sum, fly: sum, sail: sum, glide: sum, swim: sum, height: max,
   // driving
   drift: sum, driftBest: max, stunts: sum, jumpBest: max, laps: sum, courses: sum, stars: max, honks: sum, cars: set, owned: max,
+  // V_91: the kitchen
+  cooked: sum, cookStars: max, pours: sum, bowls: sum, kitchenTools: max,
   smooth: max, valets: sum, boosts: sum, trapBest: max, zoneBest: max,
   // work and money
   tasks: sum, fares: sum, busFares: sum, busStops: set, fares5: sum, work: sum, games: sum, perfect: sum, events: sum, wallet: max, spent: sum,
@@ -101,6 +103,11 @@ export const GOALS = [
   { id: 'photos', group: 'fun', icon: '📸', name: 'Sống ảo', stat: 'photos', steps: [1, 15, 60], cash: [50, 150, 400] },
   { id: 'album', group: 'fun', icon: '🖼️', name: 'Đầy cuốn album', stat: 'album', steps: [5, 12, 25], cash: [200, 500, 1500], title: 'Phó Nháy Mèowami' },
   { id: 'weeks', group: 'fun', icon: '🗓️', name: 'Trọn ba việc trong tuần', stat: 'weeks', steps: [1, 4, 12], cash: [100, 400, 1500], title: 'Tuần Nào Cũng Xong' },
+  { id: 'cook', group: 'work', icon: '🍳', name: 'Ra món!', stat: 'cooked', steps: [10, 100, 500], cash: [50, 300, 1000], title: 'Đầu Bếp Phố' },
+  { id: 'cook-stars', group: 'work', icon: '⭐', name: 'Ba bếp ba sao', stat: 'cookStars', steps: [1, 5, 9], cash: [50, 250, 1000], title: 'Bếp Trưởng' },
+  { id: 'pours', group: 'work', icon: '🥣', name: 'Chan vừa tay', stat: 'pours', steps: [5, 50, 250], cash: [50, 200, 600] },
+  { id: 'bowls', group: 'work', icon: '🛵', name: 'Không đổ giọt nào', stat: 'bowls', steps: [1, 10, 40], cash: [50, 250, 800], title: 'Ship Thần Tốc' },
+  { id: 'kitchen-tools', group: 'work', icon: '🔪', name: 'Sắm đồ nghề', stat: 'kitchenTools', steps: [1, 9], cash: [50, 600] },
   { id: 'songs', group: 'fun', icon: '🎤', name: 'Hát karaoke', stat: 'songs', steps: [1, 10], cash: [50, 300] },
   { id: 'song-stars', group: 'fun', icon: '🌟', name: 'Sao karaoke', stat: 'songStars', steps: [3, 9, 18], cash: [100, 300, 1000], title: 'Ca Sĩ Mèowami' },
   { id: 'ducks', group: 'fun', icon: '🦆', name: 'Nhường đường cho vịt', stat: 'ducks', steps: [1, 8], cash: [100, 400] },
