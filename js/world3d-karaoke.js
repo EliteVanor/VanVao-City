@@ -1,10 +1,10 @@
 // V_84: the karaoke panel in every karaoke room. Rules: world3d-karaoke-logic.js. Sound: audio.startKaraoke.
 import {
   KARAOKE, LEVELS, SONGS, STARS_MAX, accuracy, cleanKaraoke, nextOffset, passNotes, settleSong, sing, songKey, songLength, starsOf, startRun, wordsAt,
-} from './world3d-karaoke-logic.js?v=86';
-import { earnCash } from './world3d-logic.js?v=86';
-import { loadJSON, saveJSON } from './storage.js?v=86';
-import * as audio from './audio.js?v=86';
+} from './world3d-karaoke-logic.js?v=87';
+import { earnCash } from './world3d-logic.js?v=87';
+import { loadJSON, saveJSON } from './storage.js?v=87';
+import * as audio from './audio.js?v=87';
 
 const INK = '#26221f';
 const COLOR = ['#5db7ff', '#ffd23f', '#ff7a8a'];
