@@ -408,13 +408,12 @@ export function compactMaterialGroups(root) {
  * compiles a program the first time a material comes into view, and on phones that link costs a
  * visible hitch (the bench showed one 120+ ms frame at its start). `compile` only walks visible
  * objects, so hidden ones (fx pools, far kits, night glows) are shown for the call and hidden again.
- * Returns how many objects were shown for it.
+ * Returns a promise: V_87 lets the browser link them side by side while the opening screen moves.
  */
 export function warmShaders(renderer, scene, camera) {
   const hidden = [];
   scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
-  try { renderer.compile(scene, camera); } finally { for (const o of hidden) o.visible = false; }
-  return hidden.length;
+  try { return renderer.compileAsync(scene, camera); } finally { for (const o of hidden) o.visible = false; }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -507,10 +506,11 @@ function mergeParts(parts) {
  * Replace the shadows of `sources` (meshes that never move relative to `frame`) with shadow-only
  * stand-ins added to `frame`: one per face-side pattern, on `layer` (only the shadow camera sees
  * it). The sources keep drawing in the view but stop casting. Returns the stand-ins.
+ * `fresh`: every matrix under `frame` is up to date (called once per map cell, that check took half a second).
  */
-export function mergeShadowCasters(sources, frame, layer) {
+export function mergeShadowCasters(sources, frame, layer, { fresh = false } = {}) {
   if (!sources.length) return [];
-  frame.updateMatrixWorld(true);
+  if (!fresh) frame.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(frame.matrixWorld).invert();
   const byKey = new Map();
   for (const o of sources) shadowParts(o, inv, byKey);
@@ -548,8 +548,8 @@ function areaKey(o) {
  * one mesh per material. Ink outlines move to `frame` unchanged (same world place, so the ink
  * cull still treats each one as before). Returns { before, after }.
  */
-export function mergeArea(sources, frame, { minGroup = 2 } = {}) {
-  frame.updateMatrixWorld(true);
+export function mergeArea(sources, frame, { minGroup = 2, fresh = false } = {}) {
+  if (!fresh) frame.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(frame.matrixWorld).invert();
   const byKey = new Map();
   for (const o of sources) {
@@ -562,7 +562,7 @@ export function mergeArea(sources, frame, { minGroup = 2 } = {}) {
   const m = new THREE.Matrix4();
   for (const list of byKey.values()) {
     if (list.length < minGroup) continue;
-    for (const o of list) o.updateMatrixWorld(true);
+    if (!fresh) for (const o of list) o.updateMatrixWorld(true);
     // A mirrored mesh would need its winding reversed: leave those alone.
     const ok = list.filter((o) => m.multiplyMatrices(inv, o.matrixWorld).determinant() > 0);
     if (ok.length < minGroup) continue;

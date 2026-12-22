@@ -1769,3 +1769,21 @@ button, input, select { font: inherit; color: inherit; }
 /* The crosshair on a target closes in, so it does not take red to see it. */
 .w3d-aim-cross.on i { transform: scale(1.5); }
 .w3d-aim-cross.on.head::after { transform: scale(2); }
+
+/* V_87: over the world while it is built. Only transforms move, so it stays smooth while the page works. */
+.w3d-opening {
+  --p: 0;
+  position: absolute; inset: 0; z-index: 90;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: var(--grain), linear-gradient(#bfe6ff 0 55%, #a6dd84 55%);
+  color: var(--ink); touch-action: none; transition: opacity 0.3s ease-out;
+}
+.w3d-opening[hidden] { display: none; }
+.w3d-opening.done { opacity: 0; pointer-events: none; }
+.w3d-opening p { margin: 0; font-size: calc(26px * var(--ui-text, 1)); }
+.w3d-opening-road { position: relative; width: min(420px, 80vw); height: 64px; border: 4px solid var(--ink); border-radius: var(--wobble); background: var(--grain), #6d6a72; }
+.w3d-opening-line { position: absolute; left: 14px; right: 14px; bottom: 9px; height: 5px; border-radius: 3px; background: #ffe14d; transform: scaleX(var(--p)); transform-origin: left; transition: transform 0.25s ease-out; }
+.w3d-opening-car { position: absolute; inset: 0 60px 0 4px; transform: translateX(calc(var(--p) * 100%)); transition: transform 0.25s ease-out; }
+.w3d-opening-car svg { position: absolute; left: 0; bottom: 14px; width: 62px; animation: w3d-opening-hop 0.36s ease-in-out infinite alternate; }
+@keyframes w3d-opening-hop { to { transform: translateY(-3px) rotate(-2deg); } }
+@media (prefers-reduced-motion: reduce) { .w3d-opening-car svg { animation: none; } .w3d-opening { transition: none; } }

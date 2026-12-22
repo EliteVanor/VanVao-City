@@ -115,15 +115,15 @@ export class PictureArray {
     const now = this.renderer.properties.get(this.texture).__webglTexture;
     const all = now !== this.handle;
     this.handle = now;
-    this.images.forEach((image, layer) => {
-      if (!all && !this.dirty.has(layer)) return;
-      let ok = true;
-      while (gl.getError() !== gl.NO_ERROR); // only errors of the copy below count
-      try { gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, this.w, this.h, 1, gl.RGBA, gl.UNSIGNED_BYTE, image); ok = gl.getError() === gl.NO_ERROR; } catch { ok = false; }
-      if (ok) return;
-      const d = image.getContext('2d').getImageData(0, 0, this.w, this.h).data; // a browser that cannot copy a canvas into a layer
-      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, this.w, this.h, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(d.buffer));
-    });
+    const put = (layer, src) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, this.w, this.h, 1, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    const layers = this.images.map((_, i) => i).filter((i) => all || this.dirty.has(i));
+    while (gl.getError() !== gl.NO_ERROR); // only errors of the copies below count
+    let ok = true;
+    // One question at the end: asking after each picture makes the page wait for the GPU every time.
+    try { for (const i of layers) put(i, this.images[i]); ok = gl.getError() === gl.NO_ERROR; } catch { ok = false; }
+    if (!ok) { // a browser that cannot copy a canvas into a layer gets the raw pixels
+      for (const i of layers) put(i, new Uint8Array(this.images[i].getContext('2d').getImageData(0, 0, this.w, this.h).data.buffer));
+    }
     this.dirty.clear();
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   }

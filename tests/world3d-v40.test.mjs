@@ -198,11 +198,11 @@ test('V_40 every mesh the world builds mid-play has a hidden warm copy (no shade
   const byMethod = {};
   let method = '(top)';
   for (const line of src.split('\n')) {
-    const h = line.match(/^  (?:async )?(?:get |set )?([A-Za-z_]\w*)\([^)]*\) \{\s*$/);
+    const h = line.match(/^  (?:async |\* )?(?:get |set )?([A-Za-z_]\w*)\([^)]*\) \{\s*$/);
     if (h) method = h[1];
     for (const b of line.matchAll(/(build\w+3D)\(/g)) (byMethod[method] ||= new Set()).add(b[1]);
   }
-  // Methods that build the world before start() warms the shaders (rooms build behind the door fade).
+  // Methods that build the world before prepare() warms the shaders (rooms build behind the door fade).
   const SETUP = ['_initScene', '_buildSky', '_buildCity', '_buildTraffic', '_attachNpcDrivers', '_buildNpcs', 'setup', '_rebuildPlayerMesh', '_buildRoom'];
   const atSetup = new Set(SETUP.flatMap((m) => [...(byMethod[m] || [])]));
   const warmed = byMethod['(top)'] || new Set(); // WARM_STAND_INS sits at module level
@@ -213,5 +213,5 @@ test('V_40 every mesh the world builds mid-play has a hidden warm copy (no shade
   }
   assert.deepEqual(missing, [], 'add these builders to WARM_STAND_INS');
   assert.ok(warmed.has('buildConfettiBurst3D'));
-  assert.match(src, /this\._addWarmStandIns\(\);\n      try \{ warmShaders\(/);
+  assert.match(src, /this\._addWarmStandIns\(\);\n    try \{ await warmShaders\(/);
 });

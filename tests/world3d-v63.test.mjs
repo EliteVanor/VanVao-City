@@ -82,7 +82,7 @@ test('V_63: every World3D listener is tied to its life, and a failed open dispos
   const signed = (body.match(/signal \}\);/g) || []).length;
   assert.equal(signed, calls, 'every addEventListener in _bindEvents passes { signal }');
   assert.match(world, /dispose\(\) \{[\s\S]{0,200}this\._life\?\.abort\(\);[\s\S]{0,120}this\.ro\?\.disconnect\(\);[\s\S]{0,120}this\.renderer\?\.dispose\(\);/);
-  assert.match(main, /if \(!started3d\) \{ try \{ world3d\?\.dispose\(\); \}/, 'main.js disposes a world that failed to open');
+  assert.match(main, /if \(!started3d\) \{ try \{ \(world3d \|\| opening\)\?\.dispose\(\); \}/, 'main.js disposes a world that failed to open');
 });
 
 test('V_63: simSteps (tests only) runs several steps of the normal dt per drawn frame, capped, default one', () => {

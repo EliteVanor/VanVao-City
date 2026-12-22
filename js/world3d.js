@@ -25,6 +25,7 @@ import { Storm } from './world3d-storm.js?v=87';
 import { SOUNDS, CAPTION, soundArrow } from './captions-logic.js?v=87';
 import { FirstGuide } from './world3d-guide.js?v=87';
 import { shoulderOffset, lineOfSight } from './world3d-aim-logic.js?v=87';
+import { nextTask, runSliced } from './world3d-slices.js?v=87';
 import { CityBatch } from './world3d-city-batch.js?v=87';
 import { ViewKeeper } from './world3d-view.js?v=87';
 import { inRange } from './world3d-view-logic.js?v=87';
@@ -502,11 +503,16 @@ export class World3D {
     this._lastBgmMoodKey = '';
     this._fireworkCd = 0;
 
-    this._initScene();
+  }
+
+  /** V_87: build the city in slices, so the opening screen never freezes. The world is usable once this is done. */
+  async build(onProgress = null) {
+    await runSliced(this._initScene(), { onProgress });
     this._initMultiplayer();
     this.mp.hostPvpPref = loadJSON('w3d-pvp', false) === true;
     this._bindEvents();
     this.pad = new PadControls(this, this._life.signal); // V_78
+    return this;
   }
 
   getWorldAnchorPos() {
@@ -516,7 +522,7 @@ export class World3D {
     return { x: this.player.x, y: this.player.y || 0, z: this.player.z };
   }
 
-  _initScene() {
+  * _initScene() {
     const isMobile = Boolean(window.matchMedia?.('(pointer: coarse), (max-width: 760px)').matches);
     this._isMobile = isMobile;
     this._reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -579,17 +585,24 @@ export class World3D {
     this.exteriorGroup.add(this.streetEventGroup);
 
     preloadNpcFaces();
+    yield 0.03;
     this._buildSky();
-    this._buildCity();
+    yield 0.06;
+    yield* this._buildCity();
+    yield 0.4;
     this._buildTraffic();
     this._attachNpcDrivers();
+    yield 0.45;
     this.bus = new BusLine(this);
     this.animals = new Countryside(this); // V_81
     this.night = new CityNight(this);
+    yield 0.47;
     this._buildNpcs();
+    yield 0.5;
     // V_23: weapons, NPC fights, deaths, the gun vendor and the spawn point.
     this.combat = new Combat(this, { isSpotClear: (x, z) => isWorldSpotClear(x, z, { margin: 2.2, avoidRoads: true, avoidDoors: true }) });
     this.angler = new Angler(this, { isSpotClear: (x, z) => isWorldSpotClear(x, z, { margin: 2.2 }) });
+    yield 0.53;
     this.streetLife = buildStreetLife3D(this.exteriorGroup, {
       nightGlowList: this.nightGlowList,
       isClear: (x, z, margin) => isWorldSpotClear(x, z, { margin, avoidRoads: false, avoidDoors: true }),
@@ -604,6 +617,7 @@ export class World3D {
     for (const sc of this.streetLife?.plan?.scooters || []) this._propItems.push({ kind: 'scooter', x: sc.x, z: sc.z });
     for (const c of this.streetLife?.plan?.cafes || []) this._propItems.push({ kind: 'cafe', x: c.x, z: c.z });
     this.propGrid = buildPropGrid(this._propItems);
+    yield 0.55;
     // V_26: vehicle damage, smashable props, police cars that shoot.
     this.wrecks = new Wrecks(this, { lite: this._isMobile });
     for (const it of this._propItems) if (it.obj) this.wrecks.addProp(it.kind, it, { obj: it.obj });
@@ -644,12 +658,16 @@ export class World3D {
     this.people = new StreetPeople(this, this.scene);
     this.storm = new Storm(this, this.scene); // V_79
     this._applyTimeOfDay(true);
-    this._batchSmallParts();
+    yield 0.58;
+    yield* this._batchSmallParts();
     this._collectDetailCull();
-    this._mergeByArea();
+    yield 0.65;
+    yield* this._mergeByArea();
     this._collectDetailCull(true);
+    yield 0.8;
     this._sleepStatics();
-    this._batchCity();
+    yield 0.84;
+    yield* this._batchCity();
     this._updateBuildingLod(true);
   }
 
@@ -659,7 +677,7 @@ export class World3D {
    * hides at the same distance. Movers are left alone, and areaBatchAudit() reports a part that
    * something still tries to animate.
    */
-  _batchSmallParts() {
+  * _batchSmallParts() {
     const ext = this.exteriorGroup;
     const movers = this._moverSkip();
     for (const tl of this.trafficLights || []) movers.add(tl.group);
@@ -684,6 +702,7 @@ export class World3D {
       batchStaticMeshes(root, { accept: isSmall, added });
       for (const o of added) o.userData.small = true;
       if (added.length) this._smallAudit.push(...snap.filter((r) => !r.o.parent));
+      yield;
     }
   }
 
@@ -694,7 +713,7 @@ export class World3D {
    * pieces (the phone detail cull hides them one by one), movers, smashable props, building detail
    * groups, material arrays (setNear), anything hidden at build time. Run after _collectDetailCull.
    */
-  _mergeByArea() {
+  * _mergeByArea() {
     const ext = this.exteriorGroup;
     const movers = this._moverSkip();
     for (const it of this._propItems || []) if (it.obj) movers.add(it.obj);
@@ -738,16 +757,18 @@ export class World3D {
     enableShadowLayer(this.renderer, SHADOW_LAYER);
     const st = { shadowSources: shadowSrc.length, shadowProxies: 0, areaSources: colorSrc.length, areaBefore: 0, areaAfter: 0, cells: 0, skipped };
     for (const list of groupByCell(shadowSrc).values()) {
-      st.shadowProxies += mergeShadowCasters(list.map((it) => it.o), ext, SHADOW_LAYER).length;
+      st.shadowProxies += mergeShadowCasters(list.map((it) => it.o), ext, SHADOW_LAYER, { fresh: true }).length;
+      yield;
     }
     this._areaAudit = snapshotSources(shadowSrc.map((it) => it.o), ext, { material: false });
     for (const list of groupByCell(colorSrc).values()) {
       const objs = list.map((it) => it.o);
       this._areaAudit.push(...snapshotSources(objs, ext));
-      const r = mergeArea(objs, ext);
+      const r = mergeArea(objs, ext, { fresh: true });
       st.areaBefore += r.before;
       st.areaAfter += r.after;
       st.cells++;
+      yield;
     }
     this._batchStats.area = st;
   }
@@ -776,7 +797,7 @@ export class World3D {
   }
 
   /** V_86, V_87: buildings, people, cars, props and scenery in a few draws. */
-  _batchCity() {
+  * _batchCity() {
     if (new URLSearchParams(location.search).get('batch') === '0') return; // to compare on a real device
     const props = new Set((this._propItems || []).map((it) => it.obj));
     // Made anew or emptied during play: these keep drawing themselves.
@@ -787,12 +808,12 @@ export class World3D {
     this.exteriorGroup.traverse((o) => {
       for (const m of [o.material].flat()) if (m?.transparent && m.side === THREE.DoubleSide) m.forceSinglePass = true;
     });
-    this.cityBatch = new CityBatch(this.exteriorGroup, {
+    this.cityBatch = yield* new CityBatch(this.exteriorGroup, {
       still,
       movers,
       cull: this.detailCullItems,
       renderer: this.renderer,
-    });
+    }).build();
   }
 
   /** A few sleepers per call: one whose place no longer matches its matrix wakes up, with everything around it. */
@@ -1005,7 +1026,7 @@ export class World3D {
     this._vistaRoots = this.exteriorGroup.children.slice(vistaFrom);
   }
 
-  _buildCity() {
+  * _buildCity() {
     this._propItems = [];
     const ext = this.exteriorGroup;
 
@@ -1019,6 +1040,7 @@ export class World3D {
     grass.receiveShadow = true;
     ext.add(grass);
 
+    yield;
     // 2. Đầm Lầy Cá Sấu Xanh (SW: x = -320..-120, z = 120..310)
     const swampWater = new THREE.Mesh(
       new THREE.PlaneGeometry(200, 190),
@@ -1052,6 +1074,7 @@ export class World3D {
       ext.add(gator);
     }
 
+    yield;
     // 3. Đồi Hoàng Hôn (Sunset Hills, Far West) + Raised Hill Terrace + Rotating Observatory!
     const hillBase = new THREE.Mesh(
       new THREE.CylinderGeometry(13, 17, 2.4, 14),
@@ -1074,6 +1097,7 @@ export class World3D {
       ext.add(mound);
     }
 
+    yield;
     // 4. Meo Air Runway (North: x = -175..105, z = -296..-248) + Giant Hilltop Sign!
     const runway = new THREE.Mesh(
       new THREE.PlaneGeometry(280, 34),
@@ -1100,6 +1124,7 @@ export class World3D {
     meowamiSign.position.set(-35, 0, -315);
     ext.add(meowamiSign);
 
+    yield;
     // 5. Golden Ocean Beach (x = 178..208; ocean & animated shore foam are provided by outsideVista)
     const beach = new THREE.Mesh(
       new THREE.PlaneGeometry(30, 870),
@@ -1110,6 +1135,7 @@ export class World3D {
     beach.receiveShadow = true;
     ext.add(beach);
 
+    yield;
     // 6. Bến Tàu Giải Trí (Amusement Pier: x = 200..292, z = -158..-96) + Ferris Wheel + Roller Coaster!
     const amuseDeck = new THREE.Mesh(new THREE.BoxGeometry(96, 0.6, 62), crayonMat('#f2b5d4', 86));
     amuseDeck.position.set(246, 0.15, -127);
@@ -1126,6 +1152,7 @@ export class World3D {
     this.ferris.group.rotation.y = Math.PI / 2;
     ext.add(this.ferris.group);
 
+    yield;
     // 7. Cầu Gỗ + Đảo Đôi Mèo Con (North & South Islands + Suspension Bridge!)
     const pierDeck = new THREE.Mesh(new THREE.BoxGeometry(52, 0.45, 12), crayonMat('#d49a6a', 55));
     pierDeck.position.set(226, 0.22, 0);
@@ -1167,6 +1194,7 @@ export class World3D {
     southGrass.position.set(304, 0.28, 84);
     ext.add(southSand, southGrass);
 
+    yield;
     // 8. Cảng Mèowami (portPier: x = 200..296, z = 148..218) + Harbor Cranes + Cruise Ship ("DU THUYỀN MEO")!
     const portDeck = new THREE.Mesh(new THREE.BoxGeometry(100, 0.6, 70), crayonMat('#c9c5bc', 88));
     portDeck.position.set(246, 0.22, 183);
@@ -1187,6 +1215,7 @@ export class World3D {
     this.cruiseShip.position.set(324, 0.1, 183);
     ext.add(this.cruiseShip);
 
+    yield;
     // 9. Sân Đua & Công Viên Nhào Lộn + 4 Stunt Ramps + Khu Đại Học Stadium!
     const stuntPad = new THREE.Mesh(
       new THREE.PlaneGeometry(93, 93),
@@ -1209,6 +1238,7 @@ export class World3D {
     this.soccerBallMesh.position.set(SOCCER_PITCH.cx, 0.52, SOCCER_PITCH.cz);
     ext.add(this.soccerBallMesh);
 
+    yield;
     // 10. Expanded City Road Grid + Raised Sidewalk Curbs + Instanced Dashes & Crosswalks + Dual-Axis Traffic Lights!
     const roadMat = new THREE.MeshToonMaterial({ map: crayonTexture('#58555c', 4, { border: false, repeat: 28 }) });
     const dashMat = new THREE.MeshBasicMaterial({ color: '#ffe14d' });
@@ -1384,6 +1414,7 @@ export class World3D {
       ext.add(garland);
     }
 
+    yield;
     // 11. VIP Pink Carpet, Central Park Fountain, ALL 180 Layered Buildings (with Distance LOD) + Shop Workers + Hotel Climb!
     const carpet = new THREE.Mesh(new THREE.PlaneGeometry(18, 16), crayonMat('#ff8fc8', 77));
     carpet.rotation.x = -Math.PI / 2;
@@ -1397,7 +1428,8 @@ export class World3D {
     this._frozenRoots = this._frozenRoots || [];
     this._worldSpots = landmarkWorldSeats();
     this._batchStats = { before: 0, after: 0 };
-    BUILDINGS.forEach((b, i) => {
+    for (const [i, b] of BUILDINGS.entries()) {
+      yield 0.08 + 0.3 * (i / BUILDINGS.length);
       const mesh = buildBuilding3D(b, i, this.nightGlowList);
       this._worldSpots.push(...buildingExteriorSeats(b, mesh.userData?.roofInfo));
       // V_21: one draw per material instead of ~110 small meshes and outlines per building.
@@ -1425,7 +1457,7 @@ export class World3D {
       if (mesh.userData?.friendBillboard) {
         this.friendBillboards.push(mesh.userData.friendBillboard);
       }
-    });
+    }
     ext.add(buildHotelClimb3D(HOTEL_PLATFORMS));
 
     this.shopWorkers = SHOPS.map((shop, i) => {
@@ -5251,21 +5283,25 @@ export class World3D {
     this.camera.updateProjectionMatrix();
   }
 
+  /** V_87: once, after setup() and behind the opening screen: everything the first picture would stop for. */
+  async prepare() {
+    // V_27: one pass over everything built so far (cars, props, landmarks); buildings were done as they were made.
+    this._batchStats.groupsSaved = (this._batchStats.groupsSaved || 0) + compactMaterialGroups(this.scene);
+    this.resize();
+    // V_39: link every shader now instead of mid-play on first sight.
+    this._addWarmStandIns();
+    try { await warmShaders(this.renderer, this.scene, this.camera); } catch (err) { console.error('shader warm-up', err); }
+    // Pictures go to the GPU a few at a time.
+    const textures = new Set();
+    this.scene.traverse((o) => { for (const m of [o.material].flat()) if (m?.map?.image && !o.inBatch) textures.add(m.map); });
+    await runSliced((function* upload(r) { for (const t of textures) { r.initTexture(t); yield; } }(this.renderer)));
+    for (const t of this.cityBatch?.textures() || []) { this.renderer.initTexture(t); await nextTask(); }
+  }
+
   start() {
     if (this.running) return;
     this.running = true;
-    // V_27: one pass over everything built so far (cars, props, landmarks); buildings were done as they were made.
-    if (!this._groupsCompacted) {
-      this._groupsCompacted = true;
-      this._batchStats.groupsSaved = (this._batchStats.groupsSaved || 0) + compactMaterialGroups(this.scene);
-    }
     this.resize();
-    // V_39: link every shader now, behind the open, instead of mid-play on first sight.
-    if (!this._shadersWarmed) {
-      this._shadersWarmed = true;
-      this._addWarmStandIns();
-      try { warmShaders(this.renderer, this.scene, this.camera); } catch (err) { console.error('shader warm-up', err); }
-    }
     this._claimDailyGift();
     this.lastNow = performance.now();
     const tick = (now) => {
