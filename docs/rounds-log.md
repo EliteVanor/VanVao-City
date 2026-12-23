@@ -2,6 +2,37 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Round 8 (Dec 23 2026): V_93, no hitches
+
+**What the long frames were.** The game now names them itself: `?perf=1` keeps the 20 worst frames of a visit with what ran in them, and "Copy" on the result card sends the list. A frame that came late although the game was quick says "máy bận" (the graphics chip, the browser or another program).
+
+| Found | Now |
+|---|---|
+| three.js looked through 3,645 objects twice a frame; under 300 drew something | it gets a short list: 445 at spawn |
+| 950 pieces of rides, lucky cats and landmarks moved every frame, also 400 m from anybody | far things move every 2nd to 12th frame, parked cars are looked at every 4th |
+| 780 KB of tables went to the graphics chip every frame for a few changed numbers | only the changed rows: 210 to 240 KB |
+| A house's details were built in one go when you came near, 2 to 5 ms | slices of 1 ms (phone 1.5), from 25 m before they show |
+| The outline check read 3,900 places from all over memory, up to 5 ms | places that never change are read once |
+| The HUD wrote the same words again 8 times a second, and the page did its layout again | standing still: 0 layouts a second (was 7.8) |
+
+**Measured** (V_92 and V_93 in turn in one browser, `tools/pair.cjs`, CPU per frame, no real GPU)
+
+| | V_92 | V_93 |
+|---|---|---|
+| Laptop view, median / p99 | 7.4 / 13.9 ms | 6.3 / 11.2 ms |
+| of that the draw, median | 5.7 ms | 4.5 ms |
+| Phone view, median / p99 | 5.7 / 10.5 ms | 4.7 / 8.9 ms |
+
+- The 40 s drive of `tools/measure.cjs`, one after the other: median 5.1 to 3.8 ms, p99 9.8 to 5.9 ms, frames over 8 ms 28 to 2, worst 11.3 to 10.1 ms. Draws are the same in all six places (156, 158, 161, 138, 122, 145).
+- 7 minutes of driving in the real loop, 25,169 frames: 22 took over 16 ms, 3 a minute. V_92 had 13 to 17 a minute. The worst was 28.7 ms.
+- 50 rooms and three rounds of every street event: nothing is left behind on the graphics chip, memory 125 to 127 MB. The counts still rise by about 15%, because cars and stalls are seen for the first time.
+
+**The plan was wrong about one thing.** It said to free 10,000 sleeping objects first, because a full memory clean-up takes 60 to 70 ms. That was a forced one. In a 60 s trace of normal play there was no full clean-up at all, and the small ones took 1 ms (median), so that work was not done.
+
+**The goals of the round:** no frame over 16 ms in that drive is met, and rooms leave nothing behind. In long play a few frames over 16 ms are left (3 a minute here), spread over all parts of the frame. Opening a shop still takes 8 to 11 ms, nearly all in the browser's own `showModal`. Saves are small and were in none of the worst frames, so they stay as they are.
+
+**Not checked:** a real laptop or phone. `?perf=bench` on the owner's laptop now says what is slow there.
+
 ## Round 7, second part (Dec 23 2026): V_92, fewer pauses
 
 The kitchen took under one of its five hours, so the first part of round 8 (no hitches) was built here.

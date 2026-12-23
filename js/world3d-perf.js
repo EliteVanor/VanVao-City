@@ -4,7 +4,9 @@
 import {
   createFrameStats, pushFrame, summarize, perfVerdict, benchPose, benchReportText,
   BENCH_ROUTE, BENCH_SECONDS, PERF_BAR,
-} from './perf-logic.js?v=92';
+} from './perf-logic.js?v=93';
+import { hitchLine } from './hitch-logic.js?v=93';
+import { watchHitches } from './world3d-hitch.js?v=93';
 
 const VERSION = (() => {
   try { return `v${new URL(import.meta.url).searchParams.get('v') || '?'}`; } catch { return 'v?'; }
@@ -80,9 +82,11 @@ export function createPerfHud(world, opts = {}) {
   let bench = null; // { t0, seg, all, segs: [stats], lockPrev }
   let lastPaint = 0;
   const info = world.renderer.info;
+  const hitches = watchHitches(world); // V_93: the 20 worst frames and what ran in them
 
   const ctl = {
     live,
+    worst: hitches.worst,
     get benching() { return Boolean(bench); },
     lastReport: null,
     startBench,
@@ -104,6 +108,7 @@ export function createPerfHud(world, opts = {}) {
       world.renderer.setPixelRatio(ar.maxRatio);
       world.resize?.();
     }
+    hitches.worst.length = 0;
     bench = {
       t: 0,
       all: createFrameStats(BENCH_SECONDS * 130),
@@ -133,6 +138,7 @@ export function createPerfHud(world, opts = {}) {
   }
 
   function afterFrame(frameMs, cpuMs) {
+    hitches.frame(frameMs, cpuMs);
     const calls = info.render.calls;
     const tris = info.render.triangles;
     // A first frame or a background tab (over 1 s) stays out of the stats, but the readout still
@@ -157,7 +163,7 @@ export function createPerfHud(world, opts = {}) {
     head.classList.add('big');
     head.textContent = `${s.fps.toFixed(0)} fps · p95 ${s.p95.toFixed(1)} ms`;
     text.append(head, doc.createTextNode(
-      `\np50 ${s.p50.toFixed(1)} · CPU ${s.cpuP50.toFixed(1)} ms · ${calls} dc\n${(tris / 1000).toFixed(0)}k tri · ×${ratio} · heap ${heap}`,
+      `\np50 ${s.p50.toFixed(1)} · CPU ${s.cpuP50.toFixed(1)} ms · tệ nhất ${(hitches.worst[0]?.bad || 0).toFixed(0)} ms · ${calls} dc\n${(tris / 1000).toFixed(0)}k tri · ×${ratio} · heap ${heap}`,
     ));
   }
 
@@ -174,7 +180,8 @@ export function createPerfHud(world, opts = {}) {
     const segs = BENCH_ROUTE.map((seg, i) => ({ id: seg.id, label: seg.label, sum: summarize(b.segs[i]) }));
     const device = `${deviceLine()} · ×${b.ratio} ${b.canvas} · ${orientationLabel(b.canvas)}`;
     const report = { sum, segs, device, version: VERSION, verdict: perfVerdict(sum), frames: Array.from(b.all.ms.subarray(0, Math.min(b.all.n, b.all.cap))) };
-    report.text = benchReportText(report);
+    report.worst = hitches.worst.map(hitchLine);
+    report.text = [benchReportText(report), 'khung tệ nhất:', ...report.worst.map((l) => `- ${l}`)].join('\n');
     ctl.lastReport = report;
     showCard(report);
   }
@@ -197,6 +204,7 @@ export function createPerfHud(world, opts = {}) {
       </table>
       <div class="meta">Thời gian từng khung hình (ms) trong 60 giây · vạch đứt = 33 ms (30 fps)</div>
       <canvas width="1200" height="112" aria-label="Biểu đồ thời gian khung hình"></canvas>
+      ${r.worst.length ? `<div class="meta">Khung tệ nhất: <b>${r.worst[0]}</b> (bấm Copy để lấy đủ ${r.worst.length} khung)</div>` : ''}
       <div class="row"><span class="meta">${r.device} · ${r.version} · ${r.sum.n} khung</span>
         <button type="button" data-act="copy">📋 Copy</button><button type="button" data-act="close">✕ Đóng</button></div>
     </div>`;
@@ -209,6 +217,7 @@ export function createPerfHud(world, opts = {}) {
   }
 
   function destroy() {
+    hitches.stop();
     hud.remove();
     style.remove();
     doc.getElementById('perf-card')?.remove();

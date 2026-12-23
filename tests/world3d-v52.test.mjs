@@ -3,7 +3,7 @@
 // within a small screen radius of it, else no lock (the shot goes where the crosshair points).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as A from '../js/world3d-aim-logic.js?v=92';
+import * as A from '../js/world3d-aim-logic.js?v=93';
 
 const cam = { x: 0, y: 3, z: 0 };
 const gun = { x: 0, y: 1.45, z: 2, feetY: 0 };

@@ -5,10 +5,13 @@
 //   - A mesh can have more than one look: `userData.looks` lists the materials it is known to swap between (a
 //     building's far and near walls). With any other material or shape (burnt car, target glow) it draws itself.
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonArrayMaterial, crayonBytes } from './world3d-crayon-array.js?v=92';
-import { drawSlots, shapeCopy } from './world3d-batch.js?v=92';
-import { paintKind, nearFirst } from './world3d-paint-logic.js?v=92';
-import { PaintTable, PictureArray, batchPaint } from './world3d-paint.js?v=92';
+import { crayonArrayMaterial, crayonBytes } from './world3d-crayon-array.js?v=93';
+import { drawSlots, shapeCopy } from './world3d-batch.js?v=93';
+import { paintKind, nearFirst } from './world3d-paint-logic.js?v=93';
+import { PaintTable, PictureArray, batchPaint } from './world3d-paint.js?v=93';
+import { RowTexture } from './world3d-rows.js?v=93';
+import { listDrawers, toWalk } from './world3d-walk.js?v=93';
+import { boxDistance, paceOf } from './world3d-view-logic.js?v=93';
 
 const MIN_PARTS = 4; // fewer of a kind are not worth a batch
 const fresh = THREE.Object3D.prototype.onBeforeRender;
@@ -30,15 +33,18 @@ function inkCopy(o) {
   return geo;
 }
 
-/** Can anything in here draw itself (or light the street) until the next look? A hidden thing may blink on, a house's details only come with a look. */
-function drawsItself(o) {
-  if (!o.visible && o.userData.lodDetail) return false;
-  if (o.layers.mask && (o.isMesh || o.isLine || o.isPoints || o.isSprite || o.isLight)) return true;
-  for (const c of o.children) if (drawsItself(c)) return true;
-  return false;
+/** The branch itself moved or turned: a parked car that drives off is not quiet any more. */
+function stirred(g) {
+  const { position: p, quaternion: q } = g.node;
+  const s = (g.at ||= new Float64Array(6));
+  if (s[0] === p.x && s[1] === p.y && s[2] === p.z && s[3] === q.x && s[4] === q.y && s[5] === q.z) return false;
+  s[0] = p.x; s[1] = p.y; s[2] = p.z; s[3] = q.x; s[4] = q.y; s[5] = q.z;
+  return true;
 }
 
-const STILL_PER_FRAME = 1200; // parts looked at a frame after a distance check
+const SPLIT_M = 40; // a root whose movers stand farther apart than this is paced in parts
+
+const STILL_PER_FRAME = 200; // sleeping parts looked at a frame
 
 const M = new THREE.Matrix4();
 const FRUSTUM = new THREE.Frustum();
@@ -55,7 +61,10 @@ export class CityMesh extends THREE.BatchedMesh {
     this._local = new Float32Array(count * 4);
     this._ids = new Uint32Array(count);
     this._depth = new Float32Array(count);
+    this._sorted = new Uint32Array(count);
     this.nearFirst = false;
+    this.places = new RowTexture(this._matricesTexture, 4);
+    this.order = new RowTexture(this._indirectTexture, 1);
     this.colorTexture = null; // three r170 asks for this name but never sets it, and then works out the shader anew every frame
     this.frustumCulled = false;
     this.sortObjects = false;
@@ -78,8 +87,8 @@ export class CityMesh extends THREE.BatchedMesh {
     const d = this._matricesTexture.image.data;
     let same = true;
     for (let k = 0; k < 16; k++) { const v = Math.fround(e[k]); if (d[at + k] !== v) { d[at + k] = v; same = false; } }
-    if (same) return;
-    this._matricesTexture.needsUpdate = true;
+    if (same) return false;
+    this.places.touch(at);
     const i = id * 4;
     const l = this._local; const b = this.ball;
     const x = l[i]; const y = l[i + 1]; const z = l[i + 2];
@@ -87,6 +96,7 @@ export class CityMesh extends THREE.BatchedMesh {
     b[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
     b[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
     b[i + 3] = l[i + 3] * matrix.getMaxScaleOnAxis();
+    return true;
   }
 
   onBeforeRender(renderer, scene, camera, geometry) {
@@ -106,16 +116,16 @@ export class CityMesh extends THREE.BatchedMesh {
       if (this.nearFirst) depth[n] = (c[12] - x) * c[8] + (c[13] - y) * c[9] + (c[14] - z) * c[10] + r;
       n++;
     }
+    const list = this.nearFirst ? nearFirst(ids, depth, n, this._sorted) : ids;
     const out = this._indirectTexture.image.data;
-    if (this.nearFirst) nearFirst(ids, depth, n, out);
-    else out.set(ids.subarray(0, n));
+    for (let k = 0; k < n; k++) if (out[k] !== list[k]) { out[k] = list[k]; this.order.touch(k); }
     const bytes = geometry.index ? geometry.index.array.BYTES_PER_ELEMENT : 1;
     for (let k = 0; k < n; k++) {
       const g = this._geometryInfo[this._instanceInfo[out[k]].geometryIndex];
       this._multiDrawStarts[k] = g.start * bytes;
       this._multiDrawCounts[k] = g.count;
     }
-    this._indirectTexture.needsUpdate = true;
+    this.order.flush(renderer);
     this._multiDrawCount = n;
   }
 
@@ -130,6 +140,7 @@ export class CityBatch {
     this.still = [];
     this.groups = [];
     this._byRoot = new Map();
+    this._flipped = [];
     this._next = Infinity; // where the spread-out look at the sleepers is
     this.meshes = [];
     this.paints = new PaintTable();
@@ -146,13 +157,14 @@ export class CityBatch {
     for (const r of still) { this._collect(r, this.still); yield; }
     for (const r of movers) { this._collect(r, this.groups); yield; }
     this._settle();
+    this.groups = this.groups.flatMap((g) => this._split(g, g.root));
     yield;
     for (const arrays of this._pics.values()) for (const a of arrays) a.finish();
     for (const kind of this._kinds.values()) if (kind.pieces.length) yield* this._build(kind);
     for (const g of [...this.still, ...this.groups]) {
       for (const p of g.parts) {
         p.o.inBatch = true;
-        if (p.cull) p.cull.batched = true;
+        if (p.cull) { p.cull.batched = true; p.cull.part = p; }
         p.o.layers.disable(0);
       }
     }
@@ -175,10 +187,36 @@ export class CityBatch {
       for (const look of looks) for (const piece of look.pieces) piece.part = part;
     };
     visit(root);
-    const group = { root, parts, shown: true };
+    const group = this._group(root, root, parts);
     into.push(group);
     this._byRoot.set(root, group);
-    root.batchedWhole = false;
+  }
+
+  /** `node`: the branch of `root` these parts hang on. `box`: where they are on the map. */
+  _group(root, node, parts) { return { root, node, parts, shown: true, seen: true, box: null, quiet: 0 }; }
+
+  /** V_93: a system with things all over town (activities, lucky cats) becomes a group per place, so each has its own pace. */
+  _split(g, node) {
+    const b = this._boxOf(g.parts);
+    if (g.parts.length < 2 || Math.max(b[2] - b[0], b[3] - b[1]) < SPLIT_M) return [this._group(g.root, node, g.parts)];
+    const byChild = new Map();
+    for (const p of g.parts) {
+      let c = p.o;
+      while (c !== node && c.parent !== node) c = c.parent;
+      if (!byChild.has(c)) byChild.set(c, []);
+      byChild.get(c).push(p);
+    }
+    if (byChild.has(node)) return [this._group(g.root, node, g.parts)]; // its own shape is that big
+    return [...byChild].flatMap(([c, parts]) => this._split({ root: g.root, parts }, c));
+  }
+
+  _boxOf(parts, b = [0, 0, 0, 0]) {
+    b[0] = b[1] = Infinity; b[2] = b[3] = -Infinity;
+    for (const { o } of parts) {
+      const e = o.matrixWorld.elements;
+      b[0] = Math.min(b[0], e[12]); b[1] = Math.min(b[1], e[14]); b[2] = Math.max(b[2], e[12]); b[3] = Math.max(b[3], e[14]);
+    }
+    return b;
   }
 
   /** What `o` looks like with each of its materials: [{ mat, pieces }], or null when it must draw itself. */
@@ -341,10 +379,10 @@ export class CityBatch {
     if ((look === null) !== p.own) {
       p.own = look === null;
       p.o.inBatch = !p.own;
-      if (p.own) p.root.batchedWhole = false;
+      p.root.drawers = null;
       if (p.own) p.o.layers.enable(0); else p.o.layers.disable(0); // (the ink cull takes over the layer of its lines)
     }
-    if (look !== p.now) { if (p.now) this._show(p.now, false); p.now = look; }
+    if (look !== p.now) { if (p.now) this._show(p.now, false); p.now = look; this._changed = true; }
     return look;
   }
 
@@ -354,41 +392,93 @@ export class CityBatch {
   }
 
   /** Bring one mesh up to date. `place`: it may have moved. */
-  _part(p, place) {
-    const look = this._now(p);
+  _part(p, place, look = this._now(p)) {
     if (!look) { // it draws itself, but not farther than the rest
-      if (p.cull) { if (p.cull.shown) p.o.layers.enable(0); else p.o.layers.disable(0); }
+      if (p.cull || p.ink) { if (p.cull ? p.cull.shown : p.o.userData.inkShown !== false) p.o.layers.enable(0); else p.o.layers.disable(0); }
       return;
     }
     const on = (!p.cull || p.cull.shown) && (!p.ink || p.o.userData.inkShown !== false) && this._visible(p.o);
-    this._show(look, on);
-    if (on && place) for (const q of look.pieces) q.mesh.place(q.id, p.o.matrixWorld);
+    if (look.on !== on) { this._show(look, on); this._changed = true; }
+    if (on && place) for (const q of look.pieces) if (q.mesh.place(q.id, p.o.matrixWorld)) this._changed = true;
+  }
+
+  /** V_93: before the matrices are made fresh: who gets a turn this frame? Far or quiet things not every time. */
+  pace(cam) {
+    const { x, z } = cam.position;
+    this._frame = (this._frame || 0) + 1;
+    for (let i = 0; i < this.groups.length; i++) {
+      const g = this.groups[i];
+      const seen = this._visible(g.node);
+      const fresh = seen !== g.seen;
+      g.seen = seen;
+      if (!seen) { g.node.isResting = !fresh; continue; } // one last look, to hide its pieces
+      if (stirred(g)) g.quiet = 0;
+      const every = fresh || !g.box ? 1
+        : paceOf({ dist: boxDistance(g.box, x, z), quiet: g.quiet, whole: !g.root.drawnItself, asleep: g.root.isAsleep });
+      g.node.isResting = every > 1 && (this._frame + i) % every !== 0;
+    }
   }
 
   /** Once a drawn frame, after the matrices are fresh. */
   sync() {
     this.paints.sync();
-    for (const g of this.groups) {
+    for (const p of this._flipped) this._part(p, false);
+    this._flipped.length = 0;
+    for (let i = 0; i < this.groups.length; i++) {
+      const g = this.groups[i];
       if (!g.root.visible || g.root.parent !== this.ext) {
         if (g.shown) { g.shown = false; for (const p of g.parts) for (const l of p.looks) this._show(l, false); }
         continue;
       }
+      if (g.shown && g.node.isResting) continue;
       g.shown = true;
       const place = !g.root.isAsleep;
-      for (const p of g.parts) this._part(p, place);
+      this._changed = false;
+      if (!this._frame || (this._frame + i) % 2 === 0) for (const p of g.parts) this._part(p, place);
+      else for (const p of g.parts) this._part(p, place, p.now); // V_93: other paint (a hit, a fire) is asked every second frame
+      g.quiet = this._changed ? 0 : g.quiet + 1;
+      if (!g.box || (this._changed && place)) g.box = this._boxOf(g.parts, g.box || undefined);
     }
     if (this._next < Infinity) this._stillSome(STILL_PER_FRAME);
+    this.paints.flush(this.renderer);
+    for (const m of this.meshes) m.places.flush(this.renderer);
   }
 
-  /** After the distance cull: what stands still only shows, hides or changes its look. Spread over a few frames. */
+  /** V_93: the outlines that stand still, by how far they are. Their places are read once. */
+  cullInk(x, z, dist) {
+    this._ink ||= this._inkPlaces();
+    const { parts, at } = this._ink;
+    const sq = dist * dist;
+    for (let i = 0; i < parts.length; i++) {
+      const dx = at[i * 2] - x; const dz = at[i * 2 + 1] - z;
+      const near = dx * dx + dz * dz < sq;
+      const data = parts[i].o.userData;
+      if (near === data.inkShown) continue;
+      data.inkShown = near;
+      this._flipped.push(parts[i]);
+    }
+  }
+
+  _inkPlaces() {
+    const parts = this.still.flatMap((g) => g.parts.filter((p) => p.ink));
+    const at = new Float32Array(parts.length * 2);
+    parts.forEach((p, i) => { const e = p.o.matrixWorld.elements; at[i * 2] = e[12]; at[i * 2 + 1] = e[14]; p.o.inkStill = true; });
+    return { parts, at };
+  }
+
+  /** V_93: the distance check just showed or hid this one: it follows on the next picture, without a look at all the others. */
+  flipped(part) { this._flipped.push(part); }
+
+  /** Now and then: did something that stands still get other paint, or blink on? Spread over many frames. */
   queueStill() {
     this.paints.check();
-    this._next = 0;
+    if (this._next === Infinity) this._next = 0;
   }
 
   /** The same, all at once. */
   syncStill() {
     this.queueStill();
+    this._next = 0;
     this._stillSome(Infinity);
   }
 
@@ -397,7 +487,7 @@ export class CityBatch {
     const g = this._byRoot.get(root);
     if (!g) return;
     for (const p of g.parts) this._part(p, false);
-    root.batchedWhole = !drawsItself(root);
+    listDrawers(root);
   }
 
   _stillSome(budget) {
@@ -407,28 +497,20 @@ export class CityBatch {
     for (; this._next < all && left > 0; this._next++) {
       const g = this._next < still.length ? still[this._next] : groups[this._next - still.length];
       if (this._next < still.length) for (const p of g.parts) this._part(p, false);
-      g.root.batchedWhole = !drawsItself(g.root);
+      if (!g.root.drawers) listDrawers(g.root);
       left -= g.parts.length + 5;
     }
     if (this._next >= all) this._next = Infinity;
   }
 
-  /**
-   * What three.js has to look through to draw the city: not the sleepers that are wholly in the batch. It walks the
-   * list twice a frame (view and shadows), and most of the 13,000 objects have nothing to draw.
-   */
-  toWalk(children) {
-    const out = (this._walk ||= []);
-    let n = 0;
-    for (const c of children) if (!(c.batchedWhole && c.isAsleep)) out[n++] = c;
-    out.length = n;
-    return out;
-  }
+  /** What three.js has to look through to draw the city: only what draws itself (world3d-walk.js). */
+  toWalk(children) { return toWalk(children, (this._walk ||= [])); }
 
   /** A sleeper woke up: from now on it is a mover. */
   woke(root) {
     const i = this.still.findIndex((g) => g.root === root);
     if (i >= 0) this.groups.push(...this.still.splice(i, 1));
+    if (this._ink) { for (const p of this._ink.parts) p.o.inkStill = false; this._ink = null; } // read their places again
     if (this._next < Infinity) this._next = 0;
   }
 }

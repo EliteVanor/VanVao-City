@@ -4,7 +4,8 @@
 //   - PictureArray: the pictures (canvas textures) of one size, each a layer of one texture array.
 //   - Each piece looks up its own row, layer and picture repeat in the batch's `parts` table.
 import * as THREE from '../vendor/three.module.min.js';
-import { MAX_LAYERS, paintShape } from './world3d-paint-logic.js?v=92';
+import { MAX_LAYERS, paintShape } from './world3d-paint-logic.js?v=93';
+import { RowTexture } from './world3d-rows.js?v=93';
 
 const ROWS = 64; // paints side by side in the table
 
@@ -14,6 +15,7 @@ export class PaintTable {
     this.list = [];
     this.texture = null;
     this.anyOdd = false;
+    this.turn = 0;
     this._grow(4);
   }
 
@@ -25,13 +27,14 @@ export class PaintTable {
     this.uniform ||= { value: null };
     this.uniform.value = this.texture;
     this.texture.needsUpdate = true;
+    this.lines = new RowTexture(this.texture, 4);
   }
 
   /** The row of a material. `odd` on a row: its material changed into something this batch cannot draw. */
   row(m) {
     let r = this.rows.get(m);
     if (r) return r;
-    r = { i: this.list.length, m, shape: paintShape(m), odd: false, pic: null, picVersion: m.map?.version ?? 0 };
+    r = { i: this.list.length, m, shape: paintShape(m), odd: false, pic: null, picVersion: m.map?.version ?? 0, calm: 0 };
     this.rows.set(m, r);
     this.list.push(r);
     if (r.i >= ROWS * this.texture.image.height) this._grow(this.texture.image.height * 2);
@@ -49,15 +52,25 @@ export class PaintTable {
     const v4 = e ? e.r * k : 0; const v5 = e ? e.g * k : 0; const v6 = e ? e.b * k : 0;
     const f = Math.fround;
     if (d[at] === f(v0) && d[at + 1] === f(v1) && d[at + 2] === f(v2) && d[at + 3] === f(v3)
-      && d[at + 4] === f(v4) && d[at + 5] === f(v5) && d[at + 6] === f(v6)) return;
+      && d[at + 4] === f(v4) && d[at + 5] === f(v5) && d[at + 6] === f(v6)) return false;
     d[at] = v0; d[at + 1] = v1; d[at + 2] = v2; d[at + 3] = v3;
     d[at + 4] = v4; d[at + 5] = v5; d[at + 6] = v6;
-    this.texture.needsUpdate = true;
+    this.lines.touch(at);
+    return true;
   }
 
-  /** Once a drawn frame: copy what changed. Cheap: a few numbers per material. */
+  /** Send what changed. */
+  flush(renderer) { this.lines.flush(renderer); }
+
+  /** Once a drawn frame: copy what changed. V_93: a paint that has not changed lately is only asked every fourth frame. */
   sync() {
-    for (const r of this.list) this._write(r);
+    const turn = this.turn = (this.turn + 1) % 4;
+    const { list } = this;
+    for (let i = 0; i < list.length; i++) {
+      const r = list[i];
+      if (r.calm > 30 && i % 4 !== turn) continue;
+      r.calm = this._write(r) ? 0 : r.calm + 1;
+    }
   }
 
   /** Now and then: a material that changed its nature, or a picture that was painted again. */

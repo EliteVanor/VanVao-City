@@ -1,11 +1,11 @@
 // V_19: phones render sharper and lighter (MSAA, pixel-ratio floor, tight shadow box, far ink culled).
-import { VIEWS, inRange, pixelRatios } from '../js/world3d-view-logic.js?v=92';
+import { VIEWS, inRange, pixelRatios } from '../js/world3d-view-logic.js?v=93';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   createAdaptiveRes, stepAdaptiveRes, ADAPTIVE_RES,
-} from '../js/world3d-logic.js?v=92';
+} from '../js/world3d-logic.js?v=93';
 
 test('V_19 render profile: phones get MSAA, a 1.0 pixel-ratio floor and at most 1.5x (V_21: smooth first)', () => {
   assert.deepEqual(pixelRatios('phone', { dpr: 3, w: 932, h: 430 }), { max: 1.5, min: 1 });

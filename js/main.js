@@ -1,27 +1,29 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=92';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=92';
-import { loadJSON, saveJSON } from './storage.js?v=92';
-import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=92';
-import { loadFriendFace } from './face.js?v=92';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=92';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=92';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=92';
-import { Entrance } from './entrance.js?v=92';
-import { setBoil } from './crayon.js?v=92';
-import { loadRewards, RewardPopup } from './rewards.js?v=92';
-import { PrizeCinema } from './cinema.js?v=92';
-import { getBlob } from './storage.js?v=92';
-import * as audio from './audio.js?v=92';
-import { createComfortUi } from './comfort-ui.js?v=92';
-import { createGarageUi } from './garage-ui.js?v=92';
-import { padWords } from './gamepad-logic.js?v=92';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=92';
-import { createArmory } from './world3d-armory.js?v=92';
-import { preloadWorld } from './preload.js?v=92';
+import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=93';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=93';
+import { loadJSON, saveJSON } from './storage.js?v=93';
+import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=93';
+import { loadFriendFace } from './face.js?v=93';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=93';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=93';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=93';
+import { Entrance } from './entrance.js?v=93';
+import { setBoil } from './crayon.js?v=93';
+import { loadRewards, RewardPopup } from './rewards.js?v=93';
+import { PrizeCinema } from './cinema.js?v=93';
+import { getBlob } from './storage.js?v=93';
+import * as audio from './audio.js?v=93';
+import { createComfortUi } from './comfort-ui.js?v=93';
+import { createGarageUi } from './garage-ui.js?v=93';
+import { padWords } from './gamepad-logic.js?v=93';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=93';
+import { createArmory } from './world3d-armory.js?v=93';
+import { preloadWorld } from './preload.js?v=93';
 
 const $ = (id) => document.getElementById(id);
+/** V_93: the 3D HUD comes 8 times a second. The same words again would still make the browser lay out the page. */
+const setText = (el, words) => { if (el.textContent !== words) el.textContent = words; };
 
 // V_17: players can't select or copy the game's text (drag-select, Ctrl/Cmd+A, right-click menu).
 // Text fields (player name, room code) keep normal selection, typing and pasting.
@@ -225,20 +227,20 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod, bmod, amod] = await Promise.all([
       friend,
-      import('./world3d.js?v=92'),
-      import('./world3d-logic.js?v=92'),
-      import('./world3d-events.js?v=92'),
-      import('./world3d-touch.js?v=92'),
-      import('./world3d-progress-logic.js?v=92'),
-      import('./world3d-album-logic.js?v=92'),
+      import('./world3d.js?v=93'),
+      import('./world3d-logic.js?v=93'),
+      import('./world3d-events.js?v=93'),
+      import('./world3d-touch.js?v=93'),
+      import('./world3d-progress-logic.js?v=93'),
+      import('./world3d-album-logic.js?v=93'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
     book3dMod = bmod;
     album3dMod = amod;
-    import('./world3d-week-logic.js?v=92').then((m) => { week3dMod = m; }).catch(() => {});
-    import('./world3d-room-actions-logic.js?v=92').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-week-logic.js?v=93').then((m) => { week3dMod = m; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=93').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -373,14 +375,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=92')
+      import('./world3d-perf.js?v=93')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=92')
+      import('./world3d-touch-debug.js?v=93')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -1207,24 +1209,24 @@ function update3dHud(h) {
   currentRoomSeated = h.roomSeated || null;
   currentStreetEvent = h.streetEvent || null;
 
-  $('w3d-prizes-count').textContent = `🎁 ${h.collected}/${h.total}`;
+  setText($('w3d-prizes-count'), `🎁 ${h.collected}/${h.total}`);
   const catPill = $('w3d-luckycat-pill');
   if (catPill && h.luckyCats) {
     const { found, total, radar } = h.luckyCats;
-    catPill.textContent = radar != null && found < total ? `🐱 ${found}/${total} · 📡 ${Math.round(radar)}m` : `🐱 ${found}/${total}`;
+    setText(catPill, radar != null && found < total ? `🐱 ${found}/${total} · 📡 ${Math.round(radar)}m` : `🐱 ${found}/${total}`);
     catPill.classList.toggle('w3d-luckycat-near', radar != null);
   }
-  $('w3d-cash-pill').textContent = `💵 ${h.cash ?? 500}`;
-  $('w3d-time-pill').textContent = h.timeLabel || '☀️ Ngày';
+  setText($('w3d-cash-pill'), `💵 ${h.cash ?? 500}`);
+  setText($('w3d-time-pill'), h.timeLabel || '☀️ Ngày');
   const weatherPill = $('w3d-weather-pill');
   if (weatherPill && h.weather) {
     const wIcon = h.weather.icon || '☀️';
     const wLabel = h.weather.label || 'Nắng Đẹp';
-    weatherPill.textContent = h.weather.rainbowActive ? `${wIcon} ${wLabel} 🌈` : `${wIcon} ${wLabel}`;
+    setText(weatherPill, h.weather.rainbowActive ? `${wIcon} ${wLabel} 🌈` : `${wIcon} ${wLabel}`);
   }
   const districtPill = $('w3d-district-pill');
   if (districtPill) {
-    districtPill.textContent = h.district ? `${h.district.icon} ${h.district.name}` : '📍 Mèowami';
+    setText(districtPill, h.district ? `${h.district.icon} ${h.district.name}` : '📍 Mèowami');
     if (h.district?.badgeBg) {
       districtPill.style.background = `var(--grain), ${h.district.badgeBg}`;
       districtPill.style.color = h.district.badgeFg || 'var(--ink)';
@@ -1234,12 +1236,12 @@ function update3dHud(h) {
   if (mpPill && typeof h.peersCount === 'number') {
     if (h.peersCount > 0) {
       mpPill.hidden = false;
-      mpPill.textContent = `👥 ${h.peersCount + 1}`;
+      setText(mpPill, `👥 ${h.peersCount + 1}`);
     } else if (!world3d?.mp?.connected) {
       mpPill.hidden = true;
     }
   }
-  $('w3d-wanted').textContent = h.wanted > 0 ? '⭐'.repeat(h.wanted) : '';
+  setText($('w3d-wanted'), h.wanted > 0 ? '⭐'.repeat(h.wanted) : '');
   if (h.combat) renderCombatHud(h.combat);
 
   const isPassenger = !!(h.ridingPeer || h.ridingCar);
@@ -1250,10 +1252,10 @@ function update3dHud(h) {
     const icon = h.vehicleKind === 'plane' ? '✈️' : h.vehicleKind === 'heli' ? '🚁' : h.vehicleKind === 'boat' ? '🚤' : h.vehicleKind === 'bike' ? '🏍️' : '🚗';
     const seatInfo = (h.seatCount || 0) > 1 ? ` (${1 + (h.passengerCount || 0)}/${h.seatCount})` : '';
     carBadge.hidden = false;
-    carBadge.textContent = `${icon} ${h.speedKmh} km/h • ${h.inCar}${seatInfo}`;
+    setText(carBadge, `${icon} ${h.speedKmh} km/h • ${h.inCar}${seatInfo}`);
   } else if (isPassenger) {
     carBadge.hidden = false;
-    carBadge.textContent = `🪑 Ngồi nhờ: ${h.ridingPeer || h.ridingCar || 'Xe bạn'}`;
+    setText(carBadge, `🪑 Ngồi nhờ: ${h.ridingPeer || h.ridingCar || 'Xe bạn'}`);
   } else {
     carBadge.hidden = true;
   }
@@ -1294,8 +1296,8 @@ function update3dHud(h) {
       const ev = h.streetEvent;
       const evIcon = ev.icon || ev.emoji || '⚡';
       eventBanner.hidden = false;
-      $('w3d-event-title').textContent = `${evIcon} ${ev.title || 'Sự kiện đường phố'}`;
-      $('w3d-event-meta').textContent = `${ev.arrow || '📍'} ${Math.round(ev.distance ?? 0)}m • ⏳ ${Math.max(0, Math.ceil(ev.timeLeft ?? 0))}s`;
+      setText($('w3d-event-title'), `${evIcon} ${ev.title || 'Sự kiện đường phố'}`);
+      setText($('w3d-event-meta'), `${ev.arrow || '📍'} ${Math.round(ev.distance ?? 0)}m • ⏳ ${Math.max(0, Math.ceil(ev.timeLeft ?? 0))}s`);
     } else {
       eventBanner.hidden = true;
     }
@@ -1322,7 +1324,7 @@ function update3dHud(h) {
     rideBar.hidden = !currentActiveRide;
     const rideTitle = $('w3d-ride-title');
     if (rideTitle && currentActiveRide) {
-      rideTitle.textContent = currentActiveRide.name || `${currentActiveRide.emoji || '🎡'} Đang ngắm cảnh`;
+      setText(rideTitle, currentActiveRide.name || `${currentActiveRide.emoji || '🎡'} Đang ngắm cảnh`);
     }
   }
 
@@ -1420,8 +1422,8 @@ function update3dHud(h) {
     const showGoal = !isTouchLayout && Boolean(g) && !isFishing && g.dist > 6;
     goalEl.hidden = !showGoal;
     if (showGoal) {
-      $('w3d-goal-ico').textContent = g.emoji;
-      $('w3d-goal-dist').textContent = `${g.dist}m`;
+      setText($('w3d-goal-ico'), g.emoji);
+      setText($('w3d-goal-dist'), `${g.dist}m`);
       // Keep the angle continuous so the arrow turns the short way across ±180°.
       const delta = ((((g.bearing - goalArrowDeg) % 360) + 540) % 360) - 180;
       goalArrowDeg += delta;
@@ -1439,10 +1441,10 @@ function update3dHud(h) {
   if (h.boarding) {
     // V_61: getting into a car takes a moment.
     prompt.hidden = false;
-    prompt.textContent = h.boarding.jack ? '🚗 Đang kéo tài xế ra khỏi xe…' : '🚪 Đang mở cửa xe…';
+    setText(prompt, h.boarding.jack ? '🚗 Đang kéo tài xế ra khỏi xe…' : '🚪 Đang mở cửa xe…');
   } else if (h.buffalo?.off) {
     prompt.hidden = false;
-    prompt.textContent = touchWords ? '🐃 Chạm 🚪 để xuống' : '🐃 Bấm F để xuống';
+    setText(prompt, touchWords ? '🐃 Chạm 🚪 để xuống' : '🐃 Bấm F để xuống');
   } else if (h.bus?.ride) {
     prompt.hidden = false;
     prompt.textContent = touchWords
@@ -1471,11 +1473,11 @@ function update3dHud(h) {
     prompt.hidden = true;
   } else if (currentRoomSeated) {
     prompt.hidden = false;
-    prompt.textContent = touchWords ? '🧍 Chạm 🧍 hoặc kéo cần để đứng dậy' : '🧍 Bấm F hoặc đi để đứng dậy';
+    setText(prompt, touchWords ? '🧍 Chạm 🧍 hoặc kéo cần để đứng dậy' : '🧍 Bấm F hoặc đi để đứng dậy');
   } else if (currentNearRoomSpot) {
     const what = currentNearRoomSpot.verb;
     prompt.hidden = false;
-    prompt.textContent = touchWords ? `${currentNearRoomSpot.emoji} Chạm ${currentNearRoomSpot.emoji} để ${what}` : `${currentNearRoomSpot.emoji} Bấm F để ${what}`;
+    setText(prompt, touchWords ? `${currentNearRoomSpot.emoji} Chạm ${currentNearRoomSpot.emoji} để ${what}` : `${currentNearRoomSpot.emoji} Bấm F để ${what}`);
   } else if (h.nearInteriorExit) {
     prompt.hidden = false;
     prompt.textContent = touchWords
@@ -1484,7 +1486,7 @@ function update3dHud(h) {
   } else if (h.nearDoor && h.doorLocked) {
     // V_61: chased by the police: the doors stay shut.
     prompt.hidden = false;
-    prompt.textContent = '🚨 Đang bị truy đuổi: cửa đóng, cắt đuôi cảnh sát trước!';
+    setText(prompt, '🚨 Đang bị truy đuổi: cửa đóng, cắt đuôi cảnh sát trước!');
   } else if (h.nearDoor) {
     const doorLabel = h.nearDoor.label || h.nearDoor.name || 'Tòa nhà';
     prompt.hidden = false;
@@ -1503,7 +1505,7 @@ function update3dHud(h) {
       : `🪑 Bấm G để ngồi nhờ xe ${h.nearPeerCar}`;
   } else if (h.bus?.board) {
     prompt.hidden = false;
-    prompt.textContent = touchWords ? '🚌 Chạm 🚗 để lên xe buýt (miễn phí)' : '🚌 Bấm F để lên xe buýt (miễn phí)';
+    setText(prompt, touchWords ? '🚌 Chạm 🚗 để lên xe buýt (miễn phí)' : '🚌 Bấm F để lên xe buýt (miễn phí)');
   } else if (h.nearCar) {
     const nearCarLabel = typeof h.nearCar === 'string' ? h.nearCar : 'xe';
     prompt.hidden = false;
@@ -1512,7 +1514,7 @@ function update3dHud(h) {
       : `🚗 Bấm F để lái ${nearCarLabel}`;
   } else if (h.buffalo) {
     prompt.hidden = false;
-    prompt.textContent = touchWords ? '🐃 Chạm 🐃 để cưỡi trâu' : '🐃 Bấm F để cưỡi trâu';
+    setText(prompt, touchWords ? '🐃 Chạm 🐃 để cưỡi trâu' : '🐃 Bấm F để cưỡi trâu');
   } else if (h.nearRide) {
     const rideName = h.nearRide.name || 'Công trình ngắm cảnh';
     const rideEmoji = h.nearRide.emoji || '🎡';
@@ -1539,7 +1541,7 @@ function update3dHud(h) {
   } else if (h.nearBeacon) {
     prompt.hidden = false;
     if (h.nearBeacon.unlocked) {
-      prompt.textContent = `⚡ Trụ ${h.nearBeacon.name} đã kích hoạt • Mở điện thoại (P) > Map để dịch chuyển`;
+      setText(prompt, `⚡ Trụ ${h.nearBeacon.name} đã kích hoạt • Mở điện thoại (P) > Map để dịch chuyển`);
     } else {
       prompt.textContent = touchWords
         ? `⚡ Chạm ★ để kích hoạt Trụ ${h.nearBeacon.name} (+💵 120)`
@@ -1552,7 +1554,7 @@ function update3dHud(h) {
       : '🧋 Bấm F để mua trà sữa vỉa hè (-💵 15)';
   } else if (h.bus?.stop) {
     prompt.hidden = false;
-    prompt.textContent = `🚏 ${h.bus.stop}${h.bus.eta == null ? '' : h.bus.eta <= 5 ? ': xe tới rồi!' : `: xe tới sau ~${Math.ceil(h.bus.eta / 5) * 5}s`}`;
+    setText(prompt, `🚏 ${h.bus.stop}${h.bus.eta == null ? '' : h.bus.eta <= 5 ? ': xe tới rồi!' : `: xe tới sau ~${Math.ceil(h.bus.eta / 5) * 5}s`}`);
   } else {
     prompt.hidden = true;
   }
@@ -1575,7 +1577,7 @@ function update3dHud(h) {
         : `${item.emoji} ${item.hint}`;
       const dist = document.createElement('span');
       dist.className = 'w3d-hint-dist';
-      dist.textContent = item.collected ? 'Đã nhận' : item.locked ? 'Khóa' : `${item.arrow} ${item.dist}m`;
+      setText(dist, item.collected ? 'Đã nhận' : item.locked ? 'Khóa' : `${item.arrow} ${item.dist}m`);
       li.append(text, dist);
       return li;
     }));
@@ -1587,12 +1589,12 @@ function update3dHud(h) {
   if (taskCard) {
     if (activeTask) {
       taskCard.hidden = false;
-      $('w3d-task-title').textContent = `${activeTask.emoji || '🎯'} ${activeTask.title}`;
-      $('w3d-task-meta').textContent = `🔥 x${h.tasks.mult ?? 1} • ⏳ ${Math.max(0, Math.ceil(activeTask.timeLeft ?? 0))}s • +💵 ${activeTask.baseReward ?? 0}`;
-      $('w3d-task-desc').textContent = activeTask.description || '';
+      setText($('w3d-task-title'), `${activeTask.emoji || '🎯'} ${activeTask.title}`);
+      setText($('w3d-task-meta'), `🔥 x${h.tasks.mult ?? 1} • ⏳ ${Math.max(0, Math.ceil(activeTask.timeLeft ?? 0))}s • +💵 ${activeTask.baseReward ?? 0}`);
+      setText($('w3d-task-desc'), activeTask.description || '');
       const arrow = h.tasks.activeTargetArrow || '🎯';
       const dist = h.tasks.activeTargetDist ?? 0;
-      $('w3d-task-target').textContent = `📍 ${activeTask.target?.landmark || 'Mèowami'} • ${arrow} ${dist}m`;
+      setText($('w3d-task-target'), `📍 ${activeTask.target?.landmark || 'Mèowami'} • ${arrow} ${dist}m`);
     } else {
       taskCard.hidden = true;
     }
@@ -1793,7 +1795,7 @@ function renderCombatHud(c) {
     });
     const line = $('w3d-ammo-line');
     const ammo = c.reloading ? 'Thay đạn…' : (c.mag === null ? '' : ` · ${c.mag}/${c.reserve}`);
-    line.textContent = c.reloading ? `${c.weaponName} · Thay đạn…` : `${c.weaponName}${ammo}`;
+    setText(line, c.reloading ? `${c.weaponName} · Thay đạn…` : `${c.weaponName}${ammo}`);
     line.classList.toggle('reloading', c.reloading);
   }
   const hurt = $('w3d-hurt');
@@ -1818,7 +1820,7 @@ function renderCombatHud(c) {
   const scope = $('w3d-scope');
   if (scope) {
     scope.hidden = !c.scoped;
-    if (c.scoped) $('w3d-scope-zoom').textContent = `x${c.zoom || c.scope}`;
+    if (c.scoped) setText($('w3d-scope-zoom'), `x${c.zoom || c.scope}`);
   }
   // V_55: the touch zoom slider shows while scoped; the knob sits at the current zoom (top = max).
   const ss = $('w3d-scope-slider');
@@ -1835,7 +1837,7 @@ function renderCombatHud(c) {
         ss.setAttribute('aria-valuemax', String(r[1]));
         ss.setAttribute('aria-valuenow', String(c.zoom));
         ss.setAttribute('aria-valuetext', `x${c.zoom}`);
-        $('w3d-scope-knob-val').textContent = `x${c.zoom}`;
+        setText($('w3d-scope-knob-val'), `x${c.zoom}`);
       }
     }
   }

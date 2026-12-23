@@ -54,7 +54,8 @@ export function paintShape(m) {
  * Counting sort into rough steps: exact order does not matter, speed does.
  */
 export const DEPTH_STEPS = 48;
-export function nearFirst(ids, depth, n, out, counts = new Uint32Array(DEPTH_STEPS + 1)) {
+const COUNTS = new Uint32Array(DEPTH_STEPS + 1);
+export function nearFirst(ids, depth, n, out, counts = COUNTS) {
   counts.fill(0);
   const step = (d) => (d <= 1 ? 0 : Math.min(DEPTH_STEPS - 1, (Math.log2(d) * 4.8) | 0));
   for (let k = 0; k < n; k++) counts[step(depth[k]) + 1]++;

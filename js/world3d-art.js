@@ -2,14 +2,14 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes } from './world3d-batch.js?v=92';
-import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=92';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=92';
-import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=92';
-import { facadePieces, shade } from './world3d-facade-logic.js?v=92';
-import { mergePieces } from './world3d-kit.js?v=92';
-import { ROOM } from './world3d-interior-logic.js?v=92';
-import { walkInInteriorPlan } from './world3d-seats-logic.js?v=92';
+import { batchStaticMeshes } from './world3d-batch.js?v=93';
+import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=93';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=93';
+import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=93';
+import { facadePieces, shade } from './world3d-facade-logic.js?v=93';
+import { mergeWork } from './world3d-kit.js?v=93';
+import { ROOM } from './world3d-interior-logic.js?v=93';
+import { walkInInteriorPlan } from './world3d-seats-logic.js?v=93';
 
 export const INK_HEX = 0x26221f;
 const INK_STR = '#26221f';
@@ -2667,15 +2667,17 @@ export function getKitGlowMat(glowList) {
  * Build the merged facade detail kit for one building (windows, frames, shutters, balconies,
  * AC units, pipes, roof clutter). `lite` drops the smallest pieces for phones.
  * Returns a Group in the building's local frame, or null when there is nothing to draw.
+ * V_93: in steps (world3d-slices.js).
  */
-export function buildFacadeKit3D(b, glowList = null, { lite = false } = {}) {
+export function* facadeKitWork(b, glowList = null, { lite = false } = {}) {
   const { solid, glow } = facadePieces(b);
+  yield;
   const pieces = lite ? solid.filter((p) => Math.max(p[4], p[5], p[6]) >= 0.35) : solid;
   if (!pieces.length && !glow.length) return null;
   const group = new THREE.Group();
   group.name = 'facade-kit';
   if (pieces.length) {
-    const { geometry, edges } = mergePieces(pieces, { outlines: true, minOutline: lite ? 0.6 : 0.3 });
+    const { geometry, edges } = yield* mergeWork(pieces, { outlines: true, minOutline: lite ? 0.6 : 0.3 });
     const mesh = new THREE.Mesh(geometry, getKitMat());
     mesh.receiveShadow = true;
     group.add(mesh);
@@ -2686,7 +2688,7 @@ export function buildFacadeKit3D(b, glowList = null, { lite = false } = {}) {
     }
   }
   if (glow.length) {
-    const { geometry } = mergePieces(glow, { outlines: false });
+    const { geometry } = yield* mergeWork(glow, { outlines: false });
     group.add(new THREE.Mesh(geometry, getKitGlowMat(glowList)));
   }
   group.userData.dispose = () => {
@@ -2712,7 +2714,7 @@ export function buildBuilding3D(bWorld, indexOrGlow = 0, nightGlowList = null) {
   const g = new THREE.Group();
   g.position.set(b.x, 0, b.z);
   g.rotation.y = FACING_YAW[bWorld.facing || 'S'] || 0;
-  g.userData.kitFactory = (lite = false) => buildFacadeKit3D(bWorld, glowList, { lite });
+  g.userData.kitWork = (lite = false) => facadeKitWork(bWorld, glowList, { lite });
 
   const detailGroup = new THREE.Group();
   g.add(detailGroup);

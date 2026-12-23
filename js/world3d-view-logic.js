@@ -1,27 +1,27 @@
 // V_86: how much of the city one device draws. Pure. One table for phones and laptops, so nobody tunes only one
 // of them again: before V_86 a laptop drew about four times the pieces of a phone, at 5 million pixels.
 
-/** Distances in metres. `half`: half the side of the box that gets sun shadows. `hz`: shadow redraws a second at most. */
+/** Distances in metres. `half`: half the side of the box that gets sun shadows. `hz`: shadow redraws a second at most. `kitMs`: time a frame for the details of the next house. */
 export const VIEWS = {
   phone: {
-    detail: 75, ink: 40, people: 70, cars: 120, near: 85, drop: 140, kitMs: 3,
+    detail: 75, ink: 40, people: 70, cars: 120, near: 85, drop: 140, kitMs: 1.5,
     fogScale: 0.5, fogFar: 560, far: 620, sky: 0.58, half: 55, lite: true,
   },
   // V_87: a phone that stays slow at its lowest sharpness, or the setting "Nhẹ" on a phone.
   phoneLight: {
-    detail: 52, ink: 28, people: 50, cars: 85, near: 60, drop: 105, kitMs: 2,
+    detail: 52, ink: 28, people: 50, cars: 85, near: 60, drop: 105, kitMs: 1,
     fogScale: 0.42, fogFar: 430, far: 480, sky: 0.45, half: 40, lite: true,
   },
   light: {
-    detail: 70, ink: 45, people: 65, cars: 110, near: 75, drop: 125, kitMs: 2,
+    detail: 70, ink: 45, people: 65, cars: 110, near: 75, drop: 125, kitMs: 1,
     fogScale: 0.45, fogFar: 480, far: 540, sky: 0.5, half: 40, lite: true,
   },
   smooth: {
-    detail: 85, ink: 80, people: 80, cars: 140, near: 90, drop: 150, kitMs: 2,
+    detail: 85, ink: 80, people: 80, cars: 140, near: 90, drop: 150, kitMs: 1,
     fogScale: 0.55, fogFar: 620, far: 690, sky: 0.65, half: 60, lite: true,
   },
   nice: {
-    detail: 170, ink: 140, people: 165, cars: 240, near: 150, drop: 230, kitMs: 4,
+    detail: 170, ink: 140, people: 165, cars: 240, near: 150, drop: 230, kitMs: 2,
     fogScale: 1, fogFar: 1180, far: 1850, sky: 1, half: 150, lite: false,
   },
 };
@@ -51,6 +51,20 @@ export function fogForView(near, far, v) {
   const f = Math.min(far * v.fogScale, v.fogFar);
   return { near: Math.min(near * v.fogScale, f * 0.5), far: f };
 }
+
+/**
+ * V_93: how often something that may move is brought up to date: every how many frames. Rides and lucky cats went
+ * round at full pace 400 m from anybody. `quiet`: frames in which nothing in it changed. `whole`: the city batch draws all of it.
+ */
+export const PACE = { farM: [[350, 12], [200, 4], [130, 2]], quietFrames: 30, quiet: 4, asleep: 8 };
+export function paceOf({ dist, quiet = 0, whole = false, asleep = false }, p = PACE) {
+  if (asleep) return p.asleep;
+  for (const [m, every] of p.farM) if (dist > m) return every;
+  return whole && quiet >= p.quietFrames ? p.quiet : 1;
+}
+
+/** Metres from a point to a box [x0, z0, x1, z1] on the map; 0 inside. */
+export const boxDistance = (b, x, z) => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3]));
 
 export const inRange = (distSq, dist) => distSq < dist * dist;
 

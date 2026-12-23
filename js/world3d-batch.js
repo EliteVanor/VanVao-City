@@ -5,7 +5,7 @@
 // materials get swapped, e.g. setNear), transparent meshes, sprites, instanced meshes, anything
 // with children other than ink, and every subtree in `skip` (detail kits, animated parts).
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonBytes, crayonArrayMaterial, toArrayUv } from './world3d-crayon-array.js?v=92';
+import { crayonBytes, crayonArrayMaterial, toArrayUv } from './world3d-crayon-array.js?v=93';
 
 function isInkOnly(obj) {
   return obj.children.every((c) => c.isLineSegments && c.userData.ink && c.children.length === 0);
@@ -689,6 +689,7 @@ export function movedInSleep(o) {
  */
 export function refreshMatrices(o, force = false) {
   if (!o.visible) { o.matrixWorldNeedsUpdate = true; return; }
+  if (o.isResting) { if (force) o.matrixWorldNeedsUpdate = true; return; } // V_93: not this frame (CityBatch.pace)
   if (o.isAsleep && !force && !o.matrixWorldNeedsUpdate) return;
   if (o.matrixAutoUpdate) o.updateMatrix();
   let f = force;
