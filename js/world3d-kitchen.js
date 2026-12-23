@@ -460,7 +460,7 @@ export class Kitchen {
   startDrops() {
     const { w } = this;
     const no = (msg) => { audio.play('bonk'); if (this.open) this._menu(msg); return false; };
-    if (w.fare || w.taxiShift || w.bus.shift || w.festival.run || w.rescue.shift) return no('🚕 Xong khách trên xe đã rồi hẵng giao đồ ăn!');
+    if (w.fare || w.taxiShift || w.bus.shift || w.festival.run || w.rescue.shift || w.party.on) return no('🚕 Xong khách trên xe đã rồi hẵng giao đồ ăn!');
     const b = BUILDINGS.find((x) => x.id === this.place.building);
     const route = planDrops(b, BUILDINGS, (t) => w.curbSpot(t.x, t.z));
     if (route.length < DROP.stops) return no('🛵 Giờ này chưa có ai đặt món.');

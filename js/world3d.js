@@ -98,6 +98,7 @@ import { Kitchen } from './world3d-kitchen.js?v=97';
 import { Festival } from './world3d-festival.js?v=97';
 import { Rescue } from './world3d-rescue.js?v=97';
 import { RESCUE } from './world3d-rescue-logic.js?v=97';
+import { Party } from './world3d-party.js?v=97';
 import { CHALLENGES, starsFor } from './world3d-challenge-logic.js?v=97';
 import { MARKET } from './world3d-night-logic.js?v=97';
 import { rainPace, wrapBubble } from './world3d-talk-logic.js?v=97';
@@ -601,6 +602,7 @@ onePass(THREE.Material); // V_94
     this.karaoke = new Karaoke(this, (this._life ||= new AbortController()).signal); // V_84
     this.kitchen = new Kitchen(this, this._life.signal); // V_91
     this.rescue = new Rescue(this); // V_97
+    this.party = new Party(this); // V_98
 
     this.streetEventGroup = new THREE.Group();
     this.exteriorGroup.add(this.streetEventGroup);
@@ -989,6 +991,7 @@ onePass(THREE.Material); // V_94
       },
       onToy: (pkt) => this._handleRemoteToy(pkt),
       onKitchen: (id, m) => this.kitchen?.hear(id, m), // V_91
+      onParty: (id, m) => this.party?.hear(id, m), // V_98
       onFx: (fx, name) => this.combat?.remoteFx(fx, name),
       // V_56: vehicle sync (see world3d-carsync-logic.js).
       getCarRows: (peer, full) => rowsForPeer(this.cars, peer, { full }),
@@ -2125,7 +2128,7 @@ onePass(THREE.Material); // V_94
     if (!this.playerMesh) return;
     const hideLocal = this.cameraMode === 'firstperson' && !this.photoMode && !this.activeRide;
     // V_24: a scoped view looks from the eyes; a dead player stays gone after the smoke puff.
-    this.playerMesh.root.visible = !hideLocal && !this.combat?.hidesPlayer;
+    this.playerMesh.root.visible = !hideLocal && !this.combat?.hidesPlayer && !this.party?.hidesMe;
     this.canvas.parentElement?.classList.toggle('w3d-fp', hideLocal);
   }
 
@@ -2907,13 +2910,13 @@ onePass(THREE.Material); // V_94
 
   /** V_48: what the GPS routes to: the pin, else the active task, else the nearest open prize. */
   /** The ring the game itself sets: a bowl to deliver (V_91), else the guide's (V_78). */
-  get _ringPlace() { return this.kitchen?.ring || this.festival?.ring || (this.rescue?.shift ? null : this.guide.place); }
+  get _ringPlace() { return this.party?.on ? null : this.kitchen?.ring || this.festival?.ring || (this.rescue?.shift ? null : this.guide.place); }
 
   /** Where a job at the wheel leads: a rescue shift (V_97), else the next bus stop (V_80). */
   _jobGoal() { return this.rescue.goal() || this.bus.goal(); }
 
   _navGoal(ref) {
-    const ring = this.roads.nextGate() || this.challenges.nextGate();
+    const ring = this.party.nextGate() || this.roads.nextGate() || this.challenges.nextGate();
     if (ring) return { kind: 'trial', x: ring.x, z: ring.z };
     const spot = this.pin || this._ringPlace; // V_78: the guide's ring is a pin the player did not set
     if (spot) return { kind: 'pin', x: spot.x, z: spot.z };
@@ -3705,6 +3708,7 @@ onePass(THREE.Material); // V_94
 
   /** The one action key (F, the pad's X): the nearest thing to do, in this order. */
   pressAction() {
+    if (this.party.act()) return; // V_98
     if (this.activeDoorBuilding && this.interiorState) {
       const npcPos = this.interiorState.npcPos || { x: 0, z: -2.0 };
       const exitPos = this.interiorState.exitPos || { x: 0, z: 5.4 };
@@ -3825,6 +3829,7 @@ onePass(THREE.Material); // V_94
       }
       this.keys.add(k);
       if (e.repeat) return;
+      if (this.party.key(k)) return; // V_98: Y and N answer a call
       if (k === 'f') {
         e.preventDefault();
         this.pressAction();
@@ -4491,6 +4496,7 @@ onePass(THREE.Material); // V_94
    * (`boardDelay`: open the door, or stop the car and pull its driver out first).
    */
   useVehicle() {
+    if (this.party.act()) return; // V_98
     if (this.inCar || this.ridingCar || this.ridingPeerId || this.activeDoorBuilding || this.activeRide) { this.toggleVehicle(); return; }
     if (this._boarding || this._deadLock()) return;
     if (this.bus.boardable()) { this._sitDown(this.bus.bus); return; } // V_80: F rides the bus, G asks for the wheel
@@ -4672,7 +4678,7 @@ onePass(THREE.Material); // V_94
    */
   callMyCar(id = null, { quiet = false } = {}) {
     const no = (msg) => { this.cb.onToast?.(msg); audio.play('bonk'); return null; };
-    if (this._deadLock() || this.inCar || this.ridingCar || this.ridingPeerId || this._boarding) return null;
+    if (this._deadLock() || this.inCar || this.ridingCar || this.ridingPeerId || this._boarding || this.party.on) return null;
     if (this.activeDoorBuilding || this.activeRide) return no('🚪 Ra ngoài đường rồi hẵng gọi xe nhé!');
     // Idle cars belong to the host's world (V_56), so a guest cannot move them.
     if (this._isGuest()) return no('👑 Chỉ chủ phòng gọi xe được, mượn xe bên đường nha!');
@@ -4700,7 +4706,7 @@ onePass(THREE.Material); // V_94
   }
 
   togglePassenger() {
-    if (this.activeDoorBuilding || this.activeRide) return;
+    if (this.activeDoorBuilding || this.activeRide || this.party.on) return;
 
     if (this.ridingCar === this.bus.bus && this.bus.bus.npcDriver) { this.bus.takeWheel(); return; }
     if (this.ridingCar || this.ridingPeerId) {
@@ -5242,6 +5248,7 @@ onePass(THREE.Material); // V_94
   }
 
   _removeRemotePlayer(id) {
+    this.party?.gone(id); // V_98
     const rp = this.remotePlayers.get(id);
     if (!rp) return;
     this.kitchen?.gone(id);
@@ -5400,7 +5407,7 @@ onePass(THREE.Material); // V_94
   }
 
   // V_23: touch and HUD entry points for combat.
-  setTrigger(on) { this.combat?.setTrigger(on); }
+  setTrigger(on) { this.combat?.setTrigger(on && !this.party.on); }
   toggleScope() { const on = this.combat?.toggleScope(); this._syncScopeView(); this._emitHud(); return on; }
 
   /** V_55: the touch zoom slider while scoped (0 = min zoom, 1 = max). */
@@ -5559,7 +5566,7 @@ onePass(THREE.Material); // V_94
     this.elapsed += dt;
     if (this._trauma > 0) this._trauma = stepShake(this._trauma, dt);
     const inp = this._readInput();
-    if (this.combat?.blocksMove() || this.kitchen.open) { inp.forward = 0; inp.right = 0; inp.jump = false; inp.sprint = false; inp.dive = false; }
+    if (this.combat?.blocksMove() || this.kitchen.open || this.party.holds) { inp.forward = 0; inp.right = 0; inp.jump = false; inp.sprint = false; inp.dive = false; }
 
     if (this.buffs.speed > 0) this.buffs.speed = Math.max(0, this.buffs.speed - dt);
     if (this.buffs.jump > 0) this.buffs.jump = Math.max(0, this.buffs.jump - dt);
@@ -5605,6 +5612,7 @@ onePass(THREE.Material); // V_94
     this.kitchen.step(dt);
     this.festival.step(dt);
     this.rescue.step(dt);
+    this.party.step(dt); // V_98: before the traffic, which moves the borrowed cars' meshes
     this.challenges.step(dt);
     const { ewLight, nsLight } = this._stepTrafficLights(dt);
     this._stepPoliceResponse(dt);
@@ -5888,7 +5896,7 @@ onePass(THREE.Material); // V_94
         dive: inp.dive,
         jump: this.fishingState.phase === 'idle' ? inp.jump : false,
         cameraYaw: this.cameraYaw,
-        speedMul: buffMul * skateMul * haloMul * (this.animals.mounted ? BUFFALO.speedMul : 1) * (this.combat ? this.combat.moveMul() : 1),
+        speedMul: this.party.pace || buffMul * skateMul * haloMul * (this.animals.mounted ? BUFFALO.speedMul : 1) * (this.combat ? this.combat.moveMul() : 1),
         jumpMul: (this.buffs.jump > 0 ? 1.5 : 1) * (this.toyState.skateActive ? 1.18 : 1) * haloMul * (this.combat ? this.combat.jumpMul : 1),
         allowSwim: true,
       }, dt);
@@ -6132,6 +6140,7 @@ onePass(THREE.Material); // V_94
         car.boosting = !!car.remoteTarget.boosting;
         car.drifting = !!car.remoteTarget.drifting;
         car.braking = car.drifting;
+      } else if (this.party.drives(car)) { // V_98: a computer racer: world3d-party.js moved it already
       } else if (car.ai && car.loop && trafficLane(car.loop, car.kind)) {
         let pts = trafficLane(car.loop, car.kind);
         // V_58: police chase the nearest wanted player (on the host that includes friends).
@@ -6243,7 +6252,7 @@ onePass(THREE.Material); // V_94
         } else car.homeStuck = null;
         if (car._busHold) shouldBrake = true; // V_80: the bus stands at a stop
         // V_97: a siren behind it: pull over to the right and crawl until it is past.
-        const way = !chasing && !car.bus && this.rescue.clears(car);
+        const way = !chasing && !car.bus && (this.rescue.clears(car) || this.party.clears(car));
         const wayM = Math.max(0, Math.min(RESCUE.pullM, (car.wayM || 0) + dt * (way ? 2.6 : -1.2)));
         if (wayM !== (car.wayM || 0)) {
           car.x -= Math.cos(car.yaw) * (wayM - (car.wayM || 0));
@@ -6748,7 +6757,7 @@ onePass(THREE.Material); // V_94
       rp.yaw = lerpAngle(rp.yaw, rp.tyaw, Math.min(1, dt * 12));
 
       // V_26: a friend who is down vanishes (their death puff showed) until they respawn.
-      rp.mesh.root.visible = (rp.interiorId || null) === localInteriorId && !rp.dead;
+      rp.mesh.root.visible = (rp.interiorId || null) === localInteriorId && !rp.dead && !this.party.hides(rp.id);
 
       const drivenCar = rp.inCarId ? this.cars.find((c) => c.id === rp.inCarId) : null;
       if (drivenCar && !rp.interiorId) {
@@ -6857,7 +6866,7 @@ onePass(THREE.Material); // V_94
   }
 
   _syncFareChip() {
-    const text = this.fare && this.inCar ? fareChipText(this.fare) : this.rescue.chip || this.bus.chip || this.kitchen.chip || this.festival.chip;
+    const text = this.party.chip || (this.fare && this.inCar ? fareChipText(this.fare) : this.rescue.chip || this.bus.chip || this.kitchen.chip || this.festival.chip);
     if (text === this._fareText) return;
     this._fareText = text;
     this.cb.onFare?.(text);
@@ -7194,7 +7203,7 @@ onePass(THREE.Material); // V_94
       vx: b.vx, vz: b.vz, goals: b.goals, celebrateTimer: b.celebrateTimer,
     };
     this.soccerBallMesh?.position.set(this.soccerState.x, 0.52, this.soccerState.z);
-    if (scored && gained > 0) {
+    if (scored && gained > 0 && this.party.st?.game !== 'ball') {
       audio.play('goal');
       const me = this.inCar || this.player;
       const near = !this.activeDoorBuilding && Math.hypot(me.x - SOCCER_PITCH.cx, me.z - SOCCER_PITCH.cz) <= WORLD_SYNC.goalShareM;
@@ -7409,8 +7418,9 @@ onePass(THREE.Material); // V_94
         for (const rp of friendsAtPitch) {
           if ((rp.ty ?? rp.y ?? 0) < 2.2) kickers.push(friendKicker({ x: rp.x, z: rp.z, vx: rp.track?.vx, vz: rp.track?.vz }, { inCar: Boolean(rp.inCarId) }));
         }
+        for (const k of this.party.kickers()) kickers.push(k); // V_98
         for (const npc of this.npcs) {
-          if (npc.seatedCarId) continue;
+          if (npc.seatedCarId || this.party.st?.game === 'ball') continue;
           if (npc.x >= SOCCER_PITCH.minX - 1 && npc.x <= SOCCER_PITCH.maxX + 1 && npc.z >= SOCCER_PITCH.minZ - 1 && npc.z <= SOCCER_PITCH.maxZ + 1) {
             kickers.push({ x: npc.x, z: npc.z, vx: Math.sin(npc.yaw) * (npc.speed || 0), vz: Math.cos(npc.yaw) * (npc.speed || 0), radius: 0.7 });
           }
@@ -7421,7 +7431,8 @@ onePass(THREE.Material); // V_94
         this.soccerBallMesh.rotation.z -= (this.soccerState.vx || 0) * dt * 2.2;
         this.soccerBallMesh.rotation.x += (this.soccerState.vz || 0) * dt * 2.2;
         if (sRes.kicked) audio.play('kickBall');
-        if (sRes.scored && !(meOut && distPitch <= WORLD_SYNC.goalShareM) && friendsAtPitch.length) {
+        if (sRes.scored && this.party.goal(sRes.side)) { // V_98: it counts for a team
+        } else if (sRes.scored && !(meOut && distPitch <= WORLD_SYNC.goalShareM) && friendsAtPitch.length) {
           audio.play('goal'); // V_58: a friend's goal while I am away: they get the cash on their screen
         } else if (sRes.scored) {
           audio.play('goal');
@@ -8103,7 +8114,7 @@ onePass(THREE.Material); // V_94
   }
 
   _triggerWanted() {
-    if (this.comfort.calm) return; // V_78: calm mode has no police
+    if (this.comfort.calm || this.party.on) return; // V_78: calm mode has no police. V_98: neither has a party game
     this.wanted = addWantedStar(this.wanted, WANTED_MAX); // V_59: up to 5 stars
     if (this.sirenCooldown <= 0) {
       audio.play('siren');
@@ -8314,7 +8325,8 @@ onePass(THREE.Material); // V_94
 
   _goalForHud(refPos) {
     if (this.activeDoorBuilding || this.activeRide || this.photoMode) return null;
-    const gate = this.roads.nextGate() || this.challenges.nextGate();
+    const gate = this.party.nextGate() || this.roads.nextGate() || this.challenges.nextGate();
+    if (this.party.on && !gate) return null; // V_98: in a game nothing else asks for your eyes
     const goal = gate
       ? { kind: 'trial', emoji: '⏱️', x: gate.x, z: gate.z }
       : this.pin || this._ringPlace
@@ -8548,6 +8560,7 @@ onePass(THREE.Material); // V_94
 
     // Remote Co-Op Friends (map indoor peers to their building exterior position!)
     for (const rp of this.remotePlayers.values()) {
+      if (this.party.hides(rp.id)) continue; // V_98: no peeking at the map
       const b = rp.interiorId ? BUILDING_BY_ID.get(rp.interiorId.split('#')[0]) : null;
       const rx = b ? b.x : rp.x;
       const rz = b ? b.z : rp.z;

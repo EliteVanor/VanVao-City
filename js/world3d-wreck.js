@@ -64,6 +64,7 @@ export class Wrecks {
 
   /** Engine damage. `byPlayer` counts toward wanted stars and the blame for the blast. */
   damageCar(car, dmg, { byPlayer = false, quiet = false, remote = false } = {}) {
+    if (this.w.party?.lends(car)) return false; // V_98: a race is no demolition
     if (!car?.wk) return false;
     // A friend's car takes hits only with PvP on (V_56: it then goes to them, they own it).
     if (car.remoteDriverId && !remote && !this.w.mp?.pvp) return false;

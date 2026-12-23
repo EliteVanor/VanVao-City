@@ -5,6 +5,8 @@
 // on an NPC goes to the host (npcdmg); an NPC's attack on a guest comes from the host (npcatk).
 // NPCs are named by their index: every screen builds the same crowd in the same order.
 
+import { SYNC_BOX as BOX } from './world3d-mp-logic.js?v=97';
+
 export const NPC_SYNC = {
   sendS: 0.1, // rows about 10 times a second
   radiusM: 150, // NPCs this close to a guest
@@ -50,7 +52,7 @@ export function cleanNpcRow(raw, count = NPC_SYNC.maxIndex) {
   if (!Number.isInteger(i) || i < 0 || i >= count) return null;
   if (![x, z, yaw, flags, hp].every((v) => typeof v === 'number' && Number.isFinite(v))) return null;
   return {
-    i, x: num(x, -500, 500), z: num(z, -500, 640), yaw: num(yaw, -50, 50),
+    i, x: num(x, BOX.minX, BOX.maxX), z: num(z, BOX.minZ, BOX.maxZ), yaw: num(yaw, -50, 50),
     flags: Math.max(0, Math.min(63, flags | 0)), hp: num(hp, 0, 2000),
   };
 }

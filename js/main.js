@@ -20,6 +20,7 @@ import { padWords } from './gamepad-logic.js?v=97';
 import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=97';
 import { createArmory } from './world3d-armory.js?v=97';
 import { createFestivalUi } from './festival-ui.js?v=97';
+import { createPartyUi } from './party-ui.js?v=97';
 import { preloadWorld } from './preload.js?v=97';
 
 const $ = (id) => document.getElementById(id);
@@ -290,6 +291,7 @@ async function launch3dWorld(autoRoom = '') {
         onDrift: (d) => showDriftChip(d),
         onTrial: (t) => showTrialChip(t),
         onFare: (text) => showFareChip(text),
+        onParty: (v) => partyUi.show(v), // V_98
         onFestival: () => { openPhoneTab('tasks'); festivalUi.show(); },
       });
       await opening.build(showOpening);
@@ -1144,6 +1146,7 @@ const STEER_MODES = ['arrows', 'wheel', 'stick'];
 const STEER_GLYPHS = { arrows: 'arrows', wheel: 'wheel', stick: 'stick' };
 
 const festivalUi = createFestivalUi({ $, getWorld: () => world3d, closePhone: () => setPhoneOpenFn(false) }); // V_96
+const partyUi = createPartyUi({ $, getWorld: () => world3d, closePhone: () => setPhoneOpenFn(false), touch: () => isTouchLayout, padOn: () => Boolean(comfortUi?.padOn) }); // V_98
 
 function getToyInfo(toyId) {
   return world3d?.toyItem?.(toyId) || events3dMod?.getToyItem?.(toyId) || TOY_FALLBACK[toyId] || TOY_FALLBACK.confetti;
@@ -1213,6 +1216,7 @@ function update3dHud(h) {
   comfortUi?.onHud(h);
   const touchWords = isTouchLayout && !comfortUi?.padOn; // V_78: a controller on a phone reads its own buttons
   syncWarpChips(h.peers);
+  partyUi.phone(); // V_98
   syncPvpToggle(h);
   currentNearShop = h.nearShop || null;
   currentNearDoor = h.nearDoor || null;

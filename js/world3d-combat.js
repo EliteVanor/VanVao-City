@@ -954,7 +954,7 @@ export class Combat {
 
   /** V_26: an explosion hurts the player wherever they are (even a car they sit in); rooms stay safe. */
   hurtPlayer(dmg) {
-    if (this.dead || this.w.activeDoorBuilding || this.w.cinemaOpen || this.w.comfort?.calm || !(dmg > 0)) return;
+    if (this.dead || this.w.party?.on || this.w.activeDoorBuilding || this.w.cinemaOpen || this.w.comfort?.calm || !(dmg > 0)) return;
     const r = C.applyDamage(this.f, Math.max(1, Math.round(dmg)), [], null);
     this.f = r.f;
     this.stats.playerHits++;

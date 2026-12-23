@@ -7,6 +7,7 @@ const http = require('node:http');
 const { chromium } = require('playwright');
 const express = require('express');
 const { ExpressPeerServer } = require('peer');
+const party98 = require('./coop-party.cjs');
 const OUT = process.env.SHOT_DIR || null;
 const BASE = process.env.BASE_URL || 'http://localhost:8080/';
 const init = () => {
@@ -53,6 +54,14 @@ const init = () => {
   for (const pg of [host, guest]) await pg.evaluate(() => window.__punchFace.getWorld3D().start());
   await host.waitForFunction(() => window.__punchFace.getWorld3D().remotePlayers.size === 1, null, { timeout: 30000 });
   await guest.waitForFunction(() => window.__punchFace.getWorld3D().remotePlayers.size === 1, null, { timeout: 30000 });
+
+  if (process.env.ONLY === 'party') {
+    const o = await party98(host, guest, OUT);
+    console.log(JSON.stringify(o));
+    party98.check(assert, o);
+    assert.deepEqual(errors, [], 'no page errors');
+    process.exit(0);
+  }
 
   // Guest glides: high up, falling, so the game itself opens the parachute.
   await guest.evaluate(() => {
@@ -237,6 +246,7 @@ const init = () => {
   const done91 = (pg) => pg.waitForFunction(() => !window.__punchFace.getWorld3D().kitchen.run, null, { timeout: 30000 })
     .then(() => pg.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.kitchen.close(); const paid = document.getElementById('w3d-kit-result').textContent; const { x, y, z } = w.back91; Object.assign(w.player, { x, y, z }); return { paid, shut: document.getElementById('w3d-kitchen').hidden }; }));
   Object.assign(kit91, { hostPay: await done91(host), guestPay: await done91(guest) });
+  const games98 = await party98(host, guest);
   // V_57: the host runs the NPCs. The guest draws them from rows, its hits go to the host, the
   // host's knock-out and crowd keeper reach the guest, and a host NPC can shoot the guest.
   const v57 = {};
@@ -512,6 +522,7 @@ const init = () => {
   assert.ok(v56.trafficGap < 8, `V_56: a traffic car is in the same place on both screens (${v56.trafficGap.toFixed(1)} m apart)`);
   assert.deepEqual(own90, { id: 'purple-buggy', color: '#ff4fd8', fast: true, saved: [{ id: 'purple-buggy', color: '#ff4fd8', tune: 'engine' }] }, 'V_90: the own car keeps paint and tuning in a room');
   assert.ok(kit91.host && kit91.guest && / 1 món, .*\+💵 [1-9]/.test(kit91.hostPay.paid) && kit91.hostPay.paid === kit91.guestPay.paid && kit91.hostPay.shut && kit91.guestPay.shut, `V_91: two cooks, one dish, the same pay (${JSON.stringify(kit91)})`);
+  party98.check(assert, games98);
   assert.ok(drive56.inCar === drive56.id, 'V_56: the guest drives the car');
   assert.ok(v56.hitSent, "V_56: with PvP on, the host's hit on a friend's car is sent to them");
   assert.ok(v56.hostBurnSeen, "V_56: the host sees the guest's car burning (the guest owns its engine)");

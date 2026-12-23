@@ -30,7 +30,7 @@ test('a car row packs and cleans back, rounded; junk rows are dropped', () => {
   assert.equal(S.cleanCarRow(['', 0, 0, 0, 0, 0, 100, 0, 0, 0]), null);
   assert.equal(S.cleanCarRow(['x', 0, 0, 0, 0, 0, 100, 7, 0, 0]), null, 'unknown state');
   assert.equal(S.cleanCarRow(['x', 'a', 0, 0, 0, 0, 100, 0, 0, 0]), null);
-  assert.equal(S.cleanCarRow(['x', 1e9, 0, 0, 0, 0, 1e9, 0, 99, 0]).x, 440, 'clamped into the map');
+  assert.equal(S.cleanCarRow(['x', 1e9, 0, 0, 0, 0, 1e9, 0, 99, 0]).x, 500, 'clamped into the map');
 });
 
 test('rows for a guest: near cars every packet, far damage only on full packets, never their own car', () => {

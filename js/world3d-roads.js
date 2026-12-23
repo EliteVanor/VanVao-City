@@ -170,7 +170,7 @@ export class RoadStars {
 
   step(dt) {
     const w = this.w;
-    const car = isRoadVehicle(w.inCar) && !w.activeDoorBuilding && !w.photoMode ? w.inCar : null;
+    const car = isRoadVehicle(w.inCar) && !w.activeDoorBuilding && !w.photoMode && !w.party.on ? w.inCar : null; // V_98: no lap inside a race
     if (!car) {
       if (this.boost.level || this.boost.left) this.boost = boostStart();
       if (this.zone.id) this.zone = zoneStart();
@@ -181,7 +181,8 @@ export class RoadStars {
     this._lap(car, dt);
     this._chip();
     const p = w.player;
-    const busy = this.lap.running || Boolean(this.zone.id);
+    const busy = this.lap.running || Boolean(this.zone.id) || w.party.on;
+    this.beams.visible = this.rings.visible = !w.party.on;
     SPOTS.forEach((c, i) => { this.badges[i].visible = !busy && Math.hypot(c.x - p.x, c.z - p.z) < BADGE_M; });
     this.roll = settleRoll(this.roll, dt);
     this._lines(car, dt);

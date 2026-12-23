@@ -3,6 +3,9 @@
 
 import { HEADSHOT_MUL } from './world3d-aim-logic.js?v=97';
 
+/** V_98: how far out a co-op position may lie. One box for every message (the city grew north past the old 420 m). */
+export const SYNC_BOX = { minX: -500, maxX: 500, minZ: -500, maxZ: 640 };
+
 export const ROOM_RULES = {
   codeLen: 6,          // generated codes: 32^6 ≈ 1.07 billion, too many to guess by trying
   maxPlayers: 6,       // host included (matches the most car seats)
