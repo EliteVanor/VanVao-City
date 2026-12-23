@@ -1,6 +1,6 @@
 // V_96: what a festival looks like. Each builder gives lists of kit pieces ([shape, x, y, z, sx, sy, sz, colour, turn],
 // see world3d-kit.js), so a whole square is a few draws. World coordinates, no lamps: light is only a bright colour.
-import { NOEL } from './world3d-festival-logic.js?v=96';
+import { NOEL } from './world3d-festival-logic.js?v=97';
 
 const RED = '#d8323c';
 const GOLD = '#ffd84a';

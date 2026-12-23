@@ -54,8 +54,9 @@ Một hòn đảo ven biển: **16 quận**, **200 tòa nhà**, biển, núi, đ
 - 🤸 **Phanh tay.** Đang chạy nhanh, giữ drift cùng với phanh: xe quay đầu trong khoảng một giây.
 - 🪶 **Nhẹ trên laptop và điện thoại.** Game tự chọn độ nét và độ xa cho vừa máy bạn. Muốn tự chỉnh: MeoOS > Đài > Dễ chịu > Hình ảnh, chọn Nhẹ (hoặc Đẹp, trên laptop).
 - 🛋️ **Dễ chơi cho mọi người.** Lần đầu vào có 5 bước chỉ đường, làm xong là có tiền. MeoOS > Đài > Dễ chịu: chữ và nút to tới 130%, tay trái, bớt rung, tự nhấn ga, chữ thay cho tiếng động, và **Chơi yên bình** (không cảnh sát, không mất máu).
+- 🚨 **Ca trực cứu hộ.** Lấy xe cứu hỏa, xe cấp cứu hay xe cảnh sát ở trạm rồi bấm còi: 3 cuộc gọi, dập lửa, chở bệnh nhân, rượt tên giật túi. Còi hú thì xe trước mặt tấp vào nhường đường.
 - 🎄 **Noel ở Sài Gòn.** Từ 15/12 tới 1/1, Nhà thờ Đức Bà có cây thông 15 m, hang đá giấy, tuyết bọt xà phòng và ông già Noel. Thả dù lấy 16 món quà trên mái, chạy xe máy giao 8 món cho kịp giờ, chọi tuyết, nửa đêm xem pháo hoa. Muốn chơi quanh năm: MeoOS > Đài > Dễ chịu > Lễ hội.
-- 🏅 **Sổ Tay Thành Phố.** 76 mục tiêu (206 nấc) từ lái xe, câu cá tới quậy phá: xong nấc nào nhận tiền nấc đó, đủ bộ là có danh hiệu để đeo và ký lên ảnh MeoGram.
+- 🏅 **Sổ Tay Thành Phố.** 78 mục tiêu (211 nấc) từ lái xe, câu cá tới quậy phá: xong nấc nào nhận tiền nấc đó, đủ bộ là có danh hiệu để đeo và ký lên ảnh MeoGram.
 - 📷 **Album ảnh.** 25 tấm phải chụp cho bằng được: 14 nơi nổi tiếng và 11 khoảnh khắc (cầu vồng, tia sét, mèo vàng, xe cháy...). Khung ngắm báo khi đúng góc, chụp xong nhận tiền.
 - ☔ **Phố có chuyện để nói.** Người đi đường bàn về thời tiết, giờ giấc, khu phố và cả bạn. Trời mưa thì ai có dù bung dù, ai quên thì chạy.
 - 🍃 **Nhạc và thời tiết.** 4 đài nhạc tổng hợp 100% bằng WebAudio, đổi bản phối theo ngày, hoàng hôn, đêm, mưa. 6 kiểu thời tiết, kể cả bão có sấm sét. Tạnh mưa là cầu vồng.

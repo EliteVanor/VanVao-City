@@ -14,6 +14,8 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 
 **Found on the way: whole places vanished.** three.js starts every batch piece at the map's origin. A shape built in world places never "moved" from there, so it got no size, and it was not drawn when the origin was out of view. That hid all of Hoàn Kiếm lake, the walls of Notre-Dame and more, 61 pieces, on phones first and on laptops when you turned. It was there since V_87. A unit test and an e2e check now fail on any piece without a size.
 
+**Found on the way: confetti cost 30 draws a burst.** Each sheet was its own draw, and up to ten bursts can be in the air: a win could add 300 draws. Now one draw a burst, and a water splash two (was 19). The picture is the same.
+
 **Found on the way: drawn twice.** 89 see-through two-sided sheets (beams, rings, glows) were drawn back then front, and three.js worked out their shaders again both times, every frame. Now one pass.
 
 **Measured** (no real GPU here)
@@ -31,6 +33,14 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 **Not checked:** a real laptop or phone, a real parachute landing by a person, how hard the run's clock feels.
 
 **Moved:** the choir you conduct goes to "If time is left".
+
+### V_97, rescue shifts (the first item of "If time is left")
+
+- Take a fire truck, an ambulance or a police car from its station and press the horn. It is the siren now, and the first press takes three calls: put out fires, bring patients in, chase a bag thief. No new button.
+- Up to 3 stars a call: done, in time, no bump. Nothing can be lost. A shift pays 250 to 950.
+- The siren makes the cars ahead pull to the right and crawl for 8 seconds.
+- Taking a police car still costs 2 stars, unless you press the siren within 12 seconds: then you are on duty.
+- With friends, the calls belong to the driver. The others see the car and its lights, not the fire or the thief.
 
 ## Round 8 (Dec 23 2026): V_93, no hitches
 

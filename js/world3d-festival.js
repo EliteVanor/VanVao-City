@@ -1,18 +1,18 @@
 // V_96: the festival in the world: the square, Santa, presents on roofs, the present run, hats and foam snow.
 // Rules: world3d-festival-logic.js. How it looks: world3d-festival-build.js. Off or far away it draws nothing.
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=96';
-import { loadJSON, saveJSON } from './storage.js?v=96';
+import * as audio from './audio.js?v=97';
+import { loadJSON, saveJSON } from './storage.js?v=97';
 import {
   GIFTS, GIFT_RULES, MIDNIGHT, NOEL, NOEL_SOLIDS, RUN, cleanNoel, dropPoint, festivalOn, giftAt, nextGift, packNoel, placeGifts,
   planRun, seasonOf, startRun, stepRun, strikesTwelve, throwGift,
-} from './world3d-festival-logic.js?v=96';
-import { FESTIVAL_BUILDERS, giftPieces, hatPieces } from './world3d-festival-build.js?v=96';
-import { BUILDINGS, ROOF_PLATFORMS, earnCash } from './world3d-logic.js?v=96';
-import { NPC_JOBS } from './world3d-city-logic.js?v=96';
-import { INK_LINE_MAT, getKitMat, getSignMat } from './world3d-art.js?v=96';
-import { freezeStatic } from './world3d-batch.js?v=96';
-import { mergePieces, mergeWork } from './world3d-kit.js?v=96';
+} from './world3d-festival-logic.js?v=97';
+import { FESTIVAL_BUILDERS, giftPieces, hatPieces } from './world3d-festival-build.js?v=97';
+import { BUILDINGS, ROOF_PLATFORMS, earnCash } from './world3d-logic.js?v=97';
+import { NPC_JOBS } from './world3d-city-logic.js?v=97';
+import { INK_LINE_MAT, getKitMat, getSignMat } from './world3d-art.js?v=97';
+import { freezeStatic } from './world3d-batch.js?v=97';
+import { mergePieces, mergeWork } from './world3d-kit.js?v=97';
 
 const KEY = 'w3d-noel';
 const BUILD_MS = 3;      // building takes this much of a frame at most
@@ -376,7 +376,7 @@ export class Festival {
     const no = (msg) => { w.cb.onToast?.(msg); audio.play('bonk'); return false; };
     if (!this.on || w._deadLock()) return false;
     if (w.activeDoorBuilding || w.activeRide || w.ridingCar) return no('🛵 Ra ngoài đường rồi hẵng đi giao quà nhé!');
-    if (w.fare || w.taxiShift || w.bus.shift || w.kitchen.drops) return no('🚕 Xong việc trên xe đã rồi hẵng giao quà!');
+    if (w.fare || w.taxiShift || w.bus.shift || w.kitchen.drops || w.rescue.shift) return no('🚕 Xong việc trên xe đã rồi hẵng giao quà!');
     const route = planRun(w.getWorldAnchorPos(), BUILDINGS, (b) => w.curbSpot(b.x, b.z));
     if (!route.length) return no('🎁 Quanh đây ít nhà quá, vào phố rồi thử lại nha!');
     if (!w.inCar) w.callMyCar(null, { quiet: true });

@@ -43,7 +43,7 @@ An arrow means "the next round uses this part". The left column comes first: it 
 | 6 | Dec 22 18:10 | `drive-feel` | Driving, walking and camera feel, a small garage. **Plan review 1** | everyone | done: V_89, V_90 |
 | 7 | Dec 22 23:10 | `street-kitchen` | Cook and deliver | adults, families, overseas Vietnamese | done: V_91, V_92 |
 | 8 | Dec 23 04:10 | `no-hitches` | No long frame, steady memory, an hour of play | laptops, old phones | done: V_93, V_94, V_95 |
-| 9 | Dec 23 09:10 | `noel` | Christmas in Saigon, festival parts | all | done: V_96. The choir was cut |
+| 9 | Dec 23 09:10 | `noel` | Christmas in Saigon, festival parts | all | done: V_96, V_97 (rescue shifts). The choir was cut |
 | 10 | Dec 23 14:10 | `party-games` | Co-op games with a lobby. **Plan review 2** | friends, teens, kids | planned |
 | 11 | Dec 23 19:10 | `neighbours` | 12 residents, favours | cozy players, 30+ | planned |
 | 12 | Dec 24 00:10 | `stories` | 4 short stories with choices | adults, overseas Vietnamese | planned |
@@ -536,7 +536,7 @@ Big pieces, no timer, undo of the last move against the computer, a rules page m
 
 In this order. Any round may take the first open one, and marks it here.
 
-1. **Rescue jobs** (was round 11): fire, ambulance and police shifts from the station bays (V_16). Three calls make a shift, the timer is soft, a siren makes traffic give way. Uses the taxi's end screen and `js/world3d-tasks.js`.
+1. ~~Rescue jobs: fire, ambulance and police shifts.~~ Done in round 9 (V_97).
 2. ~~Bầu trời: a storm.~~ Done in round 3 (V_79). No boat drives itself, so boats rock instead of going home.
 3. ~~A bus line with stops that you can ride or drive.~~ Done in round 3 (V_80).
 4. ~~A karaoke room: rhythm with the radio songs.~~ Done in round 4 (V_84).
