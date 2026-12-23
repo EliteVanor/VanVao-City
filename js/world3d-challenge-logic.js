@@ -2,6 +2,7 @@
 // This is the shared shape for every star in the city: { id, kind, x, z, goals: [1★, 2★, 3★] }.
 // V_77 fills it with courses: rings in the sky and buoys on the water. V_82 adds the road: speed traps, long
 // jumps, drift zones and laps. A new kind adds a row to KINDS and its challenges to CHALLENGES.
+import { RANGE, STALL } from './world3d-range-logic.js?v=100';
 import { TRIAL_COURSES, formatLap } from './world3d-trial-logic.js?v=100';
 
 /** How a result is read. `low`: a smaller number is better (a time). `pay`: a try of a few seconds pays half. */
@@ -12,6 +13,7 @@ export const KINDS = Object.assign(Object.create(null), {
   jump: { emoji: '🚀', low: false, vehicles: ['car', 'bike'], unit: 'm', pay: 0.5, need: 'Lấy đà bay khỏi cầu nhảy' },
   drift: { emoji: '🌀', low: false, vehicles: ['car', 'bike'], unit: 'điểm', need: 'Drift trong vòng tròn, 10 giây' },
   course: { emoji: '🏁', low: true, vehicles: ['car', 'bike'], need: 'Lái xe' },
+  aim: { emoji: '🎯', low: false, vehicles: [], unit: 'điểm', need: 'Tới quầy bắn lon hội chợ' }, // V_101
 });
 
 export const RUN = {
@@ -76,6 +78,7 @@ export const CHALLENGES = [
   lap('san-dua-loop', [24, 16.5, 11.6]),
   lap('hue-loop', [24, 16.5, 11.6]),
   lap('uni-loop', [36, 25, 17.5]),
+  spot(RANGE.id, 'aim', 'Bắn Lon Hội Chợ', STALL.x, STALL.z, [250, 600, 1500]), // V_101
 ];
 
 export const CHALLENGE_BY_ID = new Map(CHALLENGES.map((c) => [c.id, c]));

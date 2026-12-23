@@ -2028,6 +2028,52 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   await page.evaluate(() => window.__punchFace.getWorld3D().toggleScope());
   await page.waitForFunction(() => document.getElementById('w3d-scope').hidden, null, { timeout: 20000 });
   assert.equal(await page.evaluate(() => window.__punchFace.getWorld3D().cameraMode), 'normal', 'V_30: leaving the scope restores the third-person view');
+  // V_101: the shooting stall. F starts it with the sniper still in hand: the cork gun shoots, the sniper does not.
+  await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    window.__fair = { at: { x: w.player.x, y: w.player.y, z: w.player.z }, yaw: w.cameraYaw, pitch: w.cameraPitch, shaders: w.renderer.info.programs.length };
+    Object.assign(w.player, { x: -18.6, y: 0, z: 20 });
+    w._snapCamera();
+  });
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().range.hud() === 'near', null, { timeout: 180000 });
+  await page.waitForFunction(() => document.getElementById('w3d-prompt').textContent.includes('bắn lon'), null, { timeout: 20000 });
+  await page.keyboard.press('f');
+  await page.waitForFunction(() => window.__punchFace.getWorld3D().range.st?.t > 1.5, null, { timeout: 180000 });
+  const fair101 = await page.evaluate(async () => {
+    const L = await import('./js/world3d-range-logic.js?v=100');
+    const w = window.__punchFace.getWorld3D();
+    const { range, combat } = w;
+    const ammo = JSON.stringify(combat.lo.ammo);
+    const mode = w.cameraMode;
+    let tries = 0;
+    for (let i = 0; i < 900 && range.on && range.st.hits < 6; i++) {
+      const u = range.st.up.find((q) => q.hitAt < 0 && q.kind === 'can' && L.standing(q) > 0.9);
+      if (u) {
+        const s = L.RANGE.shelves[u.row];
+        const p = L.toWorld(u.x, s.z);
+        const c = w.camera.position;
+        w.cameraYaw = Math.atan2(-(p.x - c.x), -(p.z - c.z));
+        w.cameraPitch = -Math.atan2(s.y + L.TARGETS[u.kind].r - c.y, Math.hypot(p.x - c.x, p.z - c.z));
+        w._stepCamera(0);
+        w.camera.updateMatrixWorld();
+        if (range.st.cool <= 0) { tries += 1; w.setTrigger(true); w.setTrigger(false); }
+      }
+      w._step(1 / 60);
+    }
+    const mid = { hits: range.st.hits, times: range.chip.includes('x2'), gun: range.gun.visible, cross: !document.getElementById('w3d-crosshair').hidden };
+    const [cash, still] = [w.cash, w.player.x === L.STALL.x && w.player.z === L.STALL.z];
+    for (let i = 0; i < 4000 && range.on; i++) w._step(1 / 60);
+    return { mode, ...mid, tries, still, ended: !range.on, back: w.cameraMode, best: w.challenges.best.get('fair-range') > 60, paid: w.cash > cash, ammo: JSON.stringify(combat.lo.ammo) === ammo };
+  });
+  assert.ok(fair101.tries >= 6 && fair101.tries <= 8, `v101: every aimed cork hits (${fair101.tries} shots)`);
+  assert.deepEqual({ ...fair101, tries: 0 }, { mode: 'firstperson', hits: 6, times: true, gun: true, cross: true, tries: 0, still: true, ended: true, back: 'normal', best: true, paid: true, ammo: true }, 'v101: the stall');
+  assert.equal(await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    Object.assign(w.player, window.__fair.at);
+    Object.assign(w, { cameraYaw: window.__fair.yaw, cameraPitch: window.__fair.pitch });
+    w._snapCamera();
+    return w.renderer.info.programs.length - window.__fair.shaders;
+  }), 0, 'v101: no shader is linked in the game');
 
   // V_31: a dead player boards nothing, respawn leaves the car, burning stops in a safe car,
   // the prize video pauses the player, and one frame that throws does not freeze the world.
@@ -3483,6 +3529,27 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
       return { seen, paid, over: w.guide.on === false && document.getElementById('w3d-guide').hidden && !w.pinGroup.visible };
     });
     assert.deepEqual(guide78, { seen: ['walk', 'car', 'drive', 'snack', 'phone'], paid: [20, 20, 20, 20, 100], over: true }, 'v78: the first five minutes');
+    // V_101: the action button does what it shows: onto a buffalo and off, then the stall with thumbs only.
+    const act101 = async (glyph, done) => {
+      await sv.waitForFunction((g) => { const b = document.getElementById('w3d-touch-act'); return !b.hidden && b.dataset.glyphOn === g; }, glyph, { timeout: 180000 });
+      await sv.tap('#w3d-touch-act');
+      await sv.waitForFunction(done, null, { timeout: 180000 });
+    };
+    const home101 = await sv.evaluate(() => {
+      const w = window.__punchFace.getWorld3D();
+      const b = w.animals.herd[0];
+      const { x, y, z } = w.player;
+      Object.assign(w.player, { x: b.x + 1.5, y: 0, z: b.z });
+      return { x, y, z };
+    });
+    await act101('buffalo', () => window.__punchFace.getWorld3D().animals.mounted);
+    await act101('exit', () => !window.__punchFace.getWorld3D().animals.mounted);
+    await sv.evaluate(() => Object.assign(window.__punchFace.getWorld3D().player, { x: -18.6, y: 0, z: 20 }));
+    await act101('hand', () => window.__punchFace.getWorld3D().range.st?.t > 1);
+    await sv.tap('#w3d-touch-attack');
+    await sv.waitForFunction(() => window.__punchFace.getWorld3D().range.st?.shots === 1, null, { timeout: 20000 });
+    await act101('exit', () => !window.__punchFace.getWorld3D().range.on);
+    assert.equal(await sv.evaluate((p) => { const w = window.__punchFace.getWorld3D(); Object.assign(w.player, p); return w.cameraMode; }, home101), 'normal', 'v101: leaving the stall gives the view back');
     await sv.tap('#w3d-btn-phone');
     // V_70: the map pane is taller than the phone, and the tab row used to shrink to half its height.
     await sv.tap('#tab-map');

@@ -100,6 +100,7 @@ import { Kitchen } from './world3d-kitchen.js?v=100';
 import { Festival } from './world3d-festival.js?v=100';
 import { Rescue } from './world3d-rescue.js?v=100';
 import { RESCUE } from './world3d-rescue-logic.js?v=100';
+import { FairRange } from './world3d-range.js?v=100';
 import { Party } from './world3d-party.js?v=100';
 import { PlayerBatch } from './world3d-friends.js?v=100';
 import { CHALLENGES, starsFor } from './world3d-challenge-logic.js?v=100';
@@ -649,6 +650,7 @@ onePass(THREE.Material); // V_94
     for (const sc of this.streetLife?.plan?.scooters || []) this._propItems.push({ kind: 'scooter', x: sc.x, z: sc.z });
     for (const c of this.streetLife?.plan?.cafes || []) this._propItems.push({ kind: 'cafe', x: c.x, z: c.z });
     this.festival = new Festival(this); // V_96: its tree and stalls are props you walk into while it is on
+    this.range = new FairRange(this); // V_101
     this.propGrid = buildPropGrid(this._propItems);
     yield 0.55;
     // V_26: vehicle damage, smashable props, police cars that shoot.
@@ -883,7 +885,7 @@ onePass(THREE.Material); // V_94
       ...this.npcs.map((n) => n.mesh?.root),
       ...(this.shopWorkers || []).map((w) => w.mesh?.root || w.root),
       this.taskVisualGroup, this.challenges?.root, this.roads?.root, this.boards?.mesh, this.streetEventGroup, this.ferris?.group, this.rollerCoaster,
-      this.observatory, this.cruiseShip, this._vietnamAnimGroup, this._regionsSys?.animatedGroup, this.night?.root, this.storm?.mesh, this.bus?.root, this.animals?.root, this.festival?.root, this.soccerBallMesh, this.parachuteMesh,
+      this.observatory, this.cruiseShip, this._vietnamAnimGroup, this._regionsSys?.animatedGroup, this.night?.root, this.storm?.mesh, this.bus?.root, this.animals?.root, this.festival?.root, this.range?.root, this.soccerBallMesh, this.parachuteMesh,
       ...(this.buildingLodItems || []).map((it) => it.detailGroup),
       ...(this._vistaRoots || []), ...(this.clouds || []), this.ocean, this.shoreFoam,
     ].filter(Boolean));
@@ -3803,6 +3805,7 @@ onePass(THREE.Material); // V_94
         this.standUp();
         return;
       }
+      if (this.range.act()) return; // V_101
       if (this.festival.act()) return; // V_96: a word with Santa
       if (this.nearVendor()) {
         this.cb.onOpenShop?.(this.vendorInteraction());
@@ -4165,6 +4168,7 @@ onePass(THREE.Material); // V_94
 
   /** Zoom third-person camera (dir > 0 = farther). Fully zoomed in enters first person; zooming out leaves it. */
   zoomCamera(dir, amount = 1) {
+    if (this.range?.on) return { zoom: this.cameraZoom, mode: this.cameraMode }; // V_101: the stall holds the view
     // V_55: scoped, the wheel and pinch step the scope's zoom (wheel up = zoom in) and leave the camera alone.
     if (this.combat?.scoped && !this.photoMode) {
       if (this.combat.stepScope(-Math.sign(dir))) this._emitHud();
@@ -4186,6 +4190,7 @@ onePass(THREE.Material); // V_94
   }
 
   cycleCameraMode() {
+    if (this.range?.on) return this.cameraMode; // V_101
     const idx = CAMERA_MODES.indexOf(this.cameraMode);
     const prevMode = this.cameraMode;
     this.cameraMode = CAMERA_MODES[(idx + 1) % CAMERA_MODES.length];
@@ -5632,7 +5637,7 @@ onePass(THREE.Material); // V_94
     if (this._kick > 0) this._kick = stepKick(this._kick, dt);
     this._stepArrowLook(dt);
     const inp = this._readInput();
-    if (this.combat?.blocksMove() || this.kitchen.open || this.karaoke.open || this.party.holds) { inp.forward = 0; inp.right = 0; inp.jump = false; inp.sprint = false; inp.dive = false; }
+    if (this.combat?.blocksMove() || this.kitchen.open || this.karaoke.open || this.party.holds || this.range.on) { inp.forward = 0; inp.right = 0; inp.jump = false; inp.sprint = false; inp.dive = false; }
 
     if (this.buffs.speed > 0) this.buffs.speed = Math.max(0, this.buffs.speed - dt);
     if (this.buffs.jump > 0) this.buffs.jump = Math.max(0, this.buffs.jump - dt);
@@ -5677,6 +5682,7 @@ onePass(THREE.Material); // V_94
     this.karaoke.step(dt);
     this.kitchen.step(dt);
     this.festival.step(dt);
+    this.range.step(dt); // V_101
     this.rescue.step(dt);
     this.party.step(dt); // V_98: before the traffic, which moves the borrowed cars' meshes
     this.challenges.step(dt);
@@ -6933,7 +6939,7 @@ onePass(THREE.Material); // V_94
   }
 
   _syncFareChip() {
-    const text = this.party.chip || (this.fare && this.inCar ? fareChipText(this.fare) : this.rescue.chip || this.bus.chip || this.kitchen.chip || this.festival.chip);
+    const text = this.party.chip || (this.fare && this.inCar ? fareChipText(this.fare) : this.rescue.chip || this.bus.chip || this.kitchen.chip || this.festival.chip || this.range.chip);
     if (text === this._fareText) return;
     this._fareText = text;
     this.cb.onFare?.(text);
@@ -8099,6 +8105,7 @@ onePass(THREE.Material); // V_94
     }
 
     this.festival.frame(this.camera, dt); // V_99
+    this.range.frame(this.camera);
     this._stepViewFade();
     this._stepLuckyCats(dt);
     const skidCar = this.inCar && this.inCar.kind !== 'heli' && this.inCar.kind !== 'plane' && this.inCar.kind !== 'boat' ? this.inCar : null;
@@ -8313,6 +8320,7 @@ onePass(THREE.Material); // V_94
       bus: this.bus.hud(),
       buffalo: this.animals.hud(),
       festival: this.festival.hud(), // V_96
+      range: this.range.hud(), // V_101
       rescue: this.rescue.hud(), // V_97
       nearPeerCar,
       nearShop,
@@ -8394,7 +8402,7 @@ onePass(THREE.Material); // V_94
   _goalForHud(refPos) {
     if (this.activeDoorBuilding || this.activeRide || this.photoMode) return null;
     const gate = this.party.nextGate() || this.roads.nextGate() || this.challenges.nextGate();
-    if (this.party.on && !gate) return null; // V_98: in a game nothing else asks for your eyes
+    if ((this.party.on || this.range?.on) && !gate) return null; // V_98: in a game nothing else asks for your eyes
     const goal = gate
       ? { kind: 'trial', emoji: '⏱️', x: gate.x, z: gate.z }
       : this.pin || this._ringPlace
