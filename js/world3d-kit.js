@@ -1,6 +1,7 @@
 // Merge many small facade pieces into ONE indexed mesh with vertex colors, plus ONE ink-outline
 // LineSegments (V_16). A building's windows, frames, shutters and roof clutter then cost 2 draw calls.
 import * as THREE from '../vendor/three.module.min.js';
+import { runNow } from './world3d-slices.js?v=93';
 
 const TEMPLATES = {};
 function template(kind) {
@@ -66,7 +67,10 @@ function pieceMatrix(p) {
  * @param {{ outlines?: boolean, minOutline?: number }} opts
  * @returns {{ geometry: THREE.BufferGeometry, edges: THREE.BufferGeometry|null }}
  */
-export function mergePieces(pieces, { outlines = true, minOutline = 0.3 } = {}) {
+export const mergePieces = (pieces, opts) => runNow(mergeWork(pieces, opts));
+
+/** V_93: the same in steps of 32 pieces (world3d-slices.js). */
+export function* mergeWork(pieces, { outlines = true, minOutline = 0.3 } = {}) {
   let vCount = 0;
   let iCount = 0;
   let eCount = 0;
@@ -95,7 +99,9 @@ export function mergePieces(pieces, { outlines = true, minOutline = 0.3 } = {}) 
   let vo = 0;
   let io = 0;
   let eo = 0;
+  let step = 0;
   for (const p of pieces) {
+    if (++step % 32 === 0) yield;
     const t = template(p[0] === 'b' ? 'b' : 'c');
     const m = pieceMatrix(p);
     const e = m.elements;

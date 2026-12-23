@@ -1,9 +1,9 @@
 // Pure seat, outdoor chair, and walk-in interior furnishing planners for Mèowami City (V_64).
 // Zero DOM, zero THREE: every builder returns plain geometry specs and world-space spots so
 // world3d-art.js draws them via static batched boxes/cylinders and unit tests verify reachability.
-import { FACING_YAW, localDims, localToWorld } from './world3d-city-logic.js?v=92';
-import { interiorKindFor } from './world3d-interior-logic.js?v=92';
-import { findNearestWorldSpot } from './world3d-room-actions-logic.js?v=92';
+import { FACING_YAW, localDims, localToWorld } from './world3d-city-logic.js?v=93';
+import { interiorKindFor } from './world3d-interior-logic.js?v=93';
+import { findNearestWorldSpot } from './world3d-room-actions-logic.js?v=93';
 
 const WALK_IN_PALETTES = Object.assign(Object.create(null), {
   hotel: { seat: '#ff7eb6', accent: '#ffd84a', table: '#8a5a3a', trim: '#b892ff', stair: '#ffd84a' },

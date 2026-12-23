@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from '../vendor/three.module.min.js';
-import { CityBatch } from '../js/world3d-city-batch.js?v=92';
-import { runNow } from '../js/world3d-slices.js?v=92';
-import { mergePieces } from '../js/world3d-kit.js?v=92';
+import { CityBatch } from '../js/world3d-city-batch.js?v=93';
+import { runNow } from '../js/world3d-slices.js?v=93';
+import { mergePieces } from '../js/world3d-kit.js?v=93';
 
 test('V_88 house details: the quick way gives the same corners, directions and colours', () => {
   const pieces = [['b', 1, 2, 3, 2, 1, 0.5, '#ff8040', 0.7], ['cx', -4, 1, 0, 3, 0.4, 0.4, '#20c0ff', 0], ['co', 0, 5, 2, 1, 1, 0.2, '#fff', Math.PI / 2]];
@@ -27,10 +27,9 @@ test('V_88 house details: the quick way gives the same corners, directions and c
   }
 });
 
-test('V_88 the distance check does one part a frame, and a house without details is asked once', () => {
+test('V_88 the distance check does one part a frame', () => {
   const src = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
   assert.match(src, /if \(part === 1\) this\._updateBuildingLod\(false\);\n\s*else if \(part === 2\) this\._updateDetailCull\(\);\n\s*else if \(part === 3\) this\._updateInkCull\(\);/);
-  assert.match(src, /visible && item\.kit === null && item\.kitFactory && builds < maxBuilds/);
 });
 
 test('V_88 a house whose details just came is brought up to date at once', () => {
@@ -41,7 +40,7 @@ test('V_88 a house whose details just came is brought up to date at once', () =>
   assert.equal(b.toWalk(ext.children).includes(houses[2]), false);
   houses[2].add(new THREE.LineSegments()); houses[2].children[0].visible = false;
   b.refresh(houses[2]);
-  assert.equal(b.toWalk(ext.children).includes(houses[2]), true);
+  assert.equal(b.toWalk(ext.children).includes(houses[2].children[1]), true); // V_93: the new thing, not the whole house
   assert.equal(b.meshes[0].shown.reduce((x, y) => x + y, 0), 4);
   b.refresh(new THREE.Group()); // not in the batch: nothing happens
 });

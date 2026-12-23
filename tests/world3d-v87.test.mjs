@@ -3,14 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from '../vendor/three.module.min.js';
-import { paintKind, nearFirst, MAX_LAYERS } from '../js/world3d-paint-logic.js?v=92';
-import { PaintTable, PictureArray } from '../js/world3d-paint.js?v=92';
-import { VIEWS, pickView, pixelRatios, phoneLateT, PHONE_LATE_S } from '../js/world3d-view-logic.js?v=92';
-import { ADAPTIVE_RES, createAdaptiveRes, stepAdaptiveRes } from '../js/world3d-logic.js?v=92';
-import { runNow, runSliced } from '../js/world3d-slices.js?v=92';
-import { CityBatch, CityMesh } from '../js/world3d-city-batch.js?v=92';
-import { shapeCopy } from '../js/world3d-batch.js?v=92';
-import { setupCrayonArray } from '../js/world3d-crayon-array.js?v=92';
+import { paintKind, nearFirst, MAX_LAYERS } from '../js/world3d-paint-logic.js?v=93';
+import { PaintTable, PictureArray } from '../js/world3d-paint.js?v=93';
+import { VIEWS, pickView, pixelRatios, phoneLateT, PHONE_LATE_S } from '../js/world3d-view-logic.js?v=93';
+import { ADAPTIVE_RES, createAdaptiveRes, stepAdaptiveRes } from '../js/world3d-logic.js?v=93';
+import { runNow, runSliced } from '../js/world3d-slices.js?v=93';
+import { CityBatch, CityMesh } from '../js/world3d-city-batch.js?v=93';
+import { shapeCopy } from '../js/world3d-batch.js?v=93';
+import { setupCrayonArray } from '../js/world3d-crayon-array.js?v=93';
 
 const canvas = (w = 256, h = w) => ({ width: w, height: h, getContext: () => ({ getImageData: () => ({ data: new Uint8ClampedArray(w * h * 4) }) }) });
 const picture = (w, h) => { const t = new THREE.CanvasTexture(canvas(w, h)); t.colorSpace = THREE.SRGBColorSpace; return t; };
@@ -46,12 +46,11 @@ test('V_87 the paint table follows a fading material, grows, and spots a changed
   const r = t.row(glow);
   assert.equal(t.row(glow), r);
   t.sync();
-  const v = t.texture.version;
-  t.sync();
-  assert.equal(t.texture.version, v, 'nothing changed: no upload');
+  t.flush(null); t.sync();
+  assert.equal(t.lines.hi, -1, 'nothing changed: no upload');
   glow.opacity = 0.75; t.sync();
   assert.equal(t.texture.image.data[r.i * 8 + 3], 0.75);
-  assert.ok(t.texture.version > v);
+  assert.equal(t.lines.hi, 0, 'one row to send (V_93)');
   for (let i = 0; i < 300; i++) t.row(new THREE.MeshBasicMaterial());
   assert.equal(t.uniform.value.image.data[r.i * 8 + 3], 0.75, 'still there in the bigger table');
   t.check(); assert.equal(r.odd, false);
@@ -200,14 +199,21 @@ test('V_87 three.js only walks what still draws itself', () => {
   ext.updateMatrixWorld(true);
   const b = runNow(new CityBatch(ext, { still: roots, renderer }).build());
   const late = new THREE.Group(); ext.add(late);
-  const walked = () => { const l = b.toWalk(ext.children); return [...roots, late].map((r) => l.includes(r)); };
-  assert.deepEqual(walked(), [false, true, false, true, false, true], 'a name tag, a thing that may blink on, anything new');
-  detail.visible = true; b.syncStill();
-  assert.equal(walked()[2], true, 'near a house');
+  // V_93: not the root any more, only the things in it that draw themselves.
+  const walked = () => { const l = b.toWalk(ext.children); return [...roots, late].map((r) => l.filter((o) => { for (let q = o; q; q = q.parent) if (q === r) return true; return false; }).length); };
+  assert.deepEqual(walked(), [0, 1, 0, 0, 0, 1], 'a name tag, anything new');
+  blink.visible = true;
+  assert.equal(walked()[3], 1, 'a thing that blinks on: at once');
+  detail.visible = true;
+  assert.equal(walked()[2], 1, 'near a house');
   roots[4].children[0].material = new THREE.MeshBasicMaterial(); b.syncStill();
-  assert.equal(walked()[4], true, 'a repainted wall');
-  roots[0].isAsleep = false;
-  assert.equal(walked()[0], true, 'awake: always');
+  assert.equal(walked()[4], 1, 'a repainted wall');
+  const hat = new THREE.Mesh(new THREE.BoxGeometry(), flat); roots[0].children[0].add(hat);
+  assert.deepEqual(b.toWalk(ext.children).filter((o) => o === roots[0]), [roots[0]], 'something new in it: walked whole, at once');
+  b.syncStill();
+  assert.equal(b.toWalk(ext.children).includes(hat), true);
+  roots[0].children[0].remove(hat); b.syncStill();
+  assert.equal(walked()[0], 0);
   assert.equal(ext.children.length, 7, 'the scene itself is untouched');
 });
 
@@ -221,7 +227,7 @@ test('V_87 after a distance check the sleepers are looked at over a few frames',
   for (const r of roots) r.visible = false;
   b.sync(); assert.equal(shown(), 3000, 'nobody asked');
   b.queueStill();
-  const seen = []; for (let i = 0; i < 4; i++) { b.sync(); seen.push(shown()); }
-  assert.ok(seen[0] > 1500 && seen[0] < 2500, String(seen));
-  assert.equal(seen[3], 0);
+  const seen = []; for (let i = 0; i < 18; i++) { b.sync(); seen.push(shown()); b.queueStill(); } // V_93: 200 a frame; asking again does not start over
+  assert.ok(seen[0] > 2600 && seen[0] < 2900, String(seen));
+  assert.equal(seen[17], 0);
 });
