@@ -132,3 +132,15 @@ test('the touch action button never shows without something to do', () => {
   for (const what of ['range', 'festival', 'animals']) assert.ok(main.includes(`showAct(() => world3d.${what}.act())`), what);
   assert.ok(main.includes('onContextAction: () => { if (world3d) actRun?.(); }'));
 });
+
+test('fish never take all three shelves, so cans keep coming when nobody shoots a fish', () => {
+  let seed = 7;
+  const rng = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let g = 0; g < 400; g++) {
+    const st = L.startRange();
+    while (!st.done) {
+      L.stepRange(st, 1 / 20, rng);
+      assert.ok(new Set(st.up.filter((u) => u.dir).map((u) => u.row)).size < 3, `game ${g}, ${st.t.toFixed(1)} s`);
+    }
+  }
+});
