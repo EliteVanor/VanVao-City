@@ -3222,6 +3222,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   // them back after the reload. A fresh iPhone context, so the reload cannot disturb the checks above.
   {
     const svCtx = await browser.newContext({ ...devices['iPhone 13 landscape'] });
+    await svCtx.addInitScript(() => { if (!localStorage.getItem('punch-face:comfort')) localStorage.setItem('punch-face:comfort', '{"festival":"off"}'); });
     const sv = await svCtx.newPage();
     sv.on('pageerror', (e) => errors.push(`save code: ${e.message}`));
     await sv.goto(URL);
@@ -3315,7 +3316,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
       window.__punchFace.applyComfort();
       return got;
     });
-    assert.deepEqual(comfort78, { text: 130, buttons: 115, side: 'left', shake: 'low', calm: false, autoGas: true, buzz: true, captions: false, quality: 'auto', uiText: '1.3', uiBtn: '1.15', stickRight: true, joy: true }, 'v78: comfort settings come back with the save code');
+    assert.deepEqual(comfort78, { text: 130, buttons: 115, side: 'left', shake: 'low', calm: false, autoGas: true, buzz: true, captions: false, festival: 'off', quality: 'auto', uiText: '1.3', uiBtn: '1.15', stickRight: true, joy: true }, 'v78: comfort settings come back with the save code');
     const ghost72 = await sv.evaluate(() => {
       const w = window.__punchFace.getWorld3D();
       const joy = document.getElementById('w3d-joy');
