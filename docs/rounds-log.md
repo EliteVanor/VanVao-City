@@ -2,6 +2,36 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Round 9 (Dec 23 2026): V_96, Noel in Saigon
+
+**Built**
+
+- The square of Notre-Dame from Dec 15 to Jan 1: a 15 m tree, a nativity cave of paper, four stalls, star lanterns, soap-foam snow, Santa. MeoOS > Đài > Dễ chịu > Lễ hội turns it on all year, or off.
+- 16 presents on roofs, one in each district. Santa lets you go over the nearest one with a parachute. 💵 100 each, 50 more straight out of the parachute, 1,000 for all.
+- A timed run: 8 presents, 8 doors, two wheels pay half more. Snowballs, Santa hats on people, Noel lines, fireworks at midnight. 5 goals (now 76 in 206 steps).
+- For Tet (round 15): one row in `FESTIVALS`, one builder in `FESTIVAL_BUILDERS`. The presents, Santa and the run are Noel's own.
+- **Together:** each player has their own festival setting. A snowball needs no new message (it is the balloon toy). Midnight follows the host's clock, so a room sees one show.
+
+**Found on the way: whole places vanished.** three.js starts every batch piece at the map's origin. A shape built in world places never "moved" from there, so it got no size, and it was not drawn when the origin was out of view. That hid all of Hoàn Kiếm lake, the walls of Notre-Dame and more, 61 pieces, on phones first and on laptops when you turned. It was there since V_87. A unit test and an e2e check now fail on any piece without a size.
+
+**Found on the way: drawn twice.** 89 see-through two-sided sheets (beams, rings, glows) were drawn back then front, and three.js worked out their shaders again both times, every frame. Now one pass.
+
+**Measured** (no real GPU here)
+
+| | V_95 | V_96 |
+|---|---|---|
+| Laptop drive, two versions in turn, CPU per frame: median / p99 | 4.4 / 8.4 ms | 4.1 / 7.6 ms |
+| Phone drive, the same | 4.9 / 8.9 ms | 4.8 / 8.5 ms |
+| Draws at spawn, street, park (laptop) | 156, 158, 161 | 156, 157, 160 |
+| Shader programs | 61 | 57 |
+
+- Noel on against off, on the square at night: 11 more draws on a laptop (limit 25), 11 on a phone (limit 12), CPU the same to 0.1 ms. At spawn the presents are 1 draw. Off: nothing in the scene.
+- The square is built in slices; the worst frame of that was 5.2 ms of our code. No new shader is linked when you walk up.
+
+**Not checked:** a real laptop or phone, a real parachute landing by a person, how hard the run's clock feels.
+
+**Moved:** the choir you conduct goes to "If time is left".
+
 ## Round 8 (Dec 23 2026): V_93, no hitches
 
 **What the long frames were.** The game now names them itself: `?perf=1` keeps the 20 worst frames of a visit with what ran in them, and "Copy" on the result card sends the list. A frame that came late although the game was quick says "máy bận" (the graphics chip, the browser or another program).

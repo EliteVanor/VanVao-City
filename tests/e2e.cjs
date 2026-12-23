@@ -720,6 +720,13 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
         if (hit) drawn[i] = Math.max(drawn[i], hit.point.y - q.y);
       });
     });
+    // no piece of the city batch without a size: it would vanish whenever the map's origin is out of view
+    out.sizeless = [];
+    for (const g of [...w.cityBatch.still, ...w.cityBatch.groups]) for (const q of g.parts) for (const l of q.looks) for (const x of l.pieces) {
+      if (x.mesh.ball[x.id * 4 + 3] || !q.geo.attributes.position.count) continue;
+      if (!q.geo.boundingSphere) q.geo.computeBoundingSphere();
+      if (q.geo.boundingSphere.radius && q.o.matrixWorld.getMaxScaleOnAxis()) out.sizeless.push(q.o.name || q.geo.type);
+    }
     out.hidden = f.gifts.filter((q, i) => !(Math.abs(drawn[i]) < 0.6)).map((q) => q.id);
     // the drop: in the air over the nearest one; landing on it straight away pays the style bonus
     document.getElementById('festival-drop').click();
@@ -761,6 +768,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   });
   assert.deepEqual([noel96.off, noel96.marksOff], [[null, 0, false, true], null], 'v96: off is nothing');
   assert.ok(noel96.built && noel96.solid && noel96.draws > 5 && noel96.draws <= 12, `v96: the square: ${JSON.stringify(noel96)}`);
+  assert.deepEqual(noel96.sizeless, [], 'v96: every piece of the city has a size');
   assert.match(noel96.prompt, /ông già Noel/);
   assert.deepEqual([noel96.phone, noel96.hat, noel96.hidden, noel96.air, noel96.pin], [true, 'santa_hat', [], true, true], `v96: ${JSON.stringify(noel96)}`);
   assert.deepEqual(noel96.gift, [true, 150, ['sai-gon']], 'v96: a present');
