@@ -41,6 +41,7 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 - The siren makes the cars ahead pull to the right and crawl for 8 seconds.
 - Taking a police car still costs 2 stars, unless you press the siren within 12 seconds: then you are on duty.
 - With friends, the calls belong to the driver. The others see the car and its lights, not the fire or the thief.
+- The co-op test failed about one time in four at the step where a guest hits a pedestrian (V_57). The test moved the guest and hit at once, so the host still saw them 175 m away and the pedestrian let go of them. The game was right. The test now waits until the host sees the guest there.
 
 ## Round 8 (Dec 23 2026): V_93, no hitches
 
