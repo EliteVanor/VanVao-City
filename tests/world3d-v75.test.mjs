@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   DISHES, MARKET, STALLS, TIDE, addLane, busyness, marketOpen, stallAt, tideMove,
-} from '../js/world3d-night-logic.js?v=95';
-import { CROWD, buildSidewalkGraph, newWalk, outOfSight, pickEdge, stepWalk, onRoad } from '../js/world3d-crowd-logic.js?v=95';
-import { roadSegments } from '../js/world3d-city-logic.js?v=95';
-import { BUILDINGS, DISTRICTS, WORLD, getDistrictAt, getTimeOfDayPalette } from '../js/world3d-logic.js?v=95';
-import { RIDER_MOODS, createFare, fareStars, honkFare, moodById, moodForTask, stepFare } from '../js/world3d-ride-logic.js?v=95';
+} from '../js/world3d-night-logic.js?v=96';
+import { CROWD, buildSidewalkGraph, newWalk, outOfSight, pickEdge, stepWalk, onRoad } from '../js/world3d-crowd-logic.js?v=96';
+import { roadSegments } from '../js/world3d-city-logic.js?v=96';
+import { BUILDINGS, DISTRICTS, WORLD, getDistrictAt, getTimeOfDayPalette } from '../js/world3d-logic.js?v=96';
+import { RIDER_MOODS, createFare, fareStars, honkFare, moodById, moodForTask, stepFare } from '../js/world3d-ride-logic.js?v=96';
 
 const src = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
 const LIT = JSON.parse(src.match(/const INTERSECTIONS = (\[[\s\S]*?\]);/)[1].replace(/\s+/g, '').replace(/,\]$/, ']'));

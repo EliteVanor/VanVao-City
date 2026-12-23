@@ -17,9 +17,9 @@
   <meta property="og:image" content="https://vanvaocity.elitevanor.workers.dev/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=95">
+  <link rel="stylesheet" href="css/style.css?v=96">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=95"></script>
+  <script type="module" src="js/main.js?v=96"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -366,6 +366,19 @@
 
         <!-- Tab 2: Mèowami City Tasks & Milestones -->
         <div id="pane-tasks" class="w3d-pane" data-pane="tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden>
+          <!-- V_96: Santa's jobs, there while Noel is on -->
+          <div id="festival-panel" class="task-panel festival-panel" hidden>
+            <div class="task-panel-title" id="festival-title">🎄 Noel</div>
+            <div class="mp-row">
+              <button id="festival-drop" class="btn primary-btn" type="button">🪂 Thả dù lấy quà</button>
+              <button id="festival-run" class="btn" type="button">🛵 Giao 8 món quà</button>
+            </div>
+            <div class="mp-row">
+              <button id="festival-hat" class="btn" type="button" aria-pressed="false">🎅 Nón Noel</button>
+              <button id="festival-go" class="btn" type="button">📍 Tới quảng trường</button>
+            </div>
+            <div id="festival-note" class="mp-map-legend"></div>
+          </div>
           <div id="task-lock-note" class="task-lock-note">🔒 Tìm đủ 3/3 phần thưởng để mở khóa Nhiệm Vụ Thành Phố Mèowami!</div>
           <div id="task-stats" class="task-stats task-panel">
             <div class="task-stat-row">
@@ -451,6 +464,12 @@
                 <span class="w3d-set-name">💬 Chữ cho tiếng động</span>
                 <button class="chip-sm" data-set="captions" data-value="false" aria-pressed="false" type="button">Tắt</button>
                 <button class="chip-sm" data-set="captions" data-value="true" aria-pressed="false" type="button">Bật</button>
+              </div>
+              <div class="w3d-set" role="group" aria-label="🎄 Lễ hội">
+                <span class="w3d-set-name">🎄 Lễ hội</span>
+                <button class="chip-sm" data-set="festival" data-value="auto" aria-pressed="false" type="button">Đúng ngày</button>
+                <button class="chip-sm" data-set="festival" data-value="noel" aria-pressed="false" type="button">Noel</button>
+                <button class="chip-sm" data-set="festival" data-value="off" aria-pressed="false" type="button">Tắt</button>
               </div>
               <div class="w3d-set" id="w3d-set-quality" role="group" aria-label="🖼️ Hình ảnh">
                 <span class="w3d-set-name">🖼️ Hình ảnh</span>

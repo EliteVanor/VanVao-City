@@ -21,3 +21,12 @@ export function quickShadows(text) {
 
 /** Once, before the first material is linked. */
 export function patchShadows(chunks) { chunks.shadowmap_pars_fragment = quickShadows(chunks.shadowmap_pars_fragment); }
+
+/**
+ * V_96: a see-through sheet seen from both sides (beams, rings, glows, snow) was drawn twice, back then front, and three
+ * worked out its shader again both times, every frame. The game's sheets are flat or one colour: one pass looks the same.
+ * `Material` sets this name on itself, and that now lands here.
+ */
+export function onePass(Material) {
+  Object.defineProperty(Material.prototype, 'forceSinglePass', { get: () => true, set() {}, configurable: true });
+}

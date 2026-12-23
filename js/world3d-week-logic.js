@@ -1,6 +1,6 @@
 // V_85: three goals a week, the same for everyone, from the date alone. Pure rules: no DOM, no storage.
 // They count the same reports as the city book (`world.note`), from zero each Monday.
-import { STATS } from './world3d-progress-logic.js?v=95';
+import { STATS } from './world3d-progress-logic.js?v=96';
 
 export const WEEK = { cash: 300, allCash: 700, stepA: 5 };
 

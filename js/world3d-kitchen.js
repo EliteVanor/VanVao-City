@@ -1,15 +1,15 @@
 // V_91: the kitchen in the world: the panel of a shift, the bowls to deliver, and a friend as second cook.
 // Rules: world3d-kitchen-logic.js. The panel is plain page elements over the 3D room, so it draws nothing in the scene.
-import * as audio from './audio.js?v=95';
-import { loadJSON, saveJSON } from './storage.js?v=95';
-import { BUILDINGS, earnCash, spendCash } from './world3d-logic.js?v=95';
-import { BOWL_MOOD, TIP_BY_STARS, createFare, fareChipText, fareStars, stepFare } from './world3d-ride-logic.js?v=95';
-import { nextFocus } from './gamepad-logic.js?v=95';
-import { partPicture } from './kitchen-icons.js?v=95';
+import * as audio from './audio.js?v=96';
+import { loadJSON, saveJSON } from './storage.js?v=96';
+import { BUILDINGS, earnCash, spendCash } from './world3d-logic.js?v=96';
+import { BOWL_MOOD, TIP_BY_STARS, createFare, fareChipText, fareStars, stepFare } from './world3d-ride-logic.js?v=96';
+import { nextFocus } from './gamepad-logic.js?v=96';
+import { partPicture } from './kitchen-icons.js?v=96';
 import {
   DROP, KITCHEN_STARS, PARTS, PLACES, POUR, SHIFT, TOOLS, cleanKitchen, kitchenStars, menuOf, orderFor, packKitchen, packShift,
   placeById, placeOf, planDrops, pourMark, pourZone, settleDrop, settleShift, shiftStars, startShift, stepOrder, stepShift, wishText,
-} from './world3d-kitchen-logic.js?v=95';
+} from './world3d-kitchen-logic.js?v=96';
 
 const KEY = 'w3d-kitchen';
 // Real seconds, not the game's: on a slow machine the game's clock runs late, and a friend would think the kitchen is shut.
@@ -460,7 +460,7 @@ export class Kitchen {
   startDrops() {
     const { w } = this;
     const no = (msg) => { audio.play('bonk'); if (this.open) this._menu(msg); return false; };
-    if (w.fare || w.taxiShift || w.bus.shift) return no('🚕 Xong khách trên xe đã rồi hẵng giao đồ ăn!');
+    if (w.fare || w.taxiShift || w.bus.shift || w.festival.run) return no('🚕 Xong khách trên xe đã rồi hẵng giao đồ ăn!');
     const b = BUILDINGS.find((x) => x.id === this.place.building);
     const route = planDrops(b, BUILDINGS, (t) => w.curbSpot(t.x, t.z));
     if (route.length < DROP.stops) return no('🛵 Giờ này chưa có ai đặt món.');

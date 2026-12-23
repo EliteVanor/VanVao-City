@@ -1,6 +1,6 @@
 // V_81: the countryside. Ducks that cross the road, buffalo to ride, a monkey with an eye for hats.
 // Pure rules: no DOM, no Three.js. Nothing here can hurt anyone, and nothing here can be hurt.
-import { clampDt } from './world3d-logic.js?v=95';
+import { clampDt } from './world3d-logic.js?v=96';
 
 const smooth = (t) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
 
@@ -94,7 +94,7 @@ export const buffaloLost = (b) => !inField(b.x, b.z) && Math.hypot(b.x - BUFFALO
 export const MONKEY = {
   home: [-28, 288],
   loop: [[-28, 312], [-52, 300], [-86, 312], [-88, 286], [-58, 288], [-40, 312], [-22, 296]],
-  hats: new Set(['crown', 'cowboy', 'shark', 'cat_ears', 'halo', 'shades']),
+  hats: new Set(['crown', 'cowboy', 'shark', 'cat_ears', 'halo', 'shades', 'santa_hat']),
   grabM: 4.5,
   catchM: 2.1,
   graceS: 0.9,

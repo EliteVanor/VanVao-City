@@ -1,8 +1,8 @@
 // V_84: karaoke.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as K from '../js/world3d-karaoke-logic.js?v=95';
-import { BGM_STEP_SEC, RADIO_STATIONS } from '../js/songs.js?v=95';
+import * as K from '../js/world3d-karaoke-logic.js?v=96';
+import { BGM_STEP_SEC, RADIO_STATIONS } from '../js/songs.js?v=96';
 
 const LEVELS = Object.keys(K.LEVELS);
 const each = (fn) => { for (const s of K.SONGS) for (const l of LEVELS) fn(s, l); };

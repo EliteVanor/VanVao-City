@@ -751,6 +751,9 @@ button, input, select { font: inherit; color: inherit; }
 .mp-label input, .mp-row input { padding: 6px 10px; border: 2.5px solid var(--ink); border-radius: 12px; background: #fff; font-size: calc(15px * var(--ui-text)); width: 100%; }
 .mp-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .mp-row input { flex: 1; min-width: 110px; }
+/* V_96: four jobs in two columns, also on a phone 360 px wide */
+.festival-panel .mp-row { display: grid; grid-template-columns: 1fr 1fr; }
+.festival-panel .btn { min-width: 0; padding: 8px 6px; font-size: calc(15px * var(--ui-text)); }
 .primary-btn { background: var(--grain), var(--yellow); }
 .mp-roster { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: calc(14px * var(--ui-text)); }
 .mp-roster li { padding: 4px 8px; border-radius: 10px; background: #e8f9f0; border: 2px solid rgba(38, 34, 31, 0.25); }

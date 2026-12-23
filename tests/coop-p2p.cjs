@@ -10,6 +10,7 @@ const { ExpressPeerServer } = require('peer');
 const OUT = process.env.SHOT_DIR || null;
 const BASE = process.env.BASE_URL || 'http://localhost:8080/';
 const init = () => {
+  if (!localStorage.getItem('punch-face:comfort')) localStorage.setItem('punch-face:comfort', '{"festival":"off"}'); // V_96: not today's date
   let wrapped;
   let fx26guest = {};
   Object.defineProperty(window, 'Peer', {
@@ -67,7 +68,7 @@ const init = () => {
 
   // Guest walks into the sea, so the game itself switches to swimming.
   const sea = await guest.evaluate(async () => {
-    const L = await import('./js/world3d-logic.js?v=95');
+    const L = await import('./js/world3d-logic.js?v=96');
     const w = window.__punchFace.getWorld3D();
     let s = null;
     for (let x = 200; x < 260 && !s; x += 2) if (L.isWaterPoint(x, 40) && L.isWaterPoint(x + 8, 40)) s = { x: x + 4, z: 40 };
@@ -362,7 +363,7 @@ const init = () => {
   // V_43: a pin the guest drops reaches the host (and clears for both).
   // Pixels come from the game's own map frame: a copy of its numbers here went stale when V_64 grew the map.
   const tapMapAt = (at) => guest.evaluate(async (spot) => {
-    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=95');
+    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=96');
     const w = window.__punchFace.getWorld3D();
     const { x, z } = spot || w.pin;
     const px = worldToMap(x, z, 260);
@@ -384,6 +385,21 @@ const init = () => {
     document.querySelector('#mp-warp button[data-warp]')?.click();
     return { chips, d: Math.hypot(w.player.x - rp.tx, w.player.z - rp.tz) };
   });
+
+  // V_96: Noel is each player's own setting, a snowball is everyone's: the host sees the guest's hat and is hit by the ball.
+  for (const pg of [host, guest]) await pg.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.setComfort({ festival: 'noel' }); w.festival.save.told = true; });
+  await host.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    window.__bubbles = [];
+    const real = w._showLocalBubble;
+    w._showLocalBubble = function show(text, ...rest) { window.__bubbles.push(text); return real.call(this, text, ...rest); };
+    const land = w._executeToyEffect;
+    w._executeToyEffect = function throwIt(id, ...rest) { const r = land.call(this, id, ...rest); const b = this.activeBalloons.at(-1); if (id === 'balloon' && b) { window.__snow = { snow: b.snow, mine: b.mine }; b.vx = b.vz = 0; Object.assign(b.mesh.position, { x: w.player.x, z: w.player.z }); } return r; };
+  });
+  await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.setAccessory('santa_hat', { force: true }); w.selectToy('balloon'); w.useActiveToy(); });
+  await host.waitForFunction(() => window.__bubbles.some((t) => t.includes('Trúng')) && [...window.__punchFace.getWorld3D().remotePlayers.values()][0].accessory === 'santa_hat', null, { timeout: 30000 });
+  const snow96 = await host.evaluate(() => window.__snow);
+  for (const pg of [host, guest]) await pg.evaluate(() => window.__punchFace.getWorld3D().setComfort({ festival: 'off' }));
 
   // V_32: trust. A guest who claims a prize from far away (a forged packet) unlocks nothing on the
   // host, and a flood of state packets is clipped to about 30 a second.
@@ -461,6 +477,7 @@ const init = () => {
   const inviteJoined = await invited.evaluate(() => window.__punchFace.getWorld3D().mp.roomCode);
   await ctx3.close();
   assert.equal(joined, code, 'guest joined the host room');
+  assert.deepEqual(snow96, { snow: true, mine: false }, 'v96: the guest\'s snowball is a snowball for the host');
   assert.equal(glide.pose, 'chute');
   assert.ok(glide.chute, "host sees the guest's canopy");
   assert.equal(swim.pose, 'swim');

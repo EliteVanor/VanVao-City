@@ -5,13 +5,13 @@
 //   - A mesh can have more than one look: `userData.looks` lists the materials it is known to swap between (a
 //     building's far and near walls). With any other material or shape (burnt car, target glow) it draws itself.
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonArrayMaterial, crayonBytes } from './world3d-crayon-array.js?v=95';
-import { drawSlots, shapeCopy } from './world3d-batch.js?v=95';
-import { paintKind, nearFirst } from './world3d-paint-logic.js?v=95';
-import { PaintTable, PictureArray, batchPaint } from './world3d-paint.js?v=95';
-import { RowTexture } from './world3d-rows.js?v=95';
-import { listDrawers, toWalk } from './world3d-walk.js?v=95';
-import { boxDistance, paceOf } from './world3d-view-logic.js?v=95';
+import { crayonArrayMaterial, crayonBytes } from './world3d-crayon-array.js?v=96';
+import { drawSlots, shapeCopy } from './world3d-batch.js?v=96';
+import { paintKind, nearFirst } from './world3d-paint-logic.js?v=96';
+import { PaintTable, PictureArray, batchPaint } from './world3d-paint.js?v=96';
+import { RowTexture } from './world3d-rows.js?v=96';
+import { listDrawers, toWalk } from './world3d-walk.js?v=96';
+import { boxDistance, paceOf } from './world3d-view-logic.js?v=96';
 
 const MIN_PARTS = 4; // fewer of a kind are not worth a batch
 const fresh = THREE.Object3D.prototype.onBeforeRender;
@@ -78,6 +78,7 @@ export class CityMesh extends THREE.BatchedMesh {
     this._local.set([s.center.x, s.center.y, s.center.z, s.radius], id * 4);
     this.shown[id] = 1;
     this.place(id, matrix);
+    this._ballAt(id, matrix.elements, matrix); // V_96: also when nothing "moved": three starts a piece at the origin, and the cathedral is built there
     return id;
   }
 
@@ -89,6 +90,12 @@ export class CityMesh extends THREE.BatchedMesh {
     for (let k = 0; k < 16; k++) { const v = Math.fround(e[k]); if (d[at + k] !== v) { d[at + k] = v; same = false; } }
     if (same) return false;
     this.places.touch(at);
+    this._ballAt(id, e, matrix);
+    return true;
+  }
+
+  /** Where the piece is and how big, for the look around. */
+  _ballAt(id, e, matrix) {
     const i = id * 4;
     const l = this._local; const b = this.ball;
     const x = l[i]; const y = l[i + 1]; const z = l[i + 2];
@@ -96,7 +103,6 @@ export class CityMesh extends THREE.BatchedMesh {
     b[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
     b[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
     b[i + 3] = l[i + 3] * matrix.getMaxScaleOnAxis();
-    return true;
   }
 
   onBeforeRender(renderer, scene, camera, geometry) {

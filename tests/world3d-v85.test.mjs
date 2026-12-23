@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import * as W from '../js/world3d-week-logic.js?v=95';
-import { STATS, GOALS, goalView } from '../js/world3d-progress-logic.js?v=95';
+import * as W from '../js/world3d-week-logic.js?v=96';
+import { STATS, GOALS, goalView } from '../js/world3d-progress-logic.js?v=96';
 
 const all = W.POOL.flatMap((r) => r.goals);
 const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h);
