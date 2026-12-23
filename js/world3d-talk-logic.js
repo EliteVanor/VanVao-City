@@ -3,7 +3,7 @@
 // Everyone keeps a line of their own (`npc.line`, from the job or the big list). On top of it, people
 // near you now and then talk about what is going on: you, the weather, the hour, the district.
 
-import { NPC_JOBS } from './world3d-city-logic.js?v=95';
+import { NPC_JOBS } from './world3d-city-logic.js?v=96';
 
 export const TALK = {
   everyS: [9, 20], // game seconds between two remarks nobody asked for
@@ -25,6 +25,7 @@ const LINES = {
   day: ['Nắng này phơi cá khô được.', 'Trưa nay ăn gì ta?', 'Đi làm mà như đi chơi.', 'Cà phê sữa đá không?', 'Kẹt xe nữa rồi...'],
   sunset: ['Trời màu cam kìa!', 'Tan làm, ra biển không?', 'Giờ này ra bến ngắm là nhất.', 'Chiều rồi, về thôi.'],
   night: ['Khuya rồi còn đi đâu đó?', 'Đói bụng, kiếm gì ăn đêm đi.', 'Đèn neon chói hết cả mắt.', 'Mai còn đi làm mà...', 'Thức khuya nổi mụn đó!'],
+  noel: ['Giáng sinh an lành nha!', 'Tối nay ra Nhà thờ Đức Bà chơi không?', 'Nghe nói có quà trên mái nhà đó!', 'Sài Gòn làm gì có tuyết... ủa?', 'Ai thấy ông già Noel đâu không?', 'Mua đèn ông sao chưa?', 'Chụp hình với cây thông đi!'],
   car: ['Xe đẹp vậy, cho đi ké!', 'Đậu xe kiểu gì vậy trời?', 'Bóp còi ít thôi nha!', 'Vượt đèn đỏ là tui méc đó!'],
 };
 
@@ -60,6 +61,7 @@ export function talkTopics(now) {
   if (now.weather === 'rain') out.push(...LINES.rain);
   else if (now.weather === 'petals') out.push(...LINES.petals);
   else if (now.weather === 'fireflies' && now.time === 'night') out.push(...LINES.fireflies);
+  if (now.festival === 'noel') out.push(...LINES.noel); // V_96
   if (now.inCar) out.push(...LINES.car);
   return out.concat(LINES[now.time === 'night' || now.time === 'sunset' ? now.time : 'day']);
 }

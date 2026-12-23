@@ -2,14 +2,14 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes } from './world3d-batch.js?v=95';
-import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=95';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=95';
-import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=95';
-import { facadePieces, shade } from './world3d-facade-logic.js?v=95';
-import { mergeWork } from './world3d-kit.js?v=95';
-import { ROOM } from './world3d-interior-logic.js?v=95';
-import { walkInInteriorPlan } from './world3d-seats-logic.js?v=95';
+import { batchStaticMeshes } from './world3d-batch.js?v=96';
+import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=96';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=96';
+import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=96';
+import { facadePieces, shade } from './world3d-facade-logic.js?v=96';
+import { mergeWork } from './world3d-kit.js?v=96';
+import { ROOM } from './world3d-interior-logic.js?v=96';
+import { walkInInteriorPlan } from './world3d-seats-logic.js?v=96';
 
 export const INK_HEX = 0x26221f;
 const INK_STR = '#26221f';
@@ -1297,7 +1297,7 @@ export function buildPlayer3D(skin, faceCanvas, tone = '#f2c29b') {
 
 /**
  * Attach a wearable 3D crayon accessory
- * ('shades', 'crown', 'cowboy', 'shark', 'halo', 'jetpack', 'cat_ears', 'butterfly_crown', 'star_wings', or 'none')!
+ * ('shades', 'crown', 'cowboy', 'shark', 'halo', 'jetpack', 'cat_ears', 'butterfly_crown', 'star_wings', 'santa_hat', or 'none')!
  */
 export function setPlayerAccessory3D(playerMesh, type = 'none') {
   if (!playerMesh?.accessorySlot) return;
@@ -1399,6 +1399,16 @@ export function setPlayerAccessory3D(playerMesh, type = 'none') {
       jet.position.set(0, -0.9, 0);
       slot.add(jet);
     }
+  } else if (type === 'santa_hat') { // V_96
+    const brim = cyl(0.56, 0.56, 0.22, 12, '#fbf9f2', 1);
+    brim.position.y = 0.56;
+    const cone = new THREE.Mesh(getConeGeo(0.5, 0.86, 12), crayonMat('#d8323c', 2));
+    cone.position.set(0.06, 1.06, -0.04);
+    cone.rotation.z = -0.16;
+    addInkOutline(cone, 35);
+    const ball = new THREE.Mesh(getSphereGeo(0.15, 8, 6), crayonMat('#fbf9f2', 2));
+    ball.position.set(0.14, 1.5, -0.04);
+    slot.add(brim, cone, ball);
   } else if (type === 'cat_ears') {
     const band = box(0.96, 0.11, 0.22, '#26221f', 1);
     band.position.set(0, 0.54, 0.05);

@@ -1,13 +1,36 @@
 // Merge many small facade pieces into ONE indexed mesh with vertex colors, plus ONE ink-outline
 // LineSegments (V_16). A building's windows, frames, shutters and roof clutter then cost 2 draw calls.
 import * as THREE from '../vendor/three.module.min.js';
-import { runNow } from './world3d-slices.js?v=95';
+import { runNow } from './world3d-slices.js?v=96';
 
+/** A five-pointed star, 1 m wide and thick, that faces along z (V_96). */
+function starGeometry() {
+  const s = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 ? 0.21 : 0.5;
+    s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
+  }
+  const g = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5);
+  g.setIndex([...Array(g.attributes.position.count).keys()]);
+  return g;
+}
+
+/** The shapes a piece can have: box, cylinder (also lying: 'cx', 'co'), and since V_96 a cone and a star. */
+const SHAPES = {
+  b: [() => new THREE.BoxGeometry(1, 1, 1), 24],
+  c: [() => new THREE.CylinderGeometry(0.5, 0.5, 1, 10), 35],
+  k: [() => new THREE.ConeGeometry(0.5, 1, 10), 40],
+  s: [starGeometry, 24],
+};
+const shapeOf = (kind) => (kind === 'cx' || kind === 'co' ? 'c' : kind);
 const TEMPLATES = {};
-function template(kind) {
+function template(shape) {
+  const kind = shapeOf(shape);
   if (TEMPLATES[kind]) return TEMPLATES[kind];
-  const geo = kind === 'b' ? new THREE.BoxGeometry(1, 1, 1) : new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
-  const edges = new THREE.EdgesGeometry(geo, kind === 'b' ? 24 : 35);
+  const [make, corner] = SHAPES[kind];
+  const geo = make();
+  const edges = new THREE.EdgesGeometry(geo, corner);
   TEMPLATES[kind] = {
     pos: geo.attributes.position.array,
     nrm: geo.attributes.normal.array,
@@ -75,7 +98,7 @@ export function* mergeWork(pieces, { outlines = true, minOutline = 0.3 } = {}) {
   let iCount = 0;
   let eCount = 0;
   for (const p of pieces) {
-    const t = template(p[0] === 'b' ? 'b' : 'c');
+    const t = template(p[0]);
     vCount += t.pos.length / 3;
     iCount += t.index.length;
     if (outlines && Math.max(p[4], p[5], p[6]) >= minOutline) eCount += t.edges.length / 3;
@@ -102,7 +125,7 @@ export function* mergeWork(pieces, { outlines = true, minOutline = 0.3 } = {}) {
   let step = 0;
   for (const p of pieces) {
     if (++step % 32 === 0) yield;
-    const t = template(p[0] === 'b' ? 'b' : 'c');
+    const t = template(p[0]);
     const m = pieceMatrix(p);
     const e = m.elements;
     const q = _nm.getNormalMatrix(m).elements;

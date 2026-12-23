@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { WorldMultiplayer } from '../js/world3d-mp.js?v=95';
+import { WorldMultiplayer } from '../js/world3d-mp.js?v=96';
 
 test('WorldMultiplayer._handleMessage clamps state coordinates and filters invalid accessory/color', () => {
   const states = [];

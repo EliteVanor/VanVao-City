@@ -29,7 +29,8 @@
 - **Your own garage:** buy up to 12 cars, from a scooter for 💵 300. Yours wait at the garage, come when you call, nobody takes them, and they keep their paint and tuning even after a wreck. 10, 20 and 30 smash boards open rare colours.
 - **Handbrake turn:** at speed, hold drift and brake together, and the car swings round in about a second.
 - **Easy to start:** five short steps show a new player around, and each pays. MeoOS > Đài > Dễ chịu has bigger words and buttons (up to 130%), a left-handed layout, less shake, auto gas, captions for sounds, and a calm mode (no police, no damage).
-- **City book:** 71 goals in 196 steps, from driving and fishing to making a mess. Every step pays cash, and finished goals give titles to wear, which also sign your MeoGram photos.
+- **Noel in Saigon:** from Dec 15 to Jan 1 the square of Notre-Dame gets a 15 m tree, a paper nativity cave, soap-foam snow and Santa. Parachute onto roofs for 16 presents, race the clock to deliver 8 by scooter, throw snowballs, and watch the fireworks at midnight. MeoOS > Đài > Dễ chịu > Lễ hội turns it on all year, or off.
+- **City book:** 76 goals in 206 steps, from driving and fishing to making a mess. Every step pays cash, and finished goals give titles to wear, which also sign your MeoGram photos.
 - **Photo album:** 25 pictures to take: 14 famous places and 11 moments (a rainbow, a lightning bolt, a lucky cat, a burning car). The viewfinder tells you when the angle is right, and each picture pays.
 - **People with something to say:** passers-by talk about the weather, the hour, the district and you. When it rains, umbrellas open and everyone without one hurries.
 - **Goals:** find 3 prizes (the third on the hotel roof plays a full-screen video) to unlock 5 endless mission types with streak bonuses.
