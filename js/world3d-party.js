@@ -648,5 +648,5 @@ export class Party {
     this.w.cb.onParty?.(this._view());
   }
   /** For the phone: can I pick, how many are here, am I in one? */
-  phone() { const { w } = this; return { games: GAMES, on: this.on || Boolean(this.st && this.host && this.st.phase === 'call'), guest: w._isGuest(), people: 1 + w.remotePlayers.size }; }
+  phone() { const { w } = this; return { games: GAMES, on: this.on || Boolean(this.st && this.host && this.st.phase === 'call'), guest: w._isGuest(), people: 1 + w.remotePlayers.size, room: (w.mp?.connected && w.mp.roomCode) || '' }; }
 }

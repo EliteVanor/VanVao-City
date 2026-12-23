@@ -13,6 +13,9 @@ module.exports = async function party(host, guest, shot = null) {
   const cash = (pg) => run(pg, 'return w.cash');
   for (const pg of both) await run(pg, 'if (w.inCar) w.toggleVehicle(); w.wanted = { stars: 0, timer: 0 };');
 
+  // The room link as a QR code, drawn when the box is opened.
+  out.qr = await host.evaluate(async () => { const d = document.getElementById('mp-qr'); d.open = true; for (let i = 0; i < 100 && document.getElementById('mp-qr-code').width < 200; i++) await new Promise((r) => setTimeout(r, 100)); return !d.hidden && document.getElementById('mp-qr-code').width; });
+
   /** The host picks, the guest's card shows, the guest presses yes, and both stand at the start. */
   const start = async (game) => {
     const before = [await cash(host), await cash(guest)];
@@ -56,13 +59,15 @@ module.exports = async function party(host, guest, shot = null) {
   for (const pg of both) await run(pg, 'if (w.inCar) w.toggleVehicle(); return 1');
 
   // 2. Football: the host's ball rolls over the line; both screens count it, nobody gets the usual prize for it.
+  // A book goal may pay at any moment, so look for the usual prize itself, not at the money.
+  for (const pg of both) await run(pg, "window.__goals98 = 0; const real = w.note; w.note = function note(k, ...r) { if (k === 'goals') window.__goals98 += 1; return real.call(this, k, ...r); }; return 1");
   cashWas = await start('ball');
   out.teams = await run(guest, 'return s.players.map((q) => q.team)');
   await until(guest, 'return p.bots.length === 2');
   await run(host, 'Object.assign(w.soccerState, { x: 71.4, z: 180, vx: 14, vz: 0, cooldown: 0 }); return 1');
   out.goal = [await until(host, 'return s.goals[0] + s.goals[1] > 0 && s.goals'), await until(guest, 'return s.goals[0] + s.goals[1] > 0 && s.goals')];
   if (shot) await guest.screenshot({ path: `${shot}/party-ball.png` });
-  out.goalCash = [await cash(host) - cashWas[0], await cash(guest) - cashWas[1]];
+  out.goalPaid = await Promise.all(both.map((pg) => run(pg, 'return window.__goals98')));
   await run(host, 's.t = 119.95; return 1');
   out.ball = await finish(cashWas);
 
@@ -116,9 +121,10 @@ module.exports.check = function check(assert, o) {
   assert.ok(o.cars[0] && o.cars[1] && o.cars[0] !== o.cars[1], `V_98: each racer sits in a car of their own (${text})`);
   for (const g of ['race', 'ball', 'tag', 'hide']) assert.ok(o[g].same && o[g].paid.every(Boolean), `V_98: ${g} ends the same on both screens and pays both (${text})`);
   assert.deepEqual(o.race.ranks, [2, 1], `V_98: the guest came home first (${text})`);
+  assert.ok(o.qr >= 200, `V_98: the room link has a QR code (${text})`);
   assert.ok(o.carsBack, 'V_98: the lent cars go back to the traffic');
   assert.deepEqual(o.goal[0], o.goal[1], 'V_98: the same score');
-  assert.deepEqual(o.goalCash, [0, 0], 'V_98: a goal in a match pays at the end, not at once');
+  assert.deepEqual(o.goalPaid, [0, 0], 'V_98: a goal in a match pays at the end, not at once');
   assert.deepEqual([...o.teams].sort(), [0, 0, 1, 1], 'V_98: two against two');
   assert.equal(o.pace, 1.05, 'V_98: who burns is a little faster');
   assert.ok(o.blind && o.body.every(Boolean) && o.changed, `V_98: the seeker counts, the hidden one is a thing (${text})`);

@@ -31,15 +31,31 @@ export function createPartyUi({ $, getWorld, closePhone, touch, padOn }) {
   $('party-yes').addEventListener('click', () => { party()?.key('y'); });
   $('party-no').addEventListener('click', () => { if (view?.host && view.mode === 'call') party()?.leave(); else party()?.key('n'); });
 
+  /** The room link as a QR code, drawn when someone opens the box. */
+  let qrFor = '';
+  const qr = $('mp-qr');
+  async function drawCode() {
+    const url = getWorld()?.mp?.getShareUrl();
+    if (!qr.open || !url || url === qrFor) return;
+    qrFor = url;
+    try {
+      const { drawQr } = await import('./qr.js?v=97');
+      if (!drawQr($('mp-qr-code'), url)) qr.hidden = true;
+    } catch { qrFor = ''; }
+  }
+  qr.addEventListener('toggle', drawCode);
+
   let phoneKey = '';
   /** The picker follows the room (called with every HUD update, writes only on a change). */
   function phone() {
     const p = party()?.phone();
     $('screen-3d').classList.toggle('party-on', Boolean(p?.on));
     if (!p) return;
-    const key = `${p.on}|${p.guest}|${p.people}`;
+    const key = `${p.on}|${p.guest}|${p.people}|${p.room}`;
     if (key === phoneKey) return;
     phoneKey = key;
+    qr.hidden = !p.room;
+    drawCode();
     if (!$('party-games').childElementCount) pickers(p.games);
     for (const b of $('party-games').children) b.disabled = p.on || p.guest || p.people < p.games.get(b.dataset.party).min;
     $('party-leave').hidden = !p.on;
