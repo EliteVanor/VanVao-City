@@ -2,6 +2,38 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Round 10 (Dec 23 2026): V_98, party games
+
+**Plan review 2.** Rounds 6 to 9 fit their five hours with room for one extra version each. No bench card and no play report has come. The owner plays on a laptop and asked for "best gameplay and feel".
+
+- **Changed:** laptop controls move from round 17 to round 11, right after this one. Nothing waits for that round, and it is the part the owner touches every second. Neighbours are now round 12, stories round 13, table games round 17. Neighbours still come before stories and Tet.
+- **Kept:** camera studio, Tet, the home, code health, polish and the hand over stay in their places.
+- **Smaller:** football is played on foot, two against two. The pitch is 32 × 20 m, too small for six cars.
+- **Dropped:** nothing.
+
+**Built**
+
+- MeoOS > Co-Op > Chơi chung một trò: race, football, tag, hide as a street thing. The host picks, everyone gets a 10 second call (Y or N, A or B on a controller), a countdown, the game, a podium with pay.
+- Race and football also work alone, against three computer players. Tag and hide need two people.
+- A race lends each player the same kind of car from the traffic. Traffic clears the middle of the road, the cars take no damage, and a racer who is wedged or lost is put back.
+- Who leaves never blocks a game: tested for every game, every phase, host and guest.
+- A QR code of the room link, drawn in the game (`js/qr.js`, checked with a scanner library: 424 links of 1 to 106 letters read back).
+- 3 goals (now 81 in 219 steps).
+
+**Found on the way: friends in the north stood in the wrong place.** Co-op messages cut positions off at z = 420, but the city now reaches z = 560. A friend at Hồ Gươm was drawn up to 60 m away. All messages now share one box (`SYNC_BOX`).
+
+**Found on the way: a friend cost 31 draws.** Five friends beside you cost as much as the whole street. Players now share a batch with the city's paints.
+
+| Draws in one picture, shadows included (laptop view) | V_97 | V_98 |
+|---|---|---|
+| Alone, three places, busiest direction | 179, 160, 168 | 157, 138, 142 |
+| With 3 friends beside you, the same | 277, 258, 267 | 158, 139, 144 |
+| Shader programs | 57 | 57 |
+
+**Measured** (no real GPU here): outside a game the time per frame is the same. In a game our part is 0.1 to 0.2 ms. The worst frame when a game starts is 25 ms (the warp across town). A steering robot that drives the real car ends mostly 1st or 2nd of 4, a few seconds or one gate apart.
+
+**Not checked:** real people playing, a real laptop or phone, a real camera on the QR code, a room over a real network, 5 or 6 people at once.
+
 ## Round 9 (Dec 23 2026): V_96, Noel in Saigon
 
 **Built**

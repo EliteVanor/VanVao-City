@@ -37,6 +37,13 @@ const PROPS = [
   [['c', 0, 0.62, 0, 0.6, 0.84, 0.6, '#ff5d73'], ['c', 0, 0.14, 0, 0.3, 0.14, 0.3, '#ffd23f'], ['c', 0, 1.08, 0, 0.3, 0.12, 0.3, '#ffd23f'], ['b', 0, 0.03, 0, 0.7, 0.06, 0.7, '#a85a2a']], // lantern
 ];
 
+const BASE = [
+  { name: 'cones', n: POSTS + 8, paint: {}, geo: () => new THREE.ConeGeometry(0.5, 1, 8) },
+  { name: 'gate', n: 2, paint: {}, geo: () => mergeParts([...[-8.7, 8.7].map((x) => new THREE.CylinderGeometry(0.3, 0.4, 6, 8).translate(x, 3, 0)), new THREE.BoxGeometry(17.4, 1.1, 0.4).translate(0, 6.2, 0)]) },
+  { name: 'beam', n: 1, paint: { transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, opacity: 0.28 }, geo: () => new THREE.CylinderGeometry(0.6, 1.4, 40, 10, 1, true).translate(0, 20, 0) },
+];
+const THINGS = PROPS.map((pieces, i) => ({ name: `thing${i}`, n: 16, paint: { vertexColors: true }, plain: true, geo: () => mergePieces(pieces, { outlines: false }).geometry }));
+
 export class Party {
   constructor(world) {
     this.w = world;
@@ -265,6 +272,7 @@ export class Party {
     this._react();
     if (!this.st) return;
     this._keepIn(dt);
+    this._build();
     this._draw(dt);
     this._tell();
   }
@@ -434,7 +442,6 @@ export class Party {
     w.cameraYaw = at.yaw + Math.PI;
     if (s.game === 'race') this._sit(p, i);
     if (s.game === 'ball') Object.assign(w.soccerState, { x: SOCCER_PITCH.cx, z: SOCCER_PITCH.cz, vx: 0, vz: 0 });
-    this._build();
     w._syncLocalPlayerVisibility();
     w._snapCamera();
     w._emitHud();
@@ -523,24 +530,23 @@ export class Party {
   }
 
   // ---------- what you see ----------
+  /** One thing a frame, from the call or the countdown on: all at once was a frame of 15 ms. */
   _build() {
-    if (this.root) return;
-    const root = new THREE.Group();
-    root.name = 'party';
-    const lot = (geo, n, material, tint = true) => {
-      const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial(material), n);
-      m.frustumCulled = false;
-      if (tint) m.setColorAt(0, COLOR.set('#ffffff'));
-      m.count = 0;
-      root.add(m);
-      return m;
-    };
-    this.cones = lot(new THREE.ConeGeometry(0.5, 1, 8), POSTS + 8, {});
-    this.gate = lot(mergeParts([...[-8.7, 8.7].map((x) => new THREE.CylinderGeometry(0.3, 0.4, 6, 8).translate(x, 3, 0)), new THREE.BoxGeometry(17.4, 1.1, 0.4).translate(0, 6.2, 0)]), 2, {});
-    this.beam = lot(new THREE.CylinderGeometry(0.6, 1.4, 40, 10, 1, true).translate(0, 20, 0), 1, { transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.28 });
-    this.things = PROPS.map((pieces) => lot(mergePieces(pieces, { outlines: false }).geometry, 16, { vertexColors: true }, false));
-    this.w.exteriorGroup.add(root);
-    this.root = root;
+    if (!this.root) {
+      this.root = new THREE.Group();
+      this.root.name = 'party';
+      this.w.exteriorGroup.add(this.root);
+    }
+    const next = (this.st.game === 'hide' ? [...BASE, ...THINGS] : BASE).find((m) => !this[m.name]);
+    if (!next) return;
+    const { name, geo, n, paint, plain } = next;
+    const m = new THREE.InstancedMesh(geo(), new THREE.MeshBasicMaterial(paint), n);
+    m.frustumCulled = false;
+    if (!plain) m.setColorAt(0, COLOR.set('#ffffff'));
+    m.count = 0;
+    this.root.add(m);
+    this[name] = m;
+    if (name === 'cones') this.ringFor = 0;
   }
 
   _put(mesh, i, x, y, z, yaw, sx, sy, color) {
@@ -551,7 +557,7 @@ export class Party {
 
   _draw(dt) {
     const { w, st: s } = this;
-    if (!this.root) return;
+    if (!this.beam) return;
     this.root.visible = !w.activeDoorBuilding && s.phase !== 'call' && Boolean(this.me);
     if (!this.root.visible) return;
     const t = w.elapsed;
@@ -600,16 +606,17 @@ export class Party {
   }
   _drawThings() {
     const s = this.st;
-    if (s.game !== 'hide') { for (const m of this.things) m.count = 0; return; }
-    for (const m of this.things) m.count = 0;
-    for (const q of this._decoys()) { const m = this.things[q.kind]; if (m.count < 10) this._put(m, m.count++, q.x, 0, q.z, q.yaw, 1, 1); }
+    for (const { name } of THINGS) if (this[name]) this[name].count = 0;
+    if (s.game !== 'hide') return;
+    const put = (kind, x, y, z, yaw) => { const m = this[THINGS[kind].name]; if (m && m.count < 16) this._put(m, m.count++, x, y, z, yaw, 1, 1); };
+    // The hidden first: they always get a place.
     for (const p of s.players) {
       if (!p.hid || !active(p)) continue;
       const at = this._drawn(p.id);
-      const m = this.things[p.kind];
-      if (at) this._put(m, m.count++, at.x, at.y, at.z, (p.kind + p.id.length) % 6, 1, 1);
+      if (at) put(p.kind, at.x, at.y, at.z, (p.kind + p.id.length) % 6);
     }
-    for (const m of this.things) this._flush(m);
+    for (const q of this._decoys()) put(q.kind, q.x, 0, q.z, q.yaw);
+    for (const { name } of THINGS) if (this[name]) this._flush(this[name]);
   }
   _drawBots(dt) {
     let n = 0;
@@ -619,7 +626,8 @@ export class Party {
       const k = this.bots[n];
       if (!k) break;
       let f = this.figures[n];
-      if (!f) { f = buildNpc3D('#fffdf4', '#3a3538', '#ffd23f', 981 + n, { faceVariant: 74 + n }); this.figures[n] = f; this.root.add(f.root); }
+      if (!f && this.newAt === this.w.elapsed) break; // one new person a frame
+      if (!f) { this.newAt = this.w.elapsed; f = buildNpc3D('#fffdf4', '#3a3538', '#ffd23f', 981 + n, { faceVariant: 74 + n }); this.figures[n] = f; this.root.add(f.root); }
       if (!this.host) { const e = Math.min(1, dt * 12); k.x += (k.tx - k.x) * e; k.z += (k.tz - k.z) * e; }
       f.root.visible = true;
       f.root.position.set(k.x, 0, k.z);
