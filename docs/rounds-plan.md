@@ -45,7 +45,7 @@ An arrow means "the next round uses this part". The left column comes first: it 
 | 8 | Dec 23 04:10 | `no-hitches` | No long frame, steady memory, an hour of play | laptops, old phones | done: V_93, V_94, V_95 |
 | 9 | Dec 23 09:10 | `noel` | Christmas in Saigon, festival parts | all | done: V_96, V_97 (rescue shifts). The choir was cut |
 | 10 | Dec 23 14:10 | `party-games` | Co-op games with a lobby. **Plan review 2** | friends, teens, kids | done: V_98, V_99 (the cat choir). Football is on foot |
-| 11 | Dec 23 19:10 | `laptop-controls` | Mouse, keyboard, trackpad and pad feel in the city | laptop players | planned |
+| 11 | Dec 23 19:10 | `laptop-controls` | Mouse, keyboard, trackpad and pad feel in the city | laptop players | done: V_100, V_101 (the shooting stall). Card on B, full screen on L |
 | 12 | Dec 24 00:10 | `neighbours` | 12 residents, favours | cozy players, 30+ | planned |
 | 13 | Dec 24 05:10 | `stories` | 4 short stories with choices | adults, overseas Vietnamese | planned |
 | 14 | Dec 24 10:10 | `camera-studio` | Poses, clips, sharing. **Plan review 3** | teens, creators | planned |
