@@ -8,7 +8,7 @@ What that changed in this plan:
 
 - Every round now ends **as light as it began, or lighter**, measured on the laptop view first (`tools/measure.cjs`).
 - Half of every round is speed or feel. A round adds one new thing, not two or three.
-- Round 5 is about laptops and load weight. Round 6 is driving and walking feel, with a small garage. Round 8 is "no hitches" (rescue jobs moved to "If time is left"). Round 17 is laptop controls (the 2D arena ladder is gone).
+- Round 5 is about laptops and load weight. Round 6 is driving and walking feel, with a small garage. Round 8 is "no hitches" (rescue jobs moved to "If time is left"). Round 11 is laptop controls (plan review 2 moved it up from 17).
 - All 2D work is out: the ladder, the new prize animation, the 2D files in the load work.
 
 How to use this file in a round: read "Every round, in order", then your round's section, then "Limits". The section names the functions to change, the numbers to start from and the checks to pass. Where this file and a scheduled message differ, this file wins.
@@ -16,15 +16,15 @@ How to use this file in a round: read "Every round, in order", then your round's
 ```
  SMOOTH AND LIGHT        FEEL                    ONE NEW THING                    TOGETHER
  ────────────────        ────                    ─────────────                    ────────
- V_86 laptop view ─────▶ R6 Drive and walk ────▶ R7 Kitchen ─dishes─▶ R11 Neighbours ─▶ R12 Stories
+ V_86 laptop view ─────▶ R6 Drive and walk ────▶ R7 Kitchen ─dishes─▶ R12 Neighbours ─▶ R13 Stories
       │ budget                │ + small garage        │                   │
       ▼                       │                       ▼                   ▼
  R5 Light everywhere          │                  R10 Party games     R16 Home and friends
       │ far city, load        │                       │ lobby
-      ▼                       │                       └──▶ R13 Table games
+      ▼                       │                       └──▶ R17 Table games
  R8 No hitches                │                  R9 Noel ─festival parts──▶ R15 Tet
       │ long frames, memory   ▼                  R14 Camera studio
-      │                  R17 Laptop controls
+      │                  R11 Laptop controls
       ▼
  R18 Code health ──▶ R19 Polish and balance ──▶ R20 Hand over
 ```
@@ -45,13 +45,13 @@ An arrow means "the next round uses this part". The left column comes first: it 
 | 8 | Dec 23 04:10 | `no-hitches` | No long frame, steady memory, an hour of play | laptops, old phones | done: V_93, V_94, V_95 |
 | 9 | Dec 23 09:10 | `noel` | Christmas in Saigon, festival parts | all | done: V_96, V_97 (rescue shifts). The choir was cut |
 | 10 | Dec 23 14:10 | `party-games` | Co-op games with a lobby. **Plan review 2** | friends, teens, kids | planned |
-| 11 | Dec 23 19:10 | `neighbours` | 12 residents, favours | cozy players, 30+ | planned |
-| 12 | Dec 24 00:10 | `stories` | 4 short stories with choices | adults, overseas Vietnamese | planned |
-| 13 | Dec 24 05:10 | `table-games` | Ô ăn quan, caro, cards on the sidewalk | 50+, puzzle players | planned |
+| 11 | Dec 23 19:10 | `laptop-controls` | Mouse, keyboard, trackpad and pad feel in the city | laptop players | planned |
+| 12 | Dec 24 00:10 | `neighbours` | 12 residents, favours | cozy players, 30+ | planned |
+| 13 | Dec 24 05:10 | `stories` | 4 short stories with choices | adults, overseas Vietnamese | planned |
 | 14 | Dec 24 10:10 | `camera-studio` | Poses, clips, sharing. **Plan review 3** | teens, creators | planned |
 | 15 | Dec 24 15:10 | `tet` | Tet flower street and games | all, overseas Vietnamese | planned |
 | 16 | Dec 24 20:10 | `home` | Your home, visits, quick phrases | cozy players, friends | planned |
-| 17 | Dec 25 01:10 | `laptop-controls` | Mouse, keyboard, trackpad and pad feel in the city | laptop players | planned |
+| 17 | Dec 25 01:10 | `table-games` | Ô ăn quan, caro, cards on the sidewalk | 50+, puzzle players | planned |
 | 18 | Dec 25 06:10 | `code-health` | Review, split `world3d.js`. **Plan review 4** | the owner | planned |
 | 19 | Dec 25 11:10 | `polish` | Full play-through, balance | all | planned |
 | 20 | Dec 25 16:10 | `hand-over` | Short. Merge, summary, stop by 18:45 | the owner | planned |
@@ -135,7 +135,7 @@ From search summaries and reviews, plus the four repositories marked "code read"
 
 | Game | What players praise | What they complain about | What we do |
 |---|---|---|---|
-| [Payback 2](https://apps.apple.com/au/app/payback-2/id570426586) (phone GTA-like) | Small download, simple controls, many modes | Ads, few updates, people who only walk around | Give street people things to do with you (R8, R11, R13) |
+| [Payback 2](https://apps.apple.com/au/app/payback-2/id570426586) (phone GTA-like) | Small download, simple controls, many modes | Ads, few updates, people who only walk around | Give street people things to do with you (R10, R12, R17) |
 | GTA San Andreas on phones | The city and the freedom | Touch controls ([Netflix reviews](https://gamebrain.co/game/gta-san-andreas-netflix)) | R3 controls first |
 | [Wobbly Life](https://www.cubed3.com/games/reviews/nintendo-switch-2/wobbly-life) (co-op jobs) | Honest jobs with silly physics, secrets everywhere, friends | Repeats when alone, slow early money, strict timers, bugs | Jobs change each time. First car in about 20 minutes. Timers are soft |
 | [Brookhaven](https://www.lootbar.com/blog/en/roblox-roleplay-games-2026-brookhaven.html) (Roblox) | Pick a house and a car and play in seconds | Little to aim for | No gate in front of the fun. The city book gives the aim |
@@ -147,7 +147,7 @@ From search summaries and reviews, plus the four repositories marked "code read"
 | [Neverness to Everness](https://mobalytics.gg/gamebase/reviews/neverness-to-everness-review), [Ananta](https://www.gamesradar.com/games/open-world/ananta-is-riding-high-off-free-anime-gta-comparisons-but-its-mess-of-ideas-barely-hold-together/) | City life, freedom | Ideas that do not hold together | Every round reuses parts of an earlier one |
 | [A Short Hike](https://www.gamespot.com/reviews/a-short-hike-review/1900-6417553/) | A small world where moving is fun and looking around pays | Short | Rewards for going off the road (R4 boards) |
 | [Slow Roads](https://aftermath.site/slow-roads-impressions-review/) (browser) | No pressure, no fail, instant start | No goals | Calm mode (R3) |
-| [Messenger](https://aftermath.site/messenger-browser-game-abeto.md) (browser, three.js) | Tiny, light, works well on phones, hundreds online for months | Short | Small download (R5), short talks (R12) |
+| [Messenger](https://aftermath.site/messenger-browser-game-abeto.md) (browser, three.js) | Tiny, light, works well on phones, hundreds online for months | Short | Small download (R5), short talks (R13) |
 | [Untitled Goose Game](https://inverse.com/gaming/games-like-untitled-goose-game) | Slapstick from a to-do list | Short | Joke goals in the book |
 | [Brother Hai's Pho](https://store.steampowered.com/app/3330840), [The Hust Banhmi](https://www.gamedeveloper.com/press-release/the-hust-banhmi-b-nh-m-b-ch-khoa-is-now-serving-on-steam) (Vietnam) | A real Vietnamese place, cooking, humor | Mostly horror, PC only | R7: the calm, funny one on a phone |
 | [Dave the Diver](https://www.pcgamer.com/dave-the-diver-review/) | Fish by day, serve by night: one loop feeds the other | Frantic service | Fish from V_74 become dishes in R7 |
@@ -200,10 +200,10 @@ The round that builds a part owns its shape. A later round may add to it, but do
 | Controller: `js/gamepad-logic.js` | R3 | `readPad(pad, prev)` gives `{ move, look, gas, brake, pressed }` | all |
 | How much city to draw: `js/world3d-view-logic.js`, `js/world3d-view.js` | V_86 | `VIEWS` (phone, light, smooth, nice), `world.view.v`, `stepKeeper`, setting `quality` | all |
 | Your cars: `js/world3d-garage-logic.js` | R6 | `{ carId: { paint, engine, grip, nitro } }`, `tunedSpec(spec, owned)`, saved as `w3d-garage` | R7, R10 |
-| Orders: `js/world3d-kitchen-logic.js` | R7 | `{ dish, steps, patience }`, `stepOrder`, `rateOrder` | R10, R11, R15 |
-| Friendship: `js/world3d-neighbour-logic.js` | R11 | `{ residentId: { hearts, lastDay } }`, saved as `w3d-neighbours` | R12, R15, R16 |
+| Orders: `js/world3d-kitchen-logic.js` | R7 | `{ dish, steps, patience }`, `stepOrder`, `rateOrder` | R12, R15 |
+| Friendship: `js/world3d-neighbour-logic.js` | R12 | `{ residentId: { hearts, lastDay } }`, saved as `w3d-neighbours` | R13, R15, R16 |
 | Festival: `js/world3d-festival-logic.js` | R9 | `FESTIVALS` `{ id, from, to, area, props, games }`, `festivalOn(date, choice)` | R15 |
-| Party: `js/world3d-party-logic.js` | R10 | `{ game, phase, players, scores }`, `stepParty`, host owns it | R13, R15 |
+| Party: `js/world3d-party-logic.js` | R10 | `{ game, phase, players }`, `openParty`, `stepParty`, `packParty`, `cleanParty`; the host owns it. The world side is `world.party` | R15, R17 |
 
 Rules for every part:
 
@@ -369,7 +369,7 @@ Budget, measured with `tools/measure.cjs`. It counts what the graphics chip gets
 **Goal:** friends press one button and play together, from 2 to 6 people, in 2 to 4 minutes. **For:** P3, P4. **Starts with plan review 2.** **Needs:** courses (V_77, R4), kitchen (R7).
 
 1. **Lobby** (main). In the Co-Op pane the host picks a game. Everyone gets a 10 s call with yes or no, a warp and a countdown. `stepParty` runs on the host. Message `party`, validated and rate limited like the street events. Someone who leaves, joins late or loses the link never blocks a game.
-2. **Four games** (main). Race on a star course. Car football in the stadium (the ball from `_stepSoccer`). Tag: the one who is "it" glows and runs 5% faster. Prop hunt light: hide as one of 8 street props, 60 s. A podium with confetti at the end.
+2. **Four games** (main). Race on a star course. Football on foot in the stadium, two against two (the pitch is 32 × 20 m, too small for six cars). Tag: the one who is "it" glows and runs 5% faster. Prop hunt light: hide as one of 8 street props, 60 s. A podium with confetti at the end.
 3. **Alone too** (second). Race and football with 3 computer drivers that follow the course, with small mistakes. So a player without friends gets this round too.
 4. **Join by link** (half). A room link opens the game in the room directly, with a QR code drawn on a canvas for the friend next to you. No account.
 
@@ -379,7 +379,22 @@ Budget, measured with `tools/measure.cjs`. It counts what the graphics chip gets
 
 **Cut first:** prop hunt, then the QR code.
 
-## Round 11: neighbours
+## Round 11: laptop controls
+
+**Goal:** the city feels made for a laptop, not a phone game on a big screen. **For:** P9, and the owner.
+
+1. **Mouse and trackpad** (main). Look speed with its own setting (the smoothing lag is gone since V_89), no jump when the pointer lock starts, a two-finger scroll for the zoom that does not race. Drag to look still works without the lock.
+2. **Keyboard** (main). Steering with keys ramps like a stick. Every key can be changed. A key card on one press (H), icons first.
+3. **Aim and hits in the city** (second). The feel numbers of round 6, now for shooting: recoil, hit tick, target help for the pad only.
+4. **Windows** (half). Full screen on F, a clean picture at 1280×720 up to 3840×2160, a pause when the tab is hidden.
+
+**Done when**
+- Every action has a key, no key does two things in one place, and changed keys survive a reload.
+- A scripted 180 degree turn lands within 2 degrees with mouse and trackpad steps.
+
+**Cut first:** changing keys.
+
+## Round 12: neighbours
 
 **Goal:** the city knows you. A reason to come back that never feels like a chore. **For:** P5, P6, P7.
 
@@ -397,9 +412,9 @@ Budget, measured with `tools/measure.cjs`. It counts what the graphics chip gets
 
 Note: the home you can buy moved to R16, so this round is about people only.
 
-## Round 12: stories
+## Round 13: stories
 
-**Goal:** four short stories that people tell friends about. **For:** P5, P7. **Needs:** residents (R11).
+**Goal:** four short stories that people tell friends about. **For:** P5, P7. **Needs:** residents (R12).
 
 1. **Story player** (main). `js/world3d-story-logic.js`: a story is data, `{ id, resident, steps: [{ do, say, choice }] }`. Steps reuse jobs that exist (ride, dish, photo, fish, challenge, find). Talks use the speech bubble with 2 or 3 big choices. At most 3 bubbles before the player does something: reviews of Forza call long story missions dull.
 2. **Four stories** (main), 10 to 15 minutes each, 4 to 5 steps, two endings:
@@ -416,25 +431,6 @@ Note: the home you can buy moved to R16, so this round is about people only.
 - Read all lines once more for warmth, humor and respect. No jokes about accents or poverty.
 
 **Cut first:** one of the four stories.
-
-## Round 13: table games on the sidewalk
-
-**Goal:** sit on a plastic stool and play what people really play. **For:** P6 first, then P5 and P7. Reports say people over 50 like puzzles and cards most.
-
-1. **Ô ăn quan** (main). The old Vietnamese board game: 10 small squares, 2 big ones, 50 stones and 2 quan. Rules in `js/world3d-oanquan-logic.js`, with a computer player (look ahead 1, 3 or 5 moves).
-2. **Cờ caro** (main). Five in a row on 15×15, with 3 levels.
-3. **Tiến lên** (second). The southern card game, 4 seats, computer players, no bets.
-4. **At the table** (half). Play at the outdoor stools that exist (`world3d-seats-logic.js`), the board as a 2D panel over the scene. In co-op against a friend: the host checks each move.
-
-Big pieces, no timer, undo of the last move against the computer, a rules page made of pictures.
-
-**Done when**
-- 1,000 computer games of each end in a legal result, and the stones always add up to the start.
-- The hard player beats the easy one in at least 80% of 200 games.
-- The panel works at 130% text on 360×740.
-- A computer move takes under 100 ms with the CPU slowed 4 times.
-
-**Cut first:** tiến lên. It becomes the first item in "If time is left".
 
 ## Round 14: camera studio
 
@@ -454,7 +450,7 @@ Big pieces, no timer, undo of the last move against the computer, a rules page m
 
 ## Round 15: Tet
 
-**Goal:** the best Tet in a browser. **For:** everyone, P6 and P7 most. **Needs:** festival parts (R9), kitchen rules (R7), residents (R11).
+**Goal:** the best Tet in a browser. **For:** everyone, P6 and P7 most. **Needs:** festival parts (R9), kitchen rules (R7), residents (R12).
 
 1. **Flower street** (main). Kumquat trees, peach blossom in the north, yellow apricot in the south, banners, a calligraphy master, all merged and only near it. On from MeoOS any day, and by itself from Jan 23 to Feb 20 2027. Tet is on Feb 6 2027. The days come from a table: 2027-02-06, 2028-01-26, 2029-02-13, 2030-02-02. Check it once more against a Vietnamese calendar. The browser's own Chinese calendar is wrong for 2027.
 2. **Festival games** (main). Lion dance (rhythm, two players in one lion in co-op), banh chung wrapping (kitchen rules), red envelopes hidden in the city.
@@ -485,27 +481,31 @@ Big pieces, no timer, undo of the last move against the computer, a rules page m
 
 **Cut first:** the cat.
 
-## Round 17: laptop controls
+## Round 17: table games on the sidewalk
 
-**Goal:** the city feels made for a laptop, not a phone game on a big screen. **For:** P9, and the owner.
+**Goal:** sit on a plastic stool and play what people really play. **For:** P6 first, then P5 and P7. Reports say people over 50 like puzzles and cards most.
 
-1. **Mouse and trackpad** (main). Look speed with its own setting (the smoothing lag is gone since V_89), no jump when the pointer lock starts, a two-finger scroll for the zoom that does not race. Drag to look still works without the lock.
-2. **Keyboard** (main). Steering with keys ramps like a stick. Every key can be changed. A key card on one press (H), icons first.
-3. **Aim and hits in the city** (second). The feel numbers of round 6, now for shooting: recoil, hit tick, target help for the pad only.
-4. **Windows** (half). Full screen on F, a clean picture at 1280×720 up to 3840×2160, a pause when the tab is hidden.
+1. **Ô ăn quan** (main). The old Vietnamese board game: 10 small squares, 2 big ones, 50 stones and 2 quan. Rules in `js/world3d-oanquan-logic.js`, with a computer player (look ahead 1, 3 or 5 moves).
+2. **Cờ caro** (main). Five in a row on 15×15, with 3 levels.
+3. **Tiến lên** (second). The southern card game, 4 seats, computer players, no bets.
+4. **At the table** (half). Play at the outdoor stools that exist (`world3d-seats-logic.js`), the board as a 2D panel over the scene. In co-op against a friend: the host checks each move.
+
+Big pieces, no timer, undo of the last move against the computer, a rules page made of pictures.
 
 **Done when**
-- Every action has a key, no key does two things in one place, and changed keys survive a reload.
-- A scripted 180 degree turn lands within 2 degrees with mouse and trackpad steps.
+- 1,000 computer games of each end in a legal result, and the stones always add up to the start.
+- The hard player beats the easy one in at least 80% of 200 games.
+- The panel works at 130% text on 360×740.
+- A computer move takes under 100 ms with the CPU slowed 4 times.
 
-**Cut first:** changing keys.
+**Cut first:** tiến lên. It becomes the first item in "If time is left".
 
 ## Round 18: code health
 
 **Goal:** the next person can change this game safely. **Starts with plan review 4.** No new feature.
 
 1. **Review** of everything from V_70 on (the `review-code` skill): saves, co-op messages, timers and listeners that stay behind, disposal of 3D parts. Fix what matters, with a test for each bug.
-2. **Split `js/world3d.js`** (about 8,600 lines). One system at a time, behavior fixed by tests first: toys (`_stepToys`, `_executeToyEffect`), football (`_stepSoccer`), photo mode, the map (`_drawMap`, `_getStaticMapBase`), police cars (`_stepPoliceResponse` to `_stepPoliceHeli`). Target: under 7,000 lines. Pictures and `_step` time stay the same.
+2. **Split `js/world3d.js`** (about 8,900 lines). One system at a time, behavior fixed by tests first: toys (`_stepToys`, `_executeToyEffect`), football (`_stepSoccer`), photo mode, the map (`_drawMap`, `_getStaticMapBase`), police cars (`_stepPoliceResponse` to `_stepPoliceHeli`). Target: under 7,000 lines. Pictures and `_step` time stay the same.
 3. **Measure** with `tools/measure.cjs` against R5. Undo or repair what cost too much.
 4. **Leaks.** Enter and leave the city 10 times, and every festival, home and party once. `renderer.info` returns to the same numbers.
 
@@ -550,7 +550,7 @@ Done early in round 2: day and night, photo album, sky rings and sea buoys (V_77
 
 ## Risks
 
-- **Too much on the screen.** 18 rounds can bury the city. Each round reuses the dock, MeoOS and the action button. The plan reviews ask what to remove.
+- **Too much on the screen.** 20 rounds can bury the city. Each round reuses the dock, MeoOS and the action button. The plan reviews ask what to remove.
 - **Nobody has played it on a phone.** Tests here cannot judge fun, heat or touch. Ten minutes of play and one bench card from the owner would change this plan more than any research.
 - **Research is second hand.** The report sites are blocked here, so numbers come from search summaries. No round depends on one number.
 - **Usage.** Three sessions share one limit. A round can stop in the middle: push often, keep the PR open, write the log early.

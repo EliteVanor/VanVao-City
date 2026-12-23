@@ -1,9 +1,9 @@
 // V_98: party games for 1 to 6 friends: a race, football, tag and prop hunt. Pure: no DOM, no Three.js, no network.
 // The host runs `stepParty` for the whole room from the spots it already receives (18 a second). A guest only says
 // yes, no, "another prop" or "I quit", so nobody can claim a gate, a goal or a catch, and nobody can hold a game up.
-import { TRIAL_COURSES } from './world3d-trial-logic.js?v=97';
-import { SOCCER_PITCH } from './world3d-events.js?v=97';
-import { bucketAllow } from './world3d-mp-logic.js?v=97';
+import { TRIAL_COURSES } from './world3d-trial-logic.js?v=98';
+import { SOCCER_PITCH } from './world3d-events.js?v=98';
+import { bucketAllow } from './world3d-mp-logic.js?v=98';
 
 /** `min` people it needs, `fill` up to this many with computer players, `foot`: played on foot. */
 export const GAMES = new Map([
@@ -320,6 +320,13 @@ export function standing(st) {
   rows.forEach((r, i) => { r.rank = i && Math.abs(r.v - rows[i - 1].v) < 1e-6 ? rows[i - 1].rank : i + 1; });
   return rows;
 }
+/** Does this traffic car clear the middle for a racer? Both ways: one coming towards the race moves over too. */
+export function makesRoom(racer, car) {
+  const dx = car.x - racer.x; const dz = car.z - racer.z;
+  const fx = Math.sin(racer.yaw); const fz = Math.cos(racer.yaw);
+  const ahead = dx * fx + dz * fz;
+  return ahead > -6 && ahead < 60 && Math.abs(dx * fz - dz * fx) < 7 && Math.abs(Math.cos(car.yaw - racer.yaw)) > 0.7;
+}
 export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}.${Math.floor((s * 10) % 10)}`;
 export const cashFor = (rank) => PARTY.cash[Math.min(rank, PARTY.cash.length) - 1] || 0;
 /** Seconds left in the phase. */
@@ -341,10 +348,10 @@ export function stepDriver(d, line, dt, { lead = 0, blockM = Infinity, blockV = 
   d.wait -= dt;
   if (d.wait <= 0) { d.wait = 5 + d.roll() * 7; if (d.roll() < d.slip) d.oops = 0.7 + d.roll() * 0.7; }
   d.oops = Math.max(0, d.oops - dt);
-  const kind = 1 + Math.max(-0.1, Math.min(0.08, -lead / 500)); // waits a little, hurries a little
+  const kind = 1 + Math.max(-0.1, Math.min(0.16, -lead / 400)); // waits a little, hurries a little: a close race is the fun one
   let want = d.mps * kind;
   const ahead = d.v * d.v / 40;
-  for (let m = 0; m <= ahead; m += 6) want = Math.min(want, line.slow[Math.floor(wrap(d.s + m, line.len) / STEP) % line.n]);
+  for (let m = 0; m <= ahead; m += 6) want = Math.min(want, line.slow[Math.floor(wrap(d.s + m, line.len) / STEP) % line.n] * Math.max(1, kind));
   if (d.oops > 0) want *= 0.55;
   if (blockM < 14) { d.lane = -Math.sign(d.lane || 1) * 2.4; if (blockM < 7) want = Math.min(want, Math.max(2, blockV - 1)); }
   d.v += Math.max(-24 * dt, Math.min(12 * dt, want - d.v));
