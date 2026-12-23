@@ -6,10 +6,10 @@ import { fileURLToPath } from 'node:url';
 import {
   RIDER_MOODS, FARE, TIP_BY_STARS, VALET, moodForTask, moodById, createFare, stepFare, fareStars, settleFare,
   fareChipText, cleanFareLog, logFare, canValet, valetSpot, laneYaw,
-} from '../js/world3d-ride-logic.js?v=94';
-import { WORLD, VEHICLE_SPECS, isWaterPoint } from '../js/world3d-logic.js?v=94';
-import { roadSegments, rightOf, LANE_OFFSETS } from '../js/world3d-city-logic.js?v=94';
-import { WORLD_MODULES, moduleUrl, preloadWorld, shouldPreload } from '../js/preload.js?v=94';
+} from '../js/world3d-ride-logic.js?v=95';
+import { WORLD, VEHICLE_SPECS, isWaterPoint } from '../js/world3d-logic.js?v=95';
+import { roadSegments, rightOf, LANE_OFFSETS } from '../js/world3d-city-logic.js?v=95';
+import { WORLD_MODULES, moduleUrl, preloadWorld, shouldPreload } from '../js/preload.js?v=95';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const drive = (moodId, ride, seconds, fare = createFare(moodById(moodId))) => {
@@ -157,8 +157,8 @@ test('V_70: the preload list is exactly what opening the world adds to the page'
 });
 
 test('V_70: preload addresses match the imports, or the browser would fetch each file twice', () => {
-  const base = 'https://x.test/js/preload.js?v=94';
-  assert.equal(moduleUrl('world3d.js', base), 'https://x.test/js/world3d.js?v=94');
+  const base = 'https://x.test/js/preload.js?v=95';
+  assert.equal(moduleUrl('world3d.js', base), 'https://x.test/js/world3d.js?v=95');
   assert.equal(moduleUrl('../vendor/three.module.min.js', base), 'https://x.test/vendor/three.module.min.js');
   assert.ok(!shouldPreload({ saveData: true }));
   assert.ok(!shouldPreload({ effectiveType: '2g' }));

@@ -1,11 +1,11 @@
 // V_80: the bus line: the route, the driver's plan, and a player's shift.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as B from '../js/world3d-bus-logic.js?v=94';
-import { roadSegments, trafficLane } from '../js/world3d-city-logic.js?v=94';
-import { WORLD, BUILDINGS, findNearestDoorBuilding, findNearestShop, DISTRICTS, isWaterPoint, VEHICLE_SPECS } from '../js/world3d-logic.js?v=94';
-import { GOALS } from '../js/world3d-progress-logic.js?v=94';
-import { CROWD, personInLane } from '../js/world3d-crowd-logic.js?v=94';
+import * as B from '../js/world3d-bus-logic.js?v=95';
+import { roadSegments, trafficLane } from '../js/world3d-city-logic.js?v=95';
+import { WORLD, BUILDINGS, findNearestDoorBuilding, findNearestShop, DISTRICTS, isWaterPoint, VEHICLE_SPECS } from '../js/world3d-logic.js?v=95';
+import { GOALS } from '../js/world3d-progress-logic.js?v=95';
+import { CROWD, personInLane } from '../js/world3d-crowd-logic.js?v=95';
 
 const SEATS = VEHICLE_SPECS.find((c) => c.id === B.BUS.id).seatCount - 1;
 
