@@ -41,8 +41,8 @@ const call = { x: 0, z: 0, spot: { x: 3, z: 0 }, name: 'A', building: 'a' };
 const run = (c, car, s, more) => { let e = null; for (let t = 0; t < s && !e; t += 0.05) e = R.stepCall(c, car, 0.05, more); return e; };
 
 test('fire: water only while the truck stands near, the fire grows back when it leaves, never past full', () => {
-  const c = R.openCall('fire', 0, call, { x: 130, z: 0 });
-  assert.equal(c.left, R.parS(130));
+  const c = R.openCall('fire', 0, call, 130);
+  assert.ok(c.left >= R.parS(130) + c.heat / RESCUE.waterPerS, 'time for the water too');
   assert.equal(run(c, { x: 6, z: 0, speed: 9 }, 3), null, 'driving past does nothing');
   assert.equal(c.heat, c.full);
   assert.equal(run(c, { x: 6, z: 0, speed: 0 }, 1), null);
@@ -51,12 +51,12 @@ test('fire: water only while the truck stands near, the fire grows back when it 
   run(c, { x: 60, z: 0, speed: 9 }, 2);
   assert.ok(c.heat > low && c.heat <= c.full);
   assert.equal(run(c, { x: 6, z: 0, speed: 0 }, 6), 'done');
-  assert.ok(R.openCall('fire', 2, call, call).full > c.full, 'the third fire is bigger');
+  assert.ok(R.openCall('fire', 2, call, 0).full > c.full, 'the third fire is bigger');
 });
 
 test('medic: pick up, drive back, and only a bump with the patient on board costs the star', () => {
   const hospital = { x: 200, z: 0 };
-  const c = R.openCall('medic', 0, call, { x: 100, z: 0 });
+  const c = R.openCall('medic', 0, call, 100, 196);
   R.stepCall(c, { x: 80, z: 0, speed: 9, bumped: true }, 0.05, { hospital });
   assert.equal(c.calm, true, 'nobody on board yet');
   const before = c.left;
@@ -75,7 +75,7 @@ test('police: the thief runs on the road and can be caught from every station ca
     const thief = R.placeThief(car, lanes);
     const d0 = Math.hypot(thief.x - car.x, thief.z - car.z);
     assert.ok(d0 > 60 && d0 < 160, `${car.id} ${d0}`);
-    const c = R.openCall('police', 0, { ...call, x: thief.x, z: thief.z }, car);
+    const c = R.openCall('police', 0, { ...call, x: thief.x, z: thief.z }, d0);
     const me = { x: car.x, z: car.z, speed: 0 };
     let t = 0;
     for (let event = null; !event && t < 60; t += 0.05) { // a driver that heads for him at 15 m/s
@@ -119,4 +119,12 @@ test('a stolen police car becomes a shift when the siren comes in time, and only
   assert.ok(!R.onDuty(took, car, 3, 105), 'another crime since');
   assert.ok(!R.onDuty(took, {}, 2, 105), 'another car');
   assert.ok(!R.onDuty(null, car, 2, 105));
+});
+
+test('the timer can be beaten by road at half the speed of the slowest rescue car', () => {
+  const slowest = Math.min(...VEHICLE_SPECS.filter((c) => c.station && R.kindOf(c)).map((c) => c.maxSpeed));
+  for (const road of [60, 181, 301, 327]) {
+    const c = R.openCall('fire', 2, call, road);
+    assert.ok(road / (slowest / 2) + c.full / RESCUE.waterPerS + 5 < c.left, `${road} m: ${c.left}`);
+  }
 });
