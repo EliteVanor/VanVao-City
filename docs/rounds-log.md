@@ -20,6 +20,8 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 
 **Found on the way: a phone button that did nothing.** The action button showed for Santa (V_96), the cat choir (V_99) and the buffalo (V_81), but a tap did nothing: how it looked and what it did were two lists. Now one call (`showAct`) sets both, a unit test keeps it so, and e2e taps it with a thumb.
 
+**A failed CI run found two more:** the stall test needed six cans in 15 seconds and lost by bad luck in 7% of runs, now luck plays no part. Behind it, in 1 game of 800 fish took all three shelves and nothing else came for 15 to 25 seconds. One shelf now stays free of fish.
+
 **Not from the plan:** the plan said H for the key card and F for full screen. H is the horn and F the action key, so they are B and L.
 
 **Measured** (V_99 against V_101, in turn on one machine, no real GPU): the same, within noise.

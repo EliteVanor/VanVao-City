@@ -73,6 +73,8 @@ function spawn(st, rng, r) {
   // A slider needs its shelf free of standing ones, and the other way round.
   // The next try comes soon, so a full shelf leaves no hole.
   if (st.up.some((u) => u.row === row && (Boolean(u.dir) !== Boolean(dir) || Math.abs(u.x - x) < r.gapX))) return false;
+  // One shelf stays free of sliders: with fish on all of them, only more fish could come.
+  if (dir && r.shelves.every((_, i) => i === row || st.up.some((u) => u.row === i && u.dir))) return false;
   st.up.push({ id: st.n++, kind, row, x, dir, age: 0, hitAt: -1 });
   return true;
 }
