@@ -22,6 +22,11 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 
 **A failed CI run found two more:** the stall test needed six cans in 15 seconds and lost by bad luck in 7% of runs, now luck plays no part. Behind it, in 1 game of 800 fish took all three shelves and nothing else came for 15 to 25 seconds. One shelf now stays free of fish.
 
+**Two old checks failed by chance, and are steady now.** Neither came from this round, V_99 gives the same counts:
+
+- The shot at a parked car: 1 in 40 hits a scooter or car that drives by. The test now shoots until it hits.
+- "Cars keep to their lane": two vehicles can be slow in a corner at the same time, 1 run in 90 (it failed on main on Dec 22 too). The test now looks four times. All 629 swings we saw ended within 8 seconds.
+
 **Not from the plan:** the plan said H for the key card and F for full screen. H is the horn and F the action key, so they are B and L.
 
 **Measured** (V_99 against V_101, in turn on one machine, no real GPU): the same, within noise.

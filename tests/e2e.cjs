@@ -1813,7 +1813,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
       }
     }
     // V_60: a car swinging through a corner can be a few metres wide for a moment (big swiftshader frames):
-    // a car counts as off its lane only if it is still off 2 game-seconds later.
+    // a car counts as off its lane only if it stays off.
     const laneGap = () => {
       const out = new Map();
       for (const c of w.cars) {
@@ -1830,13 +1830,19 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
       }
       return out;
     };
-    const gap1 = laneGap();
-    const tLane = w.elapsed;
-    for (let i = 0; i < 200 && w.elapsed - tLane < 2; i++) await sleep(100);
-    const gap2 = laneGap();
-    const laneCars = gap1.size;
-    const offCars = [...gap1].filter(([c, g]) => g > 2.5 && (gap2.get(c) ?? 0) > 2.5)
-      .map(([c, g]) => `${c.id}${c.police ? ' police' : ''} ${g.toFixed(1)}/${gap2.get(c).toFixed(1)}m${c.rejoinedAt != null ? ` rejoined ${(w.elapsed - c.rejoinedAt).toFixed(0)}s ago` : ''}`);
+    // Four looks, 2 game-seconds apart: a slow corner can put two vehicles just past 2.5 m for two looks (1 run in 90,
+    // the same on V_99), and in 1500 looks none stayed out for five. One that has lost its lane is out on all four.
+    const looks = [laneGap()];
+    w.simSteps = 8;
+    while (looks.length < 4) {
+      const t0 = w.elapsed;
+      for (let i = 0; i < 200 && w.elapsed - t0 < 2; i++) await sleep(100);
+      looks.push(laneGap());
+    }
+    w.simSteps = 1;
+    const laneCars = looks[0].size;
+    const offCars = [...looks[0].keys()].filter((c) => looks.every((g) => (g.get(c) ?? 0) > 2.5))
+      .map((c) => `${c.id}${c.police ? ' police' : ''} ${looks.map((g) => g.get(c).toFixed(1)).join('/')}m${c.rejoinedAt != null ? ` rejoined ${(w.elapsed - c.rejoinedAt).toFixed(0)}s ago` : ''}`);
     const laneOff = offCars.length;
     // Gift balloon: stand in the ring for a second.
     if (w.activeDoorBuilding) { await w.exitDoorBuilding(); await sleep(900); }
