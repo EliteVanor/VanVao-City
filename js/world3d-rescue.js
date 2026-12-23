@@ -81,7 +81,7 @@ export class Rescue {
   _start(kind) {
     const { w } = this;
     const no = (msg) => { w.cb.onToast?.(msg); return false; };
-    if (w.fare || w.taxiShift || w.kitchen.drops || w.festival.run) return no('🚕 Xong việc đang làm rồi hẵng nhận ca trực!');
+    if (w.fare || w.taxiShift || w.kitchen.drops || w.festival.run || w.party.on) return no('🚕 Xong việc đang làm rồi hẵng nhận ca trực!');
     if (!this._welcome()) return no('🚨 Đang bị truy nã, tổng đài không gọi bạn đâu!');
     if (w.wanted.stars) w.wanted = { stars: 0, timer: 0 };
     this.stole = null;

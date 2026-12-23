@@ -6,6 +6,8 @@
 // The host sends each guest the cars near them about 10 times a second (`cars` rows), plus every
 // damaged car or wreck in town once a second so a late joiner (or a dropped packet) catches up.
 
+import { SYNC_BOX as BOX } from './world3d-mp-logic.js?v=97';
+
 export const CAR_SYNC = {
   sendS: 0.1, // host → each guest, about 10 Hz
   radiusM: 150, // cars this close to a guest are sent every packet
@@ -65,7 +67,7 @@ export function cleanCarRow(row) {
   for (const i of [1, 2, 3, 4, 5, 6, 8]) if (typeof row[i] !== 'number' || !Number.isFinite(row[i])) return null;
   return {
     id,
-    x: num(row[1], -420, 440), y: num(row[2], -5, 120), z: num(row[3], -420, 640),
+    x: num(row[1], BOX.minX, BOX.maxX), y: num(row[2], -5, 120), z: num(row[3], BOX.minZ, BOX.maxZ),
     yaw: num(row[4], -100, 100), speed: num(row[5], -100, 100),
     hp: num(row[6], 0, 1000), state: st, fuse: num(row[8], 0, 30),
     npc: row[9] === 1,

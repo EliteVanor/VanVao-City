@@ -4,7 +4,7 @@
 
 import {
   normalizeRoomCode, hostRoomCode, bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName,
-  remotePrizeAllowed, RATE_RULES, PVP_RATE, ALLOWED_ACCESSORIES,
+  remotePrizeAllowed, RATE_RULES, PVP_RATE, ALLOWED_ACCESSORIES, SYNC_BOX as BOX,
 } from './world3d-mp-logic.js?v=97';
 import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=97';
 import { cleanKitchenMsg, packShift } from './world3d-kitchen-logic.js?v=97';
@@ -331,9 +331,9 @@ export class WorldMultiplayer {
         id: pid,
         name: named.name,
         isHost: this.isHost ? false : Boolean(msg.isHost),
-        x: clampNum(msg.x, -420, 440, 0),
+        x: clampNum(msg.x, BOX.minX, BOX.maxX, 0),
         y: clampNum(msg.y, -5, 120, 0),
-        z: clampNum(msg.z, -420, 420, 0),
+        z: clampNum(msg.z, BOX.minZ, BOX.maxZ, 0),
         yaw: clampNum(msg.yaw, -100, 100, 0),
         moving: Boolean(msg.moving),
         skin: cleanStr(msg.skin, 20, 'bale'),
@@ -341,9 +341,9 @@ export class WorldMultiplayer {
         inCarId: typeof msg.inCarId === 'string' ? cleanStr(msg.inCarId, 32, null) : null,
         seatIndex,
         interiorId: typeof msg.interiorId === 'string' ? cleanStr(msg.interiorId, 40, null) : null,
-        carX: hasCarPos ? clampNum(msg.carX, -420, 440, 0) : null,
+        carX: hasCarPos ? clampNum(msg.carX, BOX.minX, BOX.maxX, 0) : null,
         carY: hasCarPos ? clampNum(msg.carY, -5, 120, 0) : null,
-        carZ: hasCarPos ? clampNum(msg.carZ, -420, 420, 0) : null,
+        carZ: hasCarPos ? clampNum(msg.carZ, BOX.minZ, BOX.maxZ, 0) : null,
         carYaw: hasCarPos ? clampNum(msg.carYaw, -100, 100, 0) : null,
         carSpeed: hasCarPos ? clampNum(msg.carSpeed, -100, 100, 0) : 0,
         carColor: cleanHex(msg.carColor),
@@ -419,9 +419,9 @@ export class WorldMultiplayer {
       const packet = {
         t: 'confetti',
         id: pid,
-        x: clampNum(msg.x, -420, 440, 0),
+        x: clampNum(msg.x, BOX.minX, BOX.maxX, 0),
         y: clampNum(msg.y, -5, 120, 1),
-        z: clampNum(msg.z, -420, 420, 0),
+        z: clampNum(msg.z, BOX.minZ, BOX.maxZ, 0),
         interiorId: typeof msg.interiorId === 'string' ? cleanStr(msg.interiorId, 40, null) : null,
       };
       this.hooks.onConfetti?.(packet);
@@ -438,9 +438,9 @@ export class WorldMultiplayer {
         t: 'toy',
         id: pid,
         toyId,
-        x: clampNum(msg.x, -420, 440, 0),
+        x: clampNum(msg.x, BOX.minX, BOX.maxX, 0),
         y: clampNum(msg.y, -5, 120, 0),
-        z: clampNum(msg.z, -420, 420, 0),
+        z: clampNum(msg.z, BOX.minZ, BOX.maxZ, 0),
         yaw: clampNum(msg.yaw, -100, 100, 0),
         interiorId: typeof msg.interiorId === 'string' ? cleanStr(msg.interiorId, 40, null) : null,
       };
@@ -459,6 +459,12 @@ export class WorldMultiplayer {
       if (!r.ok) return;
       this.hooks.onKitchen?.(pid, m);
       if (this.isHost) this._broadcast({ t: 'kitchen', id: pid, m: m.k === 's' ? packShift(m.run) : m }, fromId);
+      return;
+    }
+
+    // V_98: a party game. Only the host's word reaches everyone, so it is not passed on (rules: world3d-party-logic.js).
+    if (msg.t === 'party') {
+      this.hooks.onParty?.(this.isHost ? String(fromId) : this.hostId, msg.m);
       return;
     }
 
@@ -731,6 +737,12 @@ export class WorldMultiplayer {
   sendKitchen(m) {
     if (!this.connected) return;
     this._broadcast({ t: 'kitchen', id: this.myId, m });
+  }
+
+  /** V_98: the host tells the room how a party game stands; a guest answers the host. */
+  sendParty(m) {
+    if (!this.connected) return;
+    this._broadcast({ t: 'party', m });
   }
 
   sendToy(toyId, x = 0, z = 0, extra = {}) {

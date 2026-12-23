@@ -376,7 +376,7 @@ export class Festival {
     const no = (msg) => { w.cb.onToast?.(msg); audio.play('bonk'); return false; };
     if (!this.on || w._deadLock()) return false;
     if (w.activeDoorBuilding || w.activeRide || w.ridingCar) return no('🛵 Ra ngoài đường rồi hẵng đi giao quà nhé!');
-    if (w.fare || w.taxiShift || w.bus.shift || w.kitchen.drops || w.rescue.shift) return no('🚕 Xong việc trên xe đã rồi hẵng giao quà!');
+    if (w.fare || w.taxiShift || w.bus.shift || w.kitchen.drops || w.rescue.shift || w.party.on) return no('🚕 Xong việc trên xe đã rồi hẵng giao quà!');
     const route = planRun(w.getWorldAnchorPos(), BUILDINGS, (b) => w.curbSpot(b.x, b.z));
     if (!route.length) return no('🎁 Quanh đây ít nhà quá, vào phố rồi thử lại nha!');
     if (!w.inCar) w.callMyCar(null, { quiet: true });

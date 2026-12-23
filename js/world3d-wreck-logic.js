@@ -2,6 +2,7 @@
 // effects packet. Pure: no DOM, no three.js. The runtime lives in world3d-combat.js.
 
 import { policeMayFire } from './world3d-police-logic.js?v=97';
+import { SYNC_BOX as BOX } from './world3d-mp-logic.js?v=97';
 // ---------- Vehicles ----------
 
 export const WRECK_RULES = {
@@ -255,14 +256,14 @@ export function cleanFx(msg) {
   const out = {
     t: 'fx',
     k: msg.k,
-    x: clamp(msg.x, -420, 440, 0),
+    x: clamp(msg.x, BOX.minX, BOX.maxX, 0),
     y: clamp(msg.y, -5, 120, 0),
-    z: clamp(msg.z, -420, 420, 0),
+    z: clamp(msg.z, BOX.minZ, BOX.maxZ, 0),
   };
   if (msg.k === 'shot') {
-    out.x2 = clamp(msg.x2, -420, 440, out.x);
+    out.x2 = clamp(msg.x2, BOX.minX, BOX.maxX, out.x);
     out.y2 = clamp(msg.y2, -5, 120, out.y);
-    out.z2 = clamp(msg.z2, -420, 420, out.z);
+    out.z2 = clamp(msg.z2, BOX.minZ, BOX.maxZ, out.z);
     // The tracer is at most 130 m long (the longest sniper range is 120 m).
     const len = Math.hypot(out.x2 - out.x, out.z2 - out.z);
     if (len > 130) {

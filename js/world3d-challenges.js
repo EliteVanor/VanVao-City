@@ -127,7 +127,7 @@ export class StarCourses {
 
   step(dt) {
     const w = this.w;
-    const v = w.inCar && !w.activeDoorBuilding && !w.photoMode ? w.inCar : null;
+    const v = w.inCar && !w.activeDoorBuilding && !w.photoMode && !w.party.on ? w.inCar : null;
     const out = stepRun(this.run, v, dt);
     this.run = out.st;
     if (out.event) this._tell(out);
@@ -195,7 +195,7 @@ export class StarCourses {
     const c = this.active;
     const key = c ? `${c.id}|${this.run.next}` : '';
     const p = this.w.player;
-    COURSES.forEach((q, i) => { this.badges[i].visible = !c && Math.hypot(q.x - p.x, q.z - p.z) < BADGE_M; });
+    COURSES.forEach((q, i) => { this.badges[i].visible = !c && !this.w.party.on && Math.hypot(q.x - p.x, q.z - p.z) < BADGE_M; });
     if (key === this._gatesFor) return;
     this._gatesFor = key;
     for (const kind of Object.keys(this.gates)) {

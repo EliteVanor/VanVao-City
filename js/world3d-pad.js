@@ -70,7 +70,7 @@ export class PadControls {
 
   _press(b, foot) {
     const w = this.w;
-    if (w.karaoke.pad(b) || w.kitchen.pad(b)) return;
+    if (w.karaoke.pad(b) || w.kitchen.pad(b) || w.party.pad(b)) return;
     if (b === 'a') {
       if (w.timingGame) w.pressTimingGame();
       else if (w.fishingState.phase !== 'idle') w.reelFishing();

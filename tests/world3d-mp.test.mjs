@@ -27,14 +27,14 @@ test('WorldMultiplayer._handleMessage clamps state coordinates and filters inval
 
   assert.equal(states.length, 1);
   const { s } = states[0];
-  assert.equal(s.x, 440);
+  assert.equal(s.x, 500);
   assert.equal(s.y, -5);
-  assert.equal(s.z, -420);
+  assert.equal(s.z, -500);
   assert.equal(s.yaw, 100);
   assert.equal(s.accessory, 'none');
-  assert.equal(s.carX, 440);
+  assert.equal(s.carX, 500);
   assert.equal(s.carY, 120);
-  assert.equal(s.carZ, -420);
+  assert.equal(s.carZ, -500);
   assert.equal(s.carColor, null);
   assert.ok(s.name.length <= 16);
 
@@ -72,8 +72,8 @@ test('WorldMultiplayer._handleMessage sanitizes toy/confetti packets and preserv
   });
   assert.equal(toys.length, 1);
   assert.equal(toys[0].toyId, 'confetti');
-  assert.equal(toys[0].x, 440);
-  assert.equal(toys[0].z, -420);
+  assert.equal(toys[0].x, 500);
+  assert.equal(toys[0].z, -500);
   assert.equal(toys[0].interiorId, 'sushi-spot');
 
   mp._handleMessage('host', {
@@ -85,7 +85,7 @@ test('WorldMultiplayer._handleMessage sanitizes toy/confetti packets and preserv
     interiorId: 'book-nook',
   });
   assert.equal(confettis.length, 1);
-  assert.equal(confettis[0].x, -420);
+  assert.equal(confettis[0].x, -500);
   assert.equal(confettis[0].y, 120);
   assert.equal(confettis[0].interiorId, 'book-nook');
 });
