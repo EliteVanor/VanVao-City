@@ -687,7 +687,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     const THREE = await import('./vendor/three.module.min.js');
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const until = async (ok) => { for (let i = 0; i < 300 && !ok(); i++) await sleep(100); return Boolean(ok()); };
-    const was = { car: w.inCar, cash: w.cash, acc: w.accessory, yaw: w.cameraYaw, mode: w.timeMode, p: { ...w.player } };
+    const was = { car: w.inCar, cash: w.cash, acc: w.accessory, yaw: w.cameraYaw, mode: w.timeMode, phase: w.timePhase, p: { ...w.player } };
     const out = { off: [f.on, f.root.children.length, f.root.visible, f.solids.every((s) => s.down)], marksOff: f.marks() };
     w.inCar = null;
     w.setTimeMode('day');
@@ -762,6 +762,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     w.setAccessory(was.acc, { force: true });
     w.setPin(null);
     w.setTimeMode(was.mode);
+    w.timePhase = was.phase; // not left at midnight: night draws more, and later checks count draws
     Object.assign(w, { inCar: was.car, cash: was.cash, cameraYaw: was.yaw });
     Object.assign(w.player, was.p);
     return out;
