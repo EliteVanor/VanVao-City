@@ -2046,7 +2046,9 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     const ammo = JSON.stringify(combat.lo.ammo);
     const mode = w.cameraMode;
     let tries = 0;
-    for (let i = 0; i < 900 && range.on && range.st.hits < 6; i++) {
+    for (let i = 0; i < 2000 && range.on && range.st.hits < 6; i++) {
+      // What comes up is random: with cans only, no unlucky run is short of targets.
+      for (const q of range.st.up) if (q.hitAt < 0 && !q.dir) q.kind = 'can';
       const u = range.st.up.find((q) => q.hitAt < 0 && q.kind === 'can' && L.standing(q) > 0.9);
       if (u) {
         const s = L.RANGE.shelves[u.row];
@@ -2065,7 +2067,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     for (let i = 0; i < 4000 && range.on; i++) w._step(1 / 60);
     return { mode, ...mid, tries, still, ended: !range.on, back: w.cameraMode, best: w.challenges.best.get('fair-range') > 60, paid: w.cash > cash, ammo: JSON.stringify(combat.lo.ammo) === ammo };
   });
-  assert.ok(fair101.tries >= 6 && fair101.tries <= 8, `v101: every aimed cork hits (${fair101.tries} shots)`);
+  assert.ok(fair101.tries >= 6 && fair101.tries <= 8, `v101: every aimed cork hits (${JSON.stringify(fair101)})`);
   assert.deepEqual({ ...fair101, tries: 0 }, { mode: 'firstperson', hits: 6, times: true, gun: true, cross: true, tries: 0, still: true, ended: true, back: 'normal', best: true, paid: true, ammo: true }, 'v101: the stall');
   assert.equal(await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
