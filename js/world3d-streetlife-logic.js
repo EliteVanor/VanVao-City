@@ -1,8 +1,8 @@
 // Phố Mèo street life: pure placement + state machines (no DOM, no Three.js).
 // Parked scooter rows, sidewalk plastic-stool cafés, Saigon-style power lines with perched birds,
 // plaza pigeon flocks that scatter, ocean sun glints and beach footprints.
-import { WORLD } from './world3d-logic.js?v=91';
-import { roadSegments } from './world3d-city-logic.js?v=91';
+import { WORLD } from './world3d-logic.js?v=92';
+import { roadSegments } from './world3d-city-logic.js?v=92';
 
 /** Small deterministic PRNG so the city looks the same on every visit (and in tests). */
 export function makeRng(seed = 1) {
@@ -158,6 +158,10 @@ export function createPigeon(plaza, i, rng = makeRng(i + 7)) {
   const hz = plaza.z + Math.sin(ang) * r;
   return { hx, hz, x: hx, y: 0, z: hz, yaw: rng() * Math.PI * 2, phase: 'peck', t: rng() * 3, seed: rng() * 100 };
 }
+
+/** V_92: birds and café steam farther than this from the player stand still: too small to see move, and each one cost a matrix and an upload a frame. */
+export const LIVELY_M = 90;
+export const lively = (x, z, playerX, playerZ) => (x - playerX) ** 2 + (z - playerZ) ** 2 < LIVELY_M * LIVELY_M;
 
 /**
  * Step one pigeon: pecks at home, bursts into the air when the player comes close,

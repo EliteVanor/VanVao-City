@@ -1,11 +1,11 @@
 // Phố Mèo street life scene: instanced scooters, plastic-stool cafés, power lines with perched birds,
 // plaza pigeons that scatter, ocean sun glints and beach footprints. About 20 draw calls in total.
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonMat, INK_HEX } from './world3d-art.js?v=91';
+import { crayonMat, INK_HEX } from './world3d-art.js?v=92';
 import {
-  planStreetLife, planPigeons, stepPigeon, wireHeight,
+  planStreetLife, planPigeons, stepPigeon, lively, wireHeight,
   createFootprintTrail, stepFootprints, footprintAlpha, FOOTPRINT_RULES,
-} from './world3d-streetlife-logic.js?v=91';
+} from './world3d-streetlife-logic.js?v=92';
 
 const _m = new THREE.Matrix4();
 const _local = new THREE.Matrix4();
@@ -197,6 +197,8 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
   const pgWing = instanced(pgWingGeo, pgMat, pigeons.length * 2);
   group.add(pgBody, pgHead, pgWing);
   let scattered = 0;
+  let pigeonsPlaced = false; // every bird gets its first place, near or far
+  let steamPlaced = false;
 
   // ---------- 5. Ocean sun glints ----------
   const GLINTS = 70;
@@ -231,8 +233,12 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
 
     // Pigeons
     let flying = 0;
+    let moved = false;
     for (let i = 0; i < pigeons.length; i++) {
       const before = pigeons[i].phase;
+      // One in the air is always finished, so none hangs there.
+      if (pigeonsPlaced && before !== 'fly' && !lively(pigeons[i].hx, pigeons[i].hz, playerX, playerZ)) continue;
+      moved = true;
       const p = stepPigeon(pigeons[i], dt, playerX, playerZ);
       if (before !== 'fly' && p.phase === 'fly') scattered++;
       pigeons[i] = p;
@@ -245,14 +251,16 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
       setPart(pgWing, i * 2, p.x, p.y, p.z, p.yaw, 0.2, 0.26, 0, { rz: flap });
       setPart(pgWing, i * 2 + 1, p.x, p.y, p.z, p.yaw, -0.2, 0.26, 0, { rz: -flap });
     }
-    pgBody.instanceMatrix.needsUpdate = true;
-    pgHead.instanceMatrix.needsUpdate = true;
-    pgWing.instanceMatrix.needsUpdate = true;
+    pigeonsPlaced = true;
+    if (moved) for (const m of [pgBody, pgHead, pgWing]) m.instanceMatrix.needsUpdate = true;
 
     // Café steam curls up in the morning and evening cool air.
     const steamOn = plan.cafes.length > 0;
     if (steamOn) {
+      let steams = false;
       plan.cafes.forEach((cafe, ci) => {
+        if (steamPlaced && !cafe.down && !lively(cafe.x, cafe.z, playerX, playerZ)) return;
+        steams = true;
         for (let k = 0; k < 2; k++) {
           // V_26: a café knocked over by a car has no steam.
           if (cafe.down) { setPart(steam, ci * 2 + k, cafe.x, -5, cafe.z, 0, 0, 0, 0, { sx: 0.001, sy: 0.001, sz: 0.001 }); continue; }
@@ -264,7 +272,8 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
           });
         }
       });
-      steam.instanceMatrix.needsUpdate = true;
+      steamPlaced = true;
+      if (steams) steam.instanceMatrix.needsUpdate = true;
       steamMat.opacity = 0.35 * (1 - nightFactor * 0.5);
     }
 

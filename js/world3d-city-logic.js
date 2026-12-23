@@ -1,4 +1,4 @@
-import { rewardOpensCinema } from './game-logic.js?v=91';
+import { rewardOpensCinema } from './game-logic.js?v=92';
 // Mèowami city layout rules (V_16): which way each building faces, where its door is,
 // its collision walls, civic stations and NPC jobs. Pure data and math: no DOM, no THREE.
 //
@@ -461,14 +461,46 @@ export function laneLoop(centers, offset = LANE_OFFSETS.car) {
   });
 }
 
-const LANE_CACHE = new Map();
+const LANE_CACHE = { bike: new Map(), car: new Map() };
 /** Lane points for a named loop and vehicle kind ('bike' rides the edge, everything else the lane middle). */
 export function trafficLane(loopName, kind = 'car') {
-  const centers = TRAFFIC_LOOP_CENTERS[loopName];
-  if (!centers) return null;
-  const key = `${loopName}:${kind === 'bike' ? 'bike' : 'car'}`;
-  if (!LANE_CACHE.has(key)) LANE_CACHE.set(key, laneLoop(centers, kind === 'bike' ? LANE_OFFSETS.bike : LANE_OFFSETS.car));
-  return LANE_CACHE.get(key);
+  const side = kind === 'bike' ? 'bike' : 'car';
+  let lane = LANE_CACHE[side].get(loopName);
+  if (!lane) {
+    const centers = TRAFFIC_LOOP_CENTERS[loopName];
+    if (!centers) return null;
+    lane = laneLoop(centers, LANE_OFFSETS[side]);
+    LANE_CACHE[side].set(loopName, lane);
+  }
+  return lane;
+}
+
+/** V_92 (out of _stepTraffic): the vehicle this one must brake for, in its lane within 9.5 m, or null. Runs for every pair of cars, so it leaves early and makes nothing. */
+export function carAhead(car, cars, fx, fz) {
+  const { x, z } = car;
+  for (let i = 0; i < cars.length; i++) {
+    const other = cars[i];
+    const dx = other.x - x;
+    if (dx > 9.5 || dx < -9.5) continue;
+    const dz = other.z - z;
+    if (dz > 9.5 || dz < -9.5 || other === car) continue;
+    // V_21: only for a vehicle in this lane (scooters on the edge do not hold cars up).
+    if (dx * fx + dz * fz <= 2.2 || Math.abs(dx * fz - dz * fx) >= 1.7 || dx * dx + dz * dz >= 90.25) continue;
+    if (other.kind === 'heli' || other.kind === 'plane' || other.kind === 'boat') continue;
+    return other;
+  }
+  return null;
+}
+
+/** V_92 (out of _stepTraffic): is a crossing [x, z] just ahead? V_57: stop before the zebra, bumper included. */
+export function crossingAhead(car, crossings, fx, fz) {
+  for (let i = 0; i < crossings.length; i++) {
+    const dx = crossings[i][0] - car.x;
+    const dz = crossings[i][1] - car.z;
+    const ahead = dx * fx + dz * fz;
+    if (ahead > 14.5 && ahead < 24 && Math.abs(dx * fz - dz * fx) < 7) return true;
+  }
+  return false;
 }
 
 /** All lanes of one vehicle kind, keyed by loop name. */

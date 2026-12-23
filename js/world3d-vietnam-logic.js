@@ -304,13 +304,16 @@ export const VIETNAM_PRECINCT_NPCS = [
   { id: 'hl-pier-e', district: 'ha-long', x: 309.0, z: 444.5, yaw: 0, role: 'guard', job: 'security_guard', name: 'Sơn', line: 'Ra vịnh ngắm hai hòn Trống Mái và thuyền buồm cánh dơi đỏ!' },
 ];
 
+/** V_92: one shared answer for a miss (see world3d-logic.js). */
+const MISS = Object.freeze({ hit: false });
+
 function pushCircleOutBox(rx, rz, radius, minX, maxX, minZ, maxZ) {
   const cx = Math.max(minX, Math.min(rx, maxX));
   const cz = Math.max(minZ, Math.min(rz, maxZ));
   const dx = rx - cx;
   const dz = rz - cz;
   const distSq = dx * dx + dz * dz;
-  if (distSq >= radius * radius) return { x: rx, z: rz, hit: false };
+  if (distSq >= radius * radius) return MISS;
   if (distSq > 1e-6) {
     const dist = Math.sqrt(distSq);
     const push = radius - dist;
@@ -327,8 +330,15 @@ function pushCircleOutBox(rx, rz, radius, minX, maxX, minZ, maxZ) {
   return { x: rx, z: maxZ + radius, hit: true };
 }
 
+/** V_92: the box round all of them. Most of the city lies outside it. */
+const VIETNAM_BOUNDS = [...VIETNAM_COLLIDERS, ...VIETNAM_WALL_COLLIDERS].reduce((b, c) => ({
+  minX: Math.min(b.minX, c.minX), maxX: Math.max(b.maxX, c.maxX), minZ: Math.min(b.minZ, c.minZ), maxZ: Math.max(b.maxZ, c.maxZ),
+}), { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity });
+
 /** Va chạm với các công trình địa danh VÀ tường/trụ cổng quần thể Việt Nam. Bỏ qua hộp thấp hơn `y + 1.2`. */
 export function resolveVietnamCollisions(x, z, radius, y = 0) {
+  const B = VIETNAM_BOUNDS;
+  if (x < B.minX - radius || x > B.maxX + radius || z < B.minZ - radius || z > B.maxZ + radius) return { x, z, hit: false };
   let rx = x;
   let rz = z;
   let hit = false;

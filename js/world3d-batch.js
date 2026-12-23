@@ -5,7 +5,7 @@
 // materials get swapped, e.g. setNear), transparent meshes, sprites, instanced meshes, anything
 // with children other than ink, and every subtree in `skip` (detail kits, animated parts).
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonBytes, crayonArrayMaterial, toArrayUv } from './world3d-crayon-array.js?v=91';
+import { crayonBytes, crayonArrayMaterial, toArrayUv } from './world3d-crayon-array.js?v=92';
 
 function isInkOnly(obj) {
   return obj.children.every((c) => c.isLineSegments && c.userData.ink && c.children.length === 0);
@@ -389,11 +389,14 @@ export function compactGeometry(geo, pattern) {
   return next;
 }
 
-/** Compact every multi-material mesh under root. Returns how many group draws it saved. */
+/**
+ * Compact every multi-material mesh under root. Returns how many group draws it saved.
+ * V_92: not what the city batch draws already. It knows a mesh by its shape: with a new one the mesh left the batch and drew itself.
+ */
 export function compactMaterialGroups(root) {
   let saved = 0;
   root.traverse((o) => {
-    if (!o.isMesh || !Array.isArray(o.material) || !o.geometry?.groups?.length) return;
+    if (!o.isMesh || o.inBatch || !Array.isArray(o.material) || !o.geometry?.groups?.length) return;
     const pattern = materialPattern(o.material, o.geometry.groups);
     const next = compactGeometry(o.geometry, pattern);
     if (!next) return;
@@ -418,6 +421,25 @@ export function warmShaders(renderer, scene, camera) {
 
 // ---------------------------------------------------------------------------------------------
 // V_29: shadow stand-ins and merging by area.
+
+/**
+ * V_92: one depth material for each kind of mesh. three uses a single one for all, and it needs another shader for a
+ * plain, an instanced and a batched mesh, so it looked the shader up again 2 or 3 times in every shadow picture.
+ * No map either: without an alpha test the shadow does not read it.
+ */
+const depthMaterial = (name) => {
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  depth.name = `shadow depth, ${name}`;
+  depth.userData.shared = true;
+  return Object.defineProperty(depth, 'map', { get: () => null, set() {} });
+};
+const DEPTH = { plain: depthMaterial('plain'), many: depthMaterial('instanced'), manyColored: depthMaterial('instanced, coloured'), batch: depthMaterial('batched') };
+const depthOf = (o) => (o.isBatchedMesh ? DEPTH.batch : !o.isInstancedMesh ? DEPTH.plain : o.instanceColor ? DEPTH.manyColored : DEPTH.many);
+Object.defineProperty(THREE.Mesh.prototype, 'customDepthMaterial', {
+  configurable: true,
+  get() { return this.material?.alphaTest > 0 ? undefined : depthOf(this); }, // cut-out leaves keep three's own way
+  set(v) { Object.defineProperty(this, 'customDepthMaterial', { value: v, writable: true, configurable: true }); },
+});
 
 /**
  * Let the shadow pass see `layer`. three builds the view's draw list first, then renders shadow

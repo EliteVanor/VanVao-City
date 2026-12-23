@@ -3,15 +3,15 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { BOOST } from './world3d-drift-logic.js?v=91';
-import { HANDBRAKE, STEPS, WALL, ease, hitWall as touchWall, stepJump } from './world3d-feel-logic.js?v=91';
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=91';
+import { BOOST } from './world3d-drift-logic.js?v=92';
+import { HANDBRAKE, STEPS, WALL, ease, hitWall as touchWall, stepJump } from './world3d-feel-logic.js?v=92';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=92';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=91';
+} from './world3d-city-logic.js?v=92';
 import {
   VIETNAM_WORLD_BOXES, VIETNAM_DISTRICTS, VIETNAM_PLATFORMS, VIETNAM_BUILDING_SPECS, resolveVietnamCollisions,
-} from './world3d-vietnam-logic.js?v=91';
+} from './world3d-vietnam-logic.js?v=92';
 
 export const WORLD = {
   minX: -320,
@@ -2274,6 +2274,9 @@ export function getGroundHeight(x, y, z, platforms = PLATFORMS) {
   return best;
 }
 
+/** V_92: nearly every box is a miss, thousands a frame. One shared answer, so a miss makes no garbage. Callers read x and z only on a hit. */
+const MISS = Object.freeze({ hit: false });
+
 /** Đẩy hình tròn ra khỏi một hộp AABB đặc. */
 function pushCircleOutBox(rx, rz, radius, minX, maxX, minZ, maxZ) {
   const cx = Math.max(minX, Math.min(rx, maxX));
@@ -2281,7 +2284,7 @@ function pushCircleOutBox(rx, rz, radius, minX, maxX, minZ, maxZ) {
   const dx = rx - cx;
   const dz = rz - cz;
   const distSq = dx * dx + dz * dz;
-  if (distSq >= radius * radius) return { x: rx, z: rz, hit: false };
+  if (distSq >= radius * radius) return MISS;
   if (distSq > 1e-6) {
     const dist = Math.sqrt(distSq);
     const push = radius - dist;
@@ -2321,14 +2324,14 @@ function doorPointCached(b) {
 }
 
 function resolveSingleBuilding(rx, rz, radius, b, y, solidEnterable) {
-  if (b.h && y >= b.h - 1.2) return { x: rx, z: rz, hit: false };
+  if (b.h && y >= b.h - 1.2) return MISS;
   if (((b.enterable && !b.doorEnterable) || b.bays) && !solidEnterable) {
     let hit = false;
     for (const w of collidersCached(b)) {
       const r = pushCircleOutBox(rx, rz, radius, w.minX, w.maxX, w.minZ, w.maxZ);
       if (r.hit) { rx = r.x; rz = r.z; hit = true; }
     }
-    return { x: rx, z: rz, hit };
+    return hit ? { x: rx, z: rz, hit } : MISS;
   }
   return pushCircleOutBox(rx, rz, radius, b.x - b.w / 2, b.x + b.w / 2, b.z - b.d / 2, b.z + b.d / 2);
 }
@@ -2605,6 +2608,11 @@ export function smoothSteer(current, target, dt, rules = STEER_FEEL) {
 export const NITRO_TAIL_DECEL = 9;
 
 export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) {
+  return { ...car, ...moveVehicle(car, input, dt, buildings) };
+}
+
+/** V_92: the same step, only the fields that change. Traffic uses it: copying 54 whole cars a frame was 3 MB of garbage a second. */
+export function moveVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) {
   const step = clampDt(dt, 0.05);
   const kind = car.kind || 'car';
   const isGround = kind !== 'heli' && kind !== 'plane' && kind !== 'boat';
@@ -2726,7 +2734,6 @@ export function stepVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) 
   }
 
   return {
-    ...car,
     x: fx,
     y,
     z: fz,
@@ -2814,12 +2821,14 @@ export function getVehicleSeats(spec) {
   if (Array.isArray(spec?.seats) && spec.seats.length) {
     return spec.seats.map((s) => ({ ...s }));
   }
-  const y = spec?.kind === 'plane' ? 1.15 : spec?.kind === 'heli' ? 0.85 : spec?.kind === 'bike' ? 0.65 : spec?.convertible ? 0.5 : 0.4;
+  const y = plainSeatY(spec);
   return [
     { role: 'driver', x: 0.45, y, z: 0.15 },
     { role: 'passenger', x: -0.45, y, z: 0.15 },
   ];
 }
+
+const plainSeatY = (spec) => (spec?.kind === 'plane' ? 1.15 : spec?.kind === 'heli' ? 0.85 : spec?.kind === 'bike' ? 0.65 : spec?.convertible ? 0.5 : 0.4);
 
 export function assignVehicleSeat(seatsState, occupantId, preferDriver = false) {
   const next = Array.isArray(seatsState) && seatsState.length ? [...seatsState] : [null, null];
@@ -2851,15 +2860,16 @@ export function releaseVehicleSeat(seatsState, occupantId) {
 }
 
 export function getSeatWorldPos(car, seatIndex = 0) {
-  const seats = getVehicleSeats(car);
-  const idx = Math.max(0, Math.min(seats.length - 1, Number(seatIndex) || 0));
-  const seat = seats[idx] || { x: 0, y: 0.4, z: 0 };
+  // V_92: reads the seat where it is. A copy of every seat of every car, each frame, was only read once.
+  const seats = Array.isArray(car?.seats) && car.seats.length ? car.seats : null;
+  const idx = Math.max(0, Math.min((seats ? seats.length : 2) - 1, Number(seatIndex) || 0));
+  const seat = seats ? seats[idx] : null;
   const yaw = car?.yaw || 0;
   const cos = Math.cos(yaw);
   const sin = Math.sin(yaw);
-  const sx = seat.x || 0;
-  const sy = seat.y || 0;
-  const sz = seat.z || 0;
+  const sx = seat ? seat.x || 0 : idx ? -0.45 : 0.45;
+  const sy = seat ? seat.y || 0 : plainSeatY(car);
+  const sz = seat ? seat.z || 0 : 0.15;
   return {
     x: (car?.x || 0) + sx * cos + sz * sin,
     y: (car?.y || 0) + sy,
@@ -3078,7 +3088,7 @@ export function clampDt(dt, max = 0.05) {
 }
 
 // V_32: room codes live with the other co-op trust rules (one source of truth).
-export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=91';
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=92';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [
