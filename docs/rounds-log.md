@@ -43,6 +43,14 @@ Everything before was about the processor. This one is about the graphics chip, 
 - **Measured** in the software renderer, two versions in turn: one picture takes 236 instead of 275 ms at spawn, 226 instead of 259 on the street, 162 instead of 188 in Hanoi, 259 instead of 271 in the park. A real chip will show another number. It does the same 12 reads less for each lit pixel.
 - **Tried and dropped:** painting the ground after the houses (276 against 280 ms, nothing). Edge smoothing (MSAA) costs about a quarter of the picture time here, but the ink lines need it.
 
+### V_95: name the slow half
+
+- The result card of `?perf=bench` now names the graphics chip, how long it works on one picture, and which half is slow: the chip, our code, or neither. Firefox and Safari may hide the time, the card then shows "?".
+- Some laptops play with "graphics acceleration" switched off in the browser. Then the processor paints every pixel, and no version of the game can be smooth. The game now sees that, says it once, and keeps the way to fix it in 📱 > Đài > Hình ảnh.
+- The co-op test failed twice on its own rules, not on the game: it looked at a bobbing swimmer a second time, and it counted cash while a new district paid the host. It now reads what the wait saw, and counts paid events.
+
+**Not checked:** the chip time on a real chip. The software renderer here has no such clock, so only the code around it is tested.
+
 ## Round 7, second part (Dec 23 2026): V_92, fewer pauses
 
 The kitchen took under one of its five hours, so the first part of round 8 (no hitches) was built here.

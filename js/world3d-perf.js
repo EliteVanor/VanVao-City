@@ -4,9 +4,11 @@
 import {
   createFrameStats, pushFrame, summarize, perfVerdict, benchPose, benchReportText,
   BENCH_ROUTE, BENCH_SECONDS, PERF_BAR,
-} from './perf-logic.js?v=94';
-import { hitchLine } from './hitch-logic.js?v=94';
-import { watchHitches } from './world3d-hitch.js?v=94';
+} from './perf-logic.js?v=95';
+import { hitchLine } from './hitch-logic.js?v=95';
+import { watchHitches } from './world3d-hitch.js?v=95';
+import { slowHalf } from './gpu-logic.js?v=95';
+import { watchChip } from './world3d-gpu.js?v=95';
 
 const VERSION = (() => {
   try { return `v${new URL(import.meta.url).searchParams.get('v') || '?'}`; } catch { return 'v?'; }
@@ -82,6 +84,7 @@ export function createPerfHud(world, opts = {}) {
   let bench = null; // { t0, seg, all, segs: [stats], lockPrev }
   let lastPaint = 0;
   const info = world.renderer.info;
+  const gpu = watchChip(world); // V_95: the graphics chip, its name and its time a picture. Before the hitches: those wrap _draw too
   const hitches = watchHitches(world); // V_93: the 20 worst frames and what ran in them
 
   const ctl = {
@@ -109,6 +112,7 @@ export function createPerfHud(world, opts = {}) {
       world.resize?.();
     }
     hitches.worst.length = 0;
+    gpu.reset();
     bench = {
       t: 0,
       all: createFrameStats(BENCH_SECONDS * 130),
@@ -163,7 +167,7 @@ export function createPerfHud(world, opts = {}) {
     head.classList.add('big');
     head.textContent = `${s.fps.toFixed(0)} fps · p95 ${s.p95.toFixed(1)} ms`;
     text.append(head, doc.createTextNode(
-      `\np50 ${s.p50.toFixed(1)} · CPU ${s.cpuP50.toFixed(1)} ms · tệ nhất ${(hitches.worst[0]?.bad || 0).toFixed(0)} ms · ${calls} dc\n${(tris / 1000).toFixed(0)}k tri · ×${ratio} · heap ${heap}`,
+      `\np50 ${s.p50.toFixed(1)} · CPU ${s.cpuP50.toFixed(1)} · GPU ${gpuText(gpu.ms())} ms · tệ nhất ${(hitches.worst[0]?.bad || 0).toFixed(0)} ms · ${calls} dc\n${(tris / 1000).toFixed(0)}k tri · ×${ratio} · heap ${heap}`,
     ));
   }
 
@@ -180,8 +184,11 @@ export function createPerfHud(world, opts = {}) {
     const segs = BENCH_ROUTE.map((seg, i) => ({ id: seg.id, label: seg.label, sum: summarize(b.segs[i]) }));
     const device = `${deviceLine()} · ×${b.ratio} ${b.canvas} · ${orientationLabel(b.canvas)}`;
     const report = { sum, segs, device, version: VERSION, verdict: perfVerdict(sum), frames: Array.from(b.all.ms.subarray(0, Math.min(b.all.n, b.all.cap))) };
+    const gpuMs = gpu.ms();
+    const slow = slowHalf({ gapMs: sum.p50, cpuMs: sum.cpuP50, gpuMs, software: gpu.chip.software });
+    report.chip = `${gpu.chip.name || 'chip không rõ'} · chip vẽ ${gpuText(gpuMs)} ms một khung · ${slow}`;
     report.worst = hitches.worst.map(hitchLine);
-    report.text = [benchReportText(report), 'khung tệ nhất:', ...report.worst.map((l) => `- ${l}`)].join('\n');
+    report.text = [benchReportText(report), report.chip, 'khung tệ nhất:', ...report.worst.map((l) => `- ${l}`)].join('\n');
     ctl.lastReport = report;
     showCard(report);
   }
@@ -197,6 +204,7 @@ export function createPerfHud(world, opts = {}) {
       <div class="top"><h2>📏 Kết quả đo ${BENCH_SECONDS} giây</h2>
         <span class="verdict ${r.verdict}">${r.verdict === 'pass' ? '✅ ĐẠT' : '⚠️ CHƯA ĐẠT'} mốc 30 fps ổn định</span></div>
       <div class="meta">Mốc: 95% khung hình ≤ ${f(PERF_BAR.p95Ms)} ms. p95 lần này: <b>${f(r.sum.p95)} ms</b></div>
+      <div class="meta" data-chip></div>
       <table>
         <tr><th>Đoạn</th><th>fps</th><th>p95 ms</th><th>1% thấp</th><th>CPU ms</th><th>draw calls</th></tr>
         ${rows}
@@ -208,6 +216,7 @@ export function createPerfHud(world, opts = {}) {
       <div class="row"><span class="meta">${r.device} · ${r.version} · ${r.sum.n} khung</span>
         <button type="button" data-act="copy">📋 Copy</button><button type="button" data-act="close">✕ Đóng</button></div>
     </div>`;
+    card.querySelector('[data-chip]').textContent = r.chip; // the browser's words: text, never markup
     doc.body.appendChild(card);
     drawFrames(card.querySelector('canvas'), r.frames);
     card.querySelector('[data-act="close"]').onclick = () => card.remove();
@@ -218,6 +227,7 @@ export function createPerfHud(world, opts = {}) {
 
   function destroy() {
     hitches.stop();
+    gpu.stop();
     hud.remove();
     style.remove();
     doc.getElementById('perf-card')?.remove();
@@ -231,6 +241,8 @@ export function createPerfHud(world, opts = {}) {
   if (opts.autoBench) startBench();
   return ctl;
 }
+
+const gpuText = (ms) => (ms == null ? '?' : ms.toFixed(1));
 
 /** One line of frame times over the run, with the 33 ms bar dashed. Spikes stand out above it. */
 function drawFrames(cv, frames) {

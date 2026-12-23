@@ -1,15 +1,15 @@
 // V_80: runs the bus line (rules: world3d-bus-logic.js). The host's bus stops by itself; anyone may ride it,
 // and whoever takes the wheel drives a shift. The shelters are still props: they merge with the city.
 import * as THREE from '../vendor/three.module.min.js';
-import { saveJSON } from './storage.js?v=94';
-import * as audio from './audio.js?v=94';
-import { crayonMat, getSignMat, buildNpc3D } from './world3d-art.js?v=94';
-import { segmentBlockedAt } from './world3d-aim-logic.js?v=94';
-import { inRange } from './world3d-view-logic.js?v=94';
-import { getSeatWorldPos, earnCash, assignVehicleSeat, releaseVehicleSeat } from './world3d-logic.js?v=94';
+import { saveJSON } from './storage.js?v=95';
+import * as audio from './audio.js?v=95';
+import { crayonMat, getSignMat, buildNpc3D } from './world3d-art.js?v=95';
+import { segmentBlockedAt } from './world3d-aim-logic.js?v=95';
+import { inRange } from './world3d-view-logic.js?v=95';
+import { getSeatWorldPos, earnCash, assignVehicleSeat, releaseVehicleSeat } from './world3d-logic.js?v=95';
 import {
   BUS, STOPS, ROUTE_M, routeAt, routePoint, metresTo, nextStop, stopNear, stepBus, etaS, startShift, stepShift, wrapS,
-} from './world3d-bus-logic.js?v=94';
+} from './world3d-bus-logic.js?v=95';
 
 const RIDER_LOOKS = [
   ['#ffb36b', '#3d5a80', '#ff7eb6'], ['#7ce8c8', '#5c4d7d', '#ffe14d'], ['#ff8a80', '#26221f', '#6ec6ff'],

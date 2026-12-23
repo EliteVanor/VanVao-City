@@ -19,7 +19,7 @@ export const WORLD_MODULES = [
   'world3d-challenges.js',
   'world3d-houses.js',
   'world3d-rows.js',
-  'world3d-walk.js', 'world3d-shade.js',
+  'world3d-walk.js', 'world3d-shade.js', 'world3d-gpu.js', 'gpu-logic.js',
   'world3d-week-logic.js',
   'world3d-view-logic.js',
   'world3d-view.js',
