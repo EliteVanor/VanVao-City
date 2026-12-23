@@ -1942,6 +1942,8 @@ button, input, select { font: inherit; color: inherit; }
 [data-mode="count"] .party-count, [data-mode="blind"] .party-count { display: block; font-size: calc(64px * var(--ui-text)); line-height: 1; }
 .w3d-party[data-mode="blind"] { align-items: center; padding-top: 10px; background: #1a1620; }
 #screen-3d.party-on .w3d-guide, #screen-3d.party-on .w3d-guide-hand, #screen-3d.party-on .w3d-region-banner { display: none; }
+.mp-qr summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: calc(14px * var(--ui-text)); }
+.mp-qr canvas { display: block; margin: 0 auto; width: min(220px, 100%); image-rendering: pixelated; border: 2px solid var(--ink); border-radius: 12px; }
 .party-games { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0; }
 .party-pick { min-height: 52px; font-family: inherit; }
 .party-pick small { display: block; font-size: calc(12px * var(--ui-text)); opacity: 0.8; }

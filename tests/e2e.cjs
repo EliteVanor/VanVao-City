@@ -824,6 +824,60 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     assert.deepEqual(rescue97[kind], { offer: name, stars: 9, calls: 3, paid: 950, wanted: 0 }, `v97: ${kind}: ${JSON.stringify(rescue97)}`);
   }
   assert.ok(rescue97.way > 1 && rescue97.back === 0, `v97: traffic makes way: ${JSON.stringify(rescue97)}`);
+  // V_98: a party game alone. A race against three computer drivers in lent cars, won gate by gate; then a football match, left early.
+  const party98 = await page.evaluate(async () => {
+    const w = window.__punchFace.getWorld3D();
+    const P = w.party;
+    const was = { car: w.inCar, cash: w.cash, yaw: w.cameraYaw, last: w.lastDrivenCar, p: { ...w.player } };
+    const programs = w.renderer.info.programs.length;
+    const out = { friendless: P.open('tag') };
+    out.open = P.open('race');
+    const run = (until, max = 1200) => { let i = 0; while (!until() && i++ < max) w._step(1 / 30); return i < max; };
+    run(() => P.st.phase === 'ready');
+    out.card = [document.getElementById('w3d-party').hidden, document.getElementById('party-title').textContent];
+    out.held = P.holds;
+    run(() => P.st.phase === 'play');
+    const lent = P.st.players.map((p) => p.car);
+    out.lent = new Set(lent).size;
+    out.mine = w.inCar?.id === lent[0];
+    w.pressAction();
+    out.stays = w.inCar?.id === lent[0];
+    const from = w.cars.find((c) => c.id === lent[1]);
+    const at = { x: from.x, z: from.z };
+    for (let i = 0; i < 60; i++) w._step(1 / 30);
+    out.botRan = Math.hypot(from.x - at.x, from.z - at.z);
+    w.renderer.render(w.scene, w.camera);
+    out.draws = w.renderer.info.render.calls;
+    out.chip = P.chip;
+    let gates = 0;
+    for (; P.nextGate() && gates < 40; gates++) { const g = P.nextGate(); Object.assign(w.inCar, { x: g.x, z: g.z, speed: 0 }); w._step(1 / 30); w._step(1 / 30); }
+    out.gates = gates;
+    P.st.t = 169.9;
+    run(() => P.st.phase === 'podium', 30);
+    out.podium = [P.rows[0].me, P.paid, document.querySelectorAll('#party-rows li').length, w.cash - was.cash >= P.paid];
+    P.key('n');
+    out.shut = document.getElementById('w3d-party').hidden || (w._step(1 / 30), document.getElementById('w3d-party').hidden);
+    run(() => !P.st);
+    out.back = w.cars.filter((c) => c.partyBot).length;
+    if (w.inCar) w.toggleVehicle();
+    P.open('ball');
+    run(() => P.st.phase === 'play');
+    out.pitch = [Math.round(w.player.z / 10), P.kickers().length, P.pace];
+    w.renderer.render(w.scene, w.camera);
+    out.draws = Math.max(out.draws, w.renderer.info.render.calls);
+    out.left = P.leave() && !P.on;
+    P._close();
+    out.shaders = w.renderer.info.programs.length - programs;
+    Object.assign(w, { inCar: was.car, cash: was.cash, cameraYaw: was.yaw, lastDrivenCar: was.last });
+    Object.assign(w.player, was.p);
+    w._step(1 / 30);
+    return out;
+  });
+  assert.deepEqual({ ...party98, botRan: party98.botRan > 5, draws: party98.draws <= 300, chip: /^🏁 \d\/4/.test(party98.chip), podium: [party98.podium[0], party98.podium[2], party98.podium[3]] }, {
+    friendless: false, open: true, card: [false, '🏁 Đua xe'], held: true, lent: 4, mine: true, stays: true, botRan: true, draws: true, chip: true,
+    gates: party98.gates, podium: [true, 4, true], shut: true, back: 0, pitch: [18, 3, 1], left: true, shaders: 0,
+  }, `v98: ${JSON.stringify(party98)}`);
+  assert.ok(party98.gates === 8 || party98.gates === 12, `v98: every gate counts once: ${JSON.stringify(party98)}`);
   // V_85: the book shows three goals of the week. One pays once, and the third one ends the week.
   const week85 = await page.evaluate(async () => {
     const { goalsOf } = await import('./js/world3d-week-logic.js?v=97');

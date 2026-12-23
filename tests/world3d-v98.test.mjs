@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../js/world3d-party-logic.js?v=97';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { qrMatrix } from '../js/qr.js?v=97';
 import { SYNC_BOX } from '../js/world3d-mp-logic.js?v=97';
 import { WORLD, VEHICLE_SPECS, isPointInsideBuilding, isWaterPoint, getGroundHeight, PLATFORMS } from '../js/world3d-logic.js?v=97';
 import { createSoccerState, stepSoccerBall } from '../js/world3d-events.js?v=97';
@@ -224,4 +226,12 @@ test('a friend anywhere in the city is drawn where they stand: one box for every
     const src = readFileSync(new URL(`../js/world3d-${f}.js`, import.meta.url), 'utf8');
     assert.doesNotMatch(src, /-(420|500), (420|440|500|640)\b/, `${f} keeps no city box of its own`);
   }
+});
+
+test('the QR code of a room link: the pattern a scanner read back (jsQR, 424 links of 1 to 106 letters)', () => {
+  const m = qrMatrix('https://vanvaocity.elitevanor.workers.dev/?room=MEO4K2');
+  assert.equal(m.length, 29 + 4, 'version 4');
+  assert.equal(createHash('sha256').update(m.map((r) => r.join('')).join('\n')).digest('hex').slice(0, 16), '5002ae49b442c659');
+  assert.equal(qrMatrix('x'.repeat(106)).length, 37);
+  assert.equal(qrMatrix('x'.repeat(107)), null, 'too long: no code, no wrong code');
 });

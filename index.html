@@ -361,6 +361,10 @@
             <input id="mp-code-input" type="text" maxlength="6" placeholder="Mã phòng (vd: MEO4K2)">
             <button id="mp-join" class="btn" type="button">🔗 Vào</button>
           </div>
+          <details id="mp-qr" class="mp-qr" hidden>
+            <summary>📷 Bạn ngồi cạnh? Quét mã QR</summary>
+            <canvas id="mp-qr-code" role="img" aria-label="Mã QR của link phòng"></canvas>
+          </details>
           <ul id="mp-roster" class="mp-roster"></ul>
           <!-- V_98: party games. js/party-ui.js fills it. -->
           <div id="party-panel" class="party-panel">
