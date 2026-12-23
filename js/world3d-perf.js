@@ -4,9 +4,9 @@
 import {
   createFrameStats, pushFrame, summarize, perfVerdict, benchPose, benchReportText,
   BENCH_ROUTE, BENCH_SECONDS, PERF_BAR,
-} from './perf-logic.js?v=93';
-import { hitchLine } from './hitch-logic.js?v=93';
-import { watchHitches } from './world3d-hitch.js?v=93';
+} from './perf-logic.js?v=94';
+import { hitchLine } from './hitch-logic.js?v=94';
+import { watchHitches } from './world3d-hitch.js?v=94';
 
 const VERSION = (() => {
   try { return `v${new URL(import.meta.url).searchParams.get('v') || '?'}`; } catch { return 'v?'; }
