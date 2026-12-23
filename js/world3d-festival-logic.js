@@ -1,6 +1,8 @@
 // V_96: festivals. Which one is on, and the rules of the Noel games. Pure: no DOM, no Three.js.
 // A festival is one row in FESTIVALS: its days, its place, what stands there and what there is to do.
 
+import { CHOIR_SOLIDS } from './world3d-choir-logic.js?v=99';
+
 /**
  * `from` and `to` are [month, day], both days included; a span may run over New Year. `area` is where it is built:
  * nothing of it exists farther away than `seeM`. `props` names the builder in world3d-festival-build.js.
@@ -8,7 +10,7 @@
 export const FESTIVALS = [
   {
     id: 'noel', name: 'Noel', icon: '🎄', from: [12, 15], to: [1, 1],
-    area: { x: 140, z: 420, seeM: 160, place: 'Nhà thờ Đức Bà' }, props: 'noel', games: ['gifts', 'run'],
+    area: { x: 140, z: 420, seeM: 160, place: 'Nhà thờ Đức Bà' }, props: 'noel', games: ['gifts', 'run', 'choir'],
   },
 ];
 const BY_ID = new Map(FESTIVALS.map((f) => [f.id, f]));
@@ -46,6 +48,7 @@ export const NOEL = {
   snowM: 46, // the foam machines reach this far from the middle of the square
 };
 export const NOEL_SOLIDS = [
+  ...CHOIR_SOLIDS,
   { x: NOEL.tree.x, z: NOEL.tree.z, r: NOEL.tree.r }, { x: NOEL.cave.x, z: NOEL.cave.z, r: NOEL.cave.r },
   { x: NOEL.santa.x, z: NOEL.santa.z, r: 0.6 }, ...NOEL.stalls.map((s) => ({ x: s.x, z: s.z, r: 1.35 })),
 ];

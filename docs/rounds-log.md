@@ -2,6 +2,17 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Round 10, second half (Dec 23 2026): V_99, the cat choir
+
+Round 10 ended early, so it took the last open item of "If time is left", while it is still Christmas.
+
+- Nine cats in three groups stand in front of the left door of Notre-Dame. Press F and conduct: a blue, yellow or red note makes that group jump and sing.
+- Three carols with our own words about a Saigon alley. The tunes are from 1557, 1839 and 1857, so they belong to everybody. Two levels each, 18 stars, one goal (now 82 in 222 steps).
+- The camera hangs over the conductor, so the cats stay visible above the panel on a laptop, an upright phone and a phone on its side.
+- It reuses the karaoke panel, so it works with keys, touch and a controller. No new shader. The shared audio file and the 2D game did not change.
+- **Cost:** 9 more draws within 70 m of the square during Noel, none elsewhere and none out of season.
+- **Not checked:** how the carols sound to a person. The notes are tested, nobody has listened.
+
 ## Round 10 (Dec 23 2026): V_98, party games
 
 **Plan review 2.** Rounds 6 to 9 fit their five hours with room for one extra version each. No bench card and no play report has come. The owner plays on a laptop and asked for "best gameplay and feel".

@@ -1,10 +1,10 @@
-// V_84: the karaoke panel in every karaoke room. Rules: world3d-karaoke-logic.js. Sound: audio.startKaraoke.
+// V_84: the karaoke panel in every karaoke room. V_99: the choir at Notre-Dame sings from it too (`show('choir', …)`). Rules: world3d-karaoke-logic.js. Sound: audio.startKaraoke.
 import {
-  KARAOKE, LEVELS, SONGS, STARS_MAX, accuracy, cleanKaraoke, nextOffset, passNotes, settleSong, sing, songKey, songLength, starsOf, startRun, wordsAt,
-} from './world3d-karaoke-logic.js?v=98';
-import { earnCash } from './world3d-logic.js?v=98';
-import { loadJSON, saveJSON } from './storage.js?v=98';
-import * as audio from './audio.js?v=98';
+  KARAOKE, LEVELS, SETS, accuracy, cleanKaraoke, nextOffset, passNotes, settleSong, sing, songKey, songLength, starsIn, starsMax, starsOf, startRun, wordsAt,
+} from './world3d-karaoke-logic.js?v=99';
+import { earnCash } from './world3d-logic.js?v=99';
+import { loadJSON, saveJSON } from './storage.js?v=99';
+import * as audio from './audio.js?v=99';
 
 const INK = '#26221f';
 const COLOR = ['#5db7ff', '#ffd23f', '#ff7a8a'];
@@ -18,6 +18,8 @@ export class Karaoke {
     this.w = world;
     this.save = cleanKaraoke(loadJSON('w3d-karaoke', null));
     this.open = false;
+    this.set = 'karaoke';
+    this.onSing = null; // told about every tap: (lane, sung in time?), and ('end', stars) after a song
     this.run = null;   // the song being sung
     this.sound = null; // its clock and voice
     this.flash = [0, 0, 0];
@@ -43,11 +45,13 @@ export class Karaoke {
     on(document, 'visibilitychange', () => { if (document.hidden && this.run) this._menu(''); });
   }
 
-  get starTotal() { return [...this.save.stars.values()].reduce((a, b) => a + b, 0); }
+  get starTotal() { return starsIn(this.set, this.save.stars); }
 
-  show() {
+  show(set = 'karaoke', onSing = null) {
     if (this.open || !this.box) return false;
     this.open = true;
+    this.set = set;
+    this.onSing = onSing;
     this.w.keys?.clear?.();
     this.box.hidden = false;
     $('screen-3d')?.classList.add('karaoke-on');
@@ -76,10 +80,10 @@ export class Karaoke {
   _menu(result, focus = null) {
     this._stop();
     this.box.dataset.view = 'menu';
-    $('w3d-kara-title').textContent = `🎤 Karaoke • ${this.starTotal}/${STARS_MAX} sao`;
+    $('w3d-kara-title').textContent = `${SETS[this.set].title} • ${this.starTotal}/${starsMax(this.set)} sao`;
     $('w3d-kara-score').textContent = '';
-    $('w3d-kara-result').textContent = result || 'Chọn bài rồi bấm đúng lúc nốt chạm vạch.';
-    $('w3d-kara-list').replaceChildren(...SONGS.map((s) => {
+    $('w3d-kara-result').textContent = result || SETS[this.set].help;
+    $('w3d-kara-list').replaceChildren(...SETS[this.set].songs.map((s) => {
       const li = document.createElement('li');
       const name = document.createElement('span');
       name.textContent = `${s.emoji} ${s.name}`;
@@ -101,7 +105,7 @@ export class Karaoke {
   }
 
   start(id, level) {
-    const song = SONGS.find((s) => s.id === id);
+    const song = SETS[this.set].songs.find((s) => s.id === id);
     if (!this.open || this.run || !song || !Object.hasOwn(LEVELS, level)) return false;
     this.song = song;
     this.run = startRun(id, level, this.save.offset);
@@ -124,8 +128,9 @@ export class Karaoke {
     if (out.mark !== 'stray') {
       this.sound.sing(out.note, out.mark === 'perfect');
       this.w.buzz('drift');
-      if (this.run.combo % 15 === 0) this.w._showLocalBubble?.('🎤');
+      if (this.run.combo % 15 === 0) this.w._showLocalBubble?.(SETS[this.set].bubble);
     }
+    this.onSing?.(lane, out.mark !== 'stray');
     this._score();
   }
 
@@ -190,11 +195,13 @@ export class Karaoke {
       w.cash = earnCash(w.cash, res.cash);
       saveJSON('w3d-cash', w.cash);
     }
-    if (res.stars) w.note('songs');
+    const choir = this.set === 'choir';
+    if (res.stars) { if (choir) w.note('carols'); else w.note('songs'); }
     if (res.gained) {
-      w.note('songStars', this.starTotal);
-      w.fireConfetti({ x: w.player.x, y: 2, z: w.player.z }, false, w.interiorGroup);
+      if (choir) w.note('carolStars', this.starTotal); else w.note('songStars', this.starTotal);
+      w.fireConfetti({ x: w.player.x, y: 2, z: w.player.z }, false, ...(w.activeDoorBuilding ? [w.interiorGroup] : []));
     }
+    this.onSing?.('end', res.stars);
     audio.play(res.stars ? 'taskDone' : 'bonk');
     const pct = Math.round(res.ratio * 100);
     const goal = KARAOKE.stars[res.stars];

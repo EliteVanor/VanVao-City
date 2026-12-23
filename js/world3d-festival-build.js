@@ -1,6 +1,7 @@
 // V_96: what a festival looks like. Each builder gives lists of kit pieces ([shape, x, y, z, sx, sy, sz, colour, turn],
 // see world3d-kit.js), so a whole square is a few draws. World coordinates, no lamps: light is only a bright colour.
-import { NOEL } from './world3d-festival-logic.js?v=98';
+import { CHOIR } from './world3d-choir-logic.js?v=99';
+import { NOEL } from './world3d-festival-logic.js?v=99';
 
 const RED = '#d8323c';
 const GOLD = '#ffd84a';
@@ -135,6 +136,32 @@ export function noelPieces() {
   return { solid, lit, glow };
 }
 
+const FUR = ['#f2a65a', '#8d8f98', '#f4ecd8', '#4a4550', '#c98b5a', '#e9d3ae', '#a7a9b2', '#f7f2e6', '#d8894a'];
+/** V_99: one group of the choir: two cats in front, one on a box behind them. Robes in the colour of their lane of notes. */
+export function choirPieces(group) {
+  const robe = ['#5db7ff', '#ffd23f', '#ff7a8a'][group];
+  const list = [];
+  const step = group === 1 ? 0.55 : 0; // the middle ones stand higher, or the conductor's head would hide them
+  if (step) list.push(['b', 0, step / 2, -0.1, 2.3, step, 1.9, '#7c5234']);
+  list.push(['b', 0, step + 0.24, -0.8, 1.5, 0.48, 0.9, '#8f5d38']);
+  [[-0.62, step, 0.3], [0.62, step, 0.3], [0, step + 0.48, -0.75]].forEach(([x, y, z], i) => {
+    const fur = FUR[group * 3 + i];
+    const put = (shape, dx, dy, dz, ...rest) => list.push([shape, x + dx, y + dy, z + dz, ...rest]);
+    put('k', 0, 0.62, 0, 1.0, 1.24, 0.9, robe);
+    put('c', 0, 1.02, 0, 0.6, 0.12, 0.56, SNOW);           // the white collar
+    put('b', 0, 1.36, 0, 0.62, 0.54, 0.54, fur);
+    for (const s of [-1, 1]) {
+      put('k', s * 0.2, 1.72, 0, 0.2, 0.24, 0.16, fur);
+      put('b', s * 0.15, 1.45, 0.28, 0.08, 0.11, 0.03, '#26221f');
+      put('b', s * 0.2, 0.86, 0.42, 0.12, 0.12, 0.2, fur); // paws
+    }
+    put('c', 0, 1.24, 0.27, 0.17, 0.15, 0.06, '#8a2f3c');  // wide open: meo!
+    put('b', 0, 0.9, 0.54, 0.46, 0.05, 0.3, RED);          // the song book
+    put('b', 0, 0.93, 0.54, 0.4, 0.03, 0.26, SNOW);
+  });
+  return list;
+}
+
 /** A present on a roof, 1.7 m wide, its middle at its feet. */
 export function giftPieces() {
   const list = [];
@@ -148,6 +175,6 @@ export function hatPieces() {
 }
 
 /** Where warm light lies on the ground: [x, z, metres]. */
-export const NOEL_POOLS = [[NOEL.tree.x, NOEL.tree.z, 9], [NOEL.cave.x + 1.4, NOEL.cave.z, 6], [NOEL.santa.x, NOEL.santa.z, 4], ...NOEL.stalls.map((s) => [s.x + Math.sin(s.yaw) * 1.2, s.z, 4])];
+export const NOEL_POOLS = [[NOEL.tree.x, NOEL.tree.z, 9], [NOEL.cave.x + 1.4, NOEL.cave.z, 6], [NOEL.santa.x, NOEL.santa.z, 4], [CHOIR.x, CHOIR.z + 1.6, 7], ...NOEL.stalls.map((s) => [s.x + Math.sin(s.yaw) * 1.2, s.z, 4])];
 
 export const FESTIVAL_BUILDERS = new Map([['noel', { pieces: noelPieces, pools: NOEL_POOLS }]]);

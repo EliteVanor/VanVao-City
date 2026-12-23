@@ -33,6 +33,7 @@ export const WORLD_MODULES = [
   'world3d-festival-logic.js', 'world3d-festival-build.js', 'world3d-festival.js',
   'world3d-kitchen.js',
   'kitchen-icons.js',
+  'world3d-choir-logic.js',
   'world3d-karaoke-logic.js',
   'world3d-karaoke.js',
   'world3d-drift-logic.js',

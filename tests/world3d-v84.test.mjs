@@ -1,8 +1,8 @@
 // V_84: karaoke.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as K from '../js/world3d-karaoke-logic.js?v=98';
-import { BGM_STEP_SEC, RADIO_STATIONS } from '../js/songs.js?v=98';
+import * as K from '../js/world3d-karaoke-logic.js?v=99';
+import { BGM_STEP_SEC, RADIO_STATIONS } from '../js/songs.js?v=99';
 
 const LEVELS = Object.keys(K.LEVELS);
 const each = (fn) => { for (const s of K.SONGS) for (const l of LEVELS) fn(s, l); };
@@ -95,5 +95,5 @@ test('each star pays once, and junk in a save is dropped', () => {
     assert.equal(c.offset, 0);
   }
   assert.equal(K.cleanKaraoke({ stars: { 'pop:easy': 2 }, offset: 9 }).offset, K.KARAOKE.offset.max);
-  assert.equal(K.STARS_MAX, 18);
+  assert.equal(K.starsMax('karaoke'), 18);
 });
