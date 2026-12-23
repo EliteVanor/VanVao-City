@@ -41,7 +41,8 @@ export function pixelRatios(id, { dpr = 1, w = 0, h = 0 } = {}) {
   const d = dpr > 0 ? dpr : 1;
   if (id === 'phone' || id === 'phoneLight') { const max = Math.min(d, 1.5); return { max, min: Math.min(max, 1) }; }
   const budget = w > 0 && h > 0 ? Math.sqrt(PIXELS[id] / (w * h)) : 2;
-  const max = Math.max(0.75, Math.floor(Math.min(d, 2, budget) * 100) / 100);
+  // V_100: down to 0.5, or a 4K screen at 100 % got nearly twice the pixels above.
+  const max = Math.max(0.5, Math.floor(Math.min(d, 2, budget) * 100) / 100);
   return { max, min: Math.min(max, 0.75) };
 }
 

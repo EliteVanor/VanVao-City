@@ -3,23 +3,24 @@
 // and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadJSON, saveJSON } from './storage.js?v=99';
-import * as audio from './audio.js?v=99';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=99';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=99';
-import { buildingColliders } from './world3d-city-logic.js?v=99';
-import * as A from './world3d-aim-logic.js?v=99';
-import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=99';
-import * as C from './world3d-combat-logic.js?v=99';
-import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=99';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=99';
-import * as G from './world3d-gear-logic.js?v=99';
-import * as C_FX from './world3d-wreck-logic.js?v=99';
-import { CROWD } from './world3d-crowd-logic.js?v=99';
-import { VIETNAM_COLLIDERS, VIETNAM_WALL_COLLIDERS } from './world3d-vietnam-logic.js?v=99';
-import { npcFoe } from './world3d-npcsync-logic.js?v=99';
-import { wantedTarget } from './world3d-worldsync-logic.js?v=99';
-import { policeMayFire, POLICE_RESPONSE } from './world3d-police-logic.js?v=99';
+import { loadJSON, saveJSON } from './storage.js?v=100';
+import * as audio from './audio.js?v=100';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=100';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=100';
+import { buildingColliders } from './world3d-city-logic.js?v=100';
+import * as A from './world3d-aim-logic.js?v=100';
+import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=100';
+import * as C from './world3d-combat-logic.js?v=100';
+import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=100';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=100';
+import * as G from './world3d-gear-logic.js?v=100';
+import * as C_FX from './world3d-wreck-logic.js?v=100';
+import { CROWD } from './world3d-crowd-logic.js?v=100';
+import { VIETNAM_COLLIDERS, VIETNAM_WALL_COLLIDERS } from './world3d-vietnam-logic.js?v=100';
+import { npcFoe } from './world3d-npcsync-logic.js?v=100';
+import { wantedTarget } from './world3d-worldsync-logic.js?v=100';
+import { kickOpen } from './world3d-look-logic.js?v=100';
+import { policeMayFire, POLICE_RESPONSE } from './world3d-police-logic.js?v=100';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
@@ -596,7 +597,7 @@ export class Combat {
     if (wpn.mode === 'melee') return C.pickAimTarget(o, yaw, targets, reach, undefined, { grid: this.grid });
     // V_52: ranged weapons lock only onto a body near the crosshair on screen, never one well off it.
     const cam = this.w.camera;
-    const px = this.w.cb?.isTouchLayout?.() ? A.ASSIST_PX.touch : A.ASSIST_PX.mouse;
+    const px = this.w.pad?.using ? A.ASSIST_PX.pad : this.w.cb?.isTouchLayout?.() ? A.ASSIST_PX.touch : A.ASSIST_PX.mouse;
     const maxAngle = A.assistAngle(px, cam.fov, this.w.canvas?.clientHeight || innerHeight);
     return A.crosshairAssist(ray.pos, ray.dir, o, targets, reach, { maxAngle, sMin: ray.sMin, grid: this.grid })
       // Point blank (3 m) still locks on whoever is in front: the third-person crosshair sits above
@@ -696,6 +697,7 @@ export class Combat {
     this.w.playerMesh.root.rotation.y = yaw;
     this.aimT = 0.9;
     this.w.shake?.(C.shotKick(wpn, SHAKE_KICK) * (this.scoped ? 0.5 : 1)); // V_39: every shot knocks the view a little
+    if (wpn.mode !== 'melee') this.w.kick?.(C.shotKick(wpn, SHAKE_KICK) * (this.scoped ? 0.5 : 1)); // V_100
     const muzzle = { x: o.x + Math.sin(yaw) * 0.9, y: o.y, z: o.z + Math.cos(yaw) * 0.9 };
     this._alarmNear(o, wpn.mode === 'melee' ? 6 : 18);
 
@@ -864,6 +866,7 @@ export class Combat {
     if (cs.temper === 'flee') cs.fleeT = R.npcFleeS;
     this.stats.hits++;
     this.hitMarkT = 0.18;
+    this.hitWas = r.killed ? 'down' : 'hit'; // V_100: what the crosshair shows
     // V_39: hit confirm. One tick per frame however many pellets landed; a knock-out gets the ding.
     if (r.killed) audio.play('killDing');
     else if (this._tickAt !== this.w.elapsed) audio.play('hitTick');
@@ -903,6 +906,7 @@ export class Combat {
     this.stats.hits++;
     this.stats.pvpHits = (this.stats.pvpHits || 0) + 1;
     this.hitMarkT = 0.18;
+    this.hitWas = 'hit';
     if (this._tickAt !== this.w.elapsed) audio.play('hitTick');
     this._tickAt = this.w.elapsed;
     if (wpn.mode === 'melee') this.w.shake?.(SHAKE_KICK.meleeHit);
@@ -1691,6 +1695,11 @@ export class Combat {
       if (this.crosshair.classList.contains('on') !== on) this.crosshair.classList.toggle('on', on);
       const head = on && this.aimHead; // V_54: gold on a head
       if (this.crosshair.classList.contains('head') !== head) this.crosshair.classList.toggle('head', head);
+      // V_100: a hit turns the four lines into an X for a moment, a shot opens them.
+      const mark = this.hitMarkT > 0 ? this.hitWas : '';
+      if (mark !== this._markShown) { this._markShown = mark; this.crosshair.dataset.mark = mark; }
+      const open = kickOpen(w._kick || 0);
+      if (open !== this._openShown) { this._openShown = open; this.crosshair.style.setProperty('--open', `${open}px`); }
     }
   }
 

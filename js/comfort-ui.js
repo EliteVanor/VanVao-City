@@ -1,9 +1,9 @@
 // V_78: the page side of the easy start: the "Dễ chịu" settings block, the guide's chip and hand, controller
 // menus, and keeping the phone awake. Rules: settings-logic.js, gamepad-logic.js, world3d-guide-logic.js.
-import { nextFocus } from './gamepad-logic.js?v=99';
-import { wantsAwake } from './settings-logic.js?v=99';
-import { SOUNDS, addCaption } from './captions-logic.js?v=99';
-import { glyphSvg } from './touch-icons.js?v=99';
+import { nextFocus } from './gamepad-logic.js?v=100';
+import { wantsAwake } from './settings-logic.js?v=100';
+import { SOUNDS, addCaption } from './captions-logic.js?v=100';
+import { glyphSvg } from './touch-icons.js?v=100';
 
 const FOCUSABLE = 'button, [role="button"], a[href], input, select, textarea, [tabindex="0"]';
 
@@ -39,6 +39,7 @@ export function createComfortUi({ $, getWorld, isTouchLayout, setPhoneOpen, togg
     apply();
     if (b.dataset.set === 'buzz' && value) w.buzz('bite');
   });
+  $('w3d-set-keys').hidden = isTouchLayout(); // V_100
   // iPhones have no vibration for web pages: no switch that does nothing.
   $('w3d-set-buzz').hidden = typeof navigator.vibrate !== 'function';
   // Phones have one fixed view (V_86).
@@ -55,7 +56,7 @@ export function createComfortUi({ $, getWorld, isTouchLayout, setPhoneOpen, togg
     chip.hidden = !guide;
     if (!guide) { hand.hidden = true; return; }
     $('w3d-guide-ico').textContent = guide.icon;
-    $('w3d-guide-text').textContent = padOn ? guide.pad : isTouchLayout() ? guide.touch : guide.keys;
+    $('w3d-guide-text').textContent = padOn ? guide.pad : isTouchLayout() ? guide.touch : getWorld()?.binds.words(guide.keys) ?? guide.keys;
     $('w3d-guide-dots').innerHTML = Array.from({ length: guide.n }, (_, i) => `<i class="${i < guide.i ? 'on' : ''}"></i>`).join('');
   }
   /** Which real button to tap now: the step's own, or the car button when the player must get in or out first. */

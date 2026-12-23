@@ -1896,6 +1896,55 @@ button, input, select { font: inherit; color: inherit; }
 /* The crosshair on a target closes in, so it does not take red to see it. */
 .w3d-aim-cross.on i { transform: scale(1.5); }
 .w3d-aim-cross.on.head::after { transform: scale(2); }
+/* V_100: a shot opens the four lines, a hit turns them into an X for a moment (red, gold when it goes down) */
+.w3d-aim-cross { --open: 0px; }
+.w3d-aim-cross i:nth-child(1) { translate: 0 calc(var(--open) * -1); }
+.w3d-aim-cross i:nth-child(2) { translate: 0 var(--open); }
+.w3d-aim-cross i:nth-child(3) { translate: calc(var(--open) * -1) 0; }
+.w3d-aim-cross i:nth-child(4) { translate: var(--open) 0; }
+.w3d-aim-cross[data-mark='hit'], .w3d-aim-cross[data-mark='down'] { rotate: 45deg; }
+.w3d-aim-cross[data-mark='down'] { scale: 1.5; }
+.w3d-aim-cross[data-mark='hit'] i { background: #ff4d4d; }
+.w3d-aim-cross[data-mark='down'] i { background: #ffd23d; }
+
+/* V_100: the key card (B) */
+.w3d-keys { width: min(1000px, 96vw); }
+.w3d-keys .bar { display: flex; align-items: center; gap: 12px; }
+.w3d-keys .bar h2 { margin: 0; white-space: nowrap; }
+.w3d-keys-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 auto 0 0; }
+.w3d-keys-tabs [aria-pressed='true'] { background: var(--grain), #91e072; }
+.w3d-keys .sheet-body { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; }
+.w3d-keys-say { margin: 0; font-size: calc(15px * var(--ui-text)); text-align: center; }
+.w3d-keys-say.on { font-weight: 700; }
+.w3d-keys-board { display: flex; flex-direction: column; gap: 6px; }
+.w3d-keys-row { display: flex; justify-content: center; gap: 6px; }
+.w3d-key {
+  flex: 0 1 88px; min-width: 0; min-height: 64px; padding: 4px 3px; cursor: pointer;
+  display: grid; grid-template-columns: auto auto; place-content: center; place-items: center; gap: 0 5px;
+  border: 2px solid var(--ink); border-bottom-width: 5px; border-radius: 10px; background: #fffdf5; color: var(--ink); font: inherit;
+}
+.w3d-key b { font-size: calc(16px * var(--ui-text)); }
+.w3d-key i { font-style: normal; font-size: calc(18px * var(--ui-text)); }
+.w3d-key span { grid-column: 1 / -1; font-size: calc(12px * var(--ui-text)); line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
+.w3d-key.wide { flex-basis: 150px; }
+.w3d-keys-row:last-child .w3d-key { flex-basis: 420px; }
+.w3d-key.idle { opacity: 0.4; border-bottom-width: 2px; }
+.w3d-key:disabled { cursor: default; color: var(--ink); }
+.w3d-key.wait { background: var(--yellow); }
+.w3d-key:not(:disabled):hover { background: #fff3b0; }
+.w3d-keys-hands { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font-size: calc(13px * var(--ui-text)); }
+.w3d-keys-hands div { display: flex; align-items: center; gap: 5px; }
+.w3d-keys-hands i { font-style: normal; font-size: 18px; }
+.w3d-keys-sets { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; }
+.w3d-keys-sets .w3d-set-name { flex: none; }
+/* V_100: a big monitor at 100 %: the signs over the city grow with it (the phone and the sheets have their own size) */
+@media (min-width: 2400px) and (min-height: 1200px) and (pointer: fine) {
+  #screen-3d > :is(.w3d-top-left, .w3d-corner, .w3d-minimap-wrap, .w3d-bottom-center, .w3d-banners, .w3d-aim-cross, .w3d-keys) { zoom: 1.3; }
+}
+@media (min-width: 3400px) and (min-height: 1800px) and (pointer: fine) {
+  #screen-3d > :is(.w3d-top-left, .w3d-corner, .w3d-minimap-wrap, .w3d-bottom-center, .w3d-banners, .w3d-aim-cross, .w3d-keys) { zoom: 1.9; }
+}
+@media (max-width: 760px) { .w3d-key span { display: none; } .w3d-key { min-height: 44px; } }
 
 /* V_87: over the world while it is built. Only transforms move, so it stays smooth while the page works. */
 .w3d-opening {

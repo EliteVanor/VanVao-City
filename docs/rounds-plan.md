@@ -384,9 +384,9 @@ Budget, measured with `tools/measure.cjs`. It counts what the graphics chip gets
 **Goal:** the city feels made for a laptop, not a phone game on a big screen. **For:** P9, and the owner.
 
 1. **Mouse and trackpad** (main). Look speed with its own setting (the smoothing lag is gone since V_89), no jump when the pointer lock starts, a two-finger scroll for the zoom that does not race. Drag to look still works without the lock.
-2. **Keyboard** (main). Steering with keys ramps like a stick. Every key can be changed. A key card on one press (H), icons first.
+2. **Keyboard** (main). Steering with keys ramps like a stick. Every key can be changed. A key card on one press (B: H is the horn), icons first.
 3. **Aim and hits in the city** (second). The feel numbers of round 6, now for shooting: recoil, hit tick, target help for the pad only.
-4. **Windows** (half). Full screen on F, a clean picture at 1280×720 up to 3840×2160, a pause when the tab is hidden.
+4. **Windows** (half). Full screen on L (F is the action key), a clean picture at 1280×720 up to 3840×2160, a pause when the tab is hidden.
 
 **Done when**
 - Every action has a key, no key does two things in one place, and changed keys survive a reload.
