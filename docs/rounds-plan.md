@@ -44,7 +44,7 @@ An arrow means "the next round uses this part". The left column comes first: it 
 | 7 | Dec 22 23:10 | `street-kitchen` | Cook and deliver | adults, families, overseas Vietnamese | done: V_91, V_92 |
 | 8 | Dec 23 04:10 | `no-hitches` | No long frame, steady memory, an hour of play | laptops, old phones | done: V_93, V_94, V_95 |
 | 9 | Dec 23 09:10 | `noel` | Christmas in Saigon, festival parts | all | done: V_96, V_97 (rescue shifts). The choir was cut |
-| 10 | Dec 23 14:10 | `party-games` | Co-op games with a lobby. **Plan review 2** | friends, teens, kids | done: V_98. Football is on foot |
+| 10 | Dec 23 14:10 | `party-games` | Co-op games with a lobby. **Plan review 2** | friends, teens, kids | done: V_98, V_99 (the cat choir). Football is on foot |
 | 11 | Dec 23 19:10 | `laptop-controls` | Mouse, keyboard, trackpad and pad feel in the city | laptop players | planned |
 | 12 | Dec 24 00:10 | `neighbours` | 12 residents, favours | cozy players, 30+ | planned |
 | 13 | Dec 24 05:10 | `stories` | 4 short stories with choices | adults, overseas Vietnamese | planned |
@@ -544,7 +544,7 @@ In this order. Any round may take the first open one, and marks it here.
 6. ~~A weekly list of 3 challenges, the same for everyone, from the date.~~ Done in round 4 (V_85).
 7. ~~Shapes on the map.~~ Done in round 3 (V_79).
 8. ~~Subtitles for sounds.~~ Done in round 3 (V_79).
-9. A choir at Notre-Dame that you conduct with the timing game (cut from round 9). Only between Dec 15 and Jan 1, or with Noel on all year.
+9. ~~A choir at Notre-Dame that you conduct.~~ Done in round 10 (V_99).
 
 Done early in round 2: day and night, photo album, sky rings and sea buoys (V_77), fish, street talk, the 2D feel.
 

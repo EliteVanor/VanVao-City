@@ -1,5 +1,5 @@
 // V_96: the festival's block in the phone's task tab. State and rules live in world.festival (js/world3d-festival.js).
-import * as audio from './audio.js?v=98';
+import * as audio from './audio.js?v=99';
 
 export function createFestivalUi({ $, getWorld, closePhone }) {
   const panel = $('festival-panel');
@@ -17,7 +17,7 @@ export function createFestivalUi({ $, getWorld, closePhone }) {
     $('festival-hat').disabled = !f.hat;
     $('festival-hat').setAttribute('aria-pressed', String(f.wears));
     set($('festival-hat'), f.wears ? '🎅 Cất nón Noel' : '🎅 Đội nón Noel');
-    set($('festival-note'), `${f.next ? `Món gần nhất: ${f.next}. ` : ''}${f.hat ? '' : 'Gặp ông già Noel ở quảng trường để nhận nón. '}Chọi tuyết: chọn ☃️ ở nút đồ chơi 🎉. Nửa đêm có pháo hoa.`);
+    set($('festival-note'), `${f.next ? `Món gần nhất: ${f.next}. ` : ''}${f.hat ? '' : 'Gặp ông già Noel ở quảng trường để nhận nón. '}Ca đoàn mèo trước nhà thờ đợi bạn chỉ huy. Chọi tuyết: chọn ☃️ ở nút đồ chơi 🎉. Nửa đêm có pháo hoa.`);
   }
 
   const on = (id, act) => $(id).addEventListener('click', () => {

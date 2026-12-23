@@ -1,0 +1,63 @@
+// V_99: the cat choir at Notre-Dame: its carols and where it stands. Pure: no DOM, no audio, no Three.js.
+// The tunes are old enough to belong to everybody (1557, 1839, 1857). The words are our own.
+import { RADIO_STATIONS } from './songs.js?v=99';
+
+const [C, F, G] = [[60, 64, 67], [57, 60, 65], [59, 62, 67]];
+const ROOT = new Map([[C, 48], [F, 41], [G, 43]]);
+/** Eight bars of eight notes: the tune, and one chord a bar (the bass walks on its root and fifth). */
+const tune = (melody, chords) => ({
+  melody: melody.flat(),
+  chords,
+  bass: chords.flatMap((c) => [ROOT.get(c), 0, 0, 0, ROOT.get(c) + 7, 0, 0, 0]),
+  leadWave: 'triangle', leadVol: 0.2, bassWave: 'sine', bassVol: 0.22, bassDur: 2.4, chillFeel: true,
+});
+const TUNES = {
+  'noel-chuong': tune([
+    [76, 0, 76, 0, 76, 0, 0, 0], [76, 0, 76, 0, 76, 0, 0, 0], [76, 0, 79, 0, 72, 0, 0, 74], [76, 0, 0, 0, 0, 0, 0, 0],
+    [77, 0, 77, 0, 77, 0, 0, 77], [77, 0, 76, 0, 76, 0, 76, 76], [79, 0, 79, 0, 77, 0, 74, 0], [72, 0, 0, 0, 0, 0, 0, 0],
+  ], [C, C, C, C, F, C, G, C]),
+  'noel-den': tune([
+    [79, 0, 0, 77, 76, 0, 74, 0], [72, 0, 74, 0, 76, 0, 72, 0], [74, 76, 77, 74, 76, 0, 0, 74], [72, 0, 71, 0, 72, 0, 0, 0],
+    [79, 0, 0, 77, 76, 0, 74, 0], [72, 0, 74, 0, 76, 0, 72, 0], [81, 81, 81, 81, 79, 0, 0, 77], [76, 0, 74, 0, 72, 0, 0, 0],
+  ], [C, C, G, C, C, C, F, C]),
+  'noel-vui': tune([
+    [84, 0, 0, 0, 83, 0, 0, 81], [79, 0, 0, 0, 0, 0, 77, 0], [76, 0, 0, 0, 74, 0, 0, 0], [72, 0, 0, 0, 0, 0, 79, 0],
+    [81, 0, 0, 0, 0, 0, 81, 0], [83, 0, 0, 0, 0, 0, 83, 0], [84, 0, 0, 0, 0, 0, 0, 0], [76, 0, 74, 0, 72, 0, 0, 0], // the last bar is the cats' own
+  ], [C, C, G, C, F, G, C, C]),
+};
+// audio.startKaraoke looks a song up in this table. The radio only plays its own stations by name, so it never meets these.
+Object.assign(RADIO_STATIONS, TUNES);
+
+/** One line of words per bar, like the karaoke songs. */
+export const CAROLS = [
+  { id: 'noel-vui', emoji: '🕯️', name: 'Phố Vui Đêm Nay', words: ['Vui lên phố ơi', 'Đêm nay an lành', 'Sao trên cao sáng', 'Soi đường về nhà', 'Ai còn đang đi xa', 'Nhớ gọi cho má nha', 'Mâm cơm đợi sẵn', 'Meo, meo, meo'] },
+  { id: 'noel-chuong', emoji: '🔔', name: 'Leng Keng Đầu Hẻm', words: ['Leng keng leng, chuông reo rồi', 'Leng keng leng, phố lên đèn', 'Ông già Noel chạy xe ôm', 'Hú u ù!', 'Quà đầy thùng, bạt che kín', 'Mưa bay bay, mặc áo mưa vào', 'Rẽ vô hẻm nhà ai đó', 'Meo!'] },
+  { id: 'noel-den', emoji: '🌟', name: 'Treo Đèn Khắp Hẻm', words: ['Treo đèn lên khắp con hẻm', 'Fa la la la, la la la la', 'Bắc thang coi chừng té nha', 'Fa la la la, la la la', 'Ai đem bánh bông lan tới', 'Fa la la la, la la la la', 'Cắt chia đều cho cả xóm', 'Fa la la, la la la!'] },
+];
+
+/** Three groups of three cats, one for each lane of notes, in front of the left door. The conductor faces them. */
+export const CHOIR = {
+  x: 133.6, z: 411, apart: 2.7, r: 1.15,
+  stand: { x: 133.6, z: 416, reach: 2.6 }, leaveM: 3.6,
+  seeM: 70,
+};
+export const CHOIR_SOLIDS = [-1, 0, 1].map((i) => ({ x: CHOIR.x + i * CHOIR.apart, z: CHOIR.z, r: CHOIR.r }));
+
+/** How a group stands `t` seconds after its note: up on its toes for a moment, or a small flinch when nobody was meant to sing. */
+export function choirPose(t, stray, calm) {
+  if (calm || !(t >= 0) || t > 0.45) return { up: 0, tall: 1 };
+  const k = Math.sin((t / 0.45) * Math.PI);
+  return stray ? { up: 0, tall: 1 - 0.08 * k } : { up: 0.28 * k, tall: 1 + 0.08 * k };
+}
+
+/**
+ * Where the camera hangs so all nine cats show above the panel: { z, y, down }. `free` is the part of the screen's
+ * height above the panel. It hangs over the conductor's head, and over the paper cave when a narrow screen needs distance.
+ */
+export function choirView({ aspect, fov, free }) {
+  const half = Math.tan((fov * Math.PI) / 360);
+  const far = Math.max(8.5, (CHOIR.apart + 1.5) / (half * aspect));
+  const y = 5.1 + Math.max(0, far - 8.5) * 0.25;
+  const up = 1 - Math.min(0.9, Math.max(0.3, free)) * 1.1; // the middle of the cats sits a bit under the middle of the free part
+  return { z: CHOIR.z + far, y, down: Math.atan2(y - 1.2, far) + Math.atan(up * half) };
+}

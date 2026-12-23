@@ -1,5 +1,6 @@
 // V_84: karaoke. The notes come from the songs the radio plays (songs.js). Pure rules: no DOM, no audio.
-import { BGM_STEP_SEC, RADIO_STATIONS } from './songs.js?v=98';
+import { BGM_STEP_SEC, RADIO_STATIONS } from './songs.js?v=99';
+import { CAROLS } from './world3d-choir-logic.js?v=99';
 
 /** Three songs, one line of words per bar. The words are our own. */
 export const SONGS = [
@@ -7,6 +8,12 @@ export const SONGS = [
   { id: 'meo', emoji: '🐈', name: 'Mèo Đi Đêm', words: ['Mèo đi trên mái nhà khuya', 'Bốn chân êm như gió', 'Đèn lồng soi cái đuôi cong', 'Ai gọi meo meo đó?', 'Cá nướng thơm bên kia đường', 'Mèo ta đi cho kịp', 'Ăn xong nằm ngắm trăng tròn', 'Meo mèo meo, ngủ thôi!'] },
   { id: 'chill', emoji: '🌊', name: 'Chiều Biển Vàng', words: ['Sóng đưa con thuyền thúng', 'Nắng rơi trên vai mình', 'Dừa nghiêng nghe biển hát', 'Dép để quên trên cát', 'Mai kia về lại phố', 'Nhớ chiều biển vàng ơi', 'Nhớ ly dừa mát lạnh', 'Nhớ ai ngồi kế bên'] },
 ];
+
+/** V_99: who opens the panel decides the songs and the words around them. */
+export const SETS = {
+  karaoke: { songs: SONGS, title: '🎤 Karaoke', help: 'Chọn bài rồi bấm đúng lúc nốt chạm vạch.', bubble: '🎤' },
+  choir: { songs: CAROLS, title: '🎶 Ca đoàn mèo', help: 'Chỉ huy ba nhóm mèo: trái, giữa, phải. Bấm đúng lúc nốt chạm vạch.', bubble: '🎶' },
+};
 
 /** `gap`: least eighth-notes between two notes. `ahead`: seconds a note is seen before it is sung. */
 export const LEVELS = {
@@ -18,8 +25,9 @@ export const KARAOKE = {
   goodPoints: 0.6, strayCost: 0.3, stars: [0.5, 0.75, 0.92], doneCash: 30,
   minHits: 12, offset: { min: -0.08, max: 0.25 },
 };
-export const STARS_MAX = SONGS.length * Object.keys(LEVELS).length * 3;
+export const starsMax = (set) => SETS[set].songs.length * Object.keys(LEVELS).length * 3;
 export const songKey = (id, level) => `${id}:${level}`;
+export const starsIn = (set, stars) => SETS[set].songs.reduce((n, { id }) => Object.keys(LEVELS).reduce((m, level) => m + (stars.get(songKey(id, level)) || 0), n), 0);
 
 /** The notes of a song: [{ t, lane, note }]. Low notes on the left, high notes on the right. */
 export function chartOf(id, level) {
@@ -119,7 +127,7 @@ export function settleSong(run, had = 0) {
 export function cleanKaraoke(raw) {
   const s = raw && typeof raw === 'object' ? raw : {};
   const stars = new Map();
-  for (const { id } of SONGS) {
+  for (const { id } of [...SONGS, ...CAROLS]) {
     for (const level of Object.keys(LEVELS)) {
       const key = songKey(id, level);
       const v = s.stars && typeof s.stars === 'object' && Object.hasOwn(s.stars, key) ? s.stars[key] : 0;

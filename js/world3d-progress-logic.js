@@ -29,7 +29,7 @@ export const STATS = new Map(Object.entries({
   // V_97: rescue shifts
   rescues: sum, rescueBest: max,
   // V_96: Noel
-  noelGifts: max, noelDrops: sum, noelRuns: sum, snowballs: sum, noelShow: sum,
+  noelGifts: max, noelDrops: sum, noelRuns: sum, snowballs: sum, noelShow: sum, carols: sum, carolStars: max,
   // trouble
   props: sum, wrecks: sum, kos: sum, wanted: max, deaths: sum,
 }));
@@ -132,6 +132,7 @@ export const GOALS = [
   { id: 'noel-runs', group: 'work', icon: '🎅', name: 'Giao đủ tám món', stat: 'noelRuns', steps: [1, 5], cash: [100, 500], title: 'Ông Già Noel Xe Máy' },
   { id: 'snowballs', group: 'fun', icon: '☃️', name: 'Chọi tuyết giữa Sài Gòn', stat: 'snowballs', steps: [5, 50], cash: [50, 200] },
   { id: 'noel-show', group: 'fun', icon: '🔔', name: 'Đón nửa đêm', stat: 'noelShow', steps: [1], cash: [150] },
+  { id: 'carols', group: 'fun', icon: '🎶', name: 'Chỉ huy ca đoàn mèo', stat: 'carolStars', steps: [3, 9, 18], cash: [100, 300, 1000], title: 'Nhạc Trưởng Mèo' },
   // Quậy phá
   { id: 'props', group: 'trouble', icon: '🪑', name: 'Dọn vỉa hè bằng xe', stat: 'props', steps: [5, 50, 250], cash: [50, 150, 500], title: 'Ác Mộng Ghế Đá' },
   { id: 'wrecks', group: 'trouble', icon: '💥', name: 'Khói bốc lên rồi', stat: 'wrecks', steps: [1, 15], cash: [50, 250] },
