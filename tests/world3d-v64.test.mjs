@@ -5,17 +5,17 @@ import {
   WORLD, DISTRICTS, BUILDINGS, PLATFORMS, VEHICLE_SPECS,
   getDistrictAt, getGroundHeight, isWaterPoint, clampToWorld, resolveBuildingCollisions,
   hasForbiddenNpcPrefix, getBuildingInteraction,
-} from '../js/world3d-logic.js?v=100';
+} from '../js/world3d-logic.js?v=101';
 import {
   VIETNAM_WORLD_BOXES, VIETNAM_DISTRICTS, VIETNAM_LANDMARKS, VIETNAM_COLLIDERS,
   VIETNAM_PLATFORMS, VIETNAM_BUILDING_SPECS, VIETNAM_KARSTS, VIETNAM_JUNK_BOATS,
   isInVietnamLandmark,
-} from '../js/world3d-vietnam-logic.js?v=100';
-import { roadSegments, trafficLane, TRAFFIC_LOOP_CENTERS } from '../js/world3d-city-logic.js?v=100';
-import { buildRoadGraph, planRoute } from '../js/world3d-gps-logic.js?v=100';
-import { cleanCarRow } from '../js/world3d-carsync-logic.js?v=100';
-import { cleanNpcRow } from '../js/world3d-npcsync-logic.js?v=100';
-import { cleanEvent, cleanBall } from '../js/world3d-worldsync-logic.js?v=100';
+} from '../js/world3d-vietnam-logic.js?v=101';
+import { roadSegments, trafficLane, TRAFFIC_LOOP_CENTERS } from '../js/world3d-city-logic.js?v=101';
+import { buildRoadGraph, planRoute } from '../js/world3d-gps-logic.js?v=101';
+import { cleanCarRow } from '../js/world3d-carsync-logic.js?v=101';
+import { cleanNpcRow } from '../js/world3d-npcsync-logic.js?v=101';
+import { cleanEvent, cleanBall } from '../js/world3d-worldsync-logic.js?v=101';
 
 test('V_64: world expands southward to 705m x 870m with 4 Vietnamese districts', () => {
   assert.equal(WORLD.oceanMaxX - WORLD.minX, 705);
