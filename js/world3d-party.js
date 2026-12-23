@@ -2,18 +2,17 @@
 // Rules: world3d-party-logic.js. The host steps the game and sends it; every screen (the host's too) reads `st` and
 // does its own part: moves its own player, plays the sounds, pays itself. Nothing is built before the first game.
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=97';
-import { saveJSON } from './storage.js?v=97';
-import { earnCash, isPointInsideBuilding, resolvePropCollisions } from './world3d-logic.js?v=97';
-import { SOCCER_PITCH } from './world3d-events.js?v=97';
-import { buildNpc3D } from './world3d-art.js?v=97';
-import { mergePieces } from './world3d-kit.js?v=97';
-import { mergeParts } from './world3d-challenges.js?v=97';
-import { makesWay } from './world3d-rescue-logic.js?v=97';
+import * as audio from './audio.js?v=98';
+import { saveJSON } from './storage.js?v=98';
+import { earnCash, isPointInsideBuilding, resolvePropCollisions } from './world3d-logic.js?v=98';
+import { SOCCER_PITCH } from './world3d-events.js?v=98';
+import { buildNpc3D } from './world3d-art.js?v=98';
+import { mergePieces } from './world3d-kit.js?v=98';
+import { mergeParts } from './world3d-challenges.js?v=98';
 import {
-  ARENAS, GAMES, PARTY, RACES, RACE_CARS, active, answer, cashFor, cleanParty, clock, decoys, goalFor, leftS, nearLine, newDriver, newKicker,
+  ARENAS, GAMES, PARTY, RACES, RACE_CARS, active, answer, cashFor, cleanParty, clock, decoys, goalFor, leftS, makesRoom, nearLine, newDriver, newKicker,
   onLine, openParty, packParty, partyAllow, placesOf, playerOf, quit, raceLine, standing, startSpot, stepDriver, stepKicker, stepParty, strayed,
-} from './world3d-party-logic.js?v=97';
+} from './world3d-party-logic.js?v=98';
 
 const M = new THREE.Matrix4();
 const Q = new THREE.Quaternion();
@@ -78,7 +77,7 @@ export class Party {
   drives(car) { return Boolean(car.partyBot); }
   clears(car) {
     if (this.st?.game !== 'race' || this.st.phase === 'podium') return false;
-    for (const p of this.st.players) { const c = p.car && this._car(p.car); if (c && c !== car && makesWay(c, car)) return true; }
+    for (const p of this.st.players) { const c = p.car && this._car(p.car); if (c && c !== car && makesRoom(c, car)) return true; }
     return false;
   }
   nextGate() { if (!this.game('race') || this.me.done) return null; const g = RACES[this.st.place].gates; return g[this.me.next % g.length]; }
@@ -155,7 +154,8 @@ export class Party {
     if (k === 'y' && this.host) this.open(this.st.game); else this.shut = true;
     return true;
   }
-  pad(b) { return (b === 'a' || b === 'b') && (this.st?.phase === 'call' || this.st?.phase === 'podium') && this.key(b === 'a' ? 'y' : 'n'); }
+  /** A is also the jump: a card that just came up does not take it for a yes. */
+  pad(b) { return (b === 'a' || b === 'b') && (this.st?.phase === 'call' || this.st?.phase === 'podium') && this.st.t > 1 && this.key(b === 'a' ? 'y' : 'n'); }
 
   /** Become the thing next to you. */
   _change(id) {
@@ -501,14 +501,19 @@ export class Party {
       if (this.me.done) return;
       if (!car) { this.leave(); return; }
       const line = raceLine(s.place);
-      if (nearLine(line, car.x, car.z).off < 40) return;
+      const here = nearLine(line, car.x, car.z);
+      // Pedal down and going nowhere for three seconds: wedged against a car or a wall. Put back on the road, no further on.
+      this.jamT = w.pedal > 0.5 && Math.abs(car.speed) < 1 && s.t > 4 ? (this.jamT || 0) + 0.5 : 0;
+      const jam = this.jamT >= 3;
+      if (here.off < 40 && !jam) return;
+      this.jamT = 0;
       const gates = RACES[s.place].gates;
       const last = this.me.next ? gates[(this.me.next - 1) % gates.length] : { x: line.x[0], z: line.z[0] };
-      const at = onLine(line, nearLine(line, last.x, last.z).s + 4);
+      const at = onLine(line, jam ? here.s : nearLine(line, last.x, last.z).s + 4);
       Object.assign(car, { x: at.x, z: at.z, yaw: at.yaw, speed: 0, y: 0 });
       w.cameraYaw = at.yaw + Math.PI;
       w._snapCamera();
-      w.cb.onToast?.('🏁 Lạc đường rồi, về lại cổng trước nha!');
+      w.cb.onToast?.(jam ? '🏁 Kẹt rồi, về giữa đường nha!' : '🏁 Lạc đường rồi, về lại cổng trước nha!');
       return;
     }
     const back = strayed(placesOf(s.game)[s.place], w.player.x, w.player.z);

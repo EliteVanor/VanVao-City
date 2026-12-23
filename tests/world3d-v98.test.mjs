@@ -1,14 +1,14 @@
 // V_98: party games: the call, the four games, who left, computer players, and what a guest may send.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as P from '../js/world3d-party-logic.js?v=97';
+import * as P from '../js/world3d-party-logic.js?v=98';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { qrMatrix } from '../js/qr.js?v=97';
-import { SYNC_BOX } from '../js/world3d-mp-logic.js?v=97';
-import { WORLD, VEHICLE_SPECS, isPointInsideBuilding, isWaterPoint, getGroundHeight, PLATFORMS } from '../js/world3d-logic.js?v=97';
-import { createSoccerState, stepSoccerBall } from '../js/world3d-events.js?v=97';
-import { TRAFFIC_LOOP_CENTERS, trafficLane } from '../js/world3d-city-logic.js?v=97';
+import { qrMatrix } from '../js/qr.js?v=98';
+import { SYNC_BOX } from '../js/world3d-mp-logic.js?v=98';
+import { WORLD, VEHICLE_SPECS, isPointInsideBuilding, isWaterPoint, getGroundHeight, PLATFORMS } from '../js/world3d-logic.js?v=98';
+import { createSoccerState, stepSoccerBall } from '../js/world3d-events.js?v=98';
+import { TRAFFIC_LOOP_CENTERS, trafficLane } from '../js/world3d-city-logic.js?v=98';
 
 const { PARTY, GAMES } = P;
 const DT = 1 / 30;
@@ -104,6 +104,12 @@ test('a gate counts when you drive through it, not when you jump over it or walk
   assert.equal(P.stepParty(st, DT, see).length, 0, 'on foot');
   at.get('h').car = true;
   assert.deepEqual(P.stepParty(st, DT, see), [{ k: 'gate', id: 'h' }]);
+});
+
+test('traffic clears the middle for a race, from both sides, and a side street does not care', () => {
+  const me = { x: 0, z: 0, yaw: 0 };
+  assert.ok(P.makesRoom(me, { x: 2, z: 30, yaw: 0 }) && P.makesRoom(me, { x: 3, z: 40, yaw: Math.PI }));
+  assert.ok(!P.makesRoom(me, { x: 2, z: -20, yaw: 0 }) && !P.makesRoom(me, { x: 0, z: 30, yaw: Math.PI / 2 }) && !P.makesRoom(me, { x: 12, z: 30, yaw: 0 }));
 });
 
 test('football: computer teams score, a goal counts for the right side, five goals end it', () => {

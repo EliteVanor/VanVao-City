@@ -1,15 +1,15 @@
 // V_91: the kitchen in the world: the panel of a shift, the bowls to deliver, and a friend as second cook.
 // Rules: world3d-kitchen-logic.js. The panel is plain page elements over the 3D room, so it draws nothing in the scene.
-import * as audio from './audio.js?v=97';
-import { loadJSON, saveJSON } from './storage.js?v=97';
-import { BUILDINGS, earnCash, spendCash } from './world3d-logic.js?v=97';
-import { BOWL_MOOD, TIP_BY_STARS, createFare, fareChipText, fareStars, stepFare } from './world3d-ride-logic.js?v=97';
-import { nextFocus } from './gamepad-logic.js?v=97';
-import { partPicture } from './kitchen-icons.js?v=97';
+import * as audio from './audio.js?v=98';
+import { loadJSON, saveJSON } from './storage.js?v=98';
+import { BUILDINGS, earnCash, spendCash } from './world3d-logic.js?v=98';
+import { BOWL_MOOD, TIP_BY_STARS, createFare, fareChipText, fareStars, stepFare } from './world3d-ride-logic.js?v=98';
+import { nextFocus } from './gamepad-logic.js?v=98';
+import { partPicture } from './kitchen-icons.js?v=98';
 import {
   DROP, KITCHEN_STARS, PARTS, PLACES, POUR, SHIFT, TOOLS, cleanKitchen, kitchenStars, menuOf, orderFor, packKitchen, packShift,
   placeById, placeOf, planDrops, pourMark, pourZone, settleDrop, settleShift, shiftStars, startShift, stepOrder, stepShift, wishText,
-} from './world3d-kitchen-logic.js?v=97';
+} from './world3d-kitchen-logic.js?v=98';
 
 const KEY = 'w3d-kitchen';
 // Real seconds, not the game's: on a slow machine the game's clock runs late, and a friend would think the kitchen is shut.
