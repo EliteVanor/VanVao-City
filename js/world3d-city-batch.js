@@ -42,6 +42,9 @@ function stirred(g) {
   return true;
 }
 
+/** `city <paint> <throws><catches a shadow>[ #n]` without the first of the two and the number. */
+const shaderOf = (name) => name.replace(/ #\d+$/, '').replace(/.(.)$/, '$1');
+
 const SPLIT_M = 40; // a root whose movers stand farther apart than this is paced in parts
 
 const STILL_PER_FRAME = 200; // sleeping parts looked at a frame
@@ -140,9 +143,11 @@ export class CityMesh extends THREE.BatchedMesh {
 
 export class CityBatch {
   /** `still`: roots that sleep. `movers`: roots that go about. All under `ext`. `cull`: the distance cull's items. */
-  constructor(ext, { still = [], movers = [], cull = [], renderer = null }) {
+  constructor(ext, { still = [], movers = [], cull = [], renderer = null, like = null }) {
     this.ext = ext;
     this.renderer = renderer;
+    // Only paints that batch has: one made in play must not need a new shader. (Throwing a shadow changes no shader, catching one does.)
+    this.like = like && new Set(like.meshes.map((m) => shaderOf(m.name)));
     this.still = [];
     this.groups = [];
     this._byRoot = new Map();
@@ -252,7 +257,7 @@ export class CityBatch {
       if (g.attributes.uv && (g.attributes.crayon ? s.mat === crayonArrayMaterial() : crayonBytes(s.mat))) { wax.push(s); continue; }
       if (g.attributes.crayon) return null;
       const kind = paintKind(s.mat);
-      if (!kind || (kind.picture && (!g.attributes.uv || !this.renderer))) return null;
+      if (!kind || (this.like && !this.like.has(shaderOf(`city ${this._keyOf(kind, light)}`))) || (kind.picture && (!g.attributes.uv || !this.renderer))) return null;
       if (!byPaint.has(s.mat)) byPaint.set(s.mat, { kind, slots: [] });
       byPaint.get(s.mat).slots.push(s);
     }
@@ -269,7 +274,7 @@ export class CityBatch {
     for (const [m, { kind, slots: list }] of byPaint) {
       const uv = Boolean(kind.picture);
       pieces.push({
-        kind: this._kind(`${kind.key} ${kind.lit ? light : `${light[0]}0`}`, { paint: kind, o }),
+        kind: this._kind(this._keyOf(kind, light), { paint: kind, o }),
         shapeKey: `${g.uuid}|${where(list)}`,
         copy: () => shapeCopy(o, mat, list, { uv }),
         m,
@@ -277,6 +282,8 @@ export class CityBatch {
     }
     return this._look(mat, pieces);
   }
+
+  _keyOf(kind, light) { return `${kind.key} ${kind.lit ? light : `${light[0]}0`}`; }
 
   _kind(key, make) {
     if (!this._kinds.has(key)) this._kinds.set(key, { key, make, pieces: [] });

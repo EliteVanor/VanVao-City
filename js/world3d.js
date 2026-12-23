@@ -99,6 +99,7 @@ import { Festival } from './world3d-festival.js?v=98';
 import { Rescue } from './world3d-rescue.js?v=98';
 import { RESCUE } from './world3d-rescue-logic.js?v=98';
 import { Party } from './world3d-party.js?v=98';
+import { PlayerBatch } from './world3d-friends.js?v=98';
 import { CHALLENGES, starsFor } from './world3d-challenge-logic.js?v=98';
 import { MARKET } from './world3d-night-logic.js?v=98';
 import { rainPace, wrapBubble } from './world3d-talk-logic.js?v=98';
@@ -603,6 +604,7 @@ onePass(THREE.Material); // V_94
     this.kitchen = new Kitchen(this, this._life.signal); // V_91
     this.rescue = new Rescue(this); // V_97
     this.party = new Party(this); // V_98
+    this.playerBatch = new PlayerBatch(this); // V_98
 
     this.streetEventGroup = new THREE.Group();
     this.exteriorGroup.add(this.streetEventGroup);
@@ -8824,6 +8826,7 @@ onePass(THREE.Material); // V_94
     if (this.exteriorGroup.visible) this.cityBatch?.pace(cam);
     refreshMatrices(this.scene);
     if (this.exteriorGroup.visible) this.cityBatch?.sync();
+    if (this.cityBatch) this.playerBatch.sync(); // V_98
     this.view.shadows(performance.now(), this._lastSunSnap);
     const ext = this.exteriorGroup;
     const { children } = ext;
