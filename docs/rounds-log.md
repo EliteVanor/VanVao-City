@@ -33,6 +33,16 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 
 **Not checked:** a real laptop or phone. `?perf=bench` on the owner's laptop now says what is slow there.
 
+### V_94: less to paint
+
+Everything before was about the processor. This one is about the graphics chip, which on a thin laptop is often the slower half.
+
+- **Found:** three.js reads the shadow map 17 times for every pixel of the city, in full sun and in full shade too. Only the edge of a shadow needs that.
+- **Now:** 5 reads first (the middle and four corners). When they agree, that is the answer.
+- **Same picture:** on the same frozen frame in five places 0.01 to 0.28% of the pixels change, nearly all by less than anybody can see.
+- **Measured** in the software renderer, two versions in turn: one picture takes 236 instead of 275 ms at spawn, 226 instead of 259 on the street, 162 instead of 188 in Hanoi, 259 instead of 271 in the park. A real chip will show another number. It does the same 12 reads less for each lit pixel.
+- **Tried and dropped:** painting the ground after the houses (276 against 280 ms, nothing). Edge smoothing (MSAA) costs about a quarter of the picture time here, but the ink lines need it.
+
 ## Round 7, second part (Dec 23 2026): V_92, fewer pauses
 
 The kitchen took under one of its five hours, so the first part of round 8 (no hitches) was built here.
