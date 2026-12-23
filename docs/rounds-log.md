@@ -22,7 +22,15 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 
 **Not from the plan:** the plan said H for the key card and F for full screen. H is the horn and F the action key, so they are B and L.
 
-**Measured:** speed runs are still going, the numbers follow.
+**Measured** (V_99 against V_101, in turn on one machine, no real GPU): the same, within noise.
+
+| | V_99 | V_101 |
+|---|---|---|
+| Laptop, CPU ms a frame: middle, worst 1% | 11.2, 22.2 | 10.6, 20.4 |
+| Phone, the same | 9.3, 15.9 | 9.3, 15.8 |
+| Draws at the start, four directions | 131, 126, 147, 161 | 131, 127, 147, 161 |
+| Draws beside the stall, four directions | 136, 133, 136, 162 | 138, 135, 138, 164 |
+| Shader programs | 57 | 57 |
 
 **Not checked:** a real laptop, touchpad, Mac or controller, a real Vietnamese typing tool, a person playing the stall.
 
