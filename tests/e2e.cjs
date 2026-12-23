@@ -2296,8 +2296,14 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   });
   assert.ok(shot26.props > 50, `smashable props registered (${shot26.props})`);
   await page.waitForFunction(() => { const w = window.__punchFace.getWorld3D(); return Math.cos(w.combat._aimYaw() - window.__aim26) > 0.98; }, null, { timeout: 20000 });
-  await page.evaluate(() => window.__punchFace.getWorld3D().combat.setTrigger(true));
-  await page.waitForFunction(() => window.__car26.wk.hp < window.__car26.wk.max, null, { steps: TURBO, timeout: 180000 }).catch(async (e) => {
+  // One shot in 40 hits a car or a scooter that drives by, so the trigger is pulled again until the parked car is hit.
+  await page.waitForFunction(() => {
+    const { combat } = window.__punchFace.getWorld3D();
+    if (window.__car26.wk.hp < window.__car26.wk.max) return true;
+    combat.setTrigger(false);
+    combat.setTrigger(true);
+    return false;
+  }, null, { steps: TURBO, timeout: 180000 }).catch(async (e) => {
     console.log('V_26 shot diag', JSON.stringify(await page.evaluate(() => {
       const w = window.__punchFace.getWorld3D(); const c = window.__car26;
       return { stars: w.wanted?.stars, shots: w.combat.stats?.shots, near: w.cars.filter((o) => o !== c && Math.hypot(o.x - w.player.x, o.z - w.player.z) < 14).map((o) => `${o.id}${o.chaseId ? ' chasing' : ''}`), hp: c.wk.hp, at: [w.player.x, w.player.y, w.player.z].map(Math.round), car: [c.x, c.y, c.z, c.yaw].map((v) => Number(v.toFixed(1))), aim: w.combat._aimYaw(), trigger: w.combat.trigger, blocked: w.combat.blocked, lo: w.combat.lo, people: w.npcs.filter((n) => Math.hypot(n.x - w.player.x, n.z - w.player.z) < 10).map((n) => [Math.round(n.x), Math.round(n.z), n.dead]) };
