@@ -1,8 +1,8 @@
 // V_89: driving, walking and camera feel.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as F from '../js/world3d-feel-logic.js?v=91';
-import { BUILDINGS, PLATFORMS, PLAYER_RULES, VEHICLE_SPECS, isPointInsideBuilding, resolveBuildingCollisions, smoothSteer, stepPlayer, stepVehicle } from '../js/world3d-logic.js?v=91';
+import * as F from '../js/world3d-feel-logic.js?v=92';
+import { BUILDINGS, PLATFORMS, PLAYER_RULES, VEHICLE_SPECS, isPointInsideBuilding, resolveBuildingCollisions, smoothSteer, stepPlayer, stepVehicle } from '../js/world3d-logic.js?v=92';
 
 const HZ = 1 / 60;
 const deg = (d) => (d * Math.PI) / 180;

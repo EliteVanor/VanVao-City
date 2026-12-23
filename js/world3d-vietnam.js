@@ -6,9 +6,9 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {
   crayonMat, crayonTexture, canvasTexture, addInkOutline, badgeSprite, signTexture,
-} from './world3d-art.js?v=91';
-import { VIETNAM_WORLD_BOXES, VIETNAM_KARSTS, VIETNAM_JUNK_BOATS } from './world3d-vietnam-logic.js?v=91';
-import { batchStaticMeshes } from './world3d-batch.js?v=91';
+} from './world3d-art.js?v=92';
+import { VIETNAM_WORLD_BOXES, VIETNAM_KARSTS, VIETNAM_JUNK_BOATS } from './world3d-vietnam-logic.js?v=92';
+import { batchStaticMeshes } from './world3d-batch.js?v=92';
 
 function makeGlowMat(color, nightGlowList, minOp = 0.28, maxOp = 0.96) {
   const mat = new THREE.MeshBasicMaterial({

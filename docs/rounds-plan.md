@@ -41,7 +41,7 @@ An arrow means "the next round uses this part". The left column comes first: it 
 | 4 | Dec 22 08:10 | `street-challenges` | Drift boost, 3-star driving | teens, drivers | shipped, V_82 to V_85, and V_86 smooth on a laptop |
 | 5 | Dec 22 13:10 | `light-everywhere` | City in a few draws, no freeze at the start, lighter view for phones | laptops, then cheap phones | shipped, V_87 and V_88. Offline left out |
 | 6 | Dec 22 18:10 | `drive-feel` | Driving, walking and camera feel, a small garage. **Plan review 1** | everyone | done: V_89, V_90 |
-| 7 | Dec 22 23:10 | `street-kitchen` | Cook and deliver | adults, families, overseas Vietnamese | done: V_91 |
+| 7 | Dec 22 23:10 | `street-kitchen` | Cook and deliver | adults, families, overseas Vietnamese | done: V_91, V_92 |
 | 8 | Dec 23 04:10 | `no-hitches` | No long frame, steady memory, an hour of play | laptops, old phones | planned |
 | 9 | Dec 23 09:10 | `noel` | Christmas in Saigon, festival parts | all | planned |
 | 10 | Dec 23 14:10 | `party-games` | Co-op games with a lobby. **Plan review 2** | friends, teens, kids | planned |
@@ -335,6 +335,8 @@ Budget, measured with `tools/measure.cjs`. It counts what the graphics chip gets
 **Goal:** an hour of play is as smooth as the first minute. **For:** laptops, P2, P11.
 
 0. **Known already** (V_88): the slowest single frame of the drive is still 17 to 22 ms here. House details are made and sent to the graphics chip when you come near, and that is the first suspect.
+   **Done in V_92:** half the throwaway memory a frame, one shadow material per kind of mesh, no shader linked in play. `tools/hitch.cjs` finds the long frames.
+   **Start here:** a full clean-up of memory takes 60 to 70 ms on this machine, because about 12,800 scene objects stay alive. 10,200 of them are sources of the city batch that never draw. Let go of the ones that sleep (houses and their ink lines), and keep only what the distance cull, `wakeStatic` and the near details need. Then late work: opening a shop takes 17 ms at once.
 1. **Find every long frame** (main). A recorder in `?perf=1` keeps the worst 20 frames with what ran in them (kit builds, first sight of a texture, a shop opening, a save, a garbage collection). Drive, fly, enter ten rooms, open every MeoOS tab.
 2. **Take them out** (main). Textures go to the graphics chip ahead of time, a few a frame. Kits are built in idle time before you arrive. Saves are written in idle time. No new objects in the per-frame code (`_step`, HUD, minimap).
 3. **Memory** (second). Enter and leave 50 rooms, spawn and drop every event: `renderer.info` and the heap come back to the same numbers.

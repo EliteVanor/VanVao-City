@@ -2,6 +2,35 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Round 7, second part (Dec 23 2026): V_92, fewer pauses
+
+The kitchen took under one of its five hours, so the first part of round 8 (no hitches) was built here.
+
+**What was wrong**
+
+- The game made 632 KB of throwaway memory every frame while driving. The browser stops the game to clean that up, and those stops were among the longest frames (36 to 49 ms here).
+- three.js used one shadow material for plain, instanced and batched meshes. It needs another shader for each, so it looked the shader up again 2 to 3 times in every shadow picture.
+- 20 objects (the 18 landmark guards and 2 more) had left the city batch: their shape was compacted after the batch copied it. They drew themselves and sent their pictures to the graphics chip on first sight.
+- The first burnt car linked its shader in the middle of play, 35 ms.
+
+**Measured** (V_91 and V_92, two pairs in turn, laptop view)
+
+| | V_91 | V_92 |
+|---|---|---|
+| Throwaway memory a frame, driving / walking | 632 / 611 KB | 305 / 287 KB |
+| CPU per frame, median | 6.9 and 6.6 ms | 5.8 and 5.6 ms |
+| Our own step, median | 1.9 and 1.8 ms | 1.4 and 1.3 ms |
+| Frames over 8 ms in the drive | 270 and 179 | 107 and 98 |
+| Draws at spawn / street / park | 158 / 159 / 165 | 156 / 157 / 162 |
+| Shaders linked during play (27 moments) | 1 | 0 |
+
+- The new collision, seat, traffic and driving code gives the same answers as the old on 200,000 random inputs.
+- New tools: `tools/garbage.cjs` (who makes the memory) and `tools/hitch.cjs` (the worst frame of 27 moments).
+
+**Not better yet:** the worst single frame. One V_92 run still had a 34 ms frame (V_91: 19.5 and 18.6), and `tools/hitch.cjs` still finds a few of 40 to 70 ms in both versions. Its count of long frames swings too much between runs to compare. A full clean-up takes 60 to 70 ms here, because the scene keeps about 12,800 objects alive, and 10,200 of them are only sources of the city batch. That is the main job left for round 8.
+
+**Not checked:** a real laptop or phone.
+
 ## Round 7 (Dec 22 2026): V_91, street kitchen
 
 - **Three kitchens** in places that already stand in the city: Phở Béo, the Nắng Mai bakery (bánh mì) and Cà phê Văn Ngu. "Vào bếp nấu, giao món" is in each shop's window.

@@ -3,15 +3,15 @@
 // The rules are pure in world3d-wreck-logic.js; world3d.js and world3d-combat.js call the hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=91';
-import * as W from './world3d-wreck-logic.js?v=91';
-import { wakeStatic } from './world3d-batch.js?v=91';
-import * as PL from './world3d-police-logic.js?v=91';
-import { wreckChange, carBoomAllowed } from './world3d-carsync-logic.js?v=91';
-import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=91';
+import * as audio from './audio.js?v=92';
+import * as W from './world3d-wreck-logic.js?v=92';
+import { wakeStatic } from './world3d-batch.js?v=92';
+import * as PL from './world3d-police-logic.js?v=92';
+import { wreckChange, carBoomAllowed } from './world3d-carsync-logic.js?v=92';
+import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=92';
 
 const WR = W.WRECK_RULES;
-const CHAR_MAT = new THREE.MeshLambertMaterial({ color: '#2d2926' });
+export const CHAR_MAT = new THREE.MeshLambertMaterial({ color: '#2d2926' });
 const SMOKE_GEO = new THREE.IcosahedronGeometry(0.5, 0);
 const FLAME_GEO = new THREE.ConeGeometry(0.32, 1.1, 6);
 FLAME_GEO.translate(0, 0.55, 0);

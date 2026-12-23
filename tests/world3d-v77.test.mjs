@@ -2,9 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import * as C from '../js/world3d-challenge-logic.js?v=91';
-import { VEHICLE_SPECS, stepVehicle, isWaterPoint } from '../js/world3d-logic.js?v=91';
-import { VIETNAM_KARSTS } from '../js/world3d-vietnam-logic.js?v=91';
+import * as C from '../js/world3d-challenge-logic.js?v=92';
+import { VEHICLE_SPECS, stepVehicle, isWaterPoint } from '../js/world3d-logic.js?v=92';
+import { VIETNAM_KARSTS } from '../js/world3d-vietnam-logic.js?v=92';
 
 /** V_82 added the road to the same table: these tests are about the flown and sailed courses. */
 const COURSES = C.CHALLENGES.filter((c) => c.gates);
