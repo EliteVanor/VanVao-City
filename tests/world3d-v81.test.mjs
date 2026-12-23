@@ -1,9 +1,9 @@
 // V_81: the countryside: ducks on the road, buffalo to ride, a monkey that takes hats.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as A from '../js/world3d-animals-logic.js?v=96';
-import { WORLD, BUILDINGS, isWaterPoint, PLAYER_RULES } from '../js/world3d-logic.js?v=96';
-import { ALLOWED_ACCESSORIES } from '../js/world3d-mp-logic.js?v=96';
+import * as A from '../js/world3d-animals-logic.js?v=97';
+import { WORLD, BUILDINGS, isWaterPoint, PLAYER_RULES } from '../js/world3d-logic.js?v=97';
+import { ALLOWED_ACCESSORIES } from '../js/world3d-mp-logic.js?v=97';
 
 const clear = (x, z, m = 2) => !BUILDINGS.some((b) => Math.abs(x - b.x) < b.w / 2 + m && Math.abs(z - b.z) < b.d / 2 + m);
 const offRoad = (x, z) => !WORLD.roadsX.some((r) => Math.abs(x - r) < 8.3) && !WORLD.roadsZ.some((r) => Math.abs(z - r) < 8.3);

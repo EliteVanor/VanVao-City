@@ -2,19 +2,19 @@
 // furnished walk-in ground floors with stairs to Floor 2+, and all chairs sittable indoors & outdoors.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDINGS, SHOPS } from '../js/world3d-logic.js?v=96';
+import { BUILDINGS, SHOPS } from '../js/world3d-logic.js?v=97';
 import {
   ROOM, INTERIOR_KINDS, interiorLayout, buildingFloorCount, buildingFloorsFor,
   buildingFloorLayout, floorRoomId, PLAYER_RADIUS,
-} from '../js/world3d-interior-logic.js?v=96';
+} from '../js/world3d-interior-logic.js?v=97';
 import {
   standUpPoint, findNearestWorldSpot, spotHud,
-} from '../js/world3d-room-actions-logic.js?v=96';
+} from '../js/world3d-room-actions-logic.js?v=97';
 import {
   walkInInteriorPlan, buildingExteriorSeats, propSeatsFor, streetCafeSeats,
   landmarkWorldSeats, createWorldSpotGrid, queryWorldSpotGrid,
-} from '../js/world3d-seats-logic.js?v=96';
-import { buildingColliders, localDims, worldToLocal } from '../js/world3d-city-logic.js?v=96';
+} from '../js/world3d-seats-logic.js?v=97';
+import { buildingColliders, localDims, worldToLocal } from '../js/world3d-city-logic.js?v=97';
 
 test('V_65: ROOM shell is expanded to 22m x 18m x 6.2m with walk and exit bounds inside', () => {
   assert.equal(ROOM.halfW, 11);

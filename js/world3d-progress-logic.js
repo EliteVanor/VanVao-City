@@ -24,6 +24,8 @@ export const STATS = new Map(Object.entries({
   fish: sum, fishBig: max, orders: sum, dishes: set, photos: sum, weathers: set,
   // fun and people
   weeks: sum, album: max, goals: sum, balloons: sum, ducks: sum, buffalo: sum, monkey: sum, fireworks: sum, sits: sum, sleeps: sum, catVisits: sum, hats: set, friends: max, days: max,
+  // V_97: rescue shifts
+  rescues: sum, rescueBest: max,
   // V_96: Noel
   noelGifts: max, noelDrops: sum, noelRuns: sum, snowballs: sum, noelShow: sum,
   // trouble
@@ -118,6 +120,8 @@ export const GOALS = [
   { id: 'big-fish', group: 'fun', icon: '🐋', name: 'Cá to nhất', stat: 'fishBig', steps: [40, 80, 120], cash: [100, 200, 400], unit: 'cm' },
   { id: 'days', group: 'fun', icon: '🔥', name: 'Ngày nào cũng ghé', stat: 'days', steps: [3, 7], cash: [150, 400] },
   { id: 'friends', group: 'fun', icon: '🤝', name: 'Chơi chung mới vui', stat: 'friends', steps: [1, 3], cash: [150, 400] },
+  { id: 'rescues', group: 'work', icon: '🚨', name: 'Cứu người, dập lửa', stat: 'rescues', steps: [3, 15, 50], cash: [100, 300, 1000], title: 'Anh Hùng Đường Phố' },
+  { id: 'rescue-best', group: 'work', icon: '🏅', name: 'Ca trực đủ 9 sao', stat: 'rescueBest', steps: [6, 9], cash: [100, 400] },
   { id: 'noel-gifts', group: 'explore', icon: '🎁', name: 'Quà trên mái nhà', stat: 'noelGifts', steps: [1, 8, 16], cash: [50, 300, 1000], title: 'Trợ Lý Ông Già Noel' },
   { id: 'noel-drops', group: 'work', icon: '🛵', name: 'Ném quà trúng cửa', stat: 'noelDrops', steps: [8, 40], cash: [100, 400] },
   { id: 'noel-runs', group: 'work', icon: '🎅', name: 'Giao đủ tám món', stat: 'noelRuns', steps: [1, 5], cash: [100, 500], title: 'Ông Già Noel Xe Máy' },
