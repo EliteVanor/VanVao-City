@@ -877,6 +877,27 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     friendless: false, open: true, card: [false, '🏁 Đua xe'], held: true, lent: 4, mine: true, stays: true, botRan: true, draws: true, chip: true,
     gates: party98.gates, podium: [true, 4, true], shut: true, back: 0, pitch: [18, 3, 1], left: true, shaders: 0,
   }, `v98: ${JSON.stringify(party98)}`);
+  // V_98: players share their draws. Three friends beside you cost a few, not 30 each, and need no new shader.
+  const room98 = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const draw = () => { for (let i = 0; i < 16; i++) { w._step(1 / 30); w._draw(w.camera); } return w.renderer.info.render.calls; };
+    const alone = draw();
+    const programs = w.renderer.info.programs.length;
+    const ids = ['f1', 'f2', 'f3'];
+    const at = (id, i) => ({ id, name: id, x: w.player.x + i * 1.5 - 1.5, y: w.player.y, z: w.player.z - 2.5, yaw: 0, accessory: i ? 'none' : 'crown' });
+    ids.forEach((id, i) => w._upsertRemotePlayer(id, at(id, i)));
+    const friends = draw();
+    const root = w.remotePlayers.get('f2').mesh.root;
+    let mine = 0;
+    root.traverse((o) => { if (o.isMesh && !o.inBatch) mine += 1; });
+    root.visible = false; w._draw(w.camera);
+    const hidden = w.playerBatch.batch.groups.find((g) => g.root === root).shown;
+    root.visible = true;
+    ids.forEach((id) => w._removeRemotePlayer(id));
+    draw();
+    return { alone, friends, shaders: w.renderer.info.programs.length - programs, mine, hidden, left: w.playerBatch.roots.length };
+  });
+  assert.ok(room98.friends - room98.alone <= 20 && room98.shaders === 0 && room98.mine === 0 && !room98.hidden && room98.left === 1, `v98: ${JSON.stringify(room98)}`);
   assert.ok(party98.gates === 8 || party98.gates === 12, `v98: every gate counts once: ${JSON.stringify(party98)}`);
   // V_85: the book shows three goals of the week. One pays once, and the third one ends the week.
   const week85 = await page.evaluate(async () => {
@@ -1443,6 +1464,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   await page.waitForFunction(() => document.pointerLockElement?.id === 'world3d-canvas', null, { timeout: 20000 });
   const fpLook = await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
+    w.cameraYaw = -Math.PI / 2; // the car taken above left the view facing any way: start from a known one
     const yaw0 = w.cameraYaw;
     // Headless Chrome cannot produce real locked deltas, so send the events a real mouse sends.
     for (let i = 0; i < 20; i++) window.dispatchEvent(new PointerEvent('pointermove', { movementX: 15, movementY: -4, pointerType: 'mouse' }));
@@ -1455,7 +1477,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   });
   assert.ok(fpLook.turned < -0.6 && fpLook.turned > -0.9, `mouse right turns the view right (dyaw ${fpLook.turned})`);
   assert.ok(fpLook.pitch < 0, 'mouse up looks up');
-  assert.ok(fpLook.dirX > 0.4, 'camera really faces the new direction');
+  assert.ok(fpLook.dirX > 0.4, `camera really faces the new direction (${JSON.stringify(fpLook)})`);
   await page.mouse.wheel(0, 120);
   const slot1 = await page.evaluate(() => window.__punchFace.getWorld3D().combat?.lo?.active ?? null);
   assert.equal(slot1, slot0, 'the mouse wheel never changes the hotbar slot');

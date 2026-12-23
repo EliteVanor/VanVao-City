@@ -31,7 +31,7 @@
 - **Easy to start:** five short steps show a new player around, and each pays. MeoOS > Đài > Dễ chịu has bigger words and buttons (up to 130%), a left-handed layout, less shake, auto gas, captions for sounds, and a calm mode (no police, no damage).
 - **Rescue shifts:** take a fire truck, an ambulance or a police car from its station and press the horn. Three calls: put out fires, bring patients in, chase a bag thief. The siren makes the cars in front pull over.
 - **Noel in Saigon:** from Dec 15 to Jan 1 the square of Notre-Dame gets a 15 m tree, a paper nativity cave, soap-foam snow and Santa. Parachute onto roofs for 16 presents, race the clock to deliver 8 by scooter, throw snowballs, and watch the fireworks at midnight. MeoOS > Đài > Dễ chịu > Lễ hội turns it on all year, or off.
-- **City book:** 78 goals in 211 steps, from driving and fishing to making a mess. Every step pays cash, and finished goals give titles to wear, which also sign your MeoGram photos.
+- **City book:** 81 goals in 219 steps, from driving and fishing to making a mess. Every step pays cash, and finished goals give titles to wear, which also sign your MeoGram photos.
 - **Photo album:** 25 pictures to take: 14 famous places and 11 moments (a rainbow, a lightning bolt, a lucky cat, a burning car). The viewfinder tells you when the angle is right, and each picture pays.
 - **People with something to say:** passers-by talk about the weather, the hour, the district and you. When it rains, umbrellas open and everyone without one hurries.
 - **Goals:** find 3 prizes (the third on the hotel roof plays a full-screen video) to unlock 5 endless mission types with streak bonuses.
