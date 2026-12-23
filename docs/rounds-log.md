@@ -37,7 +37,7 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 ### V_97, rescue shifts (the first item of "If time is left")
 
 - Take a fire truck, an ambulance or a police car from its station and press the horn. It is the siren now, and the first press takes three calls: put out fires, bring patients in, chase a bag thief. No new button.
-- Up to 3 stars a call: done, in time, no bump. Nothing can be lost. A shift pays 250 to 950.
+- Up to 3 stars a call: done, in time, no bump. The time comes from the metres by road, at half the speed of the slowest truck. Nothing can be lost. A shift pays 380 to 950.
 - The siren makes the cars ahead pull to the right and crawl for 8 seconds.
 - Taking a police car still costs 2 stars, unless you press the siren within 12 seconds: then you are on duty.
 - With friends, the calls belong to the driver. The others see the car and its lights, not the fire or the thief.

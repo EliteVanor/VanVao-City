@@ -4,10 +4,11 @@
 export const RESCUE = {
   calls: 3,
   minM: 70, maxM: 230,
-  mps: 13, spareS: 9,       // the soft timer of a drive: metres / mps + spareS
+  mps: 11, spareS: 10,      // the soft timer of a drive: metres by road / mps + spareS (half the speed the slowest truck can go)
   stillMps: 1.6,
   fireM: 15, fireHeat: 100, fireMoreHeat: 45, waterPerS: 38, regrowPerS: 6, // the second and third fire are bigger
   pickM: 8, doorS: 1.2,     // stand this long next to the patient, or at the hospital
+  thiefM: [80, 150],
   thiefMps: 7.5, thiefDashMps: 11, dashM: 22, dashS: 1.6, restS: 3.2, catchM: 7.5, catchS: 1.8,
   dutyS: 12,                // a police car just taken: the siren in this time means "on duty", and the theft is forgiven
   leaveS: 15,               // out of the car this long and the shift is over
@@ -44,13 +45,15 @@ export function planCall(from, buildings, used, spotOf, rand = Math.random) {
   return null;
 }
 
-/** A call as it starts. `n` is 0, 1, 2. `from`: where the driver is now. */
-export function openCall(kind, n, call, from) {
+/** A call as it starts. `n` is 0, 1, 2. `roadM`: metres by road to it, `backM`: from there to the hospital. */
+export function openCall(kind, n, call, roadM, backM = 0) {
+  const heat = RESCUE.fireHeat + n * RESCUE.fireMoreHeat;
   return {
     ...call, kind, phase: 'go', calm: true, hold: 0,
-    left: parS(far(call, from)),
-    heat: kind === 'fire' ? RESCUE.fireHeat + n * RESCUE.fireMoreHeat : 0,
-    full: RESCUE.fireHeat + n * RESCUE.fireMoreHeat,
+    left: parS(roadM) + (kind === 'fire' ? Math.ceil(heat / RESCUE.waterPerS) : 0),
+    backS: parS(backM),
+    heat: kind === 'fire' ? heat : 0,
+    full: heat,
   };
 }
 
@@ -79,7 +82,7 @@ export function stepCall(c, car, dt, { hospital = null, thief = null } = {}) {
   c.hold = 0;
   if (c.phase === 'back') return 'done';
   c.phase = 'back';
-  c.left += parS(far(c, hospital));
+  c.left += c.backS;
   return 'picked';
 }
 
