@@ -1,6 +1,7 @@
 // V_78: a game controller plays the city (rules: gamepad-logic.js). The browser is asked for the pad once a
 // frame and only while one is plugged in. Menus belong to the page: cb.onPadMenu(state) answers true when one is open.
-import { pickPad, readPad, padInput, PAD } from './gamepad-logic.js?v=99';
+import { pickPad, readPad, padInput, PAD } from './gamepad-logic.js?v=100';
+import { padHelp } from './world3d-look-logic.js?v=100';
 
 export class PadControls {
   constructor(world, signal) {
@@ -48,12 +49,12 @@ export class PadControls {
     if (!this.using) return;
     this.menu = Boolean(w.cb.onPadMenu?.(s, dt));
     if (this.menu) { this._hold(false, false); return; }
+    const foot = !w.inCar && !w.ridingCar && !w.ridingPeerId;
     if (s.look.mag) {
-      const k = PAD.lookPxPerS * s.look.mag * dt * (w.combat?.scoped ? 0.35 : 1) * (w.lookSens || 1);
+      const k = PAD.lookPxPerS * s.look.mag * dt * padHelp(w.combat?.onCrosshair && w.combat.aimTarget && foot) * (w.lookSens || 1); // _dragLook slows it in a scope
       w._dragLook(s.look.x * k, s.look.y * k * 0.7);
     }
     if (w.photoMode) return;
-    const foot = !w.inCar && !w.ridingCar && !w.ridingPeerId;
     const hands = foot && !w.kitchen.open; // V_91: a cook holds a bowl, not a weapon
     this._hold(hands && s.gas > 0.3, hands && s.brake > 0.3);
     for (const b of s.pressed) this._press(b, foot);

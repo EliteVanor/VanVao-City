@@ -1,17 +1,17 @@
 // V_97: runs a rescue shift: the horn of a fire truck, an ambulance or a police car is its siren, and the first press
 // takes the calls. Rules: world3d-rescue-logic.js. Nothing is built before the first shift.
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=99';
-import { saveJSON } from './storage.js?v=99';
-import { BUILDINGS, earnCash } from './world3d-logic.js?v=99';
-import { planRoute } from './world3d-gps-logic.js?v=99';
-import { theftStars } from './world3d-police-logic.js?v=99';
-import { TRAFFIC_LOOP_CENTERS, trafficLane } from './world3d-city-logic.js?v=99';
-import { buildNpc3D } from './world3d-art.js?v=99';
-import { mergePieces } from './world3d-kit.js?v=99';
+import * as audio from './audio.js?v=100';
+import { saveJSON } from './storage.js?v=100';
+import { BUILDINGS, earnCash } from './world3d-logic.js?v=100';
+import { planRoute } from './world3d-gps-logic.js?v=100';
+import { theftStars } from './world3d-police-logic.js?v=100';
+import { TRAFFIC_LOOP_CENTERS, trafficLane } from './world3d-city-logic.js?v=100';
+import { buildNpc3D } from './world3d-art.js?v=100';
+import { mergePieces } from './world3d-kit.js?v=100';
 import {
   KINDS, RESCUE, callPay, callStars, kindOf, makesWay, onDuty, openCall, placeThief, planCall, shiftPay, stepCall, stepThief,
-} from './world3d-rescue-logic.js?v=99';
+} from './world3d-rescue-logic.js?v=100';
 
 const DROPS = 26;
 const M = new THREE.Matrix4();

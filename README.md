@@ -141,8 +141,10 @@ Màn hình chào **không có chữ nào**: 5 con vật gắn mặt bạn thân 
 | Chuột phải | Giữ và kéo để xoay · bấm nhanh để ngắm |
 | `1`–`6` · `R` | Chọn ô vũ khí (chọn lại ô đang cầm là cất tay) · thay đạn |
 | Lăn chuột | Phóng to, thu nhỏ; hết cỡ là góc nhìn thứ nhất |
+| Bàn di: hai ngón | Lên xuống hoặc chụm: phóng to, thu nhỏ · sang ngang: xoay nhìn |
 | `C` · `Q` / `E` | Đổi camera · vòng đồ chơi, dùng đồ chơi |
 | `K` · `P` · `Esc` | Chụp ảnh MeoGram · mở MeoOS · đóng bảng |
+| `B` · `L` | Bảng phím (đổi phím, tốc độ nhìn, phím mũi tên để xoay nhìn) · toàn màn hình |
 
 </details>
 

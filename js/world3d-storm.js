@@ -1,11 +1,11 @@
 // V_79: runs the storm (rules: world3d-storm-logic.js): one bolt mesh, a soft light, thunder, and the wind.
 // Nothing here can hurt anyone. Each screen has its own lightning; the weather itself is the host's.
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=99';
-import { segmentBlockedAt } from './world3d-aim-logic.js?v=99';
-import { inPicture } from './world3d-album-logic.js?v=99';
-import { isPointInsideBuilding } from './world3d-logic.js?v=99';
-import { STORM, CALM_WAVE, nextStrikeIn, pickStrike, thunder, flashLevel, boltLevel, boltPath, BOLT_POINTS } from './world3d-storm-logic.js?v=99';
+import * as audio from './audio.js?v=100';
+import { segmentBlockedAt } from './world3d-aim-logic.js?v=100';
+import { inPicture } from './world3d-album-logic.js?v=100';
+import { isPointInsideBuilding } from './world3d-logic.js?v=100';
+import { STORM, CALM_WAVE, nextStrikeIn, pickStrike, thunder, flashLevel, boltLevel, boltPath, BOLT_POINTS } from './world3d-storm-logic.js?v=100';
 
 const SKY_Y = 170;
 const TRIES = 10;

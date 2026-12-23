@@ -2,19 +2,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { COMFORT, cleanSettings, shakeMul, autoGas, wantsAwake, BUZZ } from '../js/settings-logic.js?v=99';
-import { stick, readPad, pickPad, padInput, nextFocus } from '../js/gamepad-logic.js?v=99';
-import { GUIDE_STEPS, GUIDE, guideWanted, createGuide, stepGuide, guidePlaces } from '../js/world3d-guide-logic.js?v=99';
-import { inStickArea } from '../js/world3d-touch-logic.js?v=99';
+import { COMFORT, cleanSettings, shakeMul, autoGas, wantsAwake, BUZZ } from '../js/settings-logic.js?v=100';
+import { stick, readPad, pickPad, padInput, nextFocus } from '../js/gamepad-logic.js?v=100';
+import { GUIDE_STEPS, GUIDE, guideWanted, createGuide, stepGuide, guidePlaces } from '../js/world3d-guide-logic.js?v=100';
+import { inStickArea } from '../js/world3d-touch-logic.js?v=100';
 
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 test('comfort settings: anything odd falls back to the default', () => {
-  const def = { text: 100, buttons: 100, side: 'right', shake: 'full', calm: false, autoGas: false, buzz: true, captions: false, festival: 'auto', quality: 'auto' };
+  const def = { text: 100, buttons: 100, side: 'right', shake: 'full', calm: false, autoGas: false, buzz: true, captions: false, festival: 'auto', mouse: 'normal', arrows: 'walk', quality: 'auto' };
   for (const bad of [null, undefined, 7, 'x', [], { text: 999, buttons: '115', side: 'up', shake: true, calm: 1, autoGas: 'yes', buzz: 0 }, JSON.parse('{"__proto__":{"calm":true},"constructor":1}')]) {
     assert.deepEqual(cleanSettings(bad), def);
   }
-  const mine = { text: 130, buttons: 115, side: 'left', shake: 'low', calm: true, autoGas: true, buzz: false, captions: true, festival: 'off', quality: 'nice' };
+  const mine = { text: 130, buttons: 115, side: 'left', shake: 'low', calm: true, autoGas: true, buzz: false, captions: true, festival: 'off', mouse: 'fast', arrows: 'look', quality: 'nice' };
   assert.deepEqual(cleanSettings(JSON.parse(JSON.stringify(mine))), mine, 'a save survives');
   assert.deepEqual(Object.keys(cleanSettings({ ...mine, extra: 1 })), [...COMFORT.keys()], 'nothing unknown gets in');
 });

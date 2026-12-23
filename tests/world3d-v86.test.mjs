@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { VIEWS, PIXELS, KEEP, pickView, pixelRatios, createKeeper, stepKeeper, shadowDue } from '../js/world3d-view-logic.js?v=99';
-import { putToSleep, wakeStatic, movedInSleep, refreshMatrices } from '../js/world3d-batch.js?v=99';
-import { runNow } from '../js/world3d-slices.js?v=99';
-import { CityBatch } from '../js/world3d-city-batch.js?v=99';
-import { setupCrayonArray } from '../js/world3d-crayon-array.js?v=99';
-import { cleanSettings } from '../js/settings-logic.js?v=99';
+import { VIEWS, PIXELS, KEEP, pickView, pixelRatios, createKeeper, stepKeeper, shadowDue } from '../js/world3d-view-logic.js?v=100';
+import { putToSleep, wakeStatic, movedInSleep, refreshMatrices } from '../js/world3d-batch.js?v=100';
+import { runNow } from '../js/world3d-slices.js?v=100';
+import { CityBatch } from '../js/world3d-city-batch.js?v=100';
+import { setupCrayonArray } from '../js/world3d-crayon-array.js?v=100';
+import { cleanSettings } from '../js/settings-logic.js?v=100';
 import * as THREE from '../vendor/three.module.min.js';
 
 const run = (s, frameMs, workMs, sec) => {
@@ -36,7 +36,7 @@ test('V_86 a laptop never draws more pixels than its budget, whatever the screen
   for (const [w, h, dpr] of [[1440, 900, 2], [1920, 1080, 1], [3840, 2160, 1], [2560, 1440, 1.5], [1280, 720, 1.25]]) {
     const { max, min } = pixelRatios('smooth', { dpr, w, h });
     assert.ok(max <= dpr && min <= max);
-    assert.ok(w * h * max * max <= Math.max(PIXELS.smooth, w * h * 0.75 * 0.75), `${w}x${h}@${dpr}: ${max}`);
+    assert.ok(w * h * max * max <= PIXELS.smooth, `${w}x${h}@${dpr}: ${max}`);
   }
   assert.equal(pixelRatios('smooth', { dpr: 1, w: 1920, h: 1080 }).max, 1, 'a plain full HD screen stays sharp');
 });

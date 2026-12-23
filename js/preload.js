@@ -60,6 +60,7 @@ export const WORLD_MODULES = [
   'world3d-interior.js',
   'world3d-kit.js',
   'world3d-logic.js',
+  'world3d-look-logic.js',
   'world3d-luckycat-logic.js',
   'world3d-luckycats.js',
   'world3d-mp-logic.js',

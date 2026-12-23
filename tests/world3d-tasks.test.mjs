@@ -4,8 +4,8 @@ import {
   TASK_TYPES, TASK_RANKS, TASK_MILESTONE_ACCESSORIES,
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from '../js/world3d-tasks.js?v=99';
-import { BUILDINGS } from '../js/world3d-logic.js?v=99';
+} from '../js/world3d-tasks.js?v=100';
+import { BUILDINGS } from '../js/world3d-logic.js?v=100';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
