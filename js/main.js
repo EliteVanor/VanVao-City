@@ -330,30 +330,7 @@ async function launch3dWorld(autoRoom = '') {
         onKioskAction: () => {
           if (currentNearKiosk) world3d?.buyStreetSnack?.();
         },
-        onContextAction: () => {
-          if (!world3d) return;
-          if (currentRoomSeated) {
-            world3d.roomAction?.();
-          } else if (currentFishingPhase !== 'idle') {
-            world3d.reelFishing?.();
-          } else if (currentActiveRide) {
-            world3d.exitScenicRide?.();
-          } else if (inInteriorRoom && currentNearRoomSpot) {
-            world3d.roomAction?.();
-          } else if (currentNearRide) {
-            world3d.boardScenicRide?.(currentNearRide.id);
-          } else if (currentNearFishingSpot) {
-            world3d.startFishing?.(currentNearFishingSpot);
-          } else if (currentNearCritter) {
-            world3d.catchNearbyCritter?.();
-          } else if (currentNearFireworkStand) {
-            world3d.launchFireworks?.();
-          } else if (currentNearBeacon) {
-            world3d.activateNearbyBeacon?.();
-          } else if (currentNearRoomSpot) {
-            world3d.roomAction?.();
-          }
-        },
+        onContextAction: () => { if (world3d) actRun?.(); }, // V_101: what the button shows is what it does
       });
       if (!wired3d.phone) { wire3dPhone(); wired3d.phone = true; }
       comfortUi ||= createComfortUi({
@@ -543,7 +520,7 @@ function renderBeaconTravel() {
   if (empty) empty.hidden = count > 0;
 }
 
-const COURSE_GROUPS = [['ring', '🛩️ Vòng trên trời'], ['buoy', '🚤 Đường biển'], ['speed', '📸 Bắn tốc độ'], ['jump', '🚀 Nhảy xa'], ['drift', '🌀 Vòng drift'], ['course', '🏁 Đua một vòng']];
+const COURSE_GROUPS = [['ring', '🛩️ Vòng trên trời'], ['buoy', '🚤 Đường biển'], ['speed', '📸 Bắn tốc độ'], ['jump', '🚀 Nhảy xa'], ['drift', '🌀 Vòng drift'], ['course', '🏁 Đua một vòng'], ['aim', '🎯 Hội chợ']];
 
 /** V_77: the star challenges on the map screen, folded by kind (V_82): a tap pins the start. */
 function renderCourses() {
@@ -946,11 +923,9 @@ let currentNearDoor = null;
 let currentNearKiosk = null;
 let currentNearRide = null;
 let currentNearFishingSpot = null;
-let currentNearCritter = null;
-let currentNearFireworkStand = false;
-let currentNearBeacon = null;
 let currentFishingPhase = 'idle';
 let currentActiveRide = null;
+let actRun = null; // what a tap on the touch action button does now
 let inInteriorRoom = false;
 let currentStreetEvent = null;
 let currentActiveToy = 'confetti';
@@ -1227,9 +1202,6 @@ function update3dHud(h) {
   currentNearKiosk = h.nearKiosk || null;
   currentNearRide = h.nearRide || null;
   currentNearFishingSpot = h.nearFishingSpot || null;
-  currentNearCritter = h.nearCritter || null;
-  currentNearFireworkStand = Boolean(h.nearFireworkStand);
-  currentNearBeacon = h.nearBeacon || null;
   currentFishingPhase = h.fishing?.phase || 'idle';
   currentActiveRide = h.activeRide || null;
   inInteriorRoom = !!h.activeInterior;
@@ -1392,58 +1364,65 @@ function update3dHud(h) {
 
   const actBtn = $('w3d-touch-act');
   if (actBtn) {
+    const showAct = (run) => { actBtn.hidden = false; actRun = run; };
     actBtn.classList.toggle('bite', currentFishingPhase === 'bite');
     if (isFishing) {
-      actBtn.hidden = false;
+      showAct(() => world3d.reelFishing());
       setGlyph(actBtn, 'hook');
       actBtn.setAttribute('aria-label', currentFishingPhase === 'bite' ? 'Giật cần câu ngay' : 'Kéo cần câu');
     } else if (currentRoomSeated) {
-      actBtn.hidden = false;
+      showAct(() => world3d.roomAction());
       setGlyph(actBtn, 'stand');
       actBtn.setAttribute('aria-label', 'Đứng dậy');
     } else if (inInteriorRoom && currentNearRoomSpot) {
-      actBtn.hidden = false;
+      showAct(() => world3d.roomAction());
       setGlyph(actBtn, roomSpotGlyph(currentNearRoomSpot));
       actBtn.setAttribute('aria-label', currentNearRoomSpot.label);
     } else if (currentActiveRide) {
-      actBtn.hidden = false;
+      showAct(() => world3d.exitScenicRide());
       setGlyph(actBtn, 'exit');
       actBtn.setAttribute('aria-label', 'Xuống khỏi công trình');
+    } else if (onFoot && h.range) { // V_101
+      showAct(() => world3d.range.act());
+      const plays = h.range === 'on';
+      setGlyph(actBtn, plays ? 'exit' : 'hand');
+      actBtn.setAttribute('aria-label', plays ? 'Nghỉ bắn' : 'Chơi bắn lon');
     } else if (onFoot && h.festival) { // V_96
-      actBtn.hidden = false;
+      showAct(() => world3d.festival.act());
       const sings = h.festival === 'choir';
       setGlyph(actBtn, sings ? 'hand' : 'gift');
       actBtn.setAttribute('aria-label', sings ? 'Chỉ huy ca đoàn mèo' : 'Nói chuyện với ông già Noel');
     } else if (onFoot && h.buffalo && (h.buffalo.off || !h.nearCar)) {
-      actBtn.hidden = false;
+      showAct(() => world3d.animals.act());
       setGlyph(actBtn, h.buffalo.off ? 'exit' : 'buffalo');
       actBtn.setAttribute('aria-label', h.buffalo.off ? 'Xuống lưng trâu' : 'Cưỡi trâu');
     } else if (onFoot && h.nearRide) {
-      actBtn.hidden = false;
+      showAct(() => world3d.boardScenicRide(currentNearRide.id));
       setGlyph(actBtn, 'ride');
       actBtn.setAttribute('aria-label', `Lên ${h.nearRide.name || 'công trình ngắm cảnh'}`);
     } else if (onFoot && h.nearFishingSpot) {
-      actBtn.hidden = false;
+      showAct(() => world3d.startFishing(currentNearFishingSpot));
       setGlyph(actBtn, 'hook');
       actBtn.setAttribute('aria-label', `Câu cá tại ${h.nearFishingSpot.name || 'bờ nước'}`);
     } else if (onFoot && h.nearCritter) {
-      actBtn.hidden = false;
+      showAct(() => world3d.catchNearbyCritter());
       setGlyph(actBtn, 'net');
       actBtn.setAttribute('aria-label', `Bắt ${h.nearCritter.name || 'sinh vật'}`);
     } else if (onFoot && h.nearFireworkStand) {
-      actBtn.hidden = false;
+      showAct(() => world3d.launchFireworks());
       setGlyph(actBtn, 'burst');
       actBtn.setAttribute('aria-label', 'Bắn pháo hoa bãi biển');
     } else if (onFoot && h.nearBeacon) {
-      actBtn.hidden = false;
+      showAct(() => world3d.activateNearbyBeacon());
       setGlyph(actBtn, 'star');
       actBtn.setAttribute('aria-label', h.nearBeacon.unlocked ? `Trụ ${h.nearBeacon.name} đã kích hoạt` : `Kích hoạt Trụ ${h.nearBeacon.name}`);
     } else if (onFoot && currentNearRoomSpot) {
-      actBtn.hidden = false;
+      showAct(() => world3d.roomAction());
       setGlyph(actBtn, roomSpotGlyph(currentNearRoomSpot));
       actBtn.setAttribute('aria-label', currentNearRoomSpot.label);
     } else {
       actBtn.hidden = true;
+      actRun = null;
     }
   }
 
@@ -1548,6 +1527,10 @@ function update3dHud(h) {
     prompt.textContent = touchWords
       ? `🚗 Chạm 🚗 để lái ${nearCarLabel}`
       : `🚗 Bấm F để lái ${nearCarLabel}`;
+  } else if (h.range) {
+    prompt.hidden = world3d.range.st?.t > 5; // on an upright phone it lies over the lowest shelf
+    if (h.range === 'on') setText(prompt, touchWords ? '🎯 Kéo để ngắm, chạm nút súng để bắn. Chạm 🚪 để nghỉ' : '🎯 Chuột trái để bắn. Bấm F để nghỉ');
+    else setText(prompt, touchWords ? '🎯 Chạm ✋ để chơi bắn lon' : '🎯 Bấm F để chơi bắn lon');
   } else if (h.festival) {
     prompt.hidden = false;
     if (h.festival === 'choir') setText(prompt, touchWords ? '🎶 Chạm ✋ để chỉ huy ca đoàn mèo' : '🎶 Bấm F để chỉ huy ca đoàn mèo');
@@ -1847,10 +1830,11 @@ function renderCombatHud(c) {
   }
   const atk = $('w3d-touch-attack');
   if (atk) {
-    setGlyph(atk, ATTACK_GLYPH[c.mode] || 'fire');
+    const fair = world3d?.range?.on; // V_101: the cork gun of the stall
+    setGlyph(atk, fair ? 'fire' : ATTACK_GLYPH[c.mode] || 'fire');
     // V_28: empty hands cannot attack, so the button says so and dims instead of promising a hit.
-    atk.setAttribute('aria-label', c.empty ? 'Không cầm vũ khí' : `Tấn công bằng ${c.weaponName}`);
-    atk.setAttribute('aria-disabled', String(Boolean(c.empty)));
+    atk.setAttribute('aria-label', fair ? 'Bắn' : c.empty ? 'Không cầm vũ khí' : `Tấn công bằng ${c.weaponName}`);
+    atk.setAttribute('aria-disabled', String(Boolean(c.empty && !fair)));
   }
   const sc = $('w3d-touch-scope');
   if (sc) {

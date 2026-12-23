@@ -24,7 +24,7 @@ const BY_STARS = ['#ffffff', '#e0a070', '#dfe8f0', '#ffd23f'];
 const GATE = '#ff944d';
 const BADGE_M = 110; // a badge shows within this distance
 const LAPS = CHALLENGES.filter((c) => c.kind === 'course');
-const SPOTS = CHALLENGES.filter((c) => !c.gates);
+const SPOTS = CHALLENGES.filter((c) => !c.gates && KINDS[c.kind].vehicles.length); // the stall (V_101) has its own sign
 const LEVEL_COLOR = ['#fff8ec', '#4df5ff', '#ff944d'];
 
 /** An arch over the road: two posts and a board. White: the instance colours it by its stars. */

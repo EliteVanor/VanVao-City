@@ -44,7 +44,7 @@ Một hòn đảo ven biển: **16 quận**, **200 tòa nhà**, biển, núi, đ
 - 🚕 **Ca taxi.** Không cần mở khóa. Khách say xe, trễ giờ hay mê drift chấm 1–5★ theo cách bạn lái, 5★ được tip thêm 80%. Bỏ xe ở đâu cũng được: bấm `J` là xe tới bên đường.
 - 🚌 **Xe buýt.** 10 trạm, từ Sài Gòn lên tới Phố Đêm rồi vòng về. Lên xe miễn phí, ngồi ngắm phố. Tới trạm thì xin bác tài cho lái: đón khách, trả khách, lái êm được thưởng.
 - 🐃 **Đồng quê.** Cưỡi trâu đi dạo bên ruộng lúa, dừng xe nhường đường cho đàn vịt, và coi chừng con khỉ mê nón đẹp.
-- ⭐ **Thử thách 3 sao.** 4 vòng nhẫn trên trời cho trực thăng và máy bay, 4 vòng phao trên biển cho thuyền, có vòng lách giữa các hòn đá Hạ Long. Dưới đường có 5 cổng bắn tốc độ, 4 cú nhảy xa, 4 vòng drift và 3 vòng đua có xe ma. Tổng cộng 72 sao. Mở MeoOS > Map, chạm một thử thách để ghim điểm bắt đầu.
+- ⭐ **Thử thách 3 sao.** 4 vòng nhẫn trên trời cho trực thăng và máy bay, 4 vòng phao trên biển cho thuyền, có vòng lách giữa các hòn đá Hạ Long. Dưới đường có 5 cổng bắn tốc độ, 4 cú nhảy xa, 4 vòng drift và 3 vòng đua có xe ma. Thêm quầy 🎯 bắn lon hội chợ ngay gần chỗ bắt đầu: 40 giây, súng nút bần, đừng bắn bé mèo. Tổng cộng 75 sao. Mở MeoOS > Map, chạm một thử thách để ghim điểm bắt đầu.
 - 🗓️ **Ba việc mỗi tuần.** Thứ Hai có ba mục tiêu mới, ai cũng giống nhau, xem trong Sổ Tay. Mỗi việc 💵 300, xong cả ba thêm 💵 700.
 - 🎤 **Karaoke.** Cầm mic ở quán Karaoke Đèn Lồng hay phòng karaoke nào cũng được: 3 bài tự viết, 2 mức, bấm đúng nhịp thì mèo hát thành giai điệu.
 - 🪧 **30 bảng gỗ mặt mèo.** Nấp trong hẻm, trên nóc nhà và ngoài cầu gỗ. Chạy hay phóng xe xuyên qua là vỡ, mỗi bảng 💵 50. Bản đồ chỉ đánh dấu bảng ở khu bạn đã ghé.
@@ -56,7 +56,7 @@ Một hòn đảo ven biển: **16 quận**, **200 tòa nhà**, biển, núi, đ
 - 🛋️ **Dễ chơi cho mọi người.** Lần đầu vào có 5 bước chỉ đường, làm xong là có tiền. MeoOS > Đài > Dễ chịu: chữ và nút to tới 130%, tay trái, bớt rung, tự nhấn ga, chữ thay cho tiếng động, và **Chơi yên bình** (không cảnh sát, không mất máu).
 - 🚨 **Ca trực cứu hộ.** Lấy xe cứu hỏa, xe cấp cứu hay xe cảnh sát ở trạm rồi bấm còi: 3 cuộc gọi, dập lửa, chở bệnh nhân, rượt tên giật túi. Còi hú thì xe trước mặt tấp vào nhường đường.
 - 🎄 **Noel ở Sài Gòn.** Từ 15/12 tới 1/1, Nhà thờ Đức Bà có cây thông 15 m, hang đá giấy, tuyết bọt xà phòng và ông già Noel. Thả dù lấy 16 món quà trên mái, chạy xe máy giao 8 món cho kịp giờ, chọi tuyết, chỉ huy ca đoàn mèo hát ba bài, nửa đêm xem pháo hoa. Muốn chơi quanh năm: MeoOS > Đài > Dễ chịu > Lễ hội.
-- 🏅 **Sổ Tay Thành Phố.** 82 mục tiêu (222 nấc) từ lái xe, câu cá tới quậy phá: xong nấc nào nhận tiền nấc đó, đủ bộ là có danh hiệu để đeo và ký lên ảnh MeoGram.
+- 🏅 **Sổ Tay Thành Phố.** 84 mục tiêu (228 nấc) từ lái xe, câu cá tới quậy phá: xong nấc nào nhận tiền nấc đó, đủ bộ là có danh hiệu để đeo và ký lên ảnh MeoGram.
 - 📷 **Album ảnh.** 25 tấm phải chụp cho bằng được: 14 nơi nổi tiếng và 11 khoảnh khắc (cầu vồng, tia sét, mèo vàng, xe cháy...). Khung ngắm báo khi đúng góc, chụp xong nhận tiền.
 - ☔ **Phố có chuyện để nói.** Người đi đường bàn về thời tiết, giờ giấc, khu phố và cả bạn. Trời mưa thì ai có dù bung dù, ai quên thì chạy.
 - 🍃 **Nhạc và thời tiết.** 4 đài nhạc tổng hợp 100% bằng WebAudio, đổi bản phối theo ngày, hoàng hôn, đêm, mưa. 6 kiểu thời tiết, kể cả bão có sấm sét. Tạnh mưa là cầu vồng.

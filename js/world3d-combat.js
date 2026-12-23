@@ -266,7 +266,7 @@ export class Combat {
 
   get blocked() {
     const w = this.w;
-    return Boolean(this.dead || w.activeDoorBuilding || w.inCar || w.ridingCar || w.ridingPeerId || w.photoMode || w.activeRide || w.cinemaOpen);
+    return Boolean(this.dead || w.activeDoorBuilding || w.inCar || w.ridingCar || w.ridingPeerId || w.photoMode || w.activeRide || w.cinemaOpen || w.range?.on);
   }
 
   /** V_51: a weapon in hand on foot, not scoped (the crosshair shows, the camera goes over the shoulder). */
@@ -409,7 +409,7 @@ export class Combat {
   // ---- input ----
 
   setTrigger(on) {
-    if (on && !this.trigger) this.edge = true;
+    if (on && !this.trigger) { if (this.w.range?.on) this.w.range.fire(); else this.edge = true; } // V_101
     this.trigger = Boolean(on);
     if (!on) this.edge = false;
   }
@@ -1686,17 +1686,18 @@ export class Combat {
     if (this.crosshair) {
       // V_51: centre crosshair while a weapon is in hand on foot (the scope draws its own).
       const w = this.w;
-      const show = !C.handsEmpty(this.lo) && !this.blocked && !this.scoped && Boolean(w.running ?? true);
+      const fair = w.range?.on ? w.range : null; // V_101: the cork gun borrows it
+      const show = (fair || (!C.handsEmpty(this.lo) && !this.blocked && !this.scoped)) && Boolean(w.running ?? true);
       if (this.crosshair.hidden === show) {
         this.crosshair.hidden = !show;
         this.crosshair.parentElement?.classList.toggle('w3d-armed', show);
       }
-      const on = show && this.onCrosshair && Boolean(this.aimTarget);
+      const on = show && (fair ? fair.over : this.onCrosshair && Boolean(this.aimTarget));
       if (this.crosshair.classList.contains('on') !== on) this.crosshair.classList.toggle('on', on);
       const head = on && this.aimHead; // V_54: gold on a head
       if (this.crosshair.classList.contains('head') !== head) this.crosshair.classList.toggle('head', head);
       // V_100: a hit turns the four lines into an X for a moment, a shot opens them.
-      const mark = this.hitMarkT > 0 ? this.hitWas : '';
+      const mark = fair ? fair.mark : this.hitMarkT > 0 ? this.hitWas : '';
       if (mark !== this._markShown) { this._markShown = mark; this.crosshair.dataset.mark = mark; }
       const open = kickOpen(w._kick || 0);
       if (open !== this._openShown) { this._openShown = open; this.crosshair.style.setProperty('--open', `${open}px`); }

@@ -171,7 +171,7 @@ test('boost and nitro do not add up, and a boat gets no push', () => {
 
 test('every road star can be earned with a stock car, and plain driving misses the third one on ten of them', () => {
   let hard = 0;
-  for (const c of C.CHALLENGES.filter((q) => !q.gates)) {
+  for (const c of C.CHALLENGES.filter((q) => !q.gates && q.kind !== 'aim')) {
     const low = C.KINDS[c.kind].low;
     let easy; let plain; let full;
     const best = (list) => (low ? Math.min(...list) : Math.max(...list));
@@ -201,11 +201,11 @@ test('every road star can be earned with a stock car, and plain driving misses t
   assert.ok(hard >= 10, `${hard} third stars need the boost or nitro`);
 });
 
-test('the table: 16 on the road, 24 in all, and every district without a course has one', () => {
-  const road = C.CHALLENGES.filter((c) => !c.gates);
+test('the table: 16 on the road, 25 in all, and every district without a course has one', () => {
+  const road = C.CHALLENGES.filter((c) => !c.gates && c.kind !== 'aim');
   assert.equal(road.length, 16);
-  assert.equal(C.STAR_MAX, 72);
-  assert.equal(C.CHALLENGE_BY_ID.size, 24);
+  assert.equal(C.STAR_MAX, 75); // V_101: and the stall of the fair
+  assert.equal(C.CHALLENGE_BY_ID.size, 25);
   for (const c of road) {
     const [a, b, d] = c.goals;
     assert.ok(C.KINDS[c.kind].low ? a > b && b > d : a < b && b < d, c.id);
