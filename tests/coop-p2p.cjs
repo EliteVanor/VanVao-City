@@ -243,6 +243,8 @@ const init = () => {
   await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); if (w.inCar) w.toggleVehicle(); w.player.x = 4; w.player.z = 40; w.player.y = 0; });
   await guest.waitForFunction(() => { const w = window.__punchFace.getWorld3D(); return w.npcs.filter((n) => n.net && w.elapsed - n.net.at < 1.2).length > 10; }, null, { timeout: 30000 });
   const guestId = await guest.evaluate(() => window.__punchFace.getWorld3D().mp.myId);
+  // The host must see the guest there first: an NPC drops a foe who is more than 60 m away.
+  await host.waitForFunction((id) => { const r = window.__punchFace.getWorld3D().remotePlayers.get(id); return r && Math.hypot(r.x - 4, r.z - 40) < 5; }, guestId, { timeout: 30000 });
   const npc57 = await guest.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
     // V_60: a sidewalk walker (the keeper brings walkers back anywhere far away; a stall worker only at its own spot).
@@ -254,7 +256,7 @@ const init = () => {
   const [nh, ng] = await Promise.all([npcPos(host, npc57), npcPos(guest, npc57)]);
   v57.gap = Math.hypot(nh.x - ng.x, nh.z - ng.z);
   await guest.evaluate((i) => { const w = window.__punchFace.getWorld3D(); w.combat._hitNpc(w.npcs[i], 5, w.combat.logic.WEAPON_BY_ID['pocket-pistol'], 0); }, npc57);
-  v57.hit = await host.waitForFunction((i) => { const n = window.__punchFace.getWorld3D().npcs[i]; return n.cs.f.hp < n.cs.f.maxHp; }, npc57, { timeout: 30000 }).then(() => host.evaluate((i) => ({ foe: window.__punchFace.getWorld3D().npcs[i].cs.foeId }), npc57), () => null);
+  v57.hit = await host.waitForFunction((i) => { const n = window.__punchFace.getWorld3D().npcs[i]; return n.cs.f.hp < n.cs.f.maxHp && { foe: n.cs.foeId }; }, npc57, { timeout: 30000 }).then((h) => h.jsonValue(), () => null);
   await guest.evaluate((i) => { const w = window.__punchFace.getWorld3D(); w.combat._hitNpc(w.npcs[i], 9999, w.combat.logic.WEAPON_BY_ID['pocket-pistol'], 0); }, npc57);
   await host.waitForFunction((i) => window.__punchFace.getWorld3D().npcs[i].dead, npc57, { timeout: 30000 });
   await guest.waitForFunction((i) => window.__punchFace.getWorld3D().npcs[i].dead, npc57, { timeout: 30000 });
