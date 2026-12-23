@@ -2,6 +2,30 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Round 11 (Dec 23 2026): V_100 laptop controls, V_101 the shooting stall
+
+**Built, V_100**
+
+- **Keys:** one table for every key (`js/keys-logic.js`). Every key can be changed, two actions never share one, changed keys survive a reload. B opens the card: a keyboard picture, what a key does on foot, driving, flying and swimming, the mouse and touchpad row, the settings.
+- **Mouse and touchpad:** a mouse speed setting, no jump when the pointer is caught, a two-finger zoom with a speed limit (a flick stops at first person), slower look through a scope, arrow keys can turn the view.
+- **Shots:** the picture kicks and the crosshair opens, the aim never moves. The crosshair marks a hit. Target help on a controller only.
+- **Screen:** full screen on L, HUD sizes for 1440p and 4K. A 4K screen at 100% drew 4.7 million pixels, now 2.5.
+- The browser's own shortcuts press no game keys. A Vietnamese typing tool that eats W gets one hint.
+
+**Built, V_101**
+
+- A fair stall 28 m from the start: 40 seconds, a cork gun, three shelves. Cans 10, sliding fish 20, a gold star 40, a kitten that costs 20. Five hits in a row count double, ten triple.
+- The same trigger for mouse, touch and controller. Targets are wider for thumbs. 3 stars (75 in the city now), 2 goals (84 in 228 steps).
+- Star goals come from played games: 41 games each for a slow, a normal and a quick hand give 1, 2 and 3 stars.
+
+**Found on the way: a phone button that did nothing.** The action button showed for Santa (V_96), the cat choir (V_99) and the buffalo (V_81), but a tap did nothing: how it looked and what it did were two lists. Now one call (`showAct`) sets both, a unit test keeps it so, and e2e taps it with a thumb.
+
+**Not from the plan:** the plan said H for the key card and F for full screen. H is the horn and F the action key, so they are B and L.
+
+**Measured:** speed runs are still going, the numbers follow.
+
+**Not checked:** a real laptop, touchpad, Mac or controller, a real Vietnamese typing tool, a person playing the stall.
+
 ## Round 10, second half (Dec 23 2026): V_99, the cat choir
 
 Round 10 ended early, so it took the last open item of "If time is left", while it is still Christmas.
