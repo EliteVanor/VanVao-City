@@ -4,12 +4,12 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {
   RANGE, STALL, TARGETS, aimAt, leftS, shootRange, stallSolids, standing, startRange, stepRange, toStall, toWorld, turnIn,
-} from './world3d-range-logic.js?v=100';
-import { CHALLENGE_BY_ID } from './world3d-challenge-logic.js?v=100';
-import { INK_LINE_MAT, getKitMat, getSignMat } from './world3d-art.js?v=100';
-import { freezeStatic } from './world3d-batch.js?v=100';
-import { mergePieces } from './world3d-kit.js?v=100';
-import * as audio from './audio.js?v=100';
+} from './world3d-range-logic.js?v=101';
+import { CHALLENGE_BY_ID } from './world3d-challenge-logic.js?v=101';
+import { INK_LINE_MAT, getKitMat, getSignMat } from './world3d-art.js?v=101';
+import { freezeStatic } from './world3d-batch.js?v=101';
+import { mergePieces } from './world3d-kit.js?v=101';
+import * as audio from './audio.js?v=101';
 
 const RED = '#e2414d';
 const CREAM = '#fff3dc';

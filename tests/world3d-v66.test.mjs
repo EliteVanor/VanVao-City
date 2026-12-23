@@ -3,13 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   WORLD, BUILDINGS, getDistrictAt, isWaterPoint, resolveBuildingCollisions, hasForbiddenNpcPrefix,
-} from '../js/world3d-logic.js?v=100';
+} from '../js/world3d-logic.js?v=101';
 import {
   VIETNAM_WALL_COLLIDERS, VIETNAM_PRECINCTS, VIETNAM_BUILDING_SPECS, VIETNAM_PRECINCT_NPCS,
   resolveVietnamCollisions,
-} from '../js/world3d-vietnam-logic.js?v=100';
-import { NPC_JOBS, doorPoint, roadSegments } from '../js/world3d-city-logic.js?v=100';
-import { PIGEON_PLAZAS, planPigeons } from '../js/world3d-streetlife-logic.js?v=100';
+} from '../js/world3d-vietnam-logic.js?v=101';
+import { NPC_JOBS, doorPoint, roadSegments } from '../js/world3d-city-logic.js?v=101';
+import { PIGEON_PLAZAS, planPigeons } from '../js/world3d-streetlife-logic.js?v=101';
 
 const aabbOverlap = (aMinX, aMaxX, aMinZ, aMaxZ, bMinX, bMaxX, bMinZ, bMaxZ) =>
   aMaxX > bMinX && aMinX < bMaxX && aMaxZ > bMinZ && aMinZ < bMaxZ;
