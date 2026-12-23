@@ -836,6 +836,16 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     const glow = Math.round(w.cityBatch.paints.texture.image.data[row.i * 8 + 3] * 1000); row.m.opacity = was;
     return { most: Math.max(...draws), glow, parts: w.cityBatch.count > 5000, opening: document.getElementById('w3d-opening').hidden };
   });
+  // V_96: a win costs one draw per burst of confetti (it was 30).
+  const burst96 = await page.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    const at = { x: w.player.x + Math.sin(w.cameraYaw + Math.PI) * 6, y: 1.5, z: w.player.z + Math.cos(w.cameraYaw + Math.PI) * 6 };
+    const count = () => { const due = w.view.shadows; w.view.shadows = () => {}; w._draw(w.camera); w.view.shadows = due; return w.renderer.info.render.calls; };
+    const before = count(); const had = w.confettiBursts.length;
+    for (let i = had; i < 10; i++) w.fireConfetti(at, false);
+    return { more: count() - before, bursts: w.confettiBursts.length };
+  });
+  assert.ok(burst96.bursts === 10 && burst96.more <= 10, `v96: confetti: ${JSON.stringify(burst96)}`);
   assert.ok(batch87.most <= 300, `v87: at most 300 draws in any direction (${batch87.most})`);
   assert.deepEqual({ ...batch87, most: 0 }, { most: 0, glow: 123, parts: true, opening: true }, 'v87: the city batch');
   // V_89: a turn of the view shows at once, a scrape keeps the car rolling, the body moves, and the camera stays out of walls.

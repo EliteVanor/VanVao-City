@@ -5069,23 +5069,67 @@ export function buildBriefcase3D() {
   return group;
 }
 
+const _bit = new THREE.Object3D();
+const _bitColor = new THREE.Color();
+
+/**
+ * V_96: `inits.length` flying bits in one draw (they were a mesh each: a burst cost 30 draws, ten bursts 300).
+ * `inits`: { vx, vy, vz, rx, ry, rz }. The bits fall, stop at `floor` and turn.
+ */
+function flyingBits(geo, mat, colors, inits, { from, floor, gravity }) {
+  const mesh = new THREE.InstancedMesh(geo, mat, inits.length);
+  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 3, 0), 18); // as far as they can fly
+  inits.forEach((_, i) => mesh.setColorAt(i, _bitColor.set(colors[i % colors.length])));
+  const now = inits.map(() => ({ x: 0, y: 0, z: 0, vy: 0, rx: 0, ry: 0, rz: 0 }));
+  const write = (scale) => {
+    for (let i = 0; i < now.length; i++) {
+      const b = now[i];
+      _bit.position.set(b.x, b.y, b.z);
+      _bit.rotation.set(b.rx, b.ry, b.rz);
+      _bit.scale.setScalar(scale);
+      _bit.updateMatrix();
+      mesh.setMatrixAt(i, _bit.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  const reset = () => {
+    for (let i = 0; i < now.length; i++) {
+      const b = now[i];
+      b.x = b.z = b.rx = b.ry = b.rz = 0;
+      b.y = from;
+      b.vy = inits[i].vy;
+    }
+    write(1);
+  };
+  const step = (dt, scale = 1) => {
+    for (let i = 0; i < now.length; i++) {
+      const b = now[i];
+      const v = inits[i];
+      b.vy -= gravity * dt;
+      b.x += v.vx * dt;
+      b.y = Math.max(floor, b.y + b.vy * dt);
+      b.z += v.vz * dt;
+      b.rx += (v.rx || 0) * dt;
+      b.ry += (v.ry || 0) * dt;
+      b.rz += (v.rz || 0) * dt;
+    }
+    write(scale);
+  };
+  reset();
+  return { mesh, reset, step };
+}
+
 /**
  * Lightweight multi-colored confetti celebration burst group!
  * Call `burst.reset()` to re-trigger and `burst.update(dt)` each frame.
  */
 export function buildConfettiBurst3D() {
   const group = new THREE.Group();
-  const colors = ['#ff4fd8', '#ffe14d', '#4df5ff', '#7cff6b', '#ff5d73', '#b892ff'];
-  const geo = getPlaneGeo(0.28, 0.18);
-  const pieces = [];
   const rand = seededRand(909);
-
-  for (let i = 0; i < 30; i++) {
-    const mat = getBasicMat(colors[i % colors.length], { side: THREE.DoubleSide });
-    const p = new THREE.Mesh(geo, mat);
+  const inits = Array.from({ length: 30 }, (_, i) => {
     const angle = (i / 30) * Math.PI * 2 + rand() * 0.4;
     const spd = 2.8 + rand() * 4.4;
-    p.userData.init = {
+    return {
       vx: Math.cos(angle) * spd,
       vy: 5.5 + rand() * 5.0,
       vz: Math.sin(angle) * spd,
@@ -5093,44 +5137,20 @@ export function buildConfettiBurst3D() {
       ry: (rand() - 0.5) * 14,
       rz: (rand() - 0.5) * 14,
     };
-    p.userData.vel = { ...p.userData.init };
-    p.position.set(0, 0.8, 0);
-    group.add(p);
-    pieces.push(p);
-  }
+  });
+  const bits = flyingBits(getPlaneGeo(0.28, 0.18), getBasicMat('#ffffff', { side: THREE.DoubleSide }),
+    ['#ff4fd8', '#ffe14d', '#4df5ff', '#7cff6b', '#ff5d73', '#b892ff'], inits, { from: 0.8, floor: 0.05, gravity: 13.5 });
+  group.add(bits.mesh);
 
   let age = 0;
-  const reset = () => {
-    age = 0;
-    group.visible = true;
-    for (const p of pieces) {
-      p.position.set(0, 0.8, 0);
-      p.rotation.set(0, 0, 0);
-      Object.assign(p.userData.vel, p.userData.init);
-    }
-  };
-
-  const update = (dt = 0.016) => {
+  group.reset = () => { age = 0; group.visible = true; bits.reset(); };
+  group.update = (dt = 0.016) => {
     const step = Math.min(dt, 0.05);
     age += step;
-    for (const p of pieces) {
-      const v = p.userData.vel;
-      v.vy -= 13.5 * step;
-      p.position.x += v.vx * step;
-      p.position.y = Math.max(0.05, p.position.y + v.vy * step);
-      p.position.z += v.vz * step;
-      p.rotation.x += v.rx * step;
-      p.rotation.y += v.ry * step;
-      p.rotation.z += v.rz * step;
-    }
+    bits.step(step);
     if (age > 2.4) group.visible = false;
     return age <= 2.4;
   };
-
-  group.group = group;
-  group.pieces = pieces;
-  group.reset = reset;
-  group.update = update;
   return group;
 }
 
@@ -5631,75 +5651,45 @@ export function buildWaterBalloon3D(color = '#4df5ff') {
  */
 export function buildSplashBurst3D() {
   const group = new THREE.Group();
-  const dropCols = ['#4df5ff', '#9beeff', '#ff7eb6', '#ffffff'];
-  const dropGeo = getSphereGeo(0.14, 7, 5);
-  const drops = [];
   const rand = seededRand(404);
-
-  const ringMat = new THREE.MeshBasicMaterial({
+  const ring = new THREE.Mesh(getRingGeo(0.45, 0.85, 20), new THREE.MeshBasicMaterial({
     color: '#4df5ff',
     transparent: true,
     opacity: 0.85,
     side: THREE.DoubleSide,
     depthWrite: false,
-  });
-  const ring = new THREE.Mesh(getRingGeo(0.45, 0.85, 20), ringMat);
+  }));
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.1;
   group.add(ring);
 
-  for (let i = 0; i < 18; i++) {
-    const d = new THREE.Mesh(dropGeo, getBasicMat(dropCols[i % dropCols.length]));
+  const inits = Array.from({ length: 18 }, (_, i) => {
     const a = (i / 18) * Math.PI * 2 + rand() * 0.35;
     const spd = 2.6 + rand() * 3.8;
-    d.userData.init = {
-      vx: Math.cos(a) * spd,
-      vy: 3.4 + rand() * 3.8,
-      vz: Math.sin(a) * spd,
-    };
-    d.userData.vel = { ...d.userData.init };
-    d.position.set(0, 0.35, 0);
-    group.add(d);
-    drops.push(d);
-  }
+    return { vx: Math.cos(a) * spd, vy: 3.4 + rand() * 3.8, vz: Math.sin(a) * spd };
+  });
+  const drops = flyingBits(getSphereGeo(0.14, 7, 5), getBasicMat('#ffffff'),
+    ['#4df5ff', '#9beeff', '#ff7eb6', '#ffffff'], inits, { from: 0.35, floor: 0.06, gravity: 14 });
+  group.add(drops.mesh);
 
   let age = 0;
-  const reset = () => {
+  group.reset = () => {
     age = 0;
     group.visible = true;
     ring.scale.setScalar(0.5);
     ring.material.opacity = 0.85;
-    for (const d of drops) {
-      d.position.set(0, 0.35, 0);
-      d.scale.setScalar(1);
-      Object.assign(d.userData.vel, d.userData.init);
-    }
+    drops.reset();
   };
-
-  const update = (dt = 0.016) => {
+  group.update = (dt = 0.016) => {
     const step = Math.min(dt, 0.05);
     age += step;
     const tNorm = Math.min(1, age / 0.95);
     ring.scale.setScalar(0.5 + tNorm * 3.4);
     ring.material.opacity = Math.max(0, 0.85 * (1 - tNorm));
-
-    for (const d of drops) {
-      const v = d.userData.vel;
-      v.vy -= 14.0 * step;
-      d.position.x += v.vx * step;
-      d.position.y = Math.max(0.06, d.position.y + v.vy * step);
-      d.position.z += v.vz * step;
-      d.scale.setScalar(Math.max(0.08, 1 - tNorm * 0.85));
-    }
+    drops.step(step, Math.max(0.08, 1 - tNorm * 0.85));
     if (age > 0.95) group.visible = false;
     return age <= 0.95;
   };
-
-  group.group = group;
-  group.ring = ring;
-  group.drops = drops;
-  group.reset = reset;
-  group.update = update;
   return group;
 }
 

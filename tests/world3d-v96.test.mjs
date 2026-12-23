@@ -14,6 +14,7 @@ import { GOALS, STATS } from '../js/world3d-progress-logic.js?v=96';
 import { talkTopics } from '../js/world3d-talk-logic.js?v=96';
 import { ALLOWED_ACCESSORIES } from '../js/world3d-mp-logic.js?v=96';
 import { mergePieces } from '../js/world3d-kit.js?v=96';
+import { buildConfettiBurst3D, buildSplashBurst3D } from '../js/world3d-art.js?v=96';
 import { onePass } from '../js/world3d-shade.js?v=96';
 import { CityMesh } from '../js/world3d-city-batch.js?v=96';
 
@@ -169,4 +170,28 @@ test('see-through sheets are drawn in one pass, whatever a material asks for', (
     assert.equal(m.forceSinglePass, true);
   }
   assert.match(readFileSync(new URL('../vendor/three.module.min.js', import.meta.url), 'utf8'), /!1===\w+\.forceSinglePass/, 'three.js still asks for it by this name');
+});
+
+test('a burst of confetti is one draw and a splash is two, and the bits fly as far as the size ball says', () => {
+  for (const [build, most, floor] of [[buildConfettiBurst3D, 1, 0.05], [buildSplashBurst3D, 2, 0.06]]) {
+    const g = build();
+    const meshes = [];
+    g.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    assert.ok(meshes.length <= most);
+    const bits = meshes.find((o) => o.isInstancedMesh);
+    const at = new THREE.Vector3();
+    const m = new THREE.Matrix4();
+    const where = (i) => { bits.getMatrixAt(i, m); return at.setFromMatrixPosition(m).clone(); };
+    g.reset();
+    const start = where(3);
+    let far = 0;
+    for (let t = 0; t < 2.4; t += 1 / 30) {
+      g.update(1 / 30);
+      for (let i = 0; i < bits.count; i++) { far = Math.max(far, where(i).distanceTo(bits.boundingSphere.center)); assert.ok(at.y >= floor - 1e-6); }
+    }
+    assert.ok(far > 3 && far < bits.boundingSphere.radius, `${far}`);
+    assert.equal(g.visible, false, 'over');
+    g.reset();
+    assert.ok(where(3).distanceTo(start) < 1e-6 && g.visible, 'and again');
+  }
 });

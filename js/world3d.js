@@ -213,6 +213,7 @@ const WARM_STAND_INS = [
 function disposeTransientGroup(obj) {
   if (!obj) return;
   obj.traverse((child) => {
+    if (child.isInstancedMesh) child.dispose(); // V_96: the places and colours of a burst's bits
     if (child.geometry && !child.geometry.userData?.shared) {
       child.geometry.dispose();
     }
