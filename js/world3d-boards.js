@@ -1,10 +1,11 @@
 // V_83: the smash boards in the world. Rules and places: world3d-boards-logic.js. One draw for all of them.
 import * as THREE from '../vendor/three.module.min.js';
-import { BOARDS, boardCash, cleanBoards, placeBoards, smashed } from './world3d-boards-logic.js?v=116';
-import { DISTRICTS, PLATFORMS, ROOF_PLATFORMS, earnCash, getGroundHeight } from './world3d-logic.js?v=116';
-import { mergeParts } from './world3d-challenges.js?v=116';
-import { loadJSON, saveJSON } from './storage.js?v=116';
-import * as audio from './audio.js?v=116';
+import { NearInstances } from './world3d-near.js?v=117';
+import { BOARDS, boardCash, cleanBoards, placeBoards, smashed } from './world3d-boards-logic.js?v=117';
+import { DISTRICTS, PLATFORMS, ROOF_PLATFORMS, earnCash, getGroundHeight } from './world3d-logic.js?v=117';
+import { mergeParts } from './world3d-challenges.js?v=117';
+import { loadJSON, saveJSON } from './storage.js?v=117';
+import * as audio from './audio.js?v=117';
 
 const SEE_M = 170;
 const WOOD = ['#e8a04c', '#fff3c4', '#ff5d73', '#26221f'];
@@ -44,9 +45,8 @@ export class SmashBoards {
     this.found = cleanBoards(loadJSON('w3d-boards', null));
     this.list = placeBoards(ROOF_PLATFORMS, (x, z) => getGroundHeight(x, 0.5, z, PLATFORMS) || 0);
     this.last = null;
-    this.mesh = new THREE.InstancedMesh(boardGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true }), this.list.length);
+    this.mesh = new NearInstances(boardGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true }), this.list.length);
     this.mesh.name = 'smash-boards';
-    this.mesh.frustumCulled = false;
     this.list.forEach((b, i) => this._put(b, i));
     world.exteriorGroup.add(this.mesh);
   }
@@ -73,7 +73,7 @@ export class SmashBoards {
     const here = { x: p.x, y: p.y || 0, z: p.z };
     const hit = this.last && smashed(this.list, this.found, this.last, here, Boolean(w.inCar));
     this.last = here;
-    this.mesh.visible = this.list.some((b) => Math.abs(b.x - p.x) < SEE_M && Math.abs(b.z - p.z) < SEE_M && !this.found.has(b.id));
+    this.mesh.near(p.x, p.z, SEE_M); // V_117: only the boards you can see
     if (hit) this._smash(hit);
   }
 

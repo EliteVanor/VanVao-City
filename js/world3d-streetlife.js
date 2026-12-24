@@ -1,11 +1,12 @@
 // Phố Mèo street life scene: instanced scooters, plastic-stool cafés, power lines with perched birds,
 // plaza pigeons that scatter, ocean sun glints and beach footprints. About 20 draw calls in total.
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonMat, INK_HEX } from './world3d-art.js?v=116';
+import { NearInstances, NearSet } from './world3d-near.js?v=117';
+import { crayonMat, INK_HEX } from './world3d-art.js?v=117';
 import {
   planStreetLife, planPigeons, stepPigeon, lively, wireHeight,
   createFootprintTrail, stepFootprints, footprintAlpha, FOOTPRINT_RULES,
-} from './world3d-streetlife-logic.js?v=116';
+} from './world3d-streetlife-logic.js?v=117';
 
 const _m = new THREE.Matrix4();
 const _local = new THREE.Matrix4();
@@ -23,6 +24,9 @@ function instanced(geo, mat, count, { shadow = false } = {}) {
   mesh.frustumCulled = false;
   return mesh;
 }
+
+// V_117: how many detail distances (75 m on a laptop) a part is drawn. The thin ones go first.
+const FAR = { thin: 1, body: 1.7 };
 
 /** World matrix for a prop at (x, y, z) with yaw, times a local offset/rotation/scale. */
 function setPart(mesh, i, x, y, z, yaw, lx, ly, lz, { rx = 0, rz = 0, sx = 1, sy = 1, sz = 1, ryLocal = 0 } = {}) {
@@ -46,6 +50,13 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
   parent.add(group);
   const owned = [];
   const own = (...objs) => { owned.push(...objs); return objs[0]; };
+  const near = new NearSet();
+  const nearby = (geo, mat, count, far, { shadow = false } = {}) => {
+    const mesh = near.add(new NearInstances(geo, mat, count), far);
+    mesh.castShadow = shadow;
+    mesh.receiveShadow = true;
+    return mesh;
+  };
 
   // ---------- 1. Parked scooters (xe máy) ----------
   const white = crayonMat('#ffffff', 41, { border: false });
@@ -58,19 +69,19 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
   const seatGeo = own(new THREE.BoxGeometry(0.4, 0.14, 0.7));
   const barGeo = own(new THREE.BoxGeometry(0.78, 0.07, 0.07));
   const wheelGeo = own(new THREE.CylinderGeometry(0.27, 0.27, 0.14, 12));
-  const lampGeo = own(new THREE.SphereGeometry(0.1, 8, 6));
+  const lampGeo = own(new THREE.SphereGeometry(0.1, 6, 5));
   for (const g of [bodyGeo, shieldGeo, seatGeo, barGeo, wheelGeo, lampGeo]) g.scale(S, S, S);
-  const scBody = instanced(bodyGeo, white, n, { shadow: true });
-  const scShield = instanced(shieldGeo, white, n);
-  const scSeat = instanced(seatGeo, crayonMat('#3a2f2a', 42), n);
-  const scBar = instanced(barGeo, ink, n);
-  const scWheel = instanced(wheelGeo, ink, n * 2);
-  const scLamp = instanced(lampGeo, nightGlowList ? (() => {
+  const scBody = nearby(bodyGeo, white, n, FAR.body, { shadow: true });
+  const scShield = nearby(shieldGeo, white, n, FAR.body);
+  const scSeat = nearby(seatGeo, crayonMat('#3a2f2a', 42), n, FAR.body);
+  const scBar = nearby(barGeo, ink, n, FAR.thin);
+  const scWheel = nearby(wheelGeo, ink, n * 2, FAR.body);
+  const scLamp = nearby(lampGeo, nightGlowList ? (() => {
     const m = own(new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0.4 }));
     m.userData.minOpacity = 0.35; m.userData.maxOpacity = 1;
     nightGlowList.push(m);
     return m;
-  })() : white, n);
+  })() : white, n, FAR.body);
   // V_26: which instances make up each scooter and café, so a car can knock them away.
   const pieces = { scooters: [], cafes: [] };
   plan.scooters.forEach((sc, i) => {
@@ -99,12 +110,12 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
   const steamGeo = own(new THREE.SphereGeometry(0.08, 6, 5));
   const C = 1.4;
   for (const g of [tableTopGeo, tableLegGeo, stoolGeo, cupGeo, steamGeo]) g.scale(C, C, C);
-  const tTop = instanced(tableTopGeo, crayonMat('#8ad0ff', 43), plan.cafes.length);
-  const tLeg = instanced(tableLegGeo, crayonMat('#fffdf5', 44), plan.cafes.length);
-  const stools = instanced(stoolGeo, white, stoolCount, { shadow: true });
-  const cups = instanced(cupGeo, crayonMat('#fffdf5', 45), plan.cafes.length * 2);
+  const tTop = nearby(tableTopGeo, crayonMat('#8ad0ff', 43), plan.cafes.length, FAR.body);
+  const tLeg = nearby(tableLegGeo, crayonMat('#fffdf5', 44), plan.cafes.length, FAR.body);
+  const stools = nearby(stoolGeo, white, stoolCount, FAR.body, { shadow: true });
+  const cups = nearby(cupGeo, crayonMat('#fffdf5', 45), plan.cafes.length * 2, FAR.thin);
   const steamMat = own(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false }));
-  const steam = instanced(steamGeo, steamMat, plan.cafes.length * 2);
+  const steam = nearby(steamGeo, steamMat, plan.cafes.length * 2, FAR.thin);
   let si = 0;
   plan.cafes.forEach((cafe, ci) => {
     const { x, z, yaw } = cafe;
@@ -129,11 +140,11 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
   // ---------- 3. Power poles, sagging wires, tangles and perched birds ----------
   const poleGeo = own(new THREE.CylinderGeometry(0.13, 0.17, 1, 8));
   const armGeo = own(new THREE.BoxGeometry(1.5, 0.12, 0.12));
-  const knotGeo = own(new THREE.TorusGeometry(0.34, 0.07, 6, 14));
+  const knotGeo = own(new THREE.TorusGeometry(0.34, 0.07, 4, 10));
   const poleMat = crayonMat('#b9b2a6', 46);
   const poles = instanced(poleGeo, poleMat, plan.poles.length, { shadow: true });
   const arms = instanced(armGeo, poleMat, plan.poles.length);
-  const knots = instanced(knotGeo, ink, plan.poles.length * 2);
+  const knots = nearby(knotGeo, ink, plan.poles.length * 2, FAR.body);
   plan.poles.forEach((p, i) => {
     const yaw = 0;
     setPart(poles, i, p.x, 0, p.z, yaw, 0, p.h / 2, 0, { sy: p.h });
@@ -173,8 +184,8 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
   const birdBodyGeo = own(new THREE.SphereGeometry(0.16, 8, 6));
   const birdHeadGeo = own(new THREE.SphereGeometry(0.1, 8, 6));
   const birdMat = crayonMat('#4a4560', 47);
-  const birdBodies = instanced(birdBodyGeo, birdMat, plan.birds.length);
-  const birdHeads = instanced(birdHeadGeo, birdMat, plan.birds.length);
+  const birdBodies = nearby(birdBodyGeo, birdMat, plan.birds.length, FAR.thin);
+  const birdHeads = nearby(birdHeadGeo, birdMat, plan.birds.length, FAR.thin);
   plan.birds.forEach((b, i) => {
     const w = plan.wires[b.wire];
     const [x, y, z] = wireAt(w, b.t, b.strand);
@@ -192,9 +203,9 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
   const pgHeadGeo = own(new THREE.SphereGeometry(0.11, 8, 6));
   const pgWingGeo = own(new THREE.BoxGeometry(0.42, 0.03, 0.22));
   const pgMat = crayonMat('#9a9ab8', 48);
-  const pgBody = instanced(pgBodyGeo, pgMat, pigeons.length, { shadow: true });
-  const pgHead = instanced(pgHeadGeo, crayonMat('#5f6aa0', 49), pigeons.length);
-  const pgWing = instanced(pgWingGeo, pgMat, pigeons.length * 2);
+  const pgBody = nearby(pgBodyGeo, pgMat, pigeons.length, FAR.thin, { shadow: true });
+  const pgHead = nearby(pgHeadGeo, crayonMat('#5f6aa0', 49), pigeons.length, FAR.thin);
+  const pgWing = nearby(pgWingGeo, pgMat, pigeons.length * 2, FAR.thin);
   group.add(pgBody, pgHead, pgWing);
   let scattered = 0;
   let pigeonsPlaced = false; // every bird gets its first place, near or far
@@ -227,7 +238,7 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
 
   for (const m of [scBody, scShield, stools]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
 
-  function update(dt, elapsed, { playerX = 0, playerZ = 0, player = null, nightFactor = 0, sunUp = true, indoors = false } = {}) {
+  function update(dt, elapsed, { playerX = 0, playerZ = 0, player = null, nightFactor = 0, sunUp = true, indoors = false, cam = null, detail = 75 } = {}) {
     group.visible = !indoors;
     if (indoors) return;
 
@@ -276,6 +287,8 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
       if (steams) steam.instanceMatrix.needsUpdate = true;
       steamMat.opacity = 0.35 * (1 - nightFactor * 0.5);
     }
+
+    if (cam) near.step(cam.x, cam.z, detail); // V_117: after the birds and the steam have their first places
 
     // Ocean glints follow the player along the coast while the sun is up.
     const nearCoast = playerX > 130;

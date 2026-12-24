@@ -6,17 +6,17 @@ import * as THREE from '../vendor/three.module.min.js';
 import {
   FESTIVALS, FESTIVAL_CHOICES, GIFTS, GIFT_RULES, MIDNIGHT, NOEL, NOEL_SOLIDS, RUN, cleanNoel, dropPoint, festivalOn, giftAt, legSeconds,
   nextGift, packNoel, placeGifts, planRun, seasonOf, startRun, stepRun, strikesTwelve, throwGift,
-} from '../js/world3d-festival-logic.js?v=116';
-import { FESTIVAL_BUILDERS, giftPieces, hatPieces } from '../js/world3d-festival-build.js?v=116';
-import { COMFORT, cleanSettings } from '../js/settings-logic.js?v=116';
-import { BUILDINGS, ROOF_PLATFORMS, DISTRICTS } from '../js/world3d-logic.js?v=116';
-import { GOALS, STATS } from '../js/world3d-progress-logic.js?v=116';
-import { talkTopics } from '../js/world3d-talk-logic.js?v=116';
-import { ALLOWED_ACCESSORIES } from '../js/world3d-mp-logic.js?v=116';
-import { mergePieces } from '../js/world3d-kit.js?v=116';
-import { buildConfettiBurst3D, buildSplashBurst3D } from '../js/world3d-art.js?v=116';
-import { onePass } from '../js/world3d-shade.js?v=116';
-import { CityMesh } from '../js/world3d-city-batch.js?v=116';
+} from '../js/world3d-festival-logic.js?v=117';
+import { FESTIVAL_BUILDERS, giftPieces, hatPieces } from '../js/world3d-festival-build.js?v=117';
+import { COMFORT, cleanSettings } from '../js/settings-logic.js?v=117';
+import { BUILDINGS, ROOF_PLATFORMS, DISTRICTS } from '../js/world3d-logic.js?v=117';
+import { GOALS, STATS } from '../js/world3d-progress-logic.js?v=117';
+import { talkTopics } from '../js/world3d-talk-logic.js?v=117';
+import { ALLOWED_ACCESSORIES } from '../js/world3d-mp-logic.js?v=117';
+import { mergePieces } from '../js/world3d-kit.js?v=117';
+import { buildConfettiBurst3D, buildSplashBurst3D } from '../js/world3d-art.js?v=117';
+import { onePass } from '../js/world3d-shade.js?v=117';
+import { CityMesh } from '../js/world3d-city-batch.js?v=117';
 
 const day = (y, m, d, h = 12) => new Date(y, m - 1, d, h);
 

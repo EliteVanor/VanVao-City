@@ -1,6 +1,6 @@
 // V_100: the key card (B): a picture of the keyboard with an icon on every key the city uses. Tap a key, press another
 // one, and the job moves there. Also the touchpad and mouse, their speed, and full screen. Rules: keys-logic.js.
-import { KEYS, keyName, rawKey, rebind } from './keys-logic.js?v=116';
+import { KEYS, keyName, rawKey, rebind } from './keys-logic.js?v=117';
 
 const ROWS = ['123456', 'qwertyuiop', 'asdfghjkl', '⇧zxcvbnm', ' '];
 const PLACE_TABS = [['walk', '🚶', 'Đi bộ'], ['drive', '🚗', 'Lái xe'], ['fly', '🚁', 'Bay'], ['swim', '🏊', 'Bơi']];

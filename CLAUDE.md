@@ -132,7 +132,7 @@ Static browser game, no build step. Serve with `npm start`, open http://localhos
 - V_116: a home goes to friends whole, at most 2 KB, at most once every 2.2 s, and only after a change or when somebody new comes. Album pictures stay on the owner's device: a friend sees the frame and its name.
 - V_116: quick phrases (`say-logic.js`, `say-ui.js`, key T, 💬 with company, up on a pad) go out as a normal emote. A phrase has a space in it: that is how the other side knows to show words of somebody far away as a toast.
 - V_116: the shell of a room (walls, skirting, beams, lamps) and a pet's body are merged when they are built. A new part of a pet that moves by itself goes in `moving` in `buildPetCompanion3D`, else it is baked in. `roundCorner` (feel-logic) walks you round a house corner you stand flat against.
-- Cache bust is `?v=116` on every relative module import in js/ and tests/ (vendor/ excepted: those files never change and must load once), plus index.html: bump all of them together. `tests/world3d-v31.test.mjs` fails on any import without the version.
+- Cache bust is `?v=117` on every relative module import in js/ and tests/ (vendor/ excepted: those files never change and must load once), plus index.html: bump all of them together. `tests/world3d-v31.test.mjs` fails on any import without the version.
 
 - Shipping: the owner gave standing approval to push, open the PR and merge it right away once the work is done and verified (tests, e2e, screenshots). Merge with `merge_method=rebase` so commits keep the EliteVanor noreply author.
 
