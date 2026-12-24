@@ -2,7 +2,7 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
-## Round 15 (Dec 24 2026): V_112 Tết, V_113 festival people, V_114 the way back
+## Round 15 (Dec 24 2026): V_112 Tết, V_113 festival people, V_114 the way back, V_115 first guest
 
 **Built**
 
@@ -29,7 +29,12 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 - Now they walk to the nearest sidewalk that they can reach without a wall. City watch finds none any more with two and with three stars.
 - Left alone: with stars, cars queue for a minute or more behind the police cars around a player who stands in the road. That is a road block.
 
-**Cut:** the first guest of the year (the plan's first cut).
+**Built, V_115 (the first guest of the year)**
+
+- The plan's first cut is in after all: **xông đất**, the sixth custom. After the last rocket a neighbour asks for you, another one each year, with a pin on the map. You have until that evening (about 90 seconds) to get there with the first wish. It pays 268 and counts once a year.
+- The game says only what the sources agree on: the first person who enters after midnight is thought to bring the house its luck for the year ([VietnamPlus](https://www.vietnamplus.vn/xong-dat-ngay-tet-co-truyen-phong-tuc-y-nghia-va-nhung-luu-y-post1007150.vnp), [VTC](https://vtcnews.vn/nguon-goc-va-y-nghia-tuc-xong-dat-dau-nam-ar592843.html)). It leaves out the rules on who should not come: they differ by region and family, and they exclude people.
+
+**Cut:** nothing.
 
 **Different from the plan:** there is no river in the city, so the fireworks go up over the sea, east of the street.
 

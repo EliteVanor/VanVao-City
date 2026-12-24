@@ -1,6 +1,6 @@
 // V_113: how the festival people look: paper figures of kit pieces, one list for each look. Pure.
-import { person } from './world3d-tet-build.js?v=114';
-import { around } from './world3d-kit.js?v=114';
+import { person } from './world3d-tet-build.js?v=115';
+import { around } from './world3d-kit.js?v=115';
 
 const SHADE = '#a39c8e';
 

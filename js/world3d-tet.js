@@ -2,23 +2,23 @@
 // neighbours, the customs, midnight over the water. Rules: world3d-tet-logic.js. How it looks: world3d-tet-build.js.
 // The place itself (built when you come, gone when you leave): world3d-stage.js.
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=114';
-import { loadJSON, saveJSON } from './storage.js?v=114';
+import * as audio from './audio.js?v=115';
+import { loadJSON, saveJSON } from './storage.js?v=115';
 import {
   CUSTOMS, CUSTOM_CASH, DANCES, ENVELOPE, ENVELOPES, HALF_OF, LEAVES, LION, LIXI, PEACH, PEACH_SOLIDS, SKY, SWEEP, TET, TET_CROWD, TET_DAYS, TET_SOLIDS, WORDS,
-  cleanTet, countdown, customsDone, envelopeAt, hopAt, nextEnvelope, packTet, tetCount, tetFor, wishesFor, wordsFor,
-} from './world3d-tet-logic.js?v=114';
-import { TET_BOX, envelopePieces, leafPieces, lionCloth, lionHead, lionTail, peachPieces } from './world3d-tet-build.js?v=114';
-import { FESTIVAL_BUILDERS } from './world3d-festival-build.js?v=114';
-import { MIDNIGHT, festivalOn, strikesTwelve } from './world3d-festival-logic.js?v=114';
-import { FEASTS } from './world3d-kitchen-logic.js?v=114';
-import { NEIGHBOUR } from './world3d-neighbours-logic.js?v=114';
-import { panelView } from './world3d-choir-logic.js?v=114';
-import { PanelView, Stage, lightPool } from './world3d-stage.js?v=114';
-import { Strollers } from './world3d-strollers.js?v=114';
-import { getSignMat } from './world3d-art.js?v=114';
-import { freezeStatic } from './world3d-batch.js?v=114';
-import { mergePieces } from './world3d-kit.js?v=114';
+  cleanTet, countdown, customsDone, envelopeAt, firstDay, firstHost, hopAt, nextEnvelope, packTet, tetCount, tetFor, wishesFor, wordsFor,
+} from './world3d-tet-logic.js?v=115';
+import { TET_BOX, envelopePieces, leafPieces, lionCloth, lionHead, lionTail, peachPieces } from './world3d-tet-build.js?v=115';
+import { FESTIVAL_BUILDERS } from './world3d-festival-build.js?v=115';
+import { MIDNIGHT, festivalOn, strikesTwelve } from './world3d-festival-logic.js?v=115';
+import { FEASTS } from './world3d-kitchen-logic.js?v=115';
+import { NEIGHBOUR, NEIGHBOURS, neighbourAt } from './world3d-neighbours-logic.js?v=115';
+import { panelView } from './world3d-choir-logic.js?v=115';
+import { PanelView, Stage, lightPool } from './world3d-stage.js?v=115';
+import { Strollers } from './world3d-strollers.js?v=115';
+import { getSignMat } from './world3d-art.js?v=115';
+import { freezeStatic } from './world3d-batch.js?v=115';
+import { mergePieces } from './world3d-kit.js?v=115';
 
 const KEY = 'w3d-tet';
 const M = new THREE.Matrix4();
@@ -56,6 +56,8 @@ export class Tet extends Stage {
     this.phase = null;
     this.show = null;     // the fireworks while they last
     this.left = 0;        // seconds to midnight, for the chip
+    this.fresh = false;   // V_115: the first day of the year, someone waits for a first guest
+    this.hostPin = null;  // the pin this set on the map
     this.shown = '';
     this.dancing = false;
     this.half = [0, 1].map(() => ({ from: 1, to: 1, at: -Infinity, stray: false })); // the head, the tail
@@ -81,6 +83,7 @@ export class Tet extends Stage {
       if (this.dancing) this.w.karaoke.close();
       this.show = null;
       this.left = 0;
+      this.fresh = false;
       this._chip();
       this._clear();
     }
@@ -326,23 +329,29 @@ export class Tet extends Stage {
   }
 
   // ---------- wishes, words, leaves, a picture ----------
-  canWish(npc) { return Boolean(this.on) && !this.save.wished.has(npc.resident.id) && wishesFor(npc.resident.id).length > 0; }
+  canWish(npc) { return Boolean(this.on) && (this._opens(npc) || !this.save.wished.has(npc.resident.id)) && wishesFor(npc.resident.id).length > 0; }
+
+  /** V_115: does this neighbour wait for you as the first guest of the year? */
+  _opens(npc) { return this.fresh && !this.save.first && npc.resident.id === firstHost(this.row.year); }
 
   wish(npc) {
     const { w } = this;
     const { id } = npc.resident;
     const list = wishesFor(id);
+    const first = this._opens(npc);
     return w.stories.ask({
-      npc, icon: '🧧', name: 'Chúc Tết', lines: [`Năm mới rồi! Bạn chúc ${npc.name} câu nào? (${npc.resident.hobby})`], choice: list,
+      npc, icon: '🧧', name: 'Chúc Tết', lines: [first ? `Cửa mở sẵn đợi bạn xông đất đây! Bạn chúc nhà ${npc.name} câu gì đầu năm? (${npc.resident.hobby})` : `Năm mới rồi! Bạn chúc ${npc.name} câu nào? (${npc.resident.hobby})`], choice: list,
       answer: (i) => {
         const { fit } = list[i];
         this.save.wished.add(id);
+        if (first) { this.save.first = true; if (w.pin && w.pin === this.hostPin) w.setPin(null); w.fireConfetti({ x: npc.x, y: 2, z: npc.z }, false); }
         this._keep();
-        const cash = fit ? LIXI.fitCash : LIXI.cash;
+        const cash = first ? LIXI.firstCash : fit ? LIXI.fitCash : LIXI.cash;
         this._pay(cash);
         w.neighbours.closer(npc, fit ? LIXI.fitPoints : LIXI.points);
         w.note('tetWishes', this.save.wished.size);
         audio.play('taskDone');
+        if (first) return `Bạn là người đầu tiên bước vô nhà năm nay, hên cả năm rồi! Lì xì lớn nè. +💵 ${cash}`;
         return fit ? `Trời, trúng ý tui luôn! Lì xì cho bạn nè. +💵 ${cash}` : `Cảm ơn bạn nha! Lì xì lấy hên nè. +💵 ${cash}`;
       },
     });
@@ -426,6 +435,7 @@ export class Tet extends Stage {
   _midnight(dt, w) {
     const here = this.near && !w.activeDoorBuilding;
     const struck = strikesTwelve(this.phase, w.timePhase);
+    this.fresh = firstDay(this.fresh, struck && here, w.timePhase, MIDNIGHT.at, NEIGHBOUR.parts[2]);
     this.phase = w.timePhase;
     this.left = here && w.timeMode === 'auto' ? countdown(w.timePhase, MIDNIGHT.at, NEIGHBOUR.dayS) : 0;
     this._chip();
@@ -441,13 +451,22 @@ export class Tet extends Stage {
     s.wait -= dt;
     if (s.boom != null && (s.boom -= dt) <= 0) { s.boom = null; audio.play('fireworkBoom'); }
     if (s.wait > 0) return;
-    if (s.n >= SKY.salvos) { this.show = null; return; }
+    if (s.n >= SKY.salvos) { this.show = null; this._invite(); return; }
     w._fireworkOrigin = { x: SKY.x, y: SKY.y, z: SKY.z + ((s.n % 5) - 2) * SKY.apart };
     w._fireworkSalvoSeq += 1;
     audio.play('fireworkLaunch');
     s.boom = 0.7;
     s.wait = SKY.everyS;
     s.n += 1;
+  }
+
+  /** V_115: after the last rocket a neighbour asks for you. The pin shows where they will be, unless you set your own. */
+  _invite() {
+    const { w } = this;
+    if (this.save.first || !this.fresh) return;
+    const r = NEIGHBOURS.find((q) => q.id === firstHost(this.row.year));
+    if (!w.pin) { const { x, z } = neighbourAt(r, 0.12); w.setPin({ x, z }); this.hostPin = w.pin; }
+    w.cb.onToast?.(`🚪 ${r.name} nhờ bạn xông đất! Tới ${r.spots[0]} chúc nhà ${r.name} trước khi trời tối nha.`);
   }
 
   /** Once a season, after the first quiet seconds outdoors. */
@@ -468,7 +487,7 @@ export class Tet extends Stage {
     const done = customsDone(save);
     return {
       title: tetCount(new Date()), pet: this.row.pet, found: save.found.size, total: ENVELOPES.length, hint: nextEnvelope(save.found, this.w.getWorldAnchorPos())?.hint || '',
-      customs: CUSTOMS.map((c) => ({ ...c, done: done.includes(c.id), n: c.id === 'quet' ? `${save.swept.size}/${LEAVES.length}` : c.id === 'chuc' ? `${Math.min(LIXI.need, save.wished.size)}/${LIXI.need}` : '' })),
+      customs: CUSTOMS.map((c) => ({ ...c, how: c.id === 'xong' ? `Coi giao thừa ở phố hoa, rồi tới chúc nhà ${NEIGHBOURS.find((r) => r.id === firstHost(this.row.year)).name} trước khi trời tối` : c.how, done: done.includes(c.id), n: c.id === 'quet' ? `${save.swept.size}/${LEAVES.length}` : c.id === 'chuc' ? `${Math.min(LIXI.need, save.wished.size)}/${LIXI.need}` : '' })),
       dances: DANCES.length,
     };
   }

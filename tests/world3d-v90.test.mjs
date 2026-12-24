@@ -2,11 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import * as G from '../js/world3d-garage-logic.js?v=114';
-import { VEHICLE_SPECS, WORLD, isPointInsideBuilding, isWaterPoint, SHOPS, stepVehicle } from '../js/world3d-logic.js?v=114';
-import { canValet, valetSpot } from '../js/world3d-ride-logic.js?v=114';
-import { BOARDS } from '../js/world3d-boards-logic.js?v=114';
-import { collectSave, decodeSaveCode, encodeSaveCode } from '../js/save-logic.js?v=114';
+import * as G from '../js/world3d-garage-logic.js?v=115';
+import { VEHICLE_SPECS, WORLD, isPointInsideBuilding, isWaterPoint, SHOPS, stepVehicle } from '../js/world3d-logic.js?v=115';
+import { canValet, valetSpot } from '../js/world3d-ride-logic.js?v=115';
+import { BOARDS } from '../js/world3d-boards-logic.js?v=115';
+import { collectSave, decodeSaveCode, encodeSaveCode } from '../js/save-logic.js?v=115';
 
 const own = (...ids) => G.cleanGarage({ cars: ids.map((id) => ({ id })) });
 
