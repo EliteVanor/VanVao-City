@@ -2,6 +2,42 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Round 12 (Dec 24 2026): V_102, the neighbours
+
+**Built**
+
+- **Twelve people** with a name, a job, a hobby, a favourite dish and four places a day. They took the place of 12 walkers, so the crowd is as big as before. Each lives on one block and never crosses a road.
+- **Where they stand is worked out from the hour**, not sent. In a room both players see the same person at the same place, and no message was added.
+- **Talk with F** (or the action button). First press says hello, the second takes the favour. At least 13 lines each: weather, night, what you did last time, and warmer lines from 2 hearts on. No line twice in ten talks.
+- **Favours**, up to 3 a day, one for each person: a lost cat, a dish, a lift, a photo, a fish. The first one ever is always the cat, 35 to 60 m away. "Để sau nha" in the phone puts it off for free.
+- **Hearts** never fall and days away cost nothing. 3 hearts: a keepsake and 💵 300. 5 hearts: flowers at their home, and a new album picture together.
+- **MeoOS > Sổ Tay > Hàng Xóm:** who they are, where they are now, a pin to find them.
+- 2 goals (86 in 234 steps), album 26 pictures.
+
+**Found on the way**
+
+- Someone invited into your car never got out again before the car was gone. `unseatNpc` lets the neighbours out. Other walkers still stay in, as before.
+- **The view snapped up when the mouse was caught again** (leave the view, click back into it). The browser sends one jump there and back, two or three times, and V_100's filter let the second through: 7 times out of 8 here. A jump that repeats to the pixel is now dropped: 0 out of 8. The city test had failed on it once, which looked like chance.
+- Three of the lifts I had picked went 14 to 23 m. A test now asks for 45 m or more.
+
+**Measured** (V_101 against V_102, in turn on one machine, no real GPU)
+
+| | V_101 | V_102 |
+|---|---|---|
+| Laptop, CPU ms a frame: middle, worst 1% | 4.9, 9.4 | 4.9, 10.0 |
+| Phone, the same | 4.3, 8.3 | 4.4, 8.0 |
+| World step alone, average (laptop, phone) | 1.49, 1.41 | 1.56, 1.48 |
+| Draws at the start, four directions | 131, 127, 147, 161 | 132, 126, 148, 162 |
+| Shader programs | 57 | 57 |
+
+The neighbours cost about 0.07 ms a frame.
+
+A new player finishes the first favour in 22 seconds of game time when walking straight to everything (script). The goal was under 5 minutes.
+
+**Not checked:** a real laptop or phone, a person playing it, and the live site.
+
+**For round 13 (stories):** Bích Liên, Minh Khang, Diễm Quỳnh and Thảo My already speak about their story in their lines.
+
 ## Round 11 (Dec 23 2026): V_100 laptop controls, V_101 the shooting stall
 
 **Built, V_100**

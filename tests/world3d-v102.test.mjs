@@ -8,6 +8,7 @@ import { buildSidewalkGraph } from '../js/world3d-crowd-logic.js?v=102';
 import { roadSegments, doorPoint } from '../js/world3d-city-logic.js?v=102';
 import { wrapBubble } from '../js/world3d-talk-logic.js?v=102';
 import { ALBUM, albumMatches } from '../js/world3d-album-logic.js?v=102';
+import { lockMove, lockStart } from '../js/world3d-look-logic.js?v=102';
 import { nearestRoadPoint } from '../js/world3d-gps-logic.js?v=102';
 
 const { NEIGHBOUR, NEIGHBOURS } = N;
@@ -166,4 +167,12 @@ test('v102: the crowd did not grow and nothing about neighbours goes over the ne
   assert.match(src, /TARGET - NEIGHBOURS\.length/);
   const mp = readFileSync(new URL('../js/world3d-mp-logic.js', import.meta.url), 'utf8');
   assert.ok(!/neighbour|resident/i.test(mp));
+});
+
+test('v102: the jump there and back when the mouse is caught never turns the view, a fast hand does', () => {
+  const run = (moves) => { const st = lockStart(); const sum = { x: 0, y: 0 }; for (const [x, y] of moves) { lockMove(st, x, y); sum.x += st.dx; sum.y += st.dy; } return sum; };
+  // As Chrome sent it, moves of nothing first.
+  assert.deepEqual(run([[0, 0], [0, 0], [640, 360], [-640, -360], [-640, -360], [0, 0], [0, 0]]), { x: 0, y: 0 });
+  assert.deepEqual(run([[0, 0], [640, 360], [-640, -360], [12, 3]]), { x: 12, y: 3 }, 'the hand after it counts');
+  assert.deepEqual(run([[0, 0], [5, 0], [410, 20], [452, 18]]), { x: 457, y: 18 }, 'a flick loses one move at most');
 });
