@@ -288,7 +288,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   const cross57 = await page.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
     const t0 = w.elapsed;
-    const out = { starts: 0, badStart: 0, lateOnGreen: 0, walkers: w.npcs.filter((n) => n.walk).length, crossers: 0 };
+    const out = { starts: 0, badStart: 0, lateOnGreen: 0, walkers: w.npcs.filter((n) => (n.walk || n.resident)).length, crossers: 0 };
     const was = new Map();
     for (let k = 0; k < 300; k++) {
       w.elapsed += 0.1;
