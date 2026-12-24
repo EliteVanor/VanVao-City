@@ -2,7 +2,15 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
-## Round 14 (Dec 24 2026): V_106 traffic goes around, camera studio
+## Round 14 (Dec 24 2026): V_106 traffic goes around, V_107 camera studio
+
+**Plan review 3.** Rounds 11 to 13 fit their five hours, each with one extra version, and nothing was cut. No bench card and no play report has come. The owner's last words: lag on the laptop, "best gameplay and feel", and do not touch the 2D game.
+
+- **Kept:** Tet, home, table games, code health, polish and the hand over, in this order.
+- **Changed:** clips are silent. Their sound sits in `js/audio.js`, which the 2D game uses too. One new function there would do it, if the owner says yes.
+- **Changed:** after a merge, main's own CI run gets a look. It was red for five hours and nobody saw it.
+- **New in "If time is left"** (the list was empty): a city watch that plays by itself and reports jams, and a photo theme every week.
+- **Dropped:** nothing.
 
 **Built, V_106 (traffic goes around)**
 

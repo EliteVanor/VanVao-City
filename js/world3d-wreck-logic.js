@@ -1,8 +1,8 @@
 // V_26: vehicle damage, smashable street props, police cars that shoot, and the co-op combat
 // effects packet. Pure: no DOM, no three.js. The runtime lives in world3d-combat.js.
 
-import { policeMayFire } from './world3d-police-logic.js?v=106';
-import { SYNC_BOX as BOX } from './world3d-mp-logic.js?v=106';
+import { policeMayFire } from './world3d-police-logic.js?v=107';
+import { SYNC_BOX as BOX } from './world3d-mp-logic.js?v=107';
 // ---------- Vehicles ----------
 
 export const WRECK_RULES = {

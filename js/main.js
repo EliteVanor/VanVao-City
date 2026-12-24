@@ -1,31 +1,32 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=106';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=106';
-import { loadJSON, saveJSON } from './storage.js?v=106';
-import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=106';
-import { loadFriendFace } from './face.js?v=106';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=106';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=106';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=106';
-import { Entrance } from './entrance.js?v=106';
-import { setBoil } from './crayon.js?v=106';
-import { loadRewards, RewardPopup } from './rewards.js?v=106';
-import { PrizeCinema } from './cinema.js?v=106';
-import { getBlob } from './storage.js?v=106';
-import * as audio from './audio.js?v=106';
-import { createComfortUi } from './comfort-ui.js?v=106';
-import { createKeysUi } from './keys-ui.js?v=106';
-import { isShortcut } from './keys-logic.js?v=106';
-import { createGarageUi } from './garage-ui.js?v=106';
-import { padWords } from './gamepad-logic.js?v=106';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=106';
-import { createArmory } from './world3d-armory.js?v=106';
-import { createFestivalUi } from './festival-ui.js?v=106';
-import { createPartyUi } from './party-ui.js?v=106';
-import { createNeighboursUi } from './neighbours-ui.js?v=106';
-import { createStoriesUi } from './stories-ui.js?v=106';
-import { preloadWorld } from './preload.js?v=106';
+import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=107';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=107';
+import { loadJSON, saveJSON } from './storage.js?v=107';
+import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=107';
+import { loadFriendFace } from './face.js?v=107';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=107';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=107';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=107';
+import { Entrance } from './entrance.js?v=107';
+import { setBoil } from './crayon.js?v=107';
+import { loadRewards, RewardPopup } from './rewards.js?v=107';
+import { PrizeCinema } from './cinema.js?v=107';
+import { getBlob } from './storage.js?v=107';
+import * as audio from './audio.js?v=107';
+import { createComfortUi } from './comfort-ui.js?v=107';
+import { createKeysUi } from './keys-ui.js?v=107';
+import { isShortcut } from './keys-logic.js?v=107';
+import { createGarageUi } from './garage-ui.js?v=107';
+import { padWords } from './gamepad-logic.js?v=107';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=107';
+import { createArmory } from './world3d-armory.js?v=107';
+import { createFestivalUi } from './festival-ui.js?v=107';
+import { createPartyUi } from './party-ui.js?v=107';
+import { createNeighboursUi } from './neighbours-ui.js?v=107';
+import { createStoriesUi } from './stories-ui.js?v=107';
+import { createPhotoUi } from './photo-ui.js?v=107';
+import { preloadWorld } from './preload.js?v=107';
 
 const $ = (id) => document.getElementById(id);
 /** V_93: the 3D HUD comes 8 times a second. The same words again would still make the browser lay out the page. */
@@ -239,20 +240,20 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod, bmod, amod] = await Promise.all([
       friend,
-      import('./world3d.js?v=106'),
-      import('./world3d-logic.js?v=106'),
-      import('./world3d-events.js?v=106'),
-      import('./world3d-touch.js?v=106'),
-      import('./world3d-progress-logic.js?v=106'),
-      import('./world3d-album-logic.js?v=106'),
+      import('./world3d.js?v=107'),
+      import('./world3d-logic.js?v=107'),
+      import('./world3d-events.js?v=107'),
+      import('./world3d-touch.js?v=107'),
+      import('./world3d-progress-logic.js?v=107'),
+      import('./world3d-album-logic.js?v=107'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
     book3dMod = bmod;
     album3dMod = amod;
-    import('./world3d-week-logic.js?v=106').then((m) => { week3dMod = m; }).catch(() => {});
-    import('./world3d-room-actions-logic.js?v=106').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-week-logic.js?v=107').then((m) => { week3dMod = m; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=107').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -291,6 +292,7 @@ async function launch3dWorld(autoRoom = '') {
           line.parentElement.classList.toggle('hot', f.tension > 0.7);
           $('w3d-fight').classList.toggle('surging', f.surging);
         },
+        ...photoUi.hooks, // V_107
         onAlbumLook: (e) => {
           const tag = $('w3d-vf-tag');
           tag.textContent = e ? `🖼️ Album: ${e.name}` : '📸 MeoGram';
@@ -346,7 +348,7 @@ async function launch3dWorld(autoRoom = '') {
         isTouchLayout: () => isTouchLayout,
         setPhoneOpen: (on) => setPhoneOpenFn(on),
         togglePhone: () => togglePhoneFn(),
-        exitPhoto: () => exitPhotoModeUI(),
+        exitPhoto: () => photoUi.exit(),
         closeWheel: () => toggleToyWheel(false),
       });
       comfortUi.apply();
@@ -367,14 +369,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=106')
+      import('./world3d-perf.js?v=107')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=106')
+      import('./world3d-touch-debug.js?v=107')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -566,7 +568,7 @@ $('w3d-courses').addEventListener('click', (e) => {
 
 $('enter-3d-btn').addEventListener('click', () => launch3dWorld());
 $('w3d-btn-home').addEventListener('click', () => {
-  exitPhotoModeUI();
+  photoUi.exit();
   toggleToyWheel(false);
   setPhoneOpenFn(false);
   touchCtrl?.resetTouchInputs?.();
@@ -1134,6 +1136,25 @@ const STEER_MODES = ['arrows', 'wheel', 'stick'];
 const STEER_GLYPHS = { arrows: 'arrows', wheel: 'wheel', stick: 'stick' };
 
 const hoodUi = createNeighboursUi({ $, getWorld: () => world3d, closePhone: () => setPhoneOpenFn(false) }); // V_102
+const photoUi = createPhotoUi({ // V_107
+  $, toast, getWorld: () => world3d,
+  beforeOpen: () => { toggleToyWheel(false); setPhoneOpenFn(false); },
+  openFeed: () => openPhoneTab('feed'),
+  onAlbum: () => renderAlbum(),
+  onPost: (raw) => {
+    const nick = String(loadJSON('mp-name', 'Văn ngu') || 'Văn ngu').trim().replace(/\s+/g, '_');
+    const post = {
+      ...raw,
+      user: raw.user || `@${nick}`,
+      time: raw.time || (raw.districtName ? `📍 ${raw.districtName} • Vừa xong` : 'Vừa xong'),
+      text: raw.text || raw.caption || 'Khoảnh khắc tuyệt đẹp tại Thành Phố Mèowami! 📸',
+    };
+    MEOGRAM_FEED.unshift(post);
+    if (MEOGRAM_FEED.length > 25) MEOGRAM_FEED.length = 25;
+    renderMeogramFeed();
+    return post;
+  },
+});
 const talesUi = createStoriesUi({ $, getWorld: () => world3d, closePhone: () => setPhoneOpenFn(false) }); // V_104
 const festivalUi = createFestivalUi({ $, getWorld: () => world3d, closePhone: () => setPhoneOpenFn(false) }); // V_96
 const partyUi = createPartyUi({ $, getWorld: () => world3d, closePhone: () => setPhoneOpenFn(false), touch: () => isTouchLayout, padOn: () => Boolean(comfortUi?.padOn) }); // V_98
@@ -1969,10 +1990,7 @@ function updateDockSummary(task, ev) {
 
 let stuntBannerTimer = null;
 let regionBannerTimer = null;
-let photoModeOpen = false;
-let activePhotoFilter = 'none';
 let lastFocusEl = null;
-let lastPolaroidPost = null;
 const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(?:png|jpeg|webp);base64,/i;
 
 /** V_50: the time-trial clock (null hides it). Writes only on change. */
@@ -2075,38 +2093,6 @@ function toggleToyWheel(forceOpen) {
     const target = lastFocusEl;
     lastFocusEl = null;
     if (target?.isConnected) target.focus();
-  }
-}
-
-function enterPhotoModeUI() {
-  if (photoModeOpen) return;
-  photoModeOpen = true;
-  toggleToyWheel(false);
-  setPhoneOpenFn(false);
-  world3d?.enterPhotoMode?.();
-  $('screen-3d')?.classList.add('photo-mode');
-  const ui = $('w3d-photo-ui');
-  if (ui) ui.hidden = false;
-  const polaroid = $('w3d-polaroid');
-  if (polaroid) polaroid.hidden = true;
-  const canvas = $('world3d-canvas');
-  if (canvas) canvas.dataset.photoFilter = activePhotoFilter;
-  audio.play('pop');
-}
-
-function exitPhotoModeUI() {
-  const ui = $('w3d-photo-ui');
-  const polaroid = $('w3d-polaroid');
-  if (polaroid) polaroid.hidden = true;
-  if (!photoModeOpen && (!ui || ui.hidden)) return;
-  photoModeOpen = false;
-  world3d?.exitPhotoMode?.();
-  $('screen-3d')?.classList.remove('photo-mode');
-  const canvas = $('world3d-canvas');
-  if (canvas) delete canvas.dataset.photoFilter;
-  if (ui) {
-    ui.hidden = true;
-    ui.classList.remove('flash');
   }
 }
 
@@ -2276,14 +2262,14 @@ function wire3dPhone() {
   };
 
   openPhoneTab = (target) => {
-    if (photoModeOpen) exitPhotoModeUI();
+    if (photoUi.open) photoUi.exit();
     setPhoneOpenFn(true);
     selectPhoneTab(target);
     audio.play('pop');
   };
 
   togglePhoneFn = () => {
-    if (photoModeOpen) return;
+    if (photoUi.open) return;
     setPhoneOpenFn(phone.hidden);
     audio.play('pop');
   };
@@ -2293,7 +2279,7 @@ function wire3dPhone() {
 
   // Tap-to-expand Minimap -> toggles MeoOS directly to full Map tab
   const toggleMinimapExpand = () => {
-    if (photoModeOpen) return;
+    if (photoUi.open) return;
     if (!phone.hidden && activeTab === 'map') {
       setPhoneOpenFn(false);
       audio.play('pop');
@@ -2610,7 +2596,7 @@ function wire3dInteractiveOverlays() {
     audio.play('pop');
   });
   $('w3d-ride-photo')?.addEventListener('click', () => {
-    enterPhotoModeUI();
+    photoUi.enter();
   });
   $('w3d-ride-exit')?.addEventListener('click', () => {
     world3d?.exitScenicRide?.();
@@ -2620,7 +2606,7 @@ function wire3dInteractiveOverlays() {
   // 1. Crayon Toy Wheel (#w3d-btn-toy, #w3d-toy-wheel, [data-toy], #w3d-toy-close) + Focus Trap
   syncToySelectionUI(currentActiveToy);
   $('w3d-btn-toy')?.addEventListener('click', () => {
-    if (photoModeOpen) return;
+    if (photoUi.open) return;
     toggleToyWheel();
   });
   $('w3d-toy-close')?.addEventListener('click', () => toggleToyWheel(false));
@@ -2662,96 +2648,6 @@ function wire3dInteractiveOverlays() {
     toast(`${ev.icon || ev.emoji || '⚡'} ${ev.title} (${ev.arrow || '📍'} ${Math.round(ev.distance ?? 0)}m)`);
   });
 
-  // 3. MeoGram Photo Mode & Polaroid Preview Card
-  $('w3d-btn-photo')?.addEventListener('click', () => {
-    if (photoModeOpen) exitPhotoModeUI();
-    else enterPhotoModeUI();
-  });
-  $('w3d-photo-exit')?.addEventListener('click', () => {
-    exitPhotoModeUI();
-    audio.play('pop');
-  });
-  $('w3d-photo-ui')?.querySelectorAll('[data-photo-filter]').forEach((chip) => {
-    chip.addEventListener('click', () => {
-      activePhotoFilter = chip.dataset.photoFilter || 'none';
-      $('w3d-photo-ui').querySelectorAll('[data-photo-filter]').forEach((c) => {
-        const on = c === chip;
-        c.classList.toggle('active', on);
-        c.setAttribute('aria-pressed', String(on));
-      });
-      const canvas = $('world3d-canvas');
-      if (canvas) canvas.dataset.photoFilter = activePhotoFilter;
-      audio.play('pop');
-    });
-  });
-  $('w3d-photo-snap')?.addEventListener('click', () => {
-    const ui = $('w3d-photo-ui');
-    if (ui) {
-      ui.classList.remove('flash');
-      void ui.offsetWidth;
-      ui.classList.add('flash');
-      setTimeout(() => ui.classList.remove('flash'), 320);
-    }
-    const rawPost = world3d?.capturePhoto?.(activePhotoFilter);
-    if (rawPost) {
-      const nick = String(loadJSON('mp-name', 'Văn ngu') || 'Văn ngu').trim().replace(/\s+/g, '_');
-      const post = {
-        ...rawPost,
-        user: rawPost.user || `@${nick}`,
-        time: rawPost.time || (rawPost.districtName ? `📍 ${rawPost.districtName} • Vừa xong` : 'Vừa xong'),
-        text: rawPost.text || rawPost.caption || 'Khoảnh khắc tuyệt đẹp tại Thành Phố Mèowami! 📸',
-      };
-      MEOGRAM_FEED.unshift(post);
-      if (MEOGRAM_FEED.length > 25) MEOGRAM_FEED.length = 25;
-      renderMeogramFeed();
-
-      lastPolaroidPost = post;
-      const polaroid = $('w3d-polaroid');
-      const pImg = $('w3d-polaroid-img');
-      const pCap = $('w3d-polaroid-caption');
-      const pMeta = $('w3d-polaroid-meta');
-      if (pImg) {
-        if (typeof post.imageDataUrl === 'string' && SAFE_IMAGE_DATA_URL_RE.test(post.imageDataUrl)) {
-          pImg.src = post.imageDataUrl;
-          pImg.hidden = false;
-        } else {
-          pImg.removeAttribute('src');
-          pImg.hidden = true;
-        }
-      }
-      if (pCap) pCap.textContent = post.text;
-      if (pMeta) pMeta.textContent = [post.time, post.filterLabel].filter(Boolean).join(' • ');
-      if (polaroid) polaroid.hidden = false;
-
-      const add = rawPost.albumNew || [];
-      if (add.length) {
-        audio.play('taskDone');
-        toast(`🖼️ Vào album: ${add.map((e) => e.name).join(', ')} • +💵 ${add.reduce((n, e) => n + e.cash, 0)}`);
-        renderAlbum();
-      } else toast('📸 Đã đăng ảnh lên MeoGram!');
-    }
-  });
-  $('w3d-polaroid-close')?.addEventListener('click', () => {
-    const polaroid = $('w3d-polaroid');
-    if (polaroid) polaroid.hidden = true;
-  });
-  $('w3d-polaroid-save')?.addEventListener('click', () => {
-    const url = lastPolaroidPost?.imageDataUrl;
-    if (typeof url === 'string' && SAFE_IMAGE_DATA_URL_RE.test(url)) {
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `meowami-${Date.now()}.png`;
-      document.body.append(a);
-      a.click();
-      a.remove();
-      toast('💾 Đã lưu ảnh về máy!');
-    }
-  });
-  $('w3d-polaroid-feed')?.addEventListener('click', () => {
-    exitPhotoModeUI();
-    openPhoneTab('feed');
-  });
-
   // 4. Unified 3D Keyboard Router (P: MeoOS, Q: Toy Wheel, E: Use Toy, K: Photo Mode, Escape: Close top overlay)
   document.addEventListener('keydown', (e) => {
     if (e.repeat || !$('screen-3d').classList.contains('active')) return;
@@ -2766,11 +2662,11 @@ function wire3dInteractiveOverlays() {
       if (polaroid && !polaroid.hidden) {
         e.preventDefault();
         e.stopPropagation();
-        polaroid.hidden = true;
-      } else if (photoModeOpen) {
+        photoUi.closeCard();
+      } else if (photoUi.open) {
         e.preventDefault();
         e.stopPropagation();
-        exitPhotoModeUI();
+        photoUi.exit();
       } else if (wheel && !wheel.hidden) {
         e.preventDefault();
         e.stopPropagation();
@@ -2785,11 +2681,14 @@ function wire3dInteractiveOverlays() {
     if (key === 'k') {
       e.preventDefault();
       e.stopPropagation();
-      if (photoModeOpen) exitPhotoModeUI();
-      else enterPhotoModeUI();
+      if (photoUi.open) photoUi.exit();
+      else photoUi.enter();
       return;
     }
-    if (photoModeOpen) return;
+    if (photoUi.open) {
+      if (photoUi.key(key)) { e.preventDefault(); e.stopPropagation(); }
+      return;
+    }
     if (key === 'p') {
       e.preventDefault();
       e.stopPropagation();

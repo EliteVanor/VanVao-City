@@ -2,12 +2,12 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {
   CHALLENGES, CHALLENGE_BY_ID, KINDS, RUN, STAR_MAX, cleanStars, formatResult, gateYaw, newRun, settle, starTotal, starsFor, stepRun,
-} from './world3d-challenge-logic.js?v=106';
-import { badgeSprite } from './world3d-art.js?v=106';
-import { formatLap } from './world3d-trial-logic.js?v=106';
-import { earnCash } from './world3d-logic.js?v=106';
-import { loadJSON, saveJSON } from './storage.js?v=106';
-import * as audio from './audio.js?v=106';
+} from './world3d-challenge-logic.js?v=107';
+import { badgeSprite } from './world3d-art.js?v=107';
+import { formatLap } from './world3d-trial-logic.js?v=107';
+import { earnCash } from './world3d-logic.js?v=107';
+import { loadJSON, saveJSON } from './storage.js?v=107';
+import * as audio from './audio.js?v=107';
 
 const COURSES = CHALLENGES.filter((c) => c.gates); // V_82: the road's challenges live in world3d-roads.js
 const GATES_MAX = Math.max(...COURSES.map((c) => c.gates.length));

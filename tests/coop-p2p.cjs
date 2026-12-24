@@ -77,7 +77,7 @@ const init = () => {
 
   // Guest walks into the sea, so the game itself switches to swimming.
   const sea = await guest.evaluate(async () => {
-    const L = await import('./js/world3d-logic.js?v=106');
+    const L = await import('./js/world3d-logic.js?v=107');
     const w = window.__punchFace.getWorld3D();
     let s = null;
     for (let x = 200; x < 260 && !s; x += 2) if (L.isWaterPoint(x, 40) && L.isWaterPoint(x + 8, 40)) s = { x: x + 4, z: 40 };
@@ -316,6 +316,12 @@ const init = () => {
   assert.deepEqual(await tale(host), { on: null, ends: 0, stands: [], ring: false }, 'v104: and the host has their own');
   await guest.evaluate(() => Object.assign(window.__punchFace.getWorld3D().player, { x: 4, y: 0, z: 40 }));
 
+  // V_107: a friend sees the pose of your photo mode, and it ends with it.
+  await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.enterPhotoMode(); w.photo.setPose('dab'); });
+  await host.waitForFunction((id) => { const rp = window.__punchFace.getWorld3D().remotePlayers.get(id); return rp?.shot === 'dab' && rp.mesh.armR.rotation.z > 1.7; }, guestId, { timeout: 60000 });
+  await guest.evaluate(() => window.__punchFace.getWorld3D().exitPhotoMode());
+  await host.waitForFunction((id) => { const rp = window.__punchFace.getWorld3D().remotePlayers.get(id); return !rp.shot && rp.mesh.armR.rotation.z === 0 && rp.mesh.body.rotation.x === 0; }, guestId, { timeout: 60000 });
+
   // V_58: the host runs the weather, the street event, the ball and the police for everyone;
   // knocked props replay on every screen; each player's reward stays on their own screen.
   const v58 = {};
@@ -402,7 +408,7 @@ const init = () => {
   // V_43: a pin the guest drops reaches the host (and clears for both).
   // Pixels come from the game's own map frame: a copy of its numbers here went stale when V_64 grew the map.
   const tapMapAt = (at) => guest.evaluate(async (spot) => {
-    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=106');
+    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=107');
     const w = window.__punchFace.getWorld3D();
     const { x, z } = spot || w.pin;
     const px = worldToMap(x, z, 260);
