@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { VIEWS, PIXELS, KEEP, pickView, pixelRatios, createKeeper, stepKeeper, shadowDue } from '../js/world3d-view-logic.js?v=112';
-import { putToSleep, wakeStatic, movedInSleep, refreshMatrices } from '../js/world3d-batch.js?v=112';
-import { runNow } from '../js/world3d-slices.js?v=112';
-import { CityBatch } from '../js/world3d-city-batch.js?v=112';
-import { setupCrayonArray } from '../js/world3d-crayon-array.js?v=112';
-import { cleanSettings } from '../js/settings-logic.js?v=112';
+import { VIEWS, PIXELS, KEEP, pickView, pixelRatios, createKeeper, stepKeeper, shadowDue } from '../js/world3d-view-logic.js?v=113';
+import { putToSleep, wakeStatic, movedInSleep, refreshMatrices } from '../js/world3d-batch.js?v=113';
+import { runNow } from '../js/world3d-slices.js?v=113';
+import { CityBatch } from '../js/world3d-city-batch.js?v=113';
+import { setupCrayonArray } from '../js/world3d-crayon-array.js?v=113';
+import { cleanSettings } from '../js/settings-logic.js?v=113';
 import * as THREE from '../vendor/three.module.min.js';
 
 const run = (s, frameMs, workMs, sec) => {
