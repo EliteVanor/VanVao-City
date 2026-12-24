@@ -3767,16 +3767,21 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     });
     await act101('talk', () => window.__punchFace.getWorld3D().neighbours.met?.resident.id === 'diem-quynh');
     await act101('talk', () => window.__punchFace.getWorld3D().stories.open);
-    for (const n of [1, 1, 2]) {
-      await sv.waitForFunction((k) => document.querySelectorAll('#w3d-story-acts button').length === k, n, { timeout: 20000 });
+    // Frames of a second: the browser's own click comes long after the tap was answered, on the button that is there by then.
+    await sv.evaluate(() => { window.__slow104 = true; const f = () => { const t = performance.now(); while (performance.now() - t < 900); if (window.__slow104) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    for (const [i, n] of [1, 1, 2].entries()) {
+      await sv.waitForFunction((k) => { const t = window.__punchFace.getWorld3D().stories.talk; return t?.i === k && performance.now() - t.at > 400; }, i, { timeout: 20000 });
+      assert.equal(await sv.evaluate(() => document.querySelectorAll('#w3d-story-acts button').length), n);
       const fits104 = await sv.evaluate(() => {
         const box = document.getElementById('w3d-story').getBoundingClientRect();
         const small = [...document.querySelectorAll('#w3d-story button')].filter((b) => { const r = b.getBoundingClientRect(); return r.width < 43.5 || r.height < 43.5; }).length;
         return { small, inside: box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth, half: box.height < innerHeight * 0.6 };
       });
       assert.deepEqual(fits104, { small: 0, inside: true, half: true }, 'v104: the words fit a landscape phone and leave the city in view');
-      await sv.waitForTimeout(400);
       await sv.tap('#w3d-story-acts button');
+      if (i) continue;
+      await sv.waitForTimeout(3000);
+      assert.equal(await sv.evaluate(() => { window.__slow104 = false; return window.__punchFace.getWorld3D().stories.talk?.i; }), 1, 'v104: one tap, one line, also on a slow phone');
     }
     await sv.waitForFunction(() => { const s = window.__punchFace.getWorld3D().stories; return !s.open && s.book.on === 'hat'; }, null, { timeout: 20000 });
     await sv.evaluate(() => Object.assign(window.__punchFace.getWorld3D().player, window.__tale104));
