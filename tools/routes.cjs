@@ -1,5 +1,7 @@
 // Routes: a robot walks every sidewalk and drives every lane as the player would, in an empty street.
-// It lists each spot where you get stuck or hit something. Run: node tools/routes.cjs http://localhost:8080/ [walk|drive]
+// It lists each spot where you get stuck or hit something. Then it checks that you can get to every door (on foot
+// or swimming), that F opens that door and not another one, and that every room lets you out again.
+// Run: node tools/routes.cjs http://localhost:8080/ [walk|drive|doors]
 // Run it after placing anything near a road (stalls, trees, a festival).
 const { chromium } = require('playwright');
 
@@ -51,7 +53,55 @@ async function route(browser, mode) {
       return [...out, `walked ${Math.round(m)} m`];
     }
     const v = document.querySelector('script[type=module]').src.match(/v=\d+/)[0];
-    const { TRAFFIC_LOOP_CENTERS, trafficLane } = await import(`/js/world3d-city-logic.js?${v}`);
+    const { TRAFFIC_LOOP_CENTERS, trafficLane, doorPoint } = await import(`/js/world3d-city-logic.js?${v}`);
+    if (how === 'doors') {
+      const L = await import(`/js/world3d-logic.js?${v}`);
+      const cell = 0.5;
+      const N = 2400; // 1200 m wide, the whole map
+      const mid = N / 2;
+      const free = (x, z) => {
+        const c = L.resolveBuildingCollisions(x, z, L.PLAYER_RULES.radius, L.BUILDINGS, 0, { solidEnterable: true, allowWater: true });
+        return Math.hypot(c.x - x, c.z - z) < 0.05 && !L.resolvePropCollisions(x, z, L.PLAYER_RULES.radius, w.propGrid, 0).hit;
+      };
+      // Everywhere you can get to from the start: 1 = yes, 2 = blocked.
+      const seen = new Uint8Array(N * N);
+      const todo = [(mid + 40) * N + mid];
+      seen[todo[0]] = 1;
+      while (todo.length) {
+        const k = todo.pop();
+        const i = k % N;
+        const j = (k - i) / N;
+        for (const [x, y] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+          if (x < 0 || y < 0 || x >= N || y >= N || seen[y * N + x]) continue;
+          const ok = free((x - mid) * cell, (y - mid) * cell);
+          seen[y * N + x] = ok ? 1 : 2;
+          if (ok) todo.push(y * N + x);
+        }
+      }
+      const real = window.setTimeout;
+      window.setTimeout = (f, ms, ...a) => real(f, ms === 180 ? 0 : ms, ...a); // the door's fade
+      w.running = true;
+      const doors = L.BUILDINGS.filter((b) => b.doorEnterable);
+      for (const b of doors) {
+        const d = doorPoint(b, 1.4);
+        let near = Infinity;
+        for (let a = -6; a <= 6; a++) for (let c = -6; c <= 6; c++) {
+          const x = Math.round(d.x / cell) + mid + a;
+          const y = Math.round(d.z / cell) + mid + c;
+          if (seen[y * N + x] === 1) near = Math.min(near, Math.hypot((x - mid) * cell - d.x, (y - mid) * cell - d.z));
+        }
+        if (near > 3) out.push(`no way to the door of ${b.id} at ${at(d)}`);
+        const opens = L.findNearestDoorBuilding(d.x, d.z, 0);
+        if (opens !== b) out.push(`the door of ${b.id} opens ${opens?.id}`);
+        Object.assign(w.player, { x: d.x, z: d.z, y: 0, vx: 0, vz: 0, vy: 0 });
+        await w.enterDoorBuilding(b);
+        if (w.activeDoorBuilding !== b) { out.push(`cannot go into ${b.id}`); continue; }
+        await w.exitDoorBuilding();
+        if (w.activeDoorBuilding) { out.push(`no way out of ${b.id}`); break; }
+        if (!free(w.player.x, w.player.z)) out.push(`${b.id} puts you in a wall or a post at ${at(w.player)}`);
+      }
+      return [...out, `tried ${doors.length} doors`];
+    }
     const car = w.cars.find((c) => c.id === 'red-coupe');
     w.inCar = car;
     for (const name of Object.keys(TRAFFIC_LOOP_CENTERS)) {
@@ -84,6 +134,6 @@ async function route(browser, mode) {
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-  for (const mode of only ? [only] : ['walk', 'drive']) await route(browser, mode);
+  for (const mode of only ? [only] : ['walk', 'drive', 'doors']) await route(browser, mode);
   await browser.close();
 })();
