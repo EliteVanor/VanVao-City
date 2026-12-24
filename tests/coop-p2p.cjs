@@ -297,6 +297,23 @@ const init = () => {
   assert.deepEqual(hoodG.list.map((n) => [n.i, n.id]), hoodH.list.map((n) => [n.i, n.id]), 'v102: the same twelve');
   const apart102 = hoodH.list.map((n, i) => Math.hypot(n.x - hoodG.list[i].x, n.z - hoodG.list[i].z));
   assert.ok(Math.max(...apart102) < 6, `v102: a neighbour stands at one place for both (${JSON.stringify({ apart102, hoodH, hoodG })})`);
+  // V_104: a story is each player's own: the guest finishes one, the ring, the words and the place stay on their screen.
+  const tale = (pg) => pg.evaluate(() => { const w = window.__punchFace.getWorld3D(); const T = w.stories; return { on: T.book.on, ends: T.book.ends.size, stands: T.props.filter((p) => T._stands(p)).map((p) => p.e.id), ring: T.hasRing }; });
+  await guest.evaluate(() => {
+    const T = window.__punchFace.getWorld3D().stories;
+    T.start('hat');
+    T.tell('dish');
+    const n = T._npc('diem-quynh');
+    const w = window.__punchFace.getWorld3D();
+    Object.assign(w.player, { x: n.x + 1.4, y: 0, z: n.z });
+    for (const pick of [0, 0]) {
+      T.meet(n);
+      for (let i = 0; i < 9 && T.open; i++) { T.talk.at = 0; const b = [...document.querySelectorAll('#w3d-story-acts button')]; b[Math.min(pick, b.length - 1)].click(); }
+      if (T.book.on) { T.tell('sing'); T.tell('ride'); }
+    }
+  });
+  assert.deepEqual(await tale(guest), { on: null, ends: 1, stands: ['hat-a'], ring: false }, 'v104: the guest finished a story');
+  assert.deepEqual(await tale(host), { on: null, ends: 0, stands: [], ring: false }, 'v104: and the host has their own');
   await guest.evaluate(() => Object.assign(window.__punchFace.getWorld3D().player, { x: 4, y: 0, z: 40 }));
 
   // V_58: the host runs the weather, the street event, the ball and the police for everyone;
