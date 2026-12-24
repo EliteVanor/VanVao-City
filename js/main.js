@@ -78,13 +78,17 @@ let tapSending = false;
 // The browser's click carries the input time of its touch in timeStamp, and after a long frame it can
 // reach the page over 700 ms after pointerup ran (CI e2e counted 5 clicks for 4 taps). So trusted clicks
 // are timed by input time; clicks sent from code (the zoom guard) by when the handler ran.
+// V_104: the tap may have put another button there, or closed the panel. A click at the spot of a tap that was
+// answered is that same tap, whatever it lands on now, unless a finger came down elsewhere since.
 const TAP_CLICK_DROP_MS = 700;
-const tapWindow = (btn, e) => ({ btn, until: performance.now() + TAP_CLICK_DROP_MS, inputUntil: e.timeStamp + TAP_CLICK_DROP_MS });
+const TAP_SPOT_PX = 24;
+const tapWindow = (btn, e) => ({ btn, x: e.clientX, y: e.clientY, until: performance.now() + TAP_CLICK_DROP_MS, inputUntil: e.timeStamp + TAP_CLICK_DROP_MS });
 const tapButton = (t) => t?.closest?.('#screen-3d button:not([data-hold])');
 document.addEventListener('pointerdown', (e) => {
   if (e.pointerType !== 'touch') return;
   const b = tapButton(e.target);
   if (b) tapStarts.set(e.pointerId, b);
+  else if (tapDone) tapDone.x = NaN; // its own click counts
 }, true);
 document.addEventListener('pointercancel', (e) => tapStarts.delete(e.pointerId), true);
 document.addEventListener('pointerup', (e) => {
@@ -103,7 +107,8 @@ document.addEventListener('click', (e) => {
   if (tapSending || !tapDone) return;
   const fresh = performance.now() <= tapDone.until || (e.isTrusted && e.timeStamp <= tapDone.inputUntil);
   if (!fresh) return;
-  if (e.target?.closest?.('button') !== tapDone.btn) return;
+  const spot = e.isTrusted && Math.hypot(e.clientX - tapDone.x, e.clientY - tapDone.y) < TAP_SPOT_PX;
+  if (!spot && e.target?.closest?.('button') !== tapDone.btn) return;
   e.preventDefault();
   e.stopImmediatePropagation();
 }, true);
