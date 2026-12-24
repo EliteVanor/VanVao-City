@@ -1,7 +1,9 @@
 // V_96: what a festival looks like. Each builder gives lists of kit pieces ([shape, x, y, z, sx, sy, sz, colour, turn],
 // see world3d-kit.js), so a whole square is a few draws. World coordinates, no lamps: light is only a bright colour.
+import { around } from './world3d-kit.js?v=110';
 import { CHOIR } from './world3d-choir-logic.js?v=110';
 import { NOEL } from './world3d-festival-logic.js?v=110';
+import { TET_POOLS, tetPieces } from './world3d-tet-build.js?v=110';
 
 const RED = '#d8323c';
 const GOLD = '#ffd84a';
@@ -9,12 +11,6 @@ const SNOW = '#fbf9f2';
 const PINE = ['#2f8f4e', '#38a55b'];
 const BULBS = ['#ffe14d', '#ff5d73', '#4df5ff', '#8cf29a', '#ff9ed8'];
 
-/** Puts pieces around a spot that is turned by `yaw`. */
-const around = (list, spot) => {
-  const c = Math.cos(spot.yaw || 0);
-  const s = Math.sin(spot.yaw || 0);
-  return (shape, x, y, z, sx, sy, sz, color, turn = 0) => list.push([shape, spot.x + x * c + z * s, y, spot.z - x * s + z * c, sx, sy, sz, color, (spot.yaw || 0) + turn]);
-};
 const present = (put, x, y, z, size, color, ribbon, turn = 0) => {
   put('b', x, y + size * 0.4, z, size, size * 0.8, size, color, turn);
   put('b', x, y + size * 0.4, z, size * 0.2, size * 0.82, size * 1.02, ribbon, turn);
@@ -177,4 +173,7 @@ export function hatPieces() {
 /** Where warm light lies on the ground: [x, z, metres]. */
 export const NOEL_POOLS = [[NOEL.tree.x, NOEL.tree.z, 9], [NOEL.cave.x + 1.4, NOEL.cave.z, 6], [NOEL.santa.x, NOEL.santa.z, 4], [CHOIR.x, CHOIR.z + 1.6, 7], ...NOEL.stalls.map((s) => [s.x + Math.sin(s.yaw) * 1.2, s.z, 4])];
 
-export const FESTIVAL_BUILDERS = new Map([['noel', { pieces: noelPieces, pools: NOEL_POOLS }]]);
+export const FESTIVAL_BUILDERS = new Map([
+  ['noel', { pieces: noelPieces, pools: NOEL_POOLS }],
+  ['tet', { pieces: tetPieces, pools: TET_POOLS }],
+]);

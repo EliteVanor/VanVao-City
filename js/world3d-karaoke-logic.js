@@ -1,6 +1,7 @@
 // V_84: karaoke. The notes come from the songs the radio plays (songs.js). Pure rules: no DOM, no audio.
 import { BGM_STEP_SEC, RADIO_STATIONS } from './songs.js?v=110';
 import { CAROLS } from './world3d-choir-logic.js?v=110';
+import { DANCES } from './world3d-tet-logic.js?v=110';
 
 /** Three songs, one line of words per bar. The words are our own. */
 export const SONGS = [
@@ -13,6 +14,7 @@ export const SONGS = [
 export const SETS = {
   karaoke: { songs: SONGS, title: '🎤 Karaoke', help: 'Chọn bài rồi bấm đúng lúc nốt chạm vạch.', bubble: '🎤' },
   choir: { songs: CAROLS, title: '🎶 Ca đoàn mèo', help: 'Chỉ huy ba nhóm mèo: trái, giữa, phải. Bấm đúng lúc nốt chạm vạch.', bubble: '🎶' },
+  lan: { songs: DANCES, title: '🦁 Múa lân', help: 'Nốt rơi vào cột nào, lân nhảy lên cột đó. Hai bạn cùng mở bảng này là một đầu, một đuôi.', bubble: '🥁' },
 };
 
 /** `gap`: least eighth-notes between two notes. `ahead`: seconds a note is seen before it is sung. */
@@ -127,7 +129,7 @@ export function settleSong(run, had = 0) {
 export function cleanKaraoke(raw) {
   const s = raw && typeof raw === 'object' ? raw : {};
   const stars = new Map();
-  for (const { id } of [...SONGS, ...CAROLS]) {
+  for (const { id } of Object.values(SETS).flatMap((s) => s.songs)) {
     for (const level of Object.keys(LEVELS)) {
       const key = songKey(id, level);
       const v = s.stars && typeof s.stars === 'object' && Object.hasOwn(s.stars, key) ? s.stars[key] : 0;

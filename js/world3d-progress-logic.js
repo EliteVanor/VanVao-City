@@ -38,6 +38,8 @@ export const STATS = new Map(Object.entries({
   rescues: sum, rescueBest: max,
   // V_96: Noel
   noelGifts: max, noelDrops: sum, noelRuns: sum, snowballs: sum, noelShow: sum, carols: sum, carolStars: max,
+  // V_112: Tết
+  tetDances: sum, tetStars: max, tetDuos: sum, tetCakes: sum, tetWishes: max, tetEnvelopes: max, tetWords: max, tetCustoms: max, tetNights: sum,
   // trouble
   props: sum, wrecks: sum, kos: sum, wanted: max, deaths: sum,
 }));
@@ -154,6 +156,14 @@ export const GOALS = [
   { id: 'snowballs', group: 'fun', icon: '☃️', name: 'Chọi tuyết giữa Sài Gòn', stat: 'snowballs', steps: [5, 50], cash: [50, 200] },
   { id: 'noel-show', group: 'fun', icon: '🔔', name: 'Đón nửa đêm', stat: 'noelShow', steps: [1], cash: [150] },
   { id: 'carols', group: 'fun', icon: '🎶', name: 'Chỉ huy ca đoàn mèo', stat: 'carolStars', steps: [3, 9, 18], cash: [100, 300, 1000], title: 'Nhạc Trưởng Mèo' },
+  { id: 'tet-envelopes', group: 'explore', icon: '🧧', name: 'Lì xì giấu khắp phố', stat: 'tetEnvelopes', steps: [1, 6, 12], cash: [68, 268, 868], title: 'Thần Tài Đi Bộ' },
+  { id: 'tet-dances', group: 'fun', icon: '🦁', name: 'Múa lân trên cột', stat: 'tetStars', steps: [3, 9, 18], cash: [100, 300, 1000], title: 'Vua Lân Mèo' },
+  { id: 'tet-duos', group: 'fun', icon: '🥁', name: 'Hai người một con lân', stat: 'tetDuos', steps: [1, 5], cash: [150, 400] },
+  { id: 'tet-cakes', group: 'work', icon: '🟩', name: 'Gói bánh ngày Tết', stat: 'tetCakes', steps: [5, 40], cash: [100, 400], title: 'Nghệ Nhân Bánh Chưng' },
+  { id: 'tet-wishes', group: 'fun', icon: '💬', name: 'Đi chúc Tết cả xóm', stat: 'tetWishes', steps: [3, 12], cash: [100, 500] },
+  { id: 'tet-words', group: 'fun', icon: '🖌️', name: 'Đủ sáu chữ ông đồ', stat: 'tetWords', steps: [1, 6], cash: [50, 300] },
+  { id: 'tet-customs', group: 'fun', icon: '🏮', name: 'Ăn Tết cho đủ lệ', stat: 'tetCustoms', steps: [1, 5], cash: [100, 500], title: 'Người Giữ Tết' },
+  { id: 'tet-nights', group: 'fun', icon: '🎆', name: 'Đón giao thừa', stat: 'tetNights', steps: [1], cash: [150] },
   // Quậy phá
   { id: 'props', group: 'trouble', icon: '🪑', name: 'Dọn vỉa hè bằng xe', stat: 'props', steps: [5, 50, 250], cash: [50, 150, 500], title: 'Ác Mộng Ghế Đá' },
   { id: 'wrecks', group: 'trouble', icon: '💥', name: 'Khói bốc lên rồi', stat: 'wrecks', steps: [1, 15], cash: [50, 250] },

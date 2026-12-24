@@ -9,6 +9,8 @@ export const PARTS = new Map(Object.entries({
   bread: { emoji: '🥖', name: 'Ổ bánh' }, pate: { svg: 'pate', name: 'Pa-tê' }, ham: { emoji: '🥓', name: 'Thịt nguội' }, egg: { emoji: '🍳', name: 'Trứng ốp' },
   cake: { emoji: '🍥', name: 'Chả cá' }, pickle: { emoji: '🥕', name: 'Đồ chua' },
   milk: { svg: 'milk', name: 'Sữa đặc' }, phin: { svg: 'phin', name: 'Phin' }, stir: { emoji: '🥄', name: 'Khuấy' }, ice: { emoji: '🧊', name: 'Đá' },
+  dong: { svg: 'dong', name: 'Lá dong' }, chuoi: { svg: 'chuoi', name: 'Lá chuối' }, nep: { svg: 'nep', name: 'Nếp' }, dau: { svg: 'dau', name: 'Đậu xanh' },
+  thit: { svg: 'thit', name: 'Thịt ba chỉ' }, gac: { svg: 'gac', name: 'Nếp gấc' }, // V_112: Tết
   yolk: { emoji: '🥚', name: 'Lòng đỏ' }, coconut: { emoji: '🥥', name: 'Cốt dừa' }, sugar: { emoji: '🍯', name: 'Đường' },
 }));
 /** The last step of every dish. It is a matter of timing, not of finding the button. */
@@ -46,7 +48,23 @@ export const PLACES = [
     ],
   },
 ];
-const PLACE = new Map(PLACES.map((p) => [p.id, p]));
+/**
+ * V_112: a kitchen of a festival: no tools, no deliveries, no part of the nine stars. The order in the leaves is the real
+ * one: rice, beans, pork, beans, rice, then the strings. `stars`: its dishes are longer, so it counts its own way.
+ */
+export const FEASTS = [
+  {
+    id: 'banhchung', icon: '🟩', name: 'Nồi bánh Tết', feast: 'tet', pour: { icon: '🪢', name: 'Cột lạt' }, stars: [70, 210, 380],
+    help: 'Lá, nếp, đậu, thịt, đậu, nếp: gói theo đúng hình. Bước cuối: cột lạt khi vạch vào vùng xanh.', go: '🟩 Gói bánh 3 phút',
+    tray: ['dong', 'chuoi', 'nep', 'dau', 'thit', 'gac'],
+    dishes: [
+      dish('banh-chung', '🟩', 'Bánh chưng', ['dong', 'nep', 'dau', 'thit', 'dau', 'nep'], ['thit']),
+      dish('banh-tet', '🌯', 'Bánh tét', ['chuoi', 'nep', 'dau', 'thit', 'dau', 'nep'], ['thit']),
+      dish('banh-chung-gac', '🟥', 'Bánh chưng gấc', ['dong', 'gac', 'dau', 'thit', 'dau', 'gac'], ['thit']),
+    ],
+  },
+];
+const PLACE = new Map([...PLACES, ...FEASTS].map((p) => [p.id, p]));
 const BY_BUILDING = new Map(PLACES.map((p) => [p.building, p]));
 export const placeById = (id) => PLACE.get(id) || null;
 export const placeOf = (building) => BY_BUILDING.get(building) || null;
@@ -180,11 +198,12 @@ export function stepOrder(run, id, part, cook = 'me', mark = 0) {
   return { ok: true, done: true, perfect, points, order: o };
 }
 
-export const shiftStars = (points) => SHIFT.stars.filter((s) => points >= s).length;
+export const starsAt = (placeId) => placeById(placeId)?.stars || SHIFT.stars;
+export const shiftStars = (points, placeId) => starsAt(placeId).filter((s) => points >= s).length;
 /** What a shift pays: { stars, cash, gained }. Every new star pays once more. */
-export function settleShift(points, best = 0) {
+export function settleShift(points, best = 0, placeId = null) {
   const p = Number.isFinite(points) ? Math.max(0, Math.min(MAX_POINTS, points)) : 0;
-  const stars = shiftStars(p);
+  const stars = shiftStars(p, placeId);
   const gained = Math.max(0, stars - best);
   return { stars, gained, cash: Math.round(p * SHIFT.cash) + gained * SHIFT.starCash };
 }

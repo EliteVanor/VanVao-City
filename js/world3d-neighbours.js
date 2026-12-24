@@ -233,6 +233,7 @@ export class Neighbours {
     if (this.job?.npc === npc) return this.job.stage === 'back' ? 'give' : 'wait';
     const tale = this.w.stories.has(npc); // V_104: a story you are in comes first, a new one after hello
     if (tale && tale !== 'offer') return tale;
+    if (this.w.tet.canWish(npc)) return 'wish'; // V_112
     if (this.met !== npc) return 'greet';
     if (tale) return tale;
     return !this.job && canAsk(this.book, npc.resident.id) && !this.w.stories.busyWith(npc) ? 'ask' : 'chat';
@@ -259,6 +260,7 @@ export class Neighbours {
     const act = this._next(npc);
     this.met = npc;
     if ((act === 'story' || act === 'sing' || act === 'offer') && w.stories.meet(npc)) { w._emitHud(); return true; }
+    if (act === 'wish') { w.tet.wish(npc); w._emitHud(); return true; }
     audio.play('pop');
     if (act === 'give') this._finish(npc);
     else if (act === 'ask') this._start(npc);

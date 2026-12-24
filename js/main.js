@@ -1156,6 +1156,12 @@ const photoUi = createPhotoUi({ // V_107
   },
 });
 const talesUi = createStoriesUi({ $, getWorld: () => world3d, closePhone: () => setPhoneOpenFn(false) }); // V_104
+/** V_96, V_112: what F does at a festival: [icon, what it does, the picture on the touch button]. */
+const FESTIVAL_ACTS = {
+  santa: ['🎅', 'nói chuyện với ông già Noel', 'gift'], choir: ['🎶', 'chỉ huy ca đoàn mèo', 'hand'],
+  lion: ['🦁', 'múa lân', 'hand'], wrap: ['🟩', 'gói bánh Tết', 'hand'], word: ['🖌️', 'xin chữ ông đồ', 'talk'],
+};
+const GLYPH_FACE = { gift: '🎁', hand: '✋', talk: '💬' };
 const festivalUi = createFestivalUi({ $, getWorld: () => world3d, closePhone: () => setPhoneOpenFn(false) }); // V_96
 const partyUi = createPartyUi({ $, getWorld: () => world3d, closePhone: () => setPhoneOpenFn(false), touch: () => isTouchLayout, padOn: () => Boolean(comfortUi?.padOn) }); // V_98
 
@@ -1228,6 +1234,7 @@ function neighbourPrompt({ name, act, what }, touch) {
   if (act === 'give') return touch ? `🎁 Chạm 🎁 để đưa cho ${name}` : `🎁 Bấm F để đưa cho ${name}`;
   if (act === 'offer' || act === 'story') return `📖 ${key} để nghe ${name} kể: ${what}`; // V_104
   if (act === 'sing') return touch ? `🎤 Chạm 💬 để hát với ${name}` : `🎤 Bấm F để hát với ${name}`;
+  if (act === 'wish') return `🧧 ${key} để chúc Tết ${name}`; // V_112
   if (act === 'ask') return `❗ ${key} để giúp ${name}: ${what}`;
   return act === 'greet' ? `💬 ${key} để chào ${name}` : `💬 ${key} để tám với ${name}`;
 }
@@ -1430,15 +1437,16 @@ function update3dHud(h) {
       setGlyph(actBtn, plays ? 'exit' : 'hand');
       actBtn.setAttribute('aria-label', plays ? 'Nghỉ bắn' : 'Chơi bắn lon');
     } else if (onFoot && h.festival) { // V_96
-      showAct(() => world3d.festival.act());
-      const sings = h.festival === 'choir';
-      setGlyph(actBtn, sings ? 'hand' : 'gift');
-      actBtn.setAttribute('aria-label', sings ? 'Chỉ huy ca đoàn mèo' : 'Nói chuyện với ông già Noel');
+      if (world3d.tet.on) showAct(() => world3d.tet.act()); // V_112
+      else showAct(() => world3d.festival.act());
+      const [, words, glyph] = FESTIVAL_ACTS[h.festival];
+      setGlyph(actBtn, glyph);
+      actBtn.setAttribute('aria-label', words[0].toUpperCase() + words.slice(1));
     } else if (onFoot && h.neighbour) { // V_102
       showAct(() => world3d.neighbours.act());
       const gives = h.neighbour.act === 'give';
       setGlyph(actBtn, gives ? 'gift' : 'talk');
-      actBtn.setAttribute('aria-label', gives ? `Đưa đồ cho ${h.neighbour.name}` : h.neighbour.act === 'ask' ? `Giúp ${h.neighbour.name}: ${h.neighbour.what}` : `Trò chuyện với ${h.neighbour.name}`);
+      actBtn.setAttribute('aria-label', gives ? `Đưa đồ cho ${h.neighbour.name}` : h.neighbour.act === 'ask' ? `Giúp ${h.neighbour.name}: ${h.neighbour.what}` : h.neighbour.act === 'wish' ? `Chúc Tết ${h.neighbour.name}` : `Trò chuyện với ${h.neighbour.name}`);
     } else if (onFoot && h.story) { // V_104
       showAct(() => world3d.stories.act());
       setGlyph(actBtn, 'hand');
@@ -1590,8 +1598,8 @@ function update3dHud(h) {
     else setText(prompt, touchWords ? '🎯 Chạm ✋ để chơi bắn lon' : '🎯 Bấm F để chơi bắn lon');
   } else if (h.festival) {
     prompt.hidden = false;
-    if (h.festival === 'choir') setText(prompt, touchWords ? '🎶 Chạm ✋ để chỉ huy ca đoàn mèo' : '🎶 Bấm F để chỉ huy ca đoàn mèo');
-    else setText(prompt, touchWords ? '🎅 Chạm 🎁 để nói chuyện với ông già Noel' : '🎅 Bấm F để nói chuyện với ông già Noel');
+    const [icon, words, glyph] = FESTIVAL_ACTS[h.festival];
+    setText(prompt, `${icon} ${touchWords ? `Chạm ${GLYPH_FACE[glyph]}` : 'Bấm F'} để ${words}`);
   } else if (h.buffalo) {
     prompt.hidden = false;
     setText(prompt, touchWords ? '🐃 Chạm 🐃 để cưỡi trâu' : '🐃 Bấm F để cưỡi trâu');

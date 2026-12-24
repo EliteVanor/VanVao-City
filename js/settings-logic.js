@@ -13,7 +13,7 @@ export const COMFORT = new Map(Object.entries({
   autoGas: [false, true],          // touch: the car drives by itself, the thumb only steers
   buzz: [true, false],             // phone vibration
   captions: [false, true],         // V_79: words and an arrow for sounds that matter
-  festival: ['auto', 'noel', 'off'], // V_96: the same list as FESTIVAL_CHOICES (a test compares them; the page does not load that file)
+  festival: ['auto', 'noel', 'tet', 'off'], // V_96: the same list as FESTIVAL_CHOICES (a test compares them; the page does not load that file)
   mouse: ['normal', 'slow', 'fast'], // V_100: look speed of mouse and touchpad (world3d-look-logic.js)
   arrows: ['walk', 'look'],          // V_100: arrow keys on foot: walk, or turn the view
   quality: ['auto', 'light', 'nice'], // V_86: laptops: how much city to draw (world3d-view-logic.js)

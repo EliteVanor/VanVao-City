@@ -15,6 +15,7 @@ export const ROOM_RULES = {
 export const RATE_RULES = {
   state: { perS: 30, burst: 15 },     // players send about 18 a second
   kitchen: { perS: 12, burst: 16 },   // V_91: taps of a second cook, and the owner's word on the shift
+  tet: { perS: 12, burst: 16 },       // V_112: hops of a friend in the same lion
   name: { minGapS: 2 },               // a name may change once every 2 s
   prize: { cooldownS: 2, slackM: 6, heightM: 6, holdS: 1 }, // holdS: wait this long for the claimer's next spot
 };

@@ -59,7 +59,8 @@ test('a group jumps for its note, flinches at a wrong one, and is calm for who a
 
 test('the cats show above the panel on a laptop and on a narrow phone, over the conductor and the paper cave', () => {
   for (const [aspect, fov, free] of [[1.6, 58, 0.43], [0.46, 68, 0.41], [2.16, 58, 0.05]]) {
-    const v = choirView({ aspect, fov, free });
+    const { away, ...rest } = choirView({ aspect, fov, free });
+    const v = { ...rest, z: CHOIR.z + away };
     const half = Math.tan((fov * Math.PI) / 360);
     /** Where a point lands: x and y from -1 to 1. */
     const see = (x, y, z) => {

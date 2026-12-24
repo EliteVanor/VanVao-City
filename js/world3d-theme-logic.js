@@ -24,6 +24,10 @@ export const THEMES = [
   { id: 'mau-anh', icon: '🏨', name: 'Mẫu ảnh khách sạn', place: 'khach-san', pose: 'dab', tall: true },
   { id: 'noel-doc', icon: '🎄', name: 'Thiệp Noel', place: 'duc-ba', frame: 'noel', tall: true, season: 'noel' },
   { id: 'noel-dem', icon: '⭐', name: 'Đêm Noel rộn ràng', place: 'duc-ba', pose: 'cheer', time: 'night', season: 'noel' },
+  { id: 'tet-pho-hoa', icon: '🌼', name: 'Du xuân phố hoa', place: 'bitexco', frame: 'tet', tall: true, season: 'tet' },
+  { id: 'tet-lay', icon: '🙇', name: 'Con chúc ông bà', place: 'khue-van', pose: 'bow', frame: 'tet', season: 'tet' },
+  { id: 'tet-giao-thua', icon: '🎆', name: 'Đêm giao thừa', place: 'landmark', pose: 'cheer', time: 'night', season: 'tet' },
+  { id: 'tet-cho', icon: '🧧', name: 'Phiên chợ cuối năm', place: 'ben-thanh', pose: 'wave', frame: 'tet', season: 'tet' },
 ];
 
 const TIMES = new Map([['day', 'ban ngày'], ['sunset', 'lúc hoàng hôn'], ['night', 'ban đêm']]);

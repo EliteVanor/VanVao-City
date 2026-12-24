@@ -9,6 +9,7 @@ import {
 } from './world3d-mp-logic.js?v=110';
 import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=110';
 import { cleanKitchenMsg, packShift } from './world3d-kitchen-logic.js?v=110';
+import { cleanTetMsg } from './world3d-tet-logic.js?v=110';
 import { cleanPin } from './world3d-gps-logic.js?v=110';
 import { cleanStars, cleanWeather, cleanEvent, cleanEventDone, cleanBall, cleanPropKnock } from './world3d-worldsync-logic.js?v=110';
 import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=110';
@@ -56,6 +57,12 @@ function loadPeerJS() {
   }
   return peerJsPromise;
 }
+/** Words of two players at one thing. `clean` checks them, `pack` makes them small again for the others, `hook` hears them. */
+
+const SHARED = new Map([
+  ['kitchen', { clean: cleanKitchenMsg, pack: (m) => (m.k === 's' ? packShift(m.run) : m), hook: 'onKitchen' }],
+  ['tet', { clean: cleanTetMsg, pack: (m) => m, hook: 'onTet' }],
+]);
 
 export class WorldMultiplayer {
   constructor(hooks = {}, opts = {}) {
@@ -87,7 +94,7 @@ export class WorldMultiplayer {
     this.carTimer = 0;
     this._carTick = 0;
     this._carDmgBuckets = new Map();
-    this._kitchenBuckets = new Map();
+    this._sharedBuckets = new Map(); // 'kitchen <peerId>', 'tet <peerId>'
     // V_57: NPC sync (host → guests rows; guests' hits to the host; NPC attacks to a guest).
     this.npcTimer = 0;
     this._npcTick = 0;
@@ -261,7 +268,7 @@ export class WorldMultiplayer {
     this._prizeAt.delete(pid);
     this._prizeHeld.delete(pid);
     this._carDmgBuckets.delete(pid);
-    this._kitchenBuckets.delete(pid);
+    for (const t of SHARED.keys()) this._sharedBuckets.delete(`${t} ${pid}`);
     this._npcDmgBuckets.delete(pid);
   }
 
@@ -452,19 +459,21 @@ export class WorldMultiplayer {
     }
 
     // V_91: two cooks in one kitchen. The cook who opened the shift owns it, the host only passes the words on.
-    if (msg.t === 'kitchen') {
+    // V_112: two dancers in one lion talk the same way.
+    if (SHARED.has(msg.t)) {
+      const { clean, pack, hook } = SHARED.get(msg.t);
       const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
-      const m = pid === this.myId ? null : cleanKitchenMsg(msg.m);
+      const m = pid === this.myId ? null : clean(msg.m);
       if (!m) return;
-      const r = bucketAllow(this._kitchenBuckets.get(pid), this.now(), RATE_RULES.kitchen);
-      this._kitchenBuckets.set(pid, r.bucket);
+      const key = `${msg.t} ${pid}`;
+      const r = bucketAllow(this._sharedBuckets.get(key), this.now(), RATE_RULES[msg.t]);
+      this._sharedBuckets.set(key, r.bucket);
       if (!r.ok) return;
-      this.hooks.onKitchen?.(pid, m);
-      if (this.isHost) this._broadcast({ t: 'kitchen', id: pid, m: m.k === 's' ? packShift(m.run) : m }, fromId);
+      this.hooks[hook]?.(pid, m);
+      if (this.isHost) this._broadcast({ t: msg.t, id: pid, m: pack(m) }, fromId);
       return;
     }
 
-    // V_98: a party game. Only the host's word reaches everyone, so it is not passed on (rules: world3d-party-logic.js).
     if (msg.t === 'party') {
       this.hooks.onParty?.(this.isHost ? String(fromId) : this.hostId, msg.m);
       return;
@@ -741,6 +750,12 @@ export class WorldMultiplayer {
     this._broadcast({ t: 'kitchen', id: this.myId, m });
   }
 
+  /** V_112: a word between two dancers (cleanTetMsg in world3d-tet-logic.js). */
+  sendTet(m) {
+    if (!this.connected) return;
+    this._broadcast({ t: 'tet', id: this.myId, m });
+  }
+
   /** V_98: the host tells the room how a party game stands; a guest answers the host. */
   sendParty(m) {
     if (!this.connected) return;
@@ -819,7 +834,7 @@ export class WorldMultiplayer {
     this._pvpBuckets.clear();
     this._stateBuckets.clear();
     this._carDmgBuckets.clear();
-    this._kitchenBuckets.clear();
+    this._sharedBuckets.clear();
     this._npcDmgBuckets.clear();
     this.hostId = null;
     this._names.clear();

@@ -264,6 +264,13 @@ export class Stories {
   /** For the tests: the steps of a story. */
   static STEPS(id) { return storyById(id).steps; }
 
+  /** V_112: someone else's question on the same strip: { npc, icon, who, name, lines, choice: [{ text }], answer(i) -> reply }. */
+  ask(t) {
+    if (this.talk || !this.box) return false;
+    this._open({ ...t, story: { icon: t.icon, name: t.name } });
+    return true;
+  }
+
   _open(t) {
     const { w } = this;
     if (!this.box) return;
@@ -276,7 +283,7 @@ export class Stories {
     if (document.pointerLockElement) document.exitPointerLock?.();
     this.box.hidden = false;
     $('screen-3d')?.classList.add('story-on');
-    $('w3d-story-who').textContent = `${neighbourById(t.npc.resident.id).icon} ${t.npc.name}`;
+    $('w3d-story-who').textContent = t.who || `${neighbourById(t.npc.resident.id).icon} ${t.npc.name}`;
     $('w3d-story-name').textContent = `${t.story.icon} ${t.story.name}`;
     audio.play('pop');
     this._draw();
@@ -334,6 +341,7 @@ export class Stories {
     if (!t?.choice || t.reply || t.i < t.lines.length - 1 || !t.choice[n - 1] || this._deaf()) return;
     audio.play('pop');
     const o = t.choice[n - 1];
+    if (t.answer) { t.reply = t.answer(n - 1); this._draw(); return; } // V_112
     if (t.offer) {
       if (!o.yes) { this.later.add(t.story.id); t.reply = o.reply; this._draw(); return; }
       this.start(t.story.id);

@@ -2,15 +2,21 @@
 // A festival is one row in FESTIVALS: its days, its place, what stands there and what there is to do.
 
 import { CHOIR_SOLIDS } from './world3d-choir-logic.js?v=110';
+import { TET, tetOn } from './world3d-tet-logic.js?v=110';
 
 /**
  * `from` and `to` are [month, day], both days included; a span may run over New Year. `area` is where it is built:
  * nothing of it exists farther away than `seeM`. `props` names the builder in world3d-festival-build.js.
+ * `days`: a festival of the moon has a table of its own instead of `from` and `to` (V_112).
  */
 export const FESTIVALS = [
   {
     id: 'noel', name: 'Noel', icon: '🎄', from: [12, 15], to: [1, 1],
     area: { x: 140, z: 420, seeM: 160, place: 'Nhà thờ Đức Bà' }, props: 'noel', games: ['gifts', 'run', 'choir'],
+  },
+  {
+    id: 'tet', name: 'Tết', icon: '🧧', days: (date) => Boolean(tetOn(date)),
+    area: { ...TET.middle, seeM: 150, place: 'phố đi bộ Nguyễn Huệ' }, props: 'tet', games: ['lion', 'wrap', 'lixi', 'customs'],
   },
 ];
 const BY_ID = new Map(FESTIVALS.map((f) => [f.id, f]));
@@ -26,6 +32,7 @@ export function festivalOn(date, choice = 'auto') {
   if (BY_ID.has(choice)) return BY_ID.get(choice);
   const today = dayNo([date.getMonth() + 1, date.getDate()]);
   return FESTIVALS.find((f) => {
+    if (f.days) return f.days(date);
     const [a, b] = [dayNo(f.from), dayNo(f.to)];
     return a <= b ? today >= a && today <= b : today >= a || today <= b;
   }) || null;
