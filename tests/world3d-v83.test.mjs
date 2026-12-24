@@ -1,8 +1,8 @@
 // V_83: 30 smash boards.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as B from '../js/world3d-boards-logic.js?v=103';
-import { BUILDINGS, DISTRICTS, PLATFORMS, ROOF_PLATFORMS, WORLD, getGroundHeight, isWaterPoint, resolveBuildingCollisions } from '../js/world3d-logic.js?v=103';
+import * as B from '../js/world3d-boards-logic.js?v=104';
+import { BUILDINGS, DISTRICTS, PLATFORMS, ROOF_PLATFORMS, WORLD, getGroundHeight, isWaterPoint, resolveBuildingCollisions } from '../js/world3d-logic.js?v=104';
 
 const placed = B.placeBoards(ROOF_PLATFORMS, (x, z) => getGroundHeight(x, 0.5, z, PLATFORMS) || 0);
 const blocked = (x, z, r) => isWaterPoint(x, z) || resolveBuildingCollisions(x, z, r, BUILDINGS, 0).hit;

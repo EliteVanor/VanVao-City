@@ -32,6 +32,7 @@ export const WORLD_MODULES = [
   'world3d-party-logic.js', 'world3d-party.js', 'world3d-friends.js',
   'world3d-range-logic.js', 'world3d-range.js',
   'world3d-neighbours-logic.js', 'world3d-hobbies-logic.js', 'world3d-neighbours.js',
+  'world3d-story-logic.js', 'world3d-story-props.js', 'world3d-stories.js',
   'world3d-festival-logic.js', 'world3d-festival-build.js', 'world3d-festival.js',
   'world3d-kitchen.js',
   'kitchen-icons.js',

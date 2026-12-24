@@ -1336,6 +1336,40 @@ button, input, select { font: inherit; color: inherit; }
 #screen-3d.kitchen-on #w3d-event-banner,
 #screen-3d.karaoke-on .w3d-touch,
 #screen-3d.kitchen-on .w3d-touch { visibility: hidden; }
+/* V_104: while a neighbour tells you something, the map and the corner stay, the thumbs rest. */
+#screen-3d.story-on :is(.w3d-touch, .w3d-prompt, .w3d-hotbar-wrap, .w3d-controls-tip, .w3d-crosshair, .w3d-aim-cross, #w3d-region-banner, #w3d-event-banner) { visibility: hidden; }
+.w3d-story {
+  position: fixed; inset: auto 0 calc(env(safe-area-inset-bottom) + 12px); margin-inline: auto; z-index: 12;
+  width: min(620px, calc(100vw - 16px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 10px 14px 12px; box-sizing: border-box; pointer-events: auto;
+  border: 3px solid var(--ink); border-radius: 18px; background: var(--grain), var(--paper); box-shadow: var(--shadow); color: var(--ink);
+}
+.w3d-story[hidden] { display: none; }
+.story-head { display: flex; align-items: center; gap: 8px; }
+.story-head strong { font-weight: 400; font-size: calc(18px * var(--ui-text)); }
+.story-head span { flex: 1; min-width: 0; font-size: calc(13px * var(--ui-text)); color: #5d564f; }
+.story-head button { min-width: 44px; min-height: 44px; }
+#w3d-story-line { margin: 2px 0 10px; min-height: 1.35em; text-align: left; font-size: calc(18px * var(--ui-text)); line-height: 1.35; text-wrap: pretty; }
+.story-acts { display: grid; gap: 7px; }
+.story-btn { min-height: 46px; padding: 7px 14px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); font: inherit; font-size: calc(16px * var(--ui-text)); line-height: 1.25; text-align: left; cursor: pointer; touch-action: manipulation; }
+.story-btn.story-next { justify-self: end; min-width: 150px; text-align: center; background: var(--yellow); }
+.story-btn:hover { background: #fff3c4; }
+.story-btn:focus-visible { outline: 3px solid #2f4f9c; outline-offset: 2px; }
+.story-btn kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; border: 2px solid var(--ink); border-radius: 7px; background: #fbf7ec; font: inherit; font-size: calc(13px * var(--ui-text)); text-align: center; }
+@media (max-height: 500px) {
+  .w3d-story { width: min(680px, calc(100vw - 16px)); padding: 4px 12px 8px; }
+  #w3d-story-line { margin: 0 0 6px; min-height: 0; font-size: calc(16px * var(--ui-text)); }
+  .story-acts { grid-auto-flow: column; grid-auto-columns: 1fr; }
+}
+.tale-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 7px; font-size: calc(13px * var(--ui-text)); }
+.tale { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 2px solid rgba(38, 34, 31, 0.25); border-radius: 12px; background: #fbf7ec; }
+.tale.on { border-color: var(--ink); background: #fff3c4; }
+.tale.done { background: #e9f7de; }
+.tale strong { font-weight: 400; font-size: calc(15px * var(--ui-text)); }
+.tale-state, .tale-end { color: #47413c; line-height: 1.35; }
+.tale-last summary { cursor: pointer; padding: 11px 0; }
+.tale-last p { margin: 0 0 6px; padding-left: 10px; border-left: 3px solid var(--yellow); line-height: 1.35; }
+.tale-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.tale-btn { min-height: 44px; padding: 6px 12px; font-size: calc(13px * var(--ui-text)); }
 @media (max-height: 500px) {
   .w3d-karaoke { width: min(640px, calc(100vw - 16px)); padding: 6px 10px 8px; }
   .kara-words { margin: 2px 0 4px; min-height: 0; }
@@ -1972,7 +2006,7 @@ button, input, select { font: inherit; color: inherit; }
 
 /* V_91: on a phone a toast sits above the tray or the pads of a panel game, never on them. */
 @media (pointer: coarse), (max-width: 760px) {
-  #screen-3d.kitchen-on ~ .toast, #screen-3d.karaoke-on ~ .toast { bottom: auto; top: calc(env(safe-area-inset-top) + 8px); }
+  #screen-3d.kitchen-on ~ .toast, #screen-3d.karaoke-on ~ .toast, #screen-3d.story-on ~ .toast { bottom: auto; top: calc(env(safe-area-inset-top) + 8px); }
 }
 
 /* V_98: a party game. The call and the podium are a small card at the top, the countdown floats, the blindfold covers the view. */

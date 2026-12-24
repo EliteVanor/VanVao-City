@@ -28,6 +28,8 @@ export const STATS = new Map(Object.entries({
   parties: sum, partyWins: sum, partyKinds: set,
   // V_102: the neighbours
   favours: sum, hearts: max,
+  // V_104: the stories
+  stories: max, endings: max,
   // V_101: the fair
   cans: sum, canStreak: max,
   // V_97: rescue shifts
@@ -132,6 +134,8 @@ export const GOALS = [
   { id: 'cans', group: 'fun', icon: '🥫', name: 'Bắn lon hội chợ', stat: 'cans', steps: [10, 100, 500], cash: [50, 200, 600], title: 'Xạ Thủ Hội Chợ' },
   { id: 'favours', group: 'fun', icon: '🏘️', name: 'Giúp hàng xóm', stat: 'favours', steps: [1, 12, 50], cash: [50, 300, 900], title: 'Hàng Xóm Quốc Dân' },
   { id: 'hearts', group: 'fun', icon: '❤️', name: 'Đi đâu cũng có người quen', stat: 'hearts', steps: [3, 20, 60], cash: [100, 400, 1500], title: 'Cả Phố Thương' },
+  { id: 'stories', group: 'fun', icon: '📖', name: 'Chuyện trong phố', stat: 'stories', steps: [1, 2, 4], cash: [100, 200, 600], title: 'Người Kể Chuyện' },
+  { id: 'endings', group: 'fun', icon: '🔀', name: 'Mỗi chuyện hai kết', stat: 'endings', steps: [2, 5, 8], cash: [100, 300, 1000] },
   { id: 'can-streak', group: 'fun', icon: '🎯', name: 'Phát nào trúng phát đó', stat: 'canStreak', steps: [5, 15, 30], cash: [50, 200, 500] },
   { id: 'rescues', group: 'work', icon: '🚨', name: 'Cứu người, dập lửa', stat: 'rescues', steps: [3, 15, 50], cash: [100, 300, 1000], title: 'Anh Hùng Đường Phố' },
   { id: 'rescue-best', group: 'work', icon: '🏅', name: 'Ca trực đủ 9 sao', stat: 'rescueBest', steps: [6, 9], cash: [100, 400] },

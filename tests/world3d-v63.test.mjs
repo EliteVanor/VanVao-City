@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { INDOOR_CAMERA, roomViewClear } from '../js/world3d-logic.js?v=103';
+import { INDOOR_CAMERA, roomViewClear } from '../js/world3d-logic.js?v=104';
 
 const world = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');

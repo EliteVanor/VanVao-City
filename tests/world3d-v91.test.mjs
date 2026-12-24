@@ -5,11 +5,11 @@ import { readFileSync } from 'node:fs';
 import {
   DROP, PARTS, PLACES, POUR, SHIFT, TOOLS, cleanKitchen, cleanKitchenMsg, menuOf, orderFor, packKitchen, packShift, planDrops,
   pourHits, pourMark, rateOrder, settleDrop, settleShift, shiftStars, startShift, stepOrder, stepShift, stepsOf,
-} from '../js/world3d-kitchen-logic.js?v=103';
-import { BUILDINGS, SHOPS } from '../js/world3d-logic.js?v=103';
-import { BOWL_MOOD, RIDER_MOODS, createFare, fareStars, stepFare, TIP_BY_STARS } from '../js/world3d-ride-logic.js?v=103';
-import { WorldMultiplayer } from '../js/world3d-mp.js?v=103';
-import { partPicture } from '../js/kitchen-icons.js?v=103';
+} from '../js/world3d-kitchen-logic.js?v=104';
+import { BUILDINGS, SHOPS } from '../js/world3d-logic.js?v=104';
+import { BOWL_MOOD, RIDER_MOODS, createFare, fareStars, stepFare, TIP_BY_STARS } from '../js/world3d-ride-logic.js?v=104';
+import { WorldMultiplayer } from '../js/world3d-mp.js?v=104';
+import { partPicture } from '../js/kitchen-icons.js?v=104';
 
 const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 

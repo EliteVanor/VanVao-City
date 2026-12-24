@@ -4,8 +4,8 @@
 // Each one lives on one city block and only walks its sidewalk, so nobody has to cross a road. Where they
 // stand is a function of the hour alone: every co-op screen works out the same spot without a message.
 
-import { dayGap } from './world3d-logic.js?v=103';
-import { talkTopics } from './world3d-talk-logic.js?v=103';
+import { dayGap } from './world3d-logic.js?v=104';
+import { talkTopics } from './world3d-talk-logic.js?v=104';
 
 export const NEIGHBOUR = {
   count: 12,
@@ -291,6 +291,11 @@ export function greet(book, id) {
   book.met.push(id);
   book.pts.set(id, pointsOf(book, id) + NEIGHBOUR.greetPts);
   return true;
+}
+
+/** V_104: points from a story, not a favour of the day. */
+export function befriend(book, id, points) {
+  if (BY_ID.has(id) && points > 0) book.pts.set(id, pointsOf(book, id) + points);
 }
 
 export const favoursLeft = (book) => Math.max(0, NEIGHBOUR.favoursADay - book.helped.length);

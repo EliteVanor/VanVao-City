@@ -1,9 +1,9 @@
 // V_78: the page side of the easy start: the "Dễ chịu" settings block, the guide's chip and hand, controller
 // menus, and keeping the phone awake. Rules: settings-logic.js, gamepad-logic.js, world3d-guide-logic.js.
-import { nextFocus } from './gamepad-logic.js?v=103';
-import { wantsAwake } from './settings-logic.js?v=103';
-import { SOUNDS, addCaption } from './captions-logic.js?v=103';
-import { glyphSvg } from './touch-icons.js?v=103';
+import { nextFocus } from './gamepad-logic.js?v=104';
+import { wantsAwake } from './settings-logic.js?v=104';
+import { SOUNDS, addCaption } from './captions-logic.js?v=104';
+import { glyphSvg } from './touch-icons.js?v=104';
 
 const FOCUSABLE = 'button, [role="button"], a[href], input, select, textarea, [tabindex="0"]';
 

@@ -17,9 +17,9 @@
   <meta property="og:image" content="https://vanvaocity.elitevanor.workers.dev/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=103">
+  <link rel="stylesheet" href="css/style.css?v=104">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=103"></script>
+  <script type="module" src="js/main.js?v=104"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -247,6 +247,16 @@
             <button type="button" data-lane="2" aria-label="Nốt phải"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12 6 3v18z"/></svg><kbd aria-hidden="true">D</kbd></button>
           </div>
         </div>
+      </div>
+      <!-- V_104: what a neighbour tells you. js/world3d-stories.js fills it. -->
+      <div id="w3d-story" class="w3d-story" hidden role="region" aria-labelledby="w3d-story-who">
+        <div class="story-head">
+          <strong id="w3d-story-who"></strong>
+          <span id="w3d-story-name"></span>
+          <button id="w3d-story-close" class="chip-sm danger-chip" type="button" aria-label="Để lát nữa nghe tiếp">✖️</button>
+        </div>
+        <p id="w3d-story-line" aria-live="polite"></p>
+        <div id="w3d-story-acts" class="story-acts"></div>
       </div>
       <!-- V_91: the kitchen. js/world3d-kitchen.js fills it. -->
       <div id="w3d-kitchen" class="w3d-kitchen" data-view="menu" hidden role="region" aria-labelledby="w3d-kit-title">
@@ -621,6 +631,11 @@
             <div id="book-near" class="book-list"></div>
             <div id="book-groups"></div>
             <div id="book-titles" class="mp-row" role="group" aria-label="Đeo danh hiệu"></div>
+          </div>
+          <!-- V_104: the stories. js/stories-ui.js fills it. -->
+          <div class="task-panel">
+            <div class="task-panel-title">📖 Chuyện Trong Phố</div>
+            <div id="tale-list" class="tale-list"></div>
           </div>
           <!-- V_102: the neighbours. js/neighbours-ui.js fills it. -->
           <div class="task-panel hood-panel">
