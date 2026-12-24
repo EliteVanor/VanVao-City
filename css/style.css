@@ -281,7 +281,7 @@ button, input, select { font: inherit; color: inherit; }
 /* V_116: the home window: a list of houses, or the plan with the furniture. The plan sits beside (or under) the room. */
 .home-body { padding-top: 12px; font-size: calc(16px * var(--ui-text)); }
 .w3d-home .bar { grid-template-columns: 1fr auto 48px; }
-.w3d-home .bar h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w3d-home .bar h2 { line-height: 1.1; }
 .w3d-home .bar .shop-price { font-size: calc(16px * var(--ui-text)); }
 .home-main { display: flex; flex-direction: column; gap: 10px; }
 .home-main h3, .home-main p { margin: 0; font-size: calc(16px * var(--ui-text)); }

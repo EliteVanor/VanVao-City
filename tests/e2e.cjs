@@ -3723,8 +3723,6 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   assert.deepEqual(v22.emoji, [], 'iphone: no emoji on the thumb buttons');
   assert.deepEqual(v22.unlabeled, [], 'iphone: every thumb button has a Vietnamese label');
   assert.match(v22.jumpRim, /rgba\(255, 255, 255/, `iphone: white rim (${v22.jumpRim})`);
-  await phone.close();
-
   // V_116: the furniture plan leaves the room in view, the ring of quick phrases fits, and 💬 is only there with company.
   const fit116 = async (pg) => pg.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
@@ -3771,6 +3769,8 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   });
   const fits116 = { alone: false, shown: true, ring: [12, true, true, false], words: true, sent: [1, true, false], spot: true, sheet: [true, 0, true] };
   assert.deepEqual(await fit116(ppage), fits116, 'v116: home and phrases on a phone held upright');
+  await phone.close();
+
   // V_26: on a phone in landscape every HUD button takes a tap anywhere on its face (the joystick
   // zone used to lie over hotbar slots, so taps only worked on part of a button), and the page
   // cannot drift-scroll (iOS toolbar scroll shifted where fixed buttons were hit-tested).
