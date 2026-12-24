@@ -2,6 +2,27 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Round 16 (Dec 24 2026): V_116 a home of your own
+
+**Built**
+
+- **Three houses to buy** at their own counter: the pink house in town (1,200), the beach villa (4,500, two floors), the hilltop mansion (9,000, two floors). Until you buy one it is the room it always was.
+- **24 things to put in**, 12 spots a floor. The window is a plan of the room: tap a spot, tap a thing. Turn, move, put away (nothing is lost), six colours for the walls. The camera looks down at the spot you work on, and the room changes in front of you.
+- **Your own things on show:** the fish you caught, the cups for your challenge stars, pictures from the album on easels, and gifts from the neighbours' stories.
+- **Friends visit.** In a room, a friend's door leads to the friend's home, with the same furniture. They see it change while you move things. Only the owner can.
+- **A cat** moves in with its little house. It walks about, naps and likes to be petted.
+- **Quick phrases:** a ring of 12 with a picture each (T, the 💬 button when you have company, up on a pad). Words from a friend far away also come up as a line on the screen.
+- "Go home" in the phone, except in a police chase or a party game. 6 goals.
+
+**Speed and feel**
+
+- **Every room in the city takes a third fewer draws:** 61 before, 40 now (bakery, mansion, same place and view). Walls, skirting, beams and lamps were 24 pieces, now 7. A pet is 7 instead of 13. Both look the same.
+- **The last spot where you got stuck on foot is gone** (100, 37). It was not a post, as the log said, but a house corner: flat against the wall, an arm's length from the way past, you stood still. Now you walk round any corner like that. The robot walks all 10 km of sidewalk without a stop.
+
+**Cut:** nothing.
+
+**Cost:** a full floor of furniture with the cat is 16 more draws (limit 20). No new shader. Building a room takes as long as before.
+
 ## Round 15 (Dec 24 2026): V_112 Tết, V_113 festival people, V_114 the way back, V_115 first guest
 
 **Built**
@@ -101,7 +122,7 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 **Built, V_109 (slip around)**
 
 - `tools/routes.cjs`: a robot walks every sidewalk (10 km) and drives every lane (6.6 km) as the player. **Driving: not one bump.** Walking: 4 spots where a post stood dead ahead and you stopped for good. Doors: all 188 can be reached, open the right room and let you out again.
-- **You slip around posts, trees and bins now**, instead of standing still in front of them. One spot is left, at 100, 37, where a post stands close to a house corner: there you have to steer.
+- **You slip around posts, trees and bins now**, instead of standing still in front of them. One spot is left, at 100, 37: there you have to steer (fixed in V_116).
 
 **Speed, V_105 against V_109** (this machine draws in software, so only the difference counts)
 

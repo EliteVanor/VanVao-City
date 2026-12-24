@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { roundCorner } from '../js/world3d-feel-logic.js?v=116';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
@@ -206,4 +207,29 @@ test('V_116: the new goals read stats that exist', () => {
 
 test('V_116: the page does not load the city early', () => {
   for (const f of ['home-ui.js', 'say-ui.js', 'say-logic.js']) assert.doesNotMatch(readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8'), /from '\.\/world3d/);
+});
+
+test('V_116: flat against a wall next to its corner you walk round it; in the middle of a wall you stand', () => {
+  const walk = (x, aim = x, on = true) => { // a wall from x -7 to 7 at z 5; the player (r 0.72) walks +z
+    const wall = (px, pz) => px > -7.72 && px < 7.72 && pz > 4.28 && pz < 20;
+    const p = { x, z: 0 };
+    for (let t = 0; t < 3; t += 1 / 60) {
+      const d = Math.hypot(aim - x, 40);
+      const to = { x: p.x + ((aim - x) / d) * 10.5 / 60, z: p.z + (40 / d) * 10.5 / 60 };
+      const out = wall(to.x, to.z) ? { x: Math.abs(p.x) >= 7.72 ? Math.sign(p.x) * 7.72 : to.x, z: Math.abs(p.x) >= 7.72 ? to.z : 4.28 } : { ...to };
+      if (on) roundCorner(p, to, out, (a, b) => !wall(a, b));
+      Object.assign(p, out);
+      if (p.z > 6) return t;
+    }
+    return null;
+  };
+  for (const x of [6.9, 7.3, -6.9]) {
+    assert.equal(walk(x, x, false), null, 'before: stuck');
+    assert.ok(walk(x) < 1.2, `x ${x}: ${walk(x)}`);
+  }
+  assert.equal(walk(0), null);
+  assert.equal(walk(4), null);
+  const out = roundCorner({ x: 0, z: 0 }, { x: 0, z: 1 }, { x: 0, z: 0 }, () => true);
+  assert.ok(Math.hypot(out.x, out.z) <= 0.61, 'never faster than you walk');
+  assert.deepEqual(roundCorner({ x: 0, z: 0 }, { x: 0.8, z: 0.6 }, { x: 0.8, z: 0.3 }, () => true), { x: 0.8, z: 0.3 }, 'a wall you brush changes nothing');
 });

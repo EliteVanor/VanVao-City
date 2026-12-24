@@ -282,6 +282,43 @@ const init = () => {
   tet112.alone = await host.waitForFunction(() => { const { tet } = window.__punchFace.getWorld3D(); return !tet.mate && tet.role === 'both'; }, null, { timeout: 30000 }).then(() => true);
   for (const pg of [host, guest]) await pg.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.karaoke.close(); w.setComfort({ festival: 'off' }); const { cash, ...p } = w.back112; Object.assign(w.player, p); w.cash = cash; });
   assert.deepEqual(tet112, { host: true, guest: true, roles: ['head', 'tail'], lanes: tet112.lanes, moved: [true, true], duo: [true, true], alone: true }, `v112: ${JSON.stringify(tet112)}`);
+  // V_116: the host's home. The guest gets it, walks in and sees the same furniture; the host moves a sofa and the guest sees it;
+  // a broken layout costs the broken pieces and nothing else; a quick phrase arrives in words.
+  await host.evaluate(() => {
+    const w = window.__punchFace.getWorld3D();
+    w.back116 = { p: { x: w.player.x, y: w.player.y, z: w.player.z }, cash: w.cash, book: w.home.book };
+    w.home.book = { homes: new Map([['pink-house', { style: 4, cells: new Map([[0, { id: 'sofa', rot: 0, v: 0 }], [3, { id: 'be-ca', rot: 0, v: 7 }]]) }]]), store: new Map() };
+    w.home.dirty = true;
+  });
+  const hostId = await host.evaluate(() => window.__punchFace.getWorld3D().mp.myId);
+  await guest.waitForFunction((id) => window.__punchFace.getWorld3D().home.friends.get(id)?.get('pink-house')?.cells.size === 2, hostId, { timeout: 30000 });
+  const inRoom = (pg) => pg.waitForFunction(() => { const w = window.__punchFace.getWorld3D(); return w.activeDoorBuilding?.id === 'pink-house' && !w._doorBusy; }, null, { timeout: 30000 });
+  await host.evaluate(() => { window.__punchFace.getWorld3D().home.go('pink-house'); });
+  await inRoom(host);
+  await guest.waitForFunction((id) => /~/.test(window.__punchFace.getWorld3D().remotePlayers.get(id)?.interiorId || ''), hostId, { timeout: 30000 });
+  await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.back116 = { p: { x: w.player.x, y: w.player.y, z: w.player.z }, cash: w.cash }; w.enterDoorBuilding('pink-house'); });
+  await inRoom(guest);
+  const home116 = {};
+  home116.guest = await guest.evaluate((id) => { const w = window.__punchFace.getWorld3D(); return [w.home.at?.owner === id, w.interiorState.layout.style ?? w.home.at?.home.style, w.home.do({ act: 'away', cell: 0 })]; }, hostId);
+  home116.meet = await host.waitForFunction(() => { const w = window.__punchFace.getWorld3D(); return [...w.remotePlayers.values()][0]?.interiorId === w._roomId() && w.book.p.nums.homeGuests >= 1; }, null, { timeout: 30000 }).then(() => true);
+  await host.evaluate(() => { window.__punchFace.getWorld3D().home.do({ act: 'move', cell: 0, to: 5 }); });
+  home116.moved = await guest.waitForFunction((id) => { const w = window.__punchFace.getWorld3D(); return w.home.at?.home.cells.get(5)?.id === 'sofa' && w.home.at.home === w.home.friends.get(id).get('pink-house') && w.roomSpots.length > 0; }, hostId, { timeout: 30000 }).then(() => true);
+  // two seconds later (a friend's messages have a pace) the broken one
+  await host.waitForTimeout(2500);
+  await host.evaluate(() => { window.__punchFace.getWorld3D().mp.sendHome({ h: [{ id: 'pink-house', s: 99, f: [[5, 'sofa', 1], [5, 'tivi', 0], [900, 'sofa', 0], [2, '__proto__', 0], [4, 'cay', 'x'], null, 7] }, { id: 'constructor', f: [] }, 'x'] }); });
+  home116.broken = await guest.waitForFunction((id) => { const h = window.__punchFace.getWorld3D().home.friends.get(id); return h.size === 1 && h.get('pink-house').cells.get(5)?.rot === 1; }, hostId, { timeout: 30000 })
+    .then(() => guest.evaluate((id) => { const w = window.__punchFace.getWorld3D(); const { cells } = w.home.friends.get(id).get('pink-house'); return [cells.has(900), cells.has(2), w.activeDoorBuilding?.id]; }, hostId));
+  await host.evaluate(() => { window.__punchFace.getWorld3D().sendEmote('🍜 Đi ăn không?'); });
+  home116.said = await guest.waitForFunction((id) => window.__punchFace.getWorld3D().remotePlayers.get(id)?.bubbleTimer > 0, hostId, { timeout: 30000 }).then(() => true);
+  for (const pg of [guest, host]) await pg.evaluate(async () => {
+    const w = window.__punchFace.getWorld3D();
+    await w.exitDoorBuilding();
+    for (let i = 0; i < 200 && (w.activeDoorBuilding || w._doorBusy); i++) await new Promise((r) => setTimeout(r, 50));
+    Object.assign(w.player, w.back116.p);
+    w.cash = w.back116.cash;
+    if (w.back116.book) { w.home.book = w.back116.book; localStorage.removeItem('punch-face:w3d-home'); }
+  });
+  assert.deepEqual(home116, { guest: [true, 4, false], meet: true, moved: true, broken: [false, false, 'pink-house'], said: true }, `v116: ${JSON.stringify(home116)}`);
   const games98 = await party98(host, guest);
   // V_57: the host runs the NPCs. The guest draws them from rows, its hits go to the host, the
   // host's knock-out and crowd keeper reach the guest, and a host NPC can shoot the guest.

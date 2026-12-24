@@ -189,3 +189,27 @@ export function slipAround(from, to, out, share = 0.6) {
   out.z += (centre ? -nx : sz / side) * add;
   return out;
 }
+
+/**
+ * V_116: walking flat into a wall next to its corner. Straight at it you stand still, though the way past is an arm's
+ * length to the side. If a spot `reach` to the side and ahead is free (`free(x, z)`), part of the step goes there: the side
+ * you lean to first. In the middle of a wall nothing changes. Changes and returns `out`, like slipAround.
+ */
+export function roundCorner(from, to, out, free, share = 0.6, reach = 1.2) {
+  const vx = to.x - from.x; const vz = to.z - from.z;
+  const px = out.x - to.x; const pz = out.z - to.z;
+  const v = Math.hypot(vx, vz); const p = Math.hypot(px, pz);
+  if (v < 1e-3 || p < 0.7 * v) return out; // standing, or the wall takes only a little of the step
+  const nx = px / p; const nz = pz / p;
+  const along = vx * -nz + vz * nx;
+  const first = along < 0 ? -1 : 1;
+  for (const s of [first, -first]) {
+    const sx = -nz * s; const sz = nx * s;
+    if (!free(out.x + sx * reach - nx * reach, out.z + sz * reach - nz * reach)) continue;
+    const add = Math.max(0, share * v - along * s);
+    out.x += sx * add;
+    out.z += sz * add;
+    return out;
+  }
+  return out;
+}
