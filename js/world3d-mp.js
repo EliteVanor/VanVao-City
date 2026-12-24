@@ -2,18 +2,18 @@
 // Star topology: Host opens peer ID `vanngu-3d-<CODE>`, friends join via code or ?room=<CODE> link.
 // Syncs players, outfits, accessories, interiors, multi-seat vehicles, nitro/drift states, parachute and swim poses, toys, confetti, tasks, emotes, time-of-day, and shared 3-prize unlocks!
 
-import { cleanPose } from './world3d-photo-logic.js?v=110';
+import { cleanPose } from './world3d-photo-logic.js?v=112';
 import {
   normalizeRoomCode, hostRoomCode, bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName,
   remotePrizeAllowed, RATE_RULES, PVP_RATE, ALLOWED_ACCESSORIES, SYNC_BOX as BOX,
-} from './world3d-mp-logic.js?v=110';
-import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=110';
-import { cleanKitchenMsg, packShift } from './world3d-kitchen-logic.js?v=110';
-import { cleanTetMsg } from './world3d-tet-logic.js?v=110';
-import { cleanPin } from './world3d-gps-logic.js?v=110';
-import { cleanStars, cleanWeather, cleanEvent, cleanEventDone, cleanBall, cleanPropKnock } from './world3d-worldsync-logic.js?v=110';
-import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=110';
-import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=110';
+} from './world3d-mp-logic.js?v=112';
+import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=112';
+import { cleanKitchenMsg, packShift } from './world3d-kitchen-logic.js?v=112';
+import { cleanTetMsg } from './world3d-tet-logic.js?v=112';
+import { cleanPin } from './world3d-gps-logic.js?v=112';
+import { cleanStars, cleanWeather, cleanEvent, cleanEventDone, cleanBall, cleanPropKnock } from './world3d-worldsync-logic.js?v=112';
+import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=112';
+import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=112';
 
 const PEER_PREFIX = 'vanngu-3d-';
 const ALLOWED_TOYS = new Set(['confetti', 'balloon', 'boombox', 'skate']);

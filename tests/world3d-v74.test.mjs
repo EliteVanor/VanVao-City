@@ -1,10 +1,10 @@
 // V_74: the fight with a fish, rods, the fish buyer's order, more night fish.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FISH_SPECIES, FISHING_SPOTS, reelFishing, stepFishing, castFishingLine, createFishingState } from '../js/world3d-activities-logic.js?v=110';
+import { FISH_SPECIES, FISHING_SPOTS, reelFishing, stepFishing, castFishingLine, createFishingState } from '../js/world3d-activities-logic.js?v=112';
 import {
   FIGHT, FISHMONGER, RODS, buyRod, cleanAngler, createFight, dailyOrder, deliver, fishHint, pullFight, rodOf, stepFight,
-} from '../js/world3d-fishing-logic.js?v=110';
+} from '../js/world3d-fishing-logic.js?v=112';
 
 const byRarity = (r) => FISH_SPECIES.find((f) => f.rarity === r);
 function seeded(n) {

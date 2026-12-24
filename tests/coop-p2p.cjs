@@ -77,7 +77,7 @@ const init = () => {
 
   // Guest walks into the sea, so the game itself switches to swimming.
   const sea = await guest.evaluate(async () => {
-    const L = await import('./js/world3d-logic.js?v=110');
+    const L = await import('./js/world3d-logic.js?v=112');
     const w = window.__punchFace.getWorld3D();
     let s = null;
     for (let x = 200; x < 260 && !s; x += 2) if (L.isWaterPoint(x, 40) && L.isWaterPoint(x + 8, 40)) s = { x: x + 4, z: 40 };
@@ -444,7 +444,7 @@ const init = () => {
   // V_43: a pin the guest drops reaches the host (and clears for both).
   // Pixels come from the game's own map frame: a copy of its numbers here went stale when V_64 grew the map.
   const tapMapAt = (at) => guest.evaluate(async (spot) => {
-    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=110');
+    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=112');
     const w = window.__punchFace.getWorld3D();
     const { x, z } = spot || w.pin;
     const px = worldToMap(x, z, 260);

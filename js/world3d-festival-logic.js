@@ -1,8 +1,8 @@
 // V_96: festivals. Which one is on, and the rules of the Noel games. Pure: no DOM, no Three.js.
 // A festival is one row in FESTIVALS: its days, its place, what stands there and what there is to do.
 
-import { CHOIR_SOLIDS } from './world3d-choir-logic.js?v=110';
-import { TET, tetOn } from './world3d-tet-logic.js?v=110';
+import { CHOIR_SOLIDS } from './world3d-choir-logic.js?v=112';
+import { TET, tetOn } from './world3d-tet-logic.js?v=112';
 
 /**
  * `from` and `to` are [month, day], both days included; a span may run over New Year. `area` is where it is built:

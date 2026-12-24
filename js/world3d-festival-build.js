@@ -1,9 +1,9 @@
 // V_96: what a festival looks like. Each builder gives lists of kit pieces ([shape, x, y, z, sx, sy, sz, colour, turn],
 // see world3d-kit.js), so a whole square is a few draws. World coordinates, no lamps: light is only a bright colour.
-import { around } from './world3d-kit.js?v=110';
-import { CHOIR } from './world3d-choir-logic.js?v=110';
-import { NOEL } from './world3d-festival-logic.js?v=110';
-import { TET_POOLS, tetPieces } from './world3d-tet-build.js?v=110';
+import { around } from './world3d-kit.js?v=112';
+import { CHOIR } from './world3d-choir-logic.js?v=112';
+import { NOEL } from './world3d-festival-logic.js?v=112';
+import { TET_POOLS, tetPieces } from './world3d-tet-build.js?v=112';
 
 const RED = '#d8323c';
 const GOLD = '#ffd84a';
