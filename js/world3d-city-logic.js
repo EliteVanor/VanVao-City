@@ -1,4 +1,4 @@
-import { rewardOpensCinema } from './game-logic.js?v=105';
+import { rewardOpensCinema } from './game-logic.js?v=106';
 // Mèowami city layout rules (V_16): which way each building faces, where its door is,
 // its collision walls, civic stations and NPC jobs. Pure data and math: no DOM, no THREE.
 //
@@ -476,14 +476,14 @@ export function trafficLane(loopName, kind = 'car') {
 }
 
 /** V_92 (out of _stepTraffic): the vehicle this one must brake for, in its lane within 9.5 m, or null. Runs for every pair of cars, so it leaves early and makes nothing. */
-export function carAhead(car, cars, fx, fz) {
+export function carAhead(car, cars, fx, fz, skip = null) {
   const { x, z } = car;
   for (let i = 0; i < cars.length; i++) {
     const other = cars[i];
     const dx = other.x - x;
     if (dx > 9.5 || dx < -9.5) continue;
     const dz = other.z - z;
-    if (dz > 9.5 || dz < -9.5 || other === car) continue;
+    if (dz > 9.5 || dz < -9.5 || other === car || other === skip) continue; // V_106: `skip` is the one it goes around
     // V_21: only for a vehicle in this lane (scooters on the edge do not hold cars up).
     if (dx * fx + dz * fz <= 2.2 || Math.abs(dx * fz - dz * fx) >= 1.7 || dx * dx + dz * dz >= 90.25) continue;
     if (other.kind === 'heli' || other.kind === 'plane' || other.kind === 'boat') continue;

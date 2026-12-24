@@ -1,7 +1,7 @@
 // V_32: co-op trust rules, pure (no DOM, no PeerJS). js/world3d-mp.js runs them.
 // A peer is a stranger with a code: everything it sends is checked against these limits.
 
-import { HEADSHOT_MUL } from './world3d-aim-logic.js?v=105';
+import { HEADSHOT_MUL } from './world3d-aim-logic.js?v=106';
 
 /** V_98: how far out a co-op position may lie. One box for every message (the city grew north past the old 420 m). */
 export const SYNC_BOX = { minX: -500, maxX: 500, minZ: -500, maxZ: 640 };

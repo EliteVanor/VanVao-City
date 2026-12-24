@@ -2,9 +2,9 @@
 // the head is a headshot for 1.5x damage.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as A from '../js/world3d-aim-logic.js?v=105';
-import { pvpMaxHit } from '../js/world3d-mp-logic.js?v=105';
-import { WEAPON_BY_ID } from '../js/world3d-combat-logic.js?v=105';
+import * as A from '../js/world3d-aim-logic.js?v=106';
+import { pvpMaxHit } from '../js/world3d-mp-logic.js?v=106';
+import { WEAPON_BY_ID } from '../js/world3d-combat-logic.js?v=106';
 
 const cam = { x: 0, y: 1.6, z: 0 };
 const npc = { x: 0, y: 0, z: 10, r: 0.35, h: 2.36 }; // an NPC with a hat, as measured in game

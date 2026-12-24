@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { stepFighter, newFighter } from '../js/world3d-combat-logic.js?v=105';
-import { cleanCash, hiddenNpcStep, NPC_HIDDEN_STEP_S, PLAYER_RULES } from '../js/world3d-logic.js?v=105';
+import { stepFighter, newFighter } from '../js/world3d-combat-logic.js?v=106';
+import { cleanCash, hiddenNpcStep, NPC_HIDDEN_STEP_S, PLAYER_RULES } from '../js/world3d-logic.js?v=106';
 
 const ROOT = new URL('../', import.meta.url);
 
