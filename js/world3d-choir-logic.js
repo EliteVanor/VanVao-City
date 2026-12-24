@@ -43,6 +43,16 @@ export const CHOIR = {
 };
 export const CHOIR_SOLIDS = [-1, 0, 1].map((i) => ({ x: CHOIR.x + i * CHOIR.apart, z: CHOIR.z, r: CHOIR.r }));
 
+/** V_113: the people on the square (world3d-strollers.js). Nobody stands between the choir and the conductor's camera. */
+export const NOEL_CROWD = {
+  n: { laptop: 14, phone: 8 }, floor: 0.17, seeM: 95, box: [127.4, 152.6, 412.6, 429.8],
+  spots: [
+    [140, 414.8], [134.6, 420.6], [145, 416.6], [150.6, 415.8], [151, 419.4], [143.2, 428.2], [134, 429], [128.6, 428.6], [151.6, 429], [128.4, 418.6], [140, 425], [148.6, 413.2], [137.2, 423.4], [130.6, 420.6],
+  ],
+  solids: [{ x: 140, z: 420, r: 2.5 }, { x: 131, z: 418.6, r: 0.8 }, { x: 147.6, z: 424.4, r: 3 }],
+  seats: [[129.2, 413.6], [128.6, 415], [129, 416.4], [138.2, 413.6], [138.8, 414.9], [138.4, 416.2]].map(([x, z]) => ({ x, z })),
+};
+
 /** How a group stands `t` seconds after its note: up on its toes for a moment, or a small flinch when nobody was meant to sing. */
 export function choirPose(t, stray, calm) {
   if (calm || !(t >= 0) || t > 0.45) return { up: 0, tall: 1 };
@@ -63,4 +73,4 @@ export function panelView({ aspect, fov, free }, { wide, tall = 0, least = 8.5, 
   return { away, y, down: Math.atan2(y - middle, away) + Math.atan(up * half) };
 }
 /** All nine cats, over the conductor's head and over the paper cave. */
-export const choirView = (screen) => panelView(screen, { wide: CHOIR.apart + 1.5 });
+export const choirView = (screen) => panelView(screen, { wide: CHOIR.apart + 1.5, tall: 3.2 });

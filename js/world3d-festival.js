@@ -7,12 +7,13 @@ import {
   GIFTS, GIFT_RULES, MIDNIGHT, NOEL, NOEL_SOLIDS, RUN, cleanNoel, dropPoint, festivalOn, giftAt, nextGift, packNoel, placeGifts,
   planRun, seasonOf, startRun, stepRun, strikesTwelve, throwGift,
 } from './world3d-festival-logic.js?v=112';
-import { CHOIR, choirPose, choirView } from './world3d-choir-logic.js?v=112';
+import { CHOIR, NOEL_CROWD, choirPose, choirView } from './world3d-choir-logic.js?v=112';
 import { FESTIVAL_BUILDERS, choirPieces, giftPieces, hatPieces } from './world3d-festival-build.js?v=112';
 import { BUILDINGS, ROOF_PLATFORMS } from './world3d-logic.js?v=112';
 import { NPC_JOBS } from './world3d-city-logic.js?v=112';
 import { getSignMat } from './world3d-art.js?v=112';
 import { PanelView, Stage, lightPool } from './world3d-stage.js?v=112';
+import { Strollers } from './world3d-strollers.js?v=112';
 import { freezeStatic } from './world3d-batch.js?v=112';
 import { mergePieces } from './world3d-kit.js?v=112';
 
@@ -37,6 +38,7 @@ const giftMat = () => new THREE.MeshBasicMaterial({ vertexColors: true });
 export class Festival extends Stage {
   constructor(world) {
     super(world, 'festival', NOEL_SOLIDS);
+    this.people = new Strollers(world, 'noel', NOEL_CROWD, NOEL_SOLIDS);
     this.checkIn = 0;
     this.save = cleanNoel(loadJSON(KEY, null), seasonOf(new Date()));
     this.gifts = placeGifts(ROOF_PLATFORMS);
@@ -66,6 +68,7 @@ export class Festival extends Stage {
 
   _zero() {
     super._zero();
+    this.people?.clear();
     this.snow = this.hats = this.giftMesh = this.choir = null;
   }
 
@@ -103,6 +106,7 @@ export class Festival extends Stage {
     freezeStatic(this.root);
     for (const g of this.choir) g.matrixAutoUpdate = true;
     this.square = parts.slice(0, -3).filter((p) => !this.choir.includes(p));
+    this.root.add(...yield* this.people.build());
     yield;
   }
 
@@ -165,6 +169,7 @@ export class Festival extends Stage {
   _lively(dt, at, far, show) {
     const w = this.w;
     this._shine(show);
+    this.people.step(dt, show ? far : Infinity);
     this.snow.visible = show && far < NOEL.snowM;
     if (this.snow.visible) this._snowfall(dt, at);
     this._wearHats(show);
@@ -174,7 +179,7 @@ export class Festival extends Stage {
   // ---------- V_99: the choir ----------
   _stepChoir(show) {
     const { w } = this;
-    if (this.conducting && (!w.karaoke.open || w.karaoke.set !== 'choir')) this.conducting = false;
+    if (this.conducting && (!w.karaoke.open || w.karaoke.set !== 'choir')) { this.conducting = false; this.people.watch(null); }
     this.choir.forEach((g, i) => {
       g.visible = show;
       const last = this.sang[i];
@@ -193,7 +198,9 @@ export class Festival extends Stage {
     const hop = (i, stray, wait = 0) => { this.sang[i] = { at: w.elapsed + wait, stray }; };
     const heard = (lane, good) => {
       if (typeof lane === 'number') hop(lane, !good);
-      else if (lane === 'end' && good) for (let i = 0; i < 3; i++) hop(i, false, i * 0.15); // one after another, like a wave
+      else if (lane === 'start') this.people.watch(CHOIR);
+      if (lane === 'end') this.people.watch(null, good > 0);
+      if (lane === 'end' && good) for (let i = 0; i < 3; i++) hop(i, false, i * 0.15); // one after another, like a wave
     };
     if (!w.karaoke.show('choir', heard)) return;
     this.conducting = true;
