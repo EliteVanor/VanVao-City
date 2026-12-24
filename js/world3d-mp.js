@@ -57,8 +57,8 @@ function loadPeerJS() {
   }
   return peerJsPromise;
 }
-/** Words of two players at one thing. `clean` checks them, `pack` makes them small again for the others, `hook` hears them. */
 
+/** Words of two players at one thing. `clean` checks them, `pack` makes them small again for the others, `hook` hears them. */
 const SHARED = new Map([
   ['kitchen', { clean: cleanKitchenMsg, pack: (m) => (m.k === 's' ? packShift(m.run) : m), hook: 'onKitchen' }],
   ['tet', { clean: cleanTetMsg, pack: (m) => m, hook: 'onTet' }],
@@ -474,6 +474,7 @@ export class WorldMultiplayer {
       return;
     }
 
+    // V_98: a party game. Only the host's word reaches everyone, so it is not passed on (rules: world3d-party-logic.js).
     if (msg.t === 'party') {
       this.hooks.onParty?.(this.isHost ? String(fromId) : this.hostId, msg.m);
       return;

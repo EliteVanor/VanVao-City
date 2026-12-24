@@ -28,9 +28,12 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 - The riddles: [Chùa Cầu on 20,000 đ and Khuê Văn Các on 100,000 đ](https://vtcnews.vn/nhung-dia-danh-nao-duoc-in-tren-tien-viet-nam-ar911878.html), [Ngọ Môn, the main south gate](https://en.wikipedia.org/wiki/Meridian_Gate_(Hu%E1%BA%BF)), [Landmark 81](https://www.skyscrapercenter.com/building/vincom-landmark-81/18192). Taller towers are planned: change that riddle when one opens.
 - The cây nêu stands as decoration. The game says nothing about its meaning, since no second source was found.
 
-**Speed:** SPEED
+**Speed, V_111 against V_112** (this machine draws in software, so only the difference counts)
 
-**Checked:** CHECKED
+- Tết off, or you far away: the same draws (laptop at the street, phone at all six places), 57 shaders before and after. Median frame: laptop 6.4 and 6.5 ms, phone 4.9 and 5.0 ms. Worst frame: laptop 20.1 and 17.5, phone 14.2 and 13.0.
+- Standing in the flower street, laptop, eight directions, day and night: at most 181 draws with shadows (173 without Tết, limit 300). Nothing new to link for the graphics chip while you play.
+
+**Checked:** 919 unit tests, e2e in three parts with a new Tết step, co-op with two browsers dancing in one lion, screenshots on 1440 × 900, 390 × 844, 844 × 390 and 360 × 740. The screenshots found three things that are fixed: an envelope on a road, a kumquat pot in front of the camera, and a lion hidden behind the panel on a phone held sideways.
 
 **Not checked:** a real phone, a real laptop with a graphics chip, the drums by ear, and a person from overseas reading the customs.
 
