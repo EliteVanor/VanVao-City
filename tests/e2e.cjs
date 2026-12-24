@@ -52,6 +52,27 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
       }
     }
   };
+  // V_111: stand at the driver's door of a car somebody drives. A car on its way home from an earlier check can be
+  // right beside a house: the door is then inside the wall, the game moves you out, and that counts as walking off.
+  // And the key takes the nearest car, which need not be the one meant. So it waits for a car whose door is free and
+  // that is the nearest one, then runs `act(w, car)` in the same frame and gives back what that returns.
+  const atDriversDoor = async (pg, act) => {
+    await pg.evaluate(async () => { window.__doorLogic = await import('/js/world3d-logic.js?v=110'); });
+    const got = await pg.waitForFunction((src) => {
+      const w = window.__punchFace.getWorld3D(); const L = window.__doorLogic;
+      for (const car of w.cars) {
+        if (car.kind !== 'car' || !car.ai || !car.npcDriver || car.police || car.bus || car.wk?.state !== 'ok') continue;
+        const x = car.x + Math.cos(car.yaw) * 2.5; const z = car.z - Math.sin(car.yaw) * 2.5; const y = car.y || 0;
+        if (L.resolveBuildingCollisions(x, z, L.PLAYER_RULES.radius + 0.3, L.BUILDINGS, y, { solidEnterable: true }).hit) continue;
+        if (L.resolvePropCollisions(x, z, L.PLAYER_RULES.radius + 0.3, w.propGrid, y).hit) continue;
+        if (L.findNearestCar(x, z, w.cars, undefined, y) !== car) continue;
+        Object.assign(w.player, { x, z, y });
+        return { res: (0, eval)(`(${src})`)(w, car) };
+      }
+      return null;
+    }, String(act), { timeout: 180000 });
+    return (await got.jsonValue()).res;
+  };
   const errors = [];
   const consoleErrors = [];
   // V_72: the city book pays cash for almost anything, which would shift every check that counts money.
@@ -1523,13 +1544,10 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/v10_swim.png` : '/dev/null' }).catch(() => {});
 
   // V_10: AI traffic has NPC drivers; taking the car kicks the driver out
-  const drvRes = await page.evaluate(() => {
-    const w = window.__punchFace.getWorld3D();
+  const drvRes = await atDriversDoor(page, (w, car) => {
     const withDriver = w.cars.filter((c) => c.npcDriver);
-    const car = withDriver.find((c) => c.kind === 'car') || withDriver[0];
     const noBoatDrivers = w.cars.filter((c) => c.kind === 'boat' || c.kind === 'plane' || c.kind === 'heli').every((c) => !c.npcDriver);
     car.ai = false; car.speed = 0;
-    w.player.x = car.x + Math.cos(car.yaw) * 2.5; w.player.z = car.z - Math.sin(car.yaw) * 2.5; w.player.y = car.y || 0;
     w.player.swimming = false;
     w.toggleVehicle();
     return {
@@ -2868,10 +2886,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   });
   assert.deepEqual(v61door, { at3: false, at2: true, out: true }, `V_61: doors lock from 3 stars (${JSON.stringify(v61door)})`);
   // V_61: the car key pulls an NPC driver out first (about 1.4 game-seconds), with a prompt; not at once.
-  const v61board = await page.evaluate(() => {
-    const w = window.__punchFace.getWorld3D();
-    const car = w.cars.find((c) => c.kind === 'car' && c.ai && c.npcDriver && !c.police && c.wk?.state === 'ok');
-    w.player.x = car.x + Math.cos(car.yaw) * 2.6; w.player.z = car.z - Math.sin(car.yaw) * 2.6; w.player.y = car.y || 0;
+  const v61board = await atDriversDoor(page, (w, car) => {
     window.__v61b = { car, t0: w.elapsed };
     w.useVehicle();
     w._emitHud();
