@@ -81,7 +81,7 @@ import {
   paintCrayonLayer,
 } from './world3d-art.js?v=116';
 import { WorldMultiplayer } from './world3d-mp.js?v=116';
-import { BODY, bodyRests, bodyStart, chase, clearWay, ease, easeClear, followYaw, FOLLOW, hitWall, slipAround, steerClass, stepBody, turnTo } from './world3d-feel-logic.js?v=116';
+import { BODY, bodyRests, bodyStart, chase, clearWay, ease, easeClear, followYaw, FOLLOW, hitWall, roundCorner, slipAround, steerClass, stepBody, turnTo } from './world3d-feel-logic.js?v=116';
 import { moodForTask, moodById, honkFare, createFare, stepFare, settleFare, fareChipText, logFare, cleanFareLog, FARE, VALET, canValet, valetSpot } from './world3d-ride-logic.js?v=116';
 import { setupCrayonArray } from './world3d-crayon-array.js?v=116';
 import { CityBook } from './world3d-progress.js?v=116';
@@ -5933,6 +5933,16 @@ onePass(THREE.Material); // V_94
         sprinting: footSprint && next.moving && !next.parachute && !next.swimming && !onSkateStamina(this.toyState),
         jumped: Boolean(next.jumped) && !next.swimming,
       });
+      if (next.moving && next.grounded && !next.swimming) { // V_116
+        const want = this._wantAt || (this._wantAt = { x: 0, z: 0 });
+        const step = Math.min(dt, 0.05);
+        want.x = this.player.x + next.vx * step;
+        want.z = this.player.z + next.vz * step;
+        if (want.x !== next.x || want.z !== next.z) {
+          roundCorner(this.player, want, next, this._cornerFree || (this._cornerFree = (x, z) => !resolveBuildingCollisions(x, z, PLAYER_RULES.radius - 0.02, undefined, this.player.y).hit
+            && !resolvePropCollisions(x, z, PLAYER_RULES.radius, this.propGrid, this.player.y).hit));
+        }
+      }
       const propHit = resolvePropCollisions(next.x, next.z, PLAYER_RULES.radius, this.propGrid, next.y);
       if (propHit.hit) {
         slipAround(this.player, next, propHit); // V_109

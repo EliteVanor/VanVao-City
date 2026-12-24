@@ -60,7 +60,8 @@ Một hòn đảo ven biển: **16 quận**, **200 tòa nhà**, biển, núi, đ
 - 🧧 **Tết trên đường hoa.** Từ 14 ngày trước tới 14 ngày sau mùng một (2027: 23/1 tới 20/2), phố đi bộ có mai vàng, quất, ông đồ và con vật của năm. Múa lân trên cột theo tiếng trống (hai người một con lân), gói bánh chưng, tìm 12 bao lì xì theo câu đố, chúc Tết hàng xóm, đếm ngược giao thừa xem pháo hoa. Bà con đi chơi Tết xúm lại coi bạn múa. Muốn ăn Tết sớm thì bật trong 📱 MeoOS.
 - 🏘️ **Hàng xóm.** 12 người quen trong phố, ai cũng có chỗ ngồi buổi sáng, buổi chiều và một món ruột. Ghé chào, giúp một tay (tìm mèo lạc, lấy tô phở, cho đi nhờ xe), thân dần tới 5 tim. Vắng mấy ngày cũng không ai giận.
 - 📖 **Chuyện trong phố.** Quen hàng xóm rồi, bốn người sẽ kể bạn nghe chuyện của họ: nồi phở của má, căn nhà trong tấm hình cũ, bài hát trên xe buýt, con mèo sáu tên. Mỗi chuyện 10 tới 15 phút, hai kết. Bạn chọn kết nào thì phố có thêm một góc mới đứng đó luôn.
-- 🏅 **Sổ Tay Thành Phố.** 103 mục tiêu (273 nấc) từ lái xe, câu cá tới quậy phá: xong nấc nào nhận tiền nấc đó, đủ bộ là có danh hiệu để đeo và ký lên ảnh MeoGram.
+- 🏡 **Nhà của bạn.** Mua một trong ba căn nhà, bày 24 món đồ, khoe cá, cúp, ảnh trong album. Bạn chơi chung ghé thăm thấy đúng căn nhà đó, và có mèo.
+- 🏅 **Sổ Tay Thành Phố.** 109 mục tiêu (286 nấc) từ lái xe, câu cá tới quậy phá: xong nấc nào nhận tiền nấc đó, đủ bộ là có danh hiệu để đeo và ký lên ảnh MeoGram.
 - 📷 **Album ảnh.** 26 tấm phải chụp cho bằng được: 14 nơi nổi tiếng và 12 khoảnh khắc (cầu vồng, tia sét, mèo vàng, xe cháy...). Khung ngắm báo khi đúng góc, chụp xong nhận tiền. Mỗi tuần thêm một đề tài chung cho mọi người.
 - ☔ **Phố có chuyện để nói.** Người đi đường bàn về thời tiết, giờ giấc, khu phố và cả bạn. Trời mưa thì ai có dù bung dù, ai quên thì chạy.
 - 🍃 **Nhạc và thời tiết.** 4 đài nhạc tổng hợp 100% bằng WebAudio, đổi bản phối theo ngày, hoàng hôn, đêm, mưa. 6 kiểu thời tiết, kể cả bão có sấm sét. Tạnh mưa là cầu vồng.

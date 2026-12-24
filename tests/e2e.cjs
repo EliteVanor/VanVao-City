@@ -785,6 +785,110 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     return out;
   });
   assert.deepEqual(boards83, { broke: 1, paid: 50, saved: true, marks: true, props: [], hidden: [] }, 'v83: smash boards');
+  // V_116: a home of your own. Buy it in the shop, furnish it by touch, and it is still there after a reload and in a save code.
+  const home116 = await page.evaluate(async () => {
+    const w = window.__punchFace.getWorld3D();
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const until = async (ok) => { for (let i = 0; i < 400 && !ok(); i++) await sleep(50); return Boolean(ok()); };
+    const url = (f) => performance.getEntriesByType('resource').map((r) => r.name).find((u) => u.includes(f));
+    const { getBlob, putBlobAt, deleteBlob } = await import(url('/storage.js'));
+    const { collectSave, encodeSaveCode, decodeSaveCode } = await import(url('/save-logic.js'));
+    if (w.activeDoorBuilding) { await w.exitDoorBuilding(); await sleep(900); }
+    const was = { p: { x: w.player.x, y: w.player.y, z: w.player.z }, cash: w.cash, yaw: w.cameraYaw, book: w.home.book, saved: localStorage.getItem('punch-face:w3d-home'), done: w.album.done, print: await getBlob('album_rua'), mode: w.timeMode };
+    const out = {};
+    const Home = w.home.constructor;
+    w.home.book = { homes: new Map(), store: new Map() };
+    w.album.done = { rua: 1 };
+    w.cash = 6000;
+    const tap = (k) => { const b = document.querySelector(`#w3d-home [data-key="${k}"]`); if (!b || b.disabled) return false; b.click(); return true; };
+    const calls = () => { w._snapCamera(); w._render(); return w.renderer.info.render.calls; };
+    await w.enterDoorBuilding('pink-house');
+    await until(() => !w._doorBusy);
+    out.sale = [w._roomId(), w.roomSpots.some((s) => s.type === 'decor')];
+    Object.assign(w.player, { x: 0, z: 0 });
+    await sleep(700);
+    w.pressAction();
+    await until(() => document.getElementById('w3d-shop').open);
+    const buy = document.getElementById('shop-home-btn');
+    out.shop = [buy.hidden, buy.textContent];
+    buy.click();
+    out.bought = [tap('buy-pink-house'), w.cash >= 4800 && w.cash < 6000, document.querySelectorAll('#w3d-home .home-cell').length];
+    out.room = w._roomId() === `pink-house#1~${w.home.tag}`;
+    const programs = w.renderer.info.programs.length;
+    document.getElementById('w3d-home').close();
+    await sleep(200); // the close event comes a moment later: you are in the picture again
+    const empty = calls();
+    w.cb.onHomeDecor();
+    const pieces = ['sofa', 'giuong', 'anh', 'be-ca', 'tivi', 'ban-an', 'nha-meo', 'dan', 'mai', 'cup', 'loa', 'sach'];
+    out.put = pieces.every((id, i) => tap(`cell-${i}`) && tap(`piece-${id}`));
+    out.cells = w.home.at.home.cells.size;
+    // moving onto a full spot swaps, turning turns, putting away keeps the piece
+    tap('cell-0'); tap('move'); tap('cell-1');
+    out.moved = [0, 1].map((c) => w.home.at.home.cells.get(c).id);
+    const rot = w.home.at.home.cells.get(1).rot;
+    tap('turn');
+    out.turned = (w.home.at.home.cells.get(1).rot - rot + 4) % 4;
+    tap('cell-11'); tap('away');
+    out.kept = [w.home.book.store.get('sach'), w.home.at.home.cells.has(11)];
+    await sleep(300);
+    out.watching = [w.home.edit, w.playerMesh.root.visible];
+    document.getElementById('w3d-home').close();
+    await sleep(300);
+    out.closed = [w.home.edit, w.playerMesh.root.visible];
+    out.more = calls() - empty;
+    out.cat = Boolean(w.home.cat?.mesh.parent);
+    // your own picture, from the print on this device
+    const c = document.createElement('canvas'); c.width = 64; c.height = 48; c.getContext('2d').fillRect(0, 0, 64, 48);
+    await putBlobAt('album_rua', await new Promise((r) => c.toBlob(r)));
+    w.home.refresh();
+    const picture = () => { let n = 0; w.interiorState.group.traverse((o) => { if (o.material?.map?.image instanceof ImageBitmap) n += 1; }); return n; };
+    out.picture = await until(() => picture() === 1);
+    w._render();
+    out.shaders = w.renderer.info.programs.length - programs;
+    // F on a piece, and F from nowhere in particular
+    const fish = w.roomSpots.find((s) => s.act === 'be-ca');
+    out.use = [Boolean(fish), w.home.use(fish)];
+    // reload, and the save code
+    const again = new Home(w);
+    out.reload = [again.book.homes.get('pink-house').cells.size, again.book.store.get('sach')];
+    const { entries } = decodeSaveCode(encodeSaveCode(collectSave(localStorage)));
+    out.code = entries['w3d-home'] === localStorage.getItem('punch-face:w3d-home');
+    await w.exitDoorBuilding(); await sleep(900);
+    out.left = [w.home.at, w.home.cat, w._roomId()];
+    // the way home
+    Object.assign(w.player, { x: 0, y: 0, z: 14 });
+    w.wanted = { stars: 3, timer: 30 };
+    const chased = w.home.go('pink-house');
+    w.wanted = { stars: 0, timer: 0 };
+    out.go = !chased && w.home.go('pink-house');
+    await until(() => w.activeDoorBuilding && !w._doorBusy);
+    out.home = [w.activeDoorBuilding?.id, w.home.mine];
+    await w.exitDoorBuilding(); await sleep(900);
+    // give it all back
+    w.home.book = was.book;
+    w.album.done = was.done;
+    if (was.saved) localStorage.setItem('punch-face:w3d-home', was.saved); else localStorage.removeItem('punch-face:w3d-home');
+    if (was.print) await putBlobAt('album_rua', was.print); else await deleteBlob('album_rua');
+    w.cash = was.cash;
+    w.cameraYaw = was.yaw;
+    Object.assign(w.player, was.p);
+    return out;
+  });
+  assert.deepEqual(home116.sale, ['pink-house', false], 'v116: a house for sale is the room it always was');
+  assert.deepEqual(home116.shop, [false, '🏡 Mua nhà này (💵 1200)'], 'v116: its owner sells it');
+  assert.deepEqual(home116.bought, [true, true, 12], `v116: bought, and the plan is open (${JSON.stringify(home116.bought)})`);
+  assert.ok(home116.room, 'v116: your home is a room of its own');
+  assert.ok(home116.put && home116.cells === 12, `v116: twelve pieces on twelve spots (${home116.cells})`);
+  assert.deepEqual([home116.moved, home116.turned, home116.kept], [['giuong', 'sofa'], 1, [1, false]], 'v116: move, turn, put away');
+  assert.deepEqual([home116.watching, home116.closed], [[11, false], [-1, true]], 'v116: the camera looks at the spot, then back at you');
+  assert.ok(home116.more <= 20, `v116: a full floor costs ${home116.more} more draws`);
+  assert.ok(home116.cat && home116.picture, 'v116: the cat moved in, the picture hangs');
+  assert.equal(home116.shaders, 0, 'v116: no new shader in a home');
+  assert.deepEqual(home116.use, [true, true], 'v116: the fish tank answers F');
+  assert.deepEqual([home116.reload, home116.code], [[11, 1], true], 'v116: still there after a reload and in a save code');
+  assert.deepEqual(home116.left, [null, null, null], 'v116: outside nothing is left of it');
+  assert.deepEqual([home116.go, home116.home], [true, ['pink-house', true]], 'v116: straight home from the phone');
+
   // V_96: Noel. Off it is nothing; on, the square is built in few draws, its presents lie on drawn roofs, and Santa's jobs pay.
   const noel96 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
@@ -3621,6 +3725,52 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   assert.match(v22.jumpRim, /rgba\(255, 255, 255/, `iphone: white rim (${v22.jumpRim})`);
   await phone.close();
 
+  // V_116: the furniture plan leaves the room in view, the ring of quick phrases fits, and 💬 is only there with company.
+  const fit116 = async (pg) => pg.evaluate(async () => {
+    const w = window.__punchFace.getWorld3D();
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const inside = (r) => r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5;
+    const was = { book: w.home.book, p: { x: w.player.x, y: w.player.y, z: w.player.z } };
+    const say = document.getElementById('w3d-btn-say');
+    const out = { alone: !say.hidden && w.remotePlayers.size === 0 };
+    w._upsertRemotePlayer('say116', { name: 'Lan', x: 90, y: 0, z: 90, yaw: 0, skin: w.skinKey, interiorId: null });
+    w._emitHud();
+    await sleep(300);
+    out.shown = !say.hidden;
+    say.click();
+    const ring = [...document.querySelectorAll('.say-one')].map((b) => b.getBoundingClientRect());
+    out.ring = [ring.length, ring.every(inside), Math.min(...ring.map((r) => r.width)) >= 44, ring.some((a, i) => ring.some((b, k) => i < k && Math.hypot(a.x - b.x, a.y - b.y) < a.width - 1))];
+    out.words = [...document.querySelectorAll('.say-one')].every((b) => b.lastElementChild.offsetWidth <= b.clientWidth);
+    const sent = [];
+    const real = w.sendEmote;
+    w.sendEmote = (t) => sent.push(t);
+    document.querySelector('[data-say]').click();
+    w.sendEmote = real;
+    out.sent = [sent.length, sent[0]?.includes(' '), document.getElementById('w3d-say').open];
+    w._removeRemotePlayer('say116');
+    w.home.book = { homes: new Map([['pink-house', { style: 0, cells: new Map([[0, { id: 'sofa', rot: 0, v: 0 }]]) }]]), store: new Map() };
+    w.home.go('pink-house');
+    for (let i = 0; i < 200 && (!w.activeDoorBuilding || w._doorBusy); i++) await sleep(50);
+    w.cb.onHomeDecor();
+    for (let i = 0; i < 40; i++) { w._stepCamera(1 / 30); }
+    const sheet = document.getElementById('w3d-home').getBoundingClientRect();
+    w.camera.updateMatrixWorld();
+    const at = { x: -3.3, z: -6.9 }; // the first free spot
+    const v = w.camera.position.clone().set(at.x, 0, at.z).project(w.camera);
+    const sx = ((v.x + 1) / 2) * innerWidth; const sy = ((1 - v.y) / 2) * innerHeight;
+    out.spot = sx > 0 && sx < innerWidth && sy > 0 && sy < innerHeight && !(sx > sheet.left && sx < sheet.right && sy > sheet.top && sy < sheet.bottom);
+    const small = [...document.querySelectorAll('#w3d-home button')].map((b) => b.getBoundingClientRect()).filter((r) => r.width < 40 || r.height < 40).length;
+    out.sheet = [inside(sheet), small, document.getElementById('home-body').scrollWidth <= document.getElementById('home-body').clientWidth];
+    document.getElementById('w3d-home').close();
+    w.exitDoorBuilding();
+    for (let i = 0; i < 200 && w.activeDoorBuilding; i++) await sleep(50);
+    await sleep(500);
+    w.home.book = was.book;
+    Object.assign(w.player, was.p);
+    return out;
+  });
+  const fits116 = { alone: false, shown: true, ring: [12, true, true, false], words: true, sent: [1, true, false], spot: true, sheet: [true, 0, true] };
+  assert.deepEqual(await fit116(ppage), fits116, 'v116: home and phrases on a phone held upright');
   // V_26: on a phone in landscape every HUD button takes a tap anywhere on its face (the joystick
   // zone used to lie over hotbar slots, so taps only worked on part of a button), and the page
   // cannot drift-scroll (iOS toolbar scroll shifted where fixed buttons were hit-tested).
@@ -3650,6 +3800,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   });
   assert.deepEqual(hits26.blocked, [], 'iphone landscape: nothing lies over a HUD button');
   assert.equal(hits26.scrollY, 0, 'iphone landscape: the page snaps back to scroll 0');
+  assert.deepEqual(await fit116(lpage), fits116, 'v116: home and phrases on a phone held sideways');
   // V_55: a rifle scopes 2x-4x; on touch a vertical slider shows while scoped, clear of every button,
   // and dragging it up zooms in.
   {

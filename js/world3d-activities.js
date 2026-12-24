@@ -4,6 +4,7 @@
 // Thú Cưng Bút Sáp đồng hành (Mèo/Cún/Vịt/Ếch/Heo) & Trạm Pháo Hoa Bãi Biển.
 
 import * as THREE from '../vendor/three.module.min.js';
+import { batchStaticMeshes } from './world3d-batch.js?v=116';
 import {
   INK_HEX,
   crayonMat,
@@ -331,6 +332,14 @@ export function buildPetCompanion3D(petId = 'cat') {
       legs.push(leg);
     }
     body.add(torso, tummy, head, tail);
+  }
+
+  // V_116: what never moves by itself is one mesh (a cat was 13 draws). The second pass takes the head, free of its nose and ears now.
+  const moving = new Set([tail, wingL, wingR, earL, earR, ...legs]);
+  for (let i = 0; i < 2; i++) {
+    const added = [];
+    batchStaticMeshes(body, { skip: moving, oneShadow: true, added });
+    for (const o of added) tracker.trackGeo(o.geometry);
   }
 
   root.userData.body = body;

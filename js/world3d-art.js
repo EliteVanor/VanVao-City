@@ -3648,6 +3648,9 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
 
   // V_20: furniture is drawn from the interior layout (world3d-interior.js).
 
+  // V_116: walls, skirting, beams and lamps were 27 draws in every one of the 200 rooms. The floor stays alone: it takes shadows, the walls do not.
+  for (const lit of [false, true]) batchStaticMeshes(group, { transparent: true, accept: (o) => o !== floor && o.receiveShadow === lit });
+
   if (opts.worker === false) return { group, worker: null, bounds: { ...ROOM.walk }, exitPos: { ...ROOM.exit }, npcPos: { x: 0, z: -1e4 } }; // V_116: a home has nobody behind a desk
 
   // Animated NPC worker behind/near the desk at (0, 0, -2.5)

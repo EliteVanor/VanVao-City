@@ -10,6 +10,7 @@ import { starTotal } from './world3d-challenge-logic.js?v=116';
 import { ENDINGS, hasEnding } from './world3d-story-logic.js?v=116';
 import { buildPetCompanion3D } from './world3d-activities.js?v=116';
 import { exitPose } from './world3d-city-logic.js?v=116';
+import { doorLocked } from './world3d-police-logic.js?v=116';
 import { ROOM } from './world3d-interior-logic.js?v=116';
 import {
   HOME, HOMES, PIECES, STYLES, cellAt, cleanHomeBook, homeById, homeDo, homeLayout, homeOwner, homeSpotHud, homeSpots, homeTag, newHomeCat,
@@ -223,8 +224,13 @@ export class Home {
   go(id) {
     const w = this.w;
     const b = BUILDINGS.find((x) => x.id === id);
-    if (!b || !this.book.homes.has(id) || w._deadLock()) return false;
+    if (!b || !this.book.homes.has(id) || w._deadLock() || w.party.on) return false;
     if (w.activeDoorBuilding?.id === id && this.mine) return true;
+    if (doorLocked(w.wanted?.stars)) { // no way out of a chase
+      w.cb.onToast?.('🚨 Cảnh sát đang truy đuổi, chưa về nhà được! Cắt đuôi trước đã.');
+      audio.play('bonk');
+      return false;
+    }
     const door = exitPose(b);
     w._teleportTo({ x: door.x, y: 0, z: door.z });
     w.player.yaw = door.yaw ?? 0;
