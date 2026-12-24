@@ -2,7 +2,7 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
-## Round 15 (Dec 24 2026): V_112 Tết
+## Round 15 (Dec 24 2026): V_112 Tết, V_113 festival people
 
 **Built**
 
@@ -13,6 +13,15 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 - **Five customs**, each with one line that says what it is for: sweep the leaves, wish three neighbours a good year (three wishes to pick from, one fits the person), wrap a cake, ask the word master for a word, take a picture with others.
 - **Midnight:** a count from ten and twelve salvos over the water, at the same time for everyone in a room.
 - 8 goals (103 in 273 steps), 4 photo themes for the weeks of Tết, Tết talk on the street.
+
+**Built, V_113 (festival people)**
+
+- The flower street and the Christmas square were pretty and empty. Now 14 people (8 on a phone) stroll there: áo dài and nón lá, a branch of peach blossom, children with balloons, and coats and red hats at Noel.
+- **They come to watch** when you dance the lion or conduct the choir, look at it, sway, and hop when it earned a star.
+- They step out of your way, a car's way and the camera's way, and run from a shot. Each player sees their own; nothing is sent.
+- **Cost:** 4 draws, no new shader, 0.02 to 0.04 ms a frame on this machine. Off or far away: nothing.
+- **The test that walks them for ten minutes found that the gate of the flower street was shut** by the goat and two flower beds. A path is open now.
+- The choir, like the lion, now stays whole above the panel on a phone held sideways. Before, the heads were cut off.
 
 **Cut:** the first guest of the year (the plan's first cut).
 

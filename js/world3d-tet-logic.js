@@ -220,4 +220,21 @@ export const TET_SOLIDS = [
   TET.mascot, TET.master, TET.wrap, TET.pot, ...TET.poles.map((p) => ({ ...p, r: 0.2 })), ...TET.mai.map((p) => ({ ...p, r: 0.75 })),
   ...TET.tubs.map(([x, z]) => ({ x, z, r: 0.5 })), ...[0, 1].flatMap((row) => [0, 1, 2].map((l) => ({ ...postAt(l, row), r: 0.45 }))),
 ].map(({ x, z, r }) => ({ x, z, r }));
+/**
+ * V_113: the people on the street (world3d-strollers.js). `solids`: what they walk around besides TET_SOLIDS. `seats`: where they
+ * stand to watch the lion, never between it and the dancer's camera.
+ */
+export const TET_CROWD = {
+  n: { laptop: 14, phone: 8 }, floor: 0.17, seeM: 95, box: [125.4, 154.6, 466, 491.4],
+  spots: [
+    [143.2, 466.2], [137, 467.4], [143, 467.4], [135, 470.4], [145, 470.4], [130, 469], [132.4, 468.8], [131.8, 473.4], [140, 473], [148.4, 474.2], [150.4, 468.8], [133.2, 478.6], [145.2, 473.4], [148.9, 484.4], [140, 485.6],
+    [141.4, 488.6], [149, 476.8], [127.6, 485], [152.4, 478.4], [133.6, 483.4], [130.6, 477.6], [128.3, 490.2],
+  ],
+  solids: [
+    { x: 140, z: 466, r: 1.2 }, { x: 140, z: 479, r: 5.1 }, // the smash board at the gate, the fountain
+    { x: 129, z: 479, r: 0.9 }, { x: 151, z: 479, r: 0.9 }, ...[136.7, 137.7, 142.3, 143.3].map((x) => ({ x, z: 470.9, r: 0.6 })), { x: 134, z: 465, r: 1.2 }, { x: 146, z: 465, r: 1.2 },
+    ...[135.2, 136.6, 138, 142, 143.4, 144.8].map((x) => ({ x, z: 490.6, r: 0.6 })), { x: 134, z: 488.5, r: 0.5 }, { x: 146, z: 488.5, r: 0.5 }, { x: 135.4, z: 487.8, r: 1 },
+  ],
+  seats: [[127.8, 483.4], [127.2, 484.8], [127.2, 486.4], [127.6, 488], [129.6, 490.3], [131.2, 490.5], [132.8, 490.2], [135.4, 483.6]].map(([x, z]) => ({ x, z })),
+};
 export const PEACH_SOLIDS = PEACH.trees.map((p) => ({ ...p, r: 0.75 }));

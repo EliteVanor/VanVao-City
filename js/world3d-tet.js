@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import * as audio from './audio.js?v=112';
 import { loadJSON, saveJSON } from './storage.js?v=112';
 import {
-  CUSTOMS, CUSTOM_CASH, DANCES, ENVELOPE, ENVELOPES, HALF_OF, LEAVES, LION, LIXI, PEACH, PEACH_SOLIDS, SKY, SWEEP, TET, TET_DAYS, TET_SOLIDS, WORDS,
+  CUSTOMS, CUSTOM_CASH, DANCES, ENVELOPE, ENVELOPES, HALF_OF, LEAVES, LION, LIXI, PEACH, PEACH_SOLIDS, SKY, SWEEP, TET, TET_CROWD, TET_DAYS, TET_SOLIDS, WORDS,
   cleanTet, countdown, customsDone, envelopeAt, hopAt, nextEnvelope, packTet, tetCount, tetFor, wishesFor, wordsFor,
 } from './world3d-tet-logic.js?v=112';
 import { TET_BOX, envelopePieces, leafPieces, lionCloth, lionHead, lionTail, peachPieces } from './world3d-tet-build.js?v=112';
@@ -15,6 +15,7 @@ import { FEASTS } from './world3d-kitchen-logic.js?v=112';
 import { NEIGHBOUR } from './world3d-neighbours-logic.js?v=112';
 import { panelView } from './world3d-choir-logic.js?v=112';
 import { PanelView, Stage, lightPool } from './world3d-stage.js?v=112';
+import { Strollers } from './world3d-strollers.js?v=112';
 import { getSignMat } from './world3d-art.js?v=112';
 import { freezeStatic } from './world3d-batch.js?v=112';
 import { mergePieces } from './world3d-kit.js?v=112';
@@ -46,6 +47,7 @@ export class Tet extends Stage {
   constructor(world) {
     super(world, 'tet', TET_SOLIDS);
     this.peach = new Peach(world, 'tet-peach', PEACH_SOLIDS);
+    this.people = new Strollers(world, 'tet', TET_CROWD, TET_SOLIDS);
     this.row = tetFor(new Date()) || TET_DAYS[0];
     this.save = cleanTet(loadJSON(KEY, null), this.row.year);
     this.checkIn = 0;
@@ -89,6 +91,7 @@ export class Tet extends Stage {
 
   _zero() {
     super._zero();
+    this.people?.clear();
     this.leaves = this.cards = this.lion = null;
   }
 
@@ -111,6 +114,7 @@ export class Tet extends Stage {
     freezeStatic(this.root);
     for (const m of this.lion) m.matrixAutoUpdate = true;
     this.square = parts.slice(0, -1);
+    this.root.add(...yield* this.people.build());
     yield;
   }
 
@@ -129,8 +133,9 @@ export class Tet extends Stage {
     this.peach.step(this.on, at);
     if (!this.on) return;
     const { area } = this.on;
-    const show = this._come(area, Math.hypot(at.x - area.x, at.z - area.z));
-    if (this.built) { this._shine(show); this._stepLion(show); }
+    this.far = Math.hypot(at.x - area.x, at.z - area.z);
+    const show = this._come(area, this.far);
+    if (this.built) { this._shine(show); this._stepLion(show); this.people.step(dt, show ? this.far : Infinity); }
     this._envelopes();
     this.root.visible = show || Boolean(this.cards?.visible);
     this._midnight(dt, w);
@@ -171,12 +176,14 @@ export class Tet extends Stage {
   /** What the panel says while you dance (`onSing` of world3d-karaoke.js). */
   _heard(what, x) {
     if (what === 'start') {
+      this.people.watch(LION);
       this.role = this.follow ? 'tail' : this.mate ? 'head' : 'both';
       this.stars = { me: null, mate: null };
       if (this.role === 'head') this._send({ k: 'go', s: x.id, v: x.level });
       if (this.role !== 'both') this.w.cb.onToast?.(this.role === 'head' ? '🦁 Bạn là đầu lân!' : '🦁 Bạn là đuôi lân!');
     } else if (what === 'end') {
       this.stars.me = x;
+      this.people.watch(null, x > 0);
       if (this.role !== 'both') this._send({ k: 'end', r: x });
       this._duo();
     } else {
@@ -243,7 +250,7 @@ export class Tet extends Stage {
 
   _stepLion(show) {
     const { w } = this;
-    if (this.dancing && (!w.karaoke.open || w.karaoke.set !== 'lan')) { this.dancing = false; this._send({ k: 'in', on: 0 }); }
+    if (this.dancing && (!w.karaoke.open || w.karaoke.set !== 'lan')) { this.dancing = false; this.people.watch(null); this._send({ k: 'in', on: 0 }); }
     if (this.dancing && (w._deadLock() || w.inCar || w.activeDoorBuilding || !this._near(LION.stand, LION.leaveM))) w.karaoke.close();
     if (!show) return;
     const [a, b] = this.half;

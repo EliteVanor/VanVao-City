@@ -76,7 +76,7 @@ function bed(list, x, z, w, d, tones) {
 }
 
 /** Someone in áo dài, face to +z of the spot. `sit`: on a low stool. */
-function person(put, { robe, trousers = CREAM, hat, sit = 0 }) {
+export function person(put, { robe, trousers = CREAM, hat, sit = 0 }) {
   if (!sit) for (const x of [-0.16, 0.16]) put('b', x, 0.36, 0, 0.26, 0.72, 0.28, trousers);
   else put('b', 0, 0.3, 0.1, 0.7, 0.3, 0.8, trousers);
   const y = sit ? 0.42 : 0.72;
@@ -157,8 +157,8 @@ export function tetPieces(row) {
   TET.tubs.forEach(([x, z], i) => kumquat(solid, x, z, i));
   bed(solid, 125.7, 479.4, 1.1, 3.4, ['#ff7eb6', '#ffffff', '#b18cff']);
   bed(solid, 154.3, 485.6, 1.1, 3.4, ['#ffd23f', '#ff9f2e', RED]);
-  bed(solid, 137.2, 468.2, 2.6, 1.1, ['#ffd23f', '#ff9f2e']);
-  bed(solid, 142.8, 468.2, 2.6, 1.1, ['#ff9f2e', '#ffd23f']);
+  bed(solid, 137.2, 470.9, 1.9, 1.1, ['#ffd23f', '#ff9f2e']);
+  bed(solid, 142.8, 470.9, 1.9, 1.1, ['#ff9f2e', '#ffd23f']);
   bed(solid, 136.6, 490.6, 4.6, 0.9, ['#ff7eb6', '#ffd23f', '#ff7eb6']);
   bed(solid, 143.4, 490.6, 4.6, 0.9, ['#ff7eb6', '#ffd23f', '#ff7eb6']);
 

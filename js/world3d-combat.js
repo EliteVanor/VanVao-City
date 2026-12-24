@@ -936,6 +936,8 @@ export class Combat {
   }
 
   _alarmNear(o, radius) {
+    this.w.festival?.people.scare(o, radius); // V_113
+    this.w.tet?.people.scare(o, radius);
     for (const npc of this.w.npcs) {
       const cs = npc.cs;
       if (!cs || npc.dead || cs.temper !== 'flee') continue;
