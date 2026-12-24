@@ -1,10 +1,11 @@
 // V_73: the photo album at work: what is in the viewfinder, what a shot adds, and the small prints.
 // Rules and the list of pictures: world3d-album-logic.js.
 import * as THREE from '../vendor/three.module.min.js';
-import { ALBUM_RULES, albumMatches, albumPrintKey, cleanAlbum, inPicture } from './world3d-album-logic.js?v=106';
-import { segmentBlockedAt } from './world3d-aim-logic.js?v=106';
-import { earnCash, getGroundHeight, getTimeOfDayPalette, PLATFORMS } from './world3d-logic.js?v=106';
-import { loadJSON, saveJSON, putBlobAt } from './storage.js?v=106';
+import { ALBUM_RULES, albumMatches, albumPrintKey, cleanAlbum, inPicture } from './world3d-album-logic.js?v=107';
+import { cropOf } from './world3d-photo-logic.js?v=107';
+import { segmentBlockedAt } from './world3d-aim-logic.js?v=107';
+import { earnCash, getGroundHeight, getTimeOfDayPalette, PLATFORMS } from './world3d-logic.js?v=107';
+import { loadJSON, saveJSON, putBlobAt } from './storage.js?v=107';
 
 const KEY = 'w3d-album';
 const P = new THREE.Vector3();
@@ -17,7 +18,8 @@ async function savePrint(id, dataUrl) {
   const c = document.createElement('canvas');
   c.width = 320;
   c.height = 180;
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const cut = cropOf(img.naturalWidth, img.naturalHeight, false); // V_107: a tall picture shows its middle
+  c.getContext('2d').drawImage(img, cut.x, cut.y, cut.w, cut.h, 0, 0, c.width, c.height);
   const blob = await new Promise((done) => c.toBlob(done, 'image/jpeg', 0.8));
   if (blob) await putBlobAt(albumPrintKey(id), blob);
 }
@@ -39,8 +41,9 @@ export class PhotoAlbum {
     cam.updateMatrixWorld();
     const eye = { x: cam.position.x, y: cam.position.y, z: cam.position.z };
     const grid = w.combat?.grid;
+    const rules = { ...ALBUM_RULES, aspect: w.photo.aspect }; // V_107: wide or tall
     const see = (p, r = 0) => {
-      if (!inPicture(P.set(p.x, p.y, p.z).project(cam), cam.aspect)) return null;
+      if (!inPicture(P.set(p.x, p.y, p.z).project(cam), cam.aspect, rules)) return null;
       const dist = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
       const u = segmentBlockedAt(eye, p, grid);
       return u == null || (1 - u) * dist <= r ? { dist } : null;

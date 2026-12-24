@@ -2,11 +2,11 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {
   MARKET, STALLS, TIDE, addLane, marketOpen, stallAt, tideMove,
-} from './world3d-night-logic.js?v=106';
-import { getDistrictAt, getTimeOfDayPalette } from './world3d-logic.js?v=106';
-import { batchStaticMeshes, freezeStatic } from './world3d-batch.js?v=106';
-import { mergePieces } from './world3d-kit.js?v=106';
-import { buildNpc3D, getKitGlowMat, getKitMat, getSignMat, INK_LINE_MAT } from './world3d-art.js?v=106';
+} from './world3d-night-logic.js?v=107';
+import { getDistrictAt, getTimeOfDayPalette } from './world3d-logic.js?v=107';
+import { batchStaticMeshes, freezeStatic } from './world3d-batch.js?v=107';
+import { mergePieces } from './world3d-kit.js?v=107';
+import { buildNpc3D, getKitGlowMat, getKitMat, getSignMat, INK_LINE_MAT } from './world3d-art.js?v=107';
 
 const AWNING = ['#ff5d73', '#ffe14d', '#4da6ff', '#7ce8c8', '#ff944d', '#b892ff', '#ff7eb6'];
 const FOOD = ['#d9a441', '#ffd9a0', '#ffe14d', '#fff2c4', '#7cc957', '#59c959', '#8a6b4f', '#ff5d73', '#fff7d6', '#ffb347', '#c8e86b', '#ffcf7a', '#ff944d', '#ffe14d'];

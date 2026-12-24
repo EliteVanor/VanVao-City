@@ -1,6 +1,6 @@
 // V_98: the page's part of a party game: the picker in the Co-Op tab, the call card, the countdown, the blindfold and
 // the podium. The game itself lives in world.party (js/world3d-party.js).
-import * as audio from './audio.js?v=106';
+import * as audio from './audio.js?v=107';
 
 const MEDAL = ['🥇', '🥈', '🥉'];
 
@@ -39,7 +39,7 @@ export function createPartyUi({ $, getWorld, closePhone, touch, padOn }) {
     if (!qr.open || !url || url === qrFor) return;
     qrFor = url;
     try {
-      const { drawQr } = await import('./qr.js?v=106');
+      const { drawQr } = await import('./qr.js?v=107');
       if (!drawQr($('mp-qr-code'), url)) qr.hidden = true;
     } catch { qrFor = ''; }
   }
