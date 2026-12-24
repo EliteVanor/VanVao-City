@@ -2,8 +2,8 @@
 // the player so it never goes under the floor. Cars keep the old limit.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cameraPitchLimits, applyLookDelta, lowPitchDist, stepVehicle, NITRO_TAIL_DECEL } from '../js/world3d-logic.js?v=115';
-import { WRECK_RULES } from '../js/world3d-wreck-logic.js?v=115';
+import { cameraPitchLimits, applyLookDelta, lowPitchDist, stepVehicle, NITRO_TAIL_DECEL } from '../js/world3d-logic.js?v=116';
+import { WRECK_RULES } from '../js/world3d-wreck-logic.js?v=116';
 
 test('on foot the third-person camera can look well up; in a vehicle it cannot', () => {
   const foot = cameraPitchLimits('normal');
@@ -54,8 +54,8 @@ test('releasing nitro eases the speed down, never a crash-sized drop in one fram
 // Owner asked: does HP still heal on its own with armor on? Yes: every piece heals to half of its
 // own max HP 5 s after the last hit (tea-coat faster). Armor points themselves only refill by a patch.
 test('HP heals on its own with any armor worn, armor points do not', async () => {
-  const C = await import('../js/world3d-combat-logic.js?v=115');
-  const G = await import('../js/world3d-gear-logic.js?v=115');
+  const C = await import('../js/world3d-combat-logic.js?v=116');
+  const G = await import('../js/world3d-gear-logic.js?v=116');
   for (const id of [null, ...G.ARMOR_PIECES.map((a) => a.id)]) {
     const e = G.armorEffects(id);
     const maxHp = C.COMBAT_RULES.playerMaxHp + e.maxHpAdd;

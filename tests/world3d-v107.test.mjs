@@ -1,10 +1,10 @@
 // V_107: the camera studio (js/world3d-photo-logic.js) and the pose a friend sees.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as S from '../js/world3d-photo-logic.js?v=115';
+import * as S from '../js/world3d-photo-logic.js?v=116';
 import { readFileSync } from 'node:fs';
-import { GOALS } from '../js/world3d-progress-logic.js?v=115';
-import { inPicture, ALBUM_RULES } from '../js/world3d-album-logic.js?v=115';
+import { GOALS } from '../js/world3d-progress-logic.js?v=116';
+import { inPicture, ALBUM_RULES } from '../js/world3d-album-logic.js?v=116';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 

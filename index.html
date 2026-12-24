@@ -17,9 +17,9 @@
   <meta property="og:image" content="https://vanvaocity.elitevanor.workers.dev/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=115">
+  <link rel="stylesheet" href="css/style.css?v=116">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=115"></script>
+  <script type="module" src="js/main.js?v=116"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -169,6 +169,7 @@
 
     <div class="w3d-corner">
       <button id="w3d-btn-toy" class="icon-btn w3d-toy-btn" data-key="Q" type="button" aria-label="Vòng chọn đồ chơi (Phím Q)" aria-expanded="false">🎉</button>
+      <button id="w3d-btn-say" class="icon-btn w3d-say-btn" data-key="T" type="button" aria-label="Nói nhanh (Phím T)" hidden>💬</button>
       <button id="w3d-btn-photo" class="icon-btn w3d-photo-btn" data-key="K" type="button" aria-label="Chế độ chụp ảnh MeoGram (Phím K)">📸</button>
       <button id="w3d-btn-phone" class="icon-btn w3d-phone-btn" data-key="P" type="button" aria-label="Mở điện thoại MeoOS (Phím P)" aria-expanded="false">📱</button>
       <button id="w3d-btn-sound" class="icon-btn" type="button" aria-label="Bật âm thanh">🔊</button>
@@ -634,7 +635,7 @@
 
         <!-- Tab 5: Full Mèowami Map & Fast Travel -->
         <div id="pane-map" class="w3d-pane" data-pane="map" role="tabpanel" aria-labelledby="tab-map" hidden>
-          <div class="mp-row"><button id="w3d-call-car" class="btn primary-btn" type="button">🔑 Gọi xe của tôi (J)</button><button id="w3d-open-garage" class="btn" type="button">🏠 Ga-ra</button></div>
+          <div class="mp-row"><button id="w3d-call-car" class="btn primary-btn" type="button">🔑 Gọi xe của tôi (J)</button><button id="w3d-open-garage" class="btn" type="button">🏠 Ga-ra</button><button id="w3d-open-home" class="btn" type="button">🏡 Nhà của tôi</button></div>
           <canvas id="w3d-full-map" width="520" height="520" aria-label="Bản đồ Mèowami: chạm để ghim điểm đến"></canvas>
           <div class="mp-map-legend">👆 Chạm bản đồ để ghim điểm đến, chạm lại để gỡ</div>
           <div class="mp-map-legend">▲ Bạn • ● Bạn chơi • ⊞ Quà • ◎ Nhiệm vụ • ✹ Sự kiện • ◆ Trụ • ☆ Thử thách • 🚏 Trạm buýt • 📍 Ghim + đường tím • 🐢 Hồ Gươm • 🐉 Hạ Long</div>
@@ -827,6 +828,7 @@
       <div id="shop-balance" class="shop-balance"></div>
       <div id="shop-order" class="shop-order" hidden><strong id="shop-order-title"></strong><ul id="shop-order-list"></ul></div>
       <button id="shop-kitchen-btn" class="big-btn primary" type="button" hidden>🍳 Vào bếp nấu, giao món</button>
+      <button id="shop-home-btn" class="big-btn primary" type="button" hidden></button>
       <button id="shop-garage-btn" class="big-btn primary" type="button" hidden>🏠 Mua xe, sơn, độ xe của tôi</button>
       <div id="shop-items" class="shop-items"></div>
       <button id="shop-special-btn" class="big-btn shop-special-btn" type="button" hidden></button>
@@ -845,6 +847,16 @@
       <div id="garage-detail" class="garage-detail"></div>
       <div id="garage-list" class="garage-list"></div>
     </div>
+  </dialog>
+
+  <!-- V_116: the player's homes: buy one, put furniture in it -->
+  <dialog id="w3d-home" class="sheet w3d-home" aria-labelledby="home-title">
+    <header class="bar">
+      <h2 id="home-title">🏡 Nhà của tôi</h2>
+      <span id="home-cash" class="shop-price" role="status"></span>
+      <form method="dialog"><button class="icon-btn" data-close aria-label="Đóng">✖️</button></form>
+    </header>
+    <div id="home-body" class="sheet-body home-body"><div id="home-main" class="home-main"></div></div>
   </dialog>
 
   <!-- V_32: an invite link asks before joining; strangers with the link see your name and character -->

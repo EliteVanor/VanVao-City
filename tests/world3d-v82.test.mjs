@@ -1,15 +1,15 @@
 // V_82: drift boost, and stars on the road: speed traps, long jumps, drift zones, laps.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as D from '../js/world3d-drift-logic.js?v=115';
-import * as C from '../js/world3d-challenge-logic.js?v=115';
-import * as R from '../js/world3d-road-logic.js?v=115';
-import * as T from '../js/world3d-trial-logic.js?v=115';
+import * as D from '../js/world3d-drift-logic.js?v=116';
+import * as C from '../js/world3d-challenge-logic.js?v=116';
+import * as R from '../js/world3d-road-logic.js?v=116';
+import * as T from '../js/world3d-trial-logic.js?v=116';
 import {
   BUILDINGS, DISTRICTS, PLATFORMS, STUNT_RAMPS, VEHICLE_SPECS, driftComboStart, getGroundHeight, isWaterPoint,
   resolveBuildingCollisions, smoothSteer, stepCarHeight, stepDriftCombo, stepVehicle,
-} from '../js/world3d-logic.js?v=115';
-import { createStuntState, stepStuntJump } from '../js/world3d-events.js?v=115';
+} from '../js/world3d-logic.js?v=116';
+import { createStuntState, stepStuntJump } from '../js/world3d-events.js?v=116';
 
 const HZ = 1 / 60;
 const FASTEST = ['stunt-racer', 'neon-bike'];

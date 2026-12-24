@@ -1,13 +1,13 @@
 // V_110: one photo theme a week.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as T from '../js/world3d-theme-logic.js?v=115';
-import { weekNumber } from '../js/world3d-week-logic.js?v=115';
-import { FESTIVALS } from '../js/world3d-festival-logic.js?v=115';
-import { FRAMES, cleanPose } from '../js/world3d-photo-logic.js?v=115';
-import { WEATHER_MODES } from '../js/world3d-weather-logic.js?v=115';
-import { albumEntry } from '../js/world3d-album-logic.js?v=115';
-import { GOALS, STATS } from '../js/world3d-progress-logic.js?v=115';
+import * as T from '../js/world3d-theme-logic.js?v=116';
+import { weekNumber } from '../js/world3d-week-logic.js?v=116';
+import { FESTIVALS } from '../js/world3d-festival-logic.js?v=116';
+import { FRAMES, cleanPose } from '../js/world3d-photo-logic.js?v=116';
+import { WEATHER_MODES } from '../js/world3d-weather-logic.js?v=116';
+import { albumEntry } from '../js/world3d-album-logic.js?v=116';
+import { GOALS, STATS } from '../js/world3d-progress-logic.js?v=116';
 
 const theme = (id) => T.THEMES.find((t) => t.id === id);
 const week = (y, m, d) => weekNumber(new Date(y, m - 1, d, 12));

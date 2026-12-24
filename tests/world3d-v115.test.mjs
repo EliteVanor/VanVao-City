@@ -1,9 +1,9 @@
 // V_115: the first guest of the year: who asks, how long it counts, once a year.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as T from '../js/world3d-tet-logic.js?v=115';
-import { NEIGHBOUR, NEIGHBOURS } from '../js/world3d-neighbours-logic.js?v=115';
-import { MIDNIGHT } from '../js/world3d-festival-logic.js?v=115';
+import * as T from '../js/world3d-tet-logic.js?v=116';
+import { NEIGHBOUR, NEIGHBOURS } from '../js/world3d-neighbours-logic.js?v=116';
+import { MIDNIGHT } from '../js/world3d-festival-logic.js?v=116';
 
 test('V_115: every year has a host who lives here and has wishes, and twelve years have twelve hosts', () => {
   const hosts = Array.from({ length: 12 }, (_, i) => T.firstHost(2027 + i));

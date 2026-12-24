@@ -66,6 +66,7 @@ export function applyGlyphs(root) {
 // The room spot glyph for the action button (spot types from world3d-room-actions-logic.js).
 export function roomSpotGlyph(spot) {
   if (!spot) return 'hand';
+  if (spot.type === 'decor' || spot.type === 'use' || spot.type === 'cat') return 'hand'; // V_116
   if (spot.type === 'sleep') return 'bed';
   if (spot.type === 'sit') return 'seat';
   if (spot.type === 'stairs') return /Xuống/.test(spot.label || '') ? 'stairsDown' : 'stairsUp';
