@@ -449,9 +449,14 @@ const init = () => {
   // V_51: PvP. Off by default (the guest cannot target the host); the host switches it on for the
   // room; the guest's crosshair shot lands on the host's screen (the host checks and applies it);
   // a knock-out credits the guest; the host switches it off again.
+  // V_117: one shot, so nothing may depend on luck: the police of the step before may have knocked either player
+  // out, and whoever walks between the two takes the bullet.
+  const alive = () => !window.__punchFace.getWorld3D().combat.dead;
   const guestShoot = () => guest.evaluate(() => {
     const w = window.__punchFace.getWorld3D();
     const rp = [...w.remotePlayers.values()][0];
+    Object.assign(w.player, { x: 0, y: 0, z: 30 });
+    for (const o of [...w.npcs, ...w.cars]) if (Math.abs(o.x) < 4 && o.z > 26 && o.z < 44) o.x += 12;
     w.camera.position.set(w.player.x, (w.player.y || 0) + 1.62, w.player.z);
     w.camera.lookAt(rp.x, (rp.y || 0) + 1.2, rp.z);
     w.camera.updateMatrixWorld(true);
@@ -459,8 +464,12 @@ const init = () => {
     w.combat.setTrigger(true);
     w.combat.step(1 / 60);
     w.combat.setTrigger(false);
-    return { aim: w.combat.aimTarget?.isPeer || false, hits: w.combat.stats.pvpHits || 0 };
+    return { aim: w.combat.aimTarget?.isPeer || false, hits: w.combat.stats.pvpHits || 0, dead: w.combat.dead, blocked: w.combat.blocked, ammo: w.combat.lo.ammo['pocket-pistol'] };
   });
+  for (const pg of [host, guest]) {
+    await pg.waitForFunction(alive, null, { timeout: 60000 });
+    await pg.evaluate(() => { const c = window.__punchFace.getWorld3D().combat; c.f = { ...c.f, hp: c.f.maxHp }; });
+  }
   await host.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.x = 0; w.player.z = 40; w.player.y = 0; w.combat.f = { ...w.combat.f, hp: w.combat.f.maxHp, armor: 0 }; });
   await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.player.x = 0; w.player.z = 30; w.player.y = 0; w.combat.equip('pocket-pistol'); });
   await guest.waitForFunction(() => { const rp = [...window.__punchFace.getWorld3D().remotePlayers.values()][0]; return rp && Math.hypot(rp.x, rp.z - 40) < 1; }, null, { timeout: 15000 });
@@ -469,7 +478,10 @@ const init = () => {
   await guest.waitForFunction(() => window.__punchFace.getWorld3D().mp.pvp === true, null, { timeout: 15000 });
   const pvpBtn = await guest.evaluate(() => { const b = document.getElementById('mp-pvp'); return { hidden: b.hidden, disabled: b.disabled, checked: b.getAttribute('aria-checked') }; });
   const pvpOn = await guestShoot();
-  await host.waitForFunction(() => (window.__punchFace.getWorld3D().combat.stats.pvpTaken || 0) > 0, null, { timeout: 15000 });
+  await host.waitForFunction(() => (window.__punchFace.getWorld3D().combat.stats.pvpTaken || 0) > 0, null, { timeout: 15000 }).catch(async () => {
+    const saw = await host.evaluate(() => { const { combat: c, player: p } = window.__punchFace.getWorld3D(); return { check: c.lastPvpCheck, dead: c.dead, at: [p.x, p.y, p.z] }; });
+    throw new Error(`the guest's shot never reached the host: ${JSON.stringify({ pvpOn, saw })}`);
+  });
   const hostHurt = await host.evaluate(() => { const c = window.__punchFace.getWorld3D().combat; return { hp: c.f.hp, maxHp: c.f.maxHp }; });
   await host.evaluate(() => { const c = window.__punchFace.getWorld3D().combat; c.f = { ...c.f, hp: 1, armor: 0 }; });
   await guestShoot();
