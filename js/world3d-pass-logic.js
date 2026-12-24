@@ -13,6 +13,9 @@ export const PASS = Object.freeze({
   freeBehindM: 5,
   freeSideM: 1.9,
   speed: 6,
+  nearM: 6.5, // this close behind it and not beside its lane yet: slowly, so it swings out before it touches
+  nearSpeed: 1.6,
+  nearLookM: 1.4,
   maxS: 14, // never longer than this: back to normal driving
 });
 
@@ -65,9 +68,17 @@ export function stepPass(st, car, ahead, cars, dt) {
   return st;
 }
 
+/** Right behind it and still in line with it: out sharply and slowly, or its corner gets clipped. */
+function tight(st, car) {
+  const gap = along(st, st.o) - along(st, car);
+  return st.phase === 'out' && gap > 0 && gap < PASS.nearM && st.line - side(st, car) > 0.9;
+}
+
+export const passSpeed = (st, car) => (tight(st, car) ? PASS.nearSpeed : PASS.speed);
+
 /** Where to steer while it goes around, written into `out`. */
 export function passAim(st, car, out) {
-  const look = st.phase === 'out' ? PASS.lookM : PASS.backLookM;
+  const look = st.phase !== 'out' ? PASS.backLookM : tight(st, car) ? PASS.nearLookM : PASS.lookM;
   const off = st.line - side(st, car);
   out.x = car.x + st.hx * look + st.hz * off;
   out.z = car.z + st.hz * look - st.hx * off;

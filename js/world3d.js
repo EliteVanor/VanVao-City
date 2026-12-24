@@ -111,7 +111,7 @@ import { MARKET } from './world3d-night-logic.js?v=106';
 import { rainPace, wrapBubble } from './world3d-talk-logic.js?v=106';
 import { mapToWorld, pinTap, pinReached, planRoute, nearestRoadPoint, needsReplan, mapView, clampBlip, RADAR, MAP_FRAME, NAV_COLORS } from './world3d-gps-logic.js?v=106';
 import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES, cleanAccessory } from './world3d-mp-logic.js?v=106';
-import { PASS, passAim, stepPass } from './world3d-pass-logic.js?v=106';
+import { passAim, passSpeed, stepPass } from './world3d-pass-logic.js?v=106';
 import { CROWD, buildSidewalkGraph, stepWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad, personInLane } from './world3d-crowd-logic.js?v=106';
 import { packWeather, packEvent, packBall, sharesEventReward, nearestPlayer, wantedTarget, friendKicker, WORLD_SYNC } from './world3d-worldsync-logic.js?v=106';
 import { theftStars, theftStarsToAdd, helisFor, stationCarsFor, pickStationCars, stepHeliChase, WANTED_MAX, CHASE, chaseAim, mayRam, advanceRoute, chaseNeedsReplan, spreadAim, chaserAhead, stepStuck, pushApart, slotBehind, assignSlots, separateCars, doorLocked, chaseAvoid, targetAirborne, holdAim, homeAim } from './world3d-police-logic.js?v=106';
@@ -6386,7 +6386,7 @@ onePass(THREE.Material); // V_94
         car.drifting = false;
         // A car backing out turns its nose toward the aim more slowly (a three-point turn); one backing into its slot points its tail at it.
         car.yaw = lerpAngle(car.yaw, chaseAt?.tail ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz), Math.min(1, dt * (chaseAt?.reverse || backing ? 1.6 : chasing ? 3.5 : 4.2)));
-        const targetSpd = shouldBrake ? 0 : way ? 3 : round ? PASS.speed : (chaseAt ? chaseAt.speed : backing ? CHASE.reverseSpeed : (car.bus ? 10 : car.kind === 'bike' ? 9.8 : 11.2));
+        const targetSpd = shouldBrake ? 0 : way ? 3 : round ? passSpeed(round, car) : (chaseAt ? chaseAt.speed : backing ? CHASE.reverseSpeed : (car.bus ? 10 : car.kind === 'bike' ? 9.8 : 11.2));
         car.speed += (targetSpd - car.speed) * Math.min(1, dt * (shouldBrake ? 7 : 3.8));
         const next = moveVehicle(car, COAST, dt);
         car.x = next.x;

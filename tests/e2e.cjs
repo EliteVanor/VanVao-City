@@ -2745,9 +2745,11 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     const calm = () => { w.wanted = { stars: 0, timer: 0 }; };
     const mine = w.cars.find((c) => c.kind === 'car' && !c.ai && !c.police && !c.station && c.wk?.state === 'ok' && !c.seatsState.some((x) => x != null));
     const was = { x: mine.x, z: mine.z, yaw: mine.yaw };
-    // on the east lane of the middle road, away from the corners; you stand on the sidewalk
-    Object.assign(mine, { x: 4, z: -60, y: 0, yaw: Math.PI, speed: 0 });
+    // on the east lane of the middle road, away from the corners; you stand on the sidewalk. First that spot has to be
+    // empty: a car dropped on top of another one says nothing about passing.
     Object.assign(w.player, { x: 16, z: -60, y: 0 });
+    for (let t = 0; t < 40 && w.cars.some((c) => c !== mine && Math.hypot(c.x - 4, c.z + 60) < 9); t += dt) { calm(); w._step(dt); }
+    Object.assign(mine, { x: 4, z: -60, y: 0, yaw: Math.PI, speed: 0 });
     const still = new Map(); const round = new Set(); let longest = 0; let closest = Infinity;
     for (let t = 0; t < 70; t += dt) {
       calm();
