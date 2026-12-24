@@ -109,7 +109,11 @@ export class Neighbours {
       // The hour was changed, or a car left them far off: they wait until nobody looks.
       npc.standing = true;
       yaw = npc.yaw;
-      if (this._unseen(npc.x, npc.z) && this._unseen(AT.x, AT.z)) { npc.x = AT.x; npc.z = AT.z; }
+      npc.lookT = (npc.lookT || 0) - dt; // asked twice a second, it makes a list each time
+      if (npc.lookT <= 0) {
+        npc.lookT = 0.5;
+        if (this._unseen(npc.x, npc.z) && this._unseen(AT.x, AT.z)) { npc.x = AT.x; npc.z = AT.z; }
+      }
     }
     npc.netMoving = !npc.standing;
     npc.yaw = lerpAngle(npc.yaw, yaw, Math.min(1, dt * 7));
@@ -395,7 +399,7 @@ export class Neighbours {
     cat.rotation.y = Math.atan2(dx, dz);
   }
 
-  /** Five times a second: the name over the nearest one, and a wave when you come by. */
+  /** Five times a second: the name over the nearest one, and a wave when you come by (to a new player from everyone). */
   _slow() {
     const { w } = this;
     const p = w.inCar || w.player;
@@ -406,7 +410,7 @@ export class Neighbours {
       if (d > 20) npc.waved = false;
       if (d > NEIGHBOUR.tagM || npc.dead || npc.seatedCarId || !npc.mesh.root.visible) continue;
       if (d < bestD) { bestD = d; best = npc; }
-      if (d < NEIGHBOUR.waveM && !npc.waved && this.hearts(npc)) { npc.waved = true; npc.waveT = 1.6; }
+      if (d < NEIGHBOUR.waveM && !npc.waved && (this.hearts(npc) || !this.book.total)) { npc.waved = true; npc.waveT = 1.6; }
     }
     if (this.met && Math.hypot(this.met.x - p.x, this.met.z - p.z) > 12) this.met = null;
     if (w.activeDoorBuilding || w.photoMode || w.range.on || w.party.on || best?.bubble || bestD < NEIGHBOUR.nearM) best = null; // in talking range the prompt says the name

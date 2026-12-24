@@ -19,7 +19,7 @@ const ids = (s) => albumMatches(s).map((e) => e.id);
 
 test('album: 26 pictures, unique ids, every place inside the world', () => {
   assert.equal(ALBUM.length, 26);
-  assert.equal(new Set(ALBUM.map((e) => e.id)).size, 25);
+  assert.equal(new Set(ALBUM.map((e) => e.id)).size, 26);
   for (const e of ALBUM) {
     assert.ok(e.name && e.hint && e.icon && e.cash > 0, e.id);
     if (e.kind !== 'place') continue;
