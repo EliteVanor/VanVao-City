@@ -4,8 +4,8 @@
 // Each one lives on one city block and only walks its sidewalk, so nobody has to cross a road. Where they
 // stand is a function of the hour alone: every co-op screen works out the same spot without a message.
 
-import { dayGap } from './world3d-logic.js?v=102';
-import { talkTopics } from './world3d-talk-logic.js?v=102';
+import { dayGap } from './world3d-logic.js?v=103';
+import { talkTopics } from './world3d-talk-logic.js?v=103';
 
 export const NEIGHBOUR = {
   count: 12,
@@ -58,7 +58,7 @@ export const NEIGHBOURS = [
   },
   {
     id: 'huu-phuoc', name: 'Hữu Phước', icon: '♟️', hobby: 'đánh cờ tướng', job: 'elder', look: ['#c9b38a', '#6b5a4a', '#b9b2a6'],
-    block: PARK, at: [[C, 54], [C, 76], [30, D], [C, 97]], spots: ['cạnh tháp xanh', 'bên phòng gym', 'bàn cờ cạnh quán đài phun', 'dưới căn hộ gió mát'],
+    block: PARK, at: [[C, 52], [C, 76], [30, D], [C, 97]], spots: ['cạnh tháp xanh', 'bên phòng gym', 'bàn cờ cạnh quán đài phun', 'dưới căn hộ gió mát'],
     dish: { from: 'cafe-van', emoji: '☕', name: 'cà phê phin' }, ride: { to: 'hotel-meo', name: 'Khách Sạn Meo' }, photo: 'khach-san',
     gift: { icon: '♟️', name: 'Quân tướng đỏ đã mòn' },
     say: ['Đi một nước phải nghĩ ba nước.', 'Hồi đó tui lái xe buýt tuyến 3.', 'Bốn chục năm chưa trễ chuyến.', 'Ngồi đây coi người ta đi cũng vui.', 'Cờ tàn mới biết ai cao tay.', 'Chân đau là trời sắp trở gió.', 'Nhớ thắt dây an toàn nghe chưa.', 'Cây này tui trồng hồi 20 tuổi.', 'Ai rảnh làm ván cờ không?'],
@@ -67,7 +67,7 @@ export const NEIGHBOURS = [
   },
   {
     id: 'hong-nhung', name: 'Hồng Nhung', icon: '🥖', hobby: 'nghe cải lương', job: 'vendor', look: ['#ff7eb6', '#6b4f9c', '#e8c070'],
-    block: SAIGON, at: [[75, 346.8], [48, 346.8], [30, 346.8], [D, 385]], spots: ['góc xe bánh mì', 'giữa phố Sài Gòn', 'cạnh quán cơm tấm', 'hẻm sau tiệm bánh'],
+    block: SAIGON, at: [[75, 346.8], [50, 346.8], [30, 346.8], [D, 385]], spots: ['góc xe bánh mì', 'giữa phố Sài Gòn', 'cạnh quán cơm tấm', 'hẻm sau tiệm bánh'],
     dish: { from: 'ca-phe-bet-sg', emoji: '☕', name: 'cà phê sữa đá' }, ride: { at: [56, 392], name: 'Chợ Bến Thành' }, photo: 'ben-thanh',
     gift: { icon: '🥖', name: 'Thẻ ăn bánh mì trọn đời' },
     say: ['Bánh mì nóng, ăn liền nha!', 'Thêm ớt hay thôi nè?', 'Nhìn là biết bạn chưa ăn sáng.', 'Pa-tê tui làm từ 4 giờ sáng.', 'Bán hết sớm là về coi tuồng.', 'Khách quen tui nhớ mặt hết.', 'Bánh giòn là nhờ lò than đó.', 'Đồ chua làm hôm qua, vừa tới.', 'Đừng bỏ bữa, nghe không!'],
@@ -112,7 +112,7 @@ export const NEIGHBOURS = [
   },
   {
     id: 'bich-lien', name: 'Bích Liên', icon: '🍲', hobby: 'nấu phở', job: 'elder', look: ['#e59ab2', '#5a3c26', '#d9d2c5'],
-    block: STADIUM, at: [[32, 122.8], [70, 122.8], [44, 122.8], [C, 162]], spots: ['đầu phố sân bóng', 'cạnh cổng sân bóng', 'giữa phố sân bóng', 'nhà cạnh y khoa'],
+    block: STADIUM, at: [[32, 122.8], [66, 122.8], [41, 122.8], [C, 162]], spots: ['đầu phố sân bóng', 'cạnh cổng sân bóng', 'giữa phố sân bóng', 'nhà cạnh y khoa'],
     dish: { from: 'pho-beo', emoji: '🍜', name: 'phở bò' }, ride: { to: 'pho-beo', name: 'Phở Béo Đèn Lồng' }, photo: 'khach-san',
     gift: { icon: '🥣', name: 'Tô sành của quán phở xưa' },
     say: ['Nước phở phải ninh tám tiếng.', 'Công thức cũ tui để đâu mất rồi.', 'Thiếu hồi là mất hồn tô phở.', 'Bánh phở trụng ba giây thôi.', 'Ngày xưa quán tui đông lắm.', 'Ăn hết nước là khen người nấu.', 'Gừng nướng, đừng quên gừng nướng.', 'Mùi này giống mà chưa phải.', 'Ăn phở, đừng coi điện thoại.'],
@@ -130,7 +130,7 @@ export const NEIGHBOURS = [
   },
   {
     id: 'kim-chi', name: 'Kim Chi', icon: '🎨', hobby: 'vẽ tường', job: null, look: ['#ffe14d', '#59c959', '#ff5d73'],
-    block: VILLAS, at: [[-150, C], [-182, C], [-155, C], [-122.8, 45]], spots: ['bức tường đầu phố', 'dãy biệt thự', 'giữa phố bút sáp', 'gác trọ gần đồn'],
+    block: VILLAS, at: [[-145, C], [-182, C], [-159, C], [-122.8, 45]], spots: ['bức tường đầu phố', 'dãy biệt thự', 'giữa phố bút sáp', 'gác trọ gần đồn'],
     dish: { from: 'lavender-villa', emoji: '🍪', name: 'bánh quy' }, ride: { to: 'comic-shop-nw', name: 'Tiệm Truyện Tranh' }, photo: 'thien-van',
     gift: { icon: '🖍️', name: 'Bức ký họa vẽ bạn' },
     say: ['Tường trắng nhìn ngứa tay ghê.', 'Màu vàng này pha ba lần đó.', 'Đứng yên, tui vẽ xíu thôi.', 'Tranh xấu cũng là tranh mà.', 'Sáp gãy thì vẽ bằng nửa cây.', 'Ai xóa con mèo tui vẽ rồi?', 'Vẽ sai thì gọi là phong cách.', 'Trời hôm nay màu gì nhỉ?', 'Tay áo dính màu là đồng phục.'],

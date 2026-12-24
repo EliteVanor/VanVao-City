@@ -5,7 +5,7 @@
 // on an NPC goes to the host (npcdmg); an NPC's attack on a guest comes from the host (npcatk).
 // NPCs are named by their index: every screen builds the same crowd in the same order.
 
-import { SYNC_BOX as BOX } from './world3d-mp-logic.js?v=102';
+import { SYNC_BOX as BOX } from './world3d-mp-logic.js?v=103';
 
 export const NPC_SYNC = {
   sendS: 0.1, // rows about 10 times a second
