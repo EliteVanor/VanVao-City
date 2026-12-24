@@ -3,14 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from '../vendor/three.module.min.js';
-import { HITCH, createClock, topParts, keepWorst, hitchLine } from '../js/hitch-logic.js?v=101';
-import { dirtyRuns, RowTexture } from '../js/world3d-rows.js?v=101';
-import { HouseKits, HOUSES, nextHouse } from '../js/world3d-houses.js?v=101';
-import { VIEWS, PACE, paceOf, boxDistance } from '../js/world3d-view-logic.js?v=101';
-import { CityBatch } from '../js/world3d-city-batch.js?v=101';
-import { mergePieces, mergeWork } from '../js/world3d-kit.js?v=101';
-import { refreshMatrices } from '../js/world3d-batch.js?v=101';
-import { runNow } from '../js/world3d-slices.js?v=101';
+import { HITCH, createClock, topParts, keepWorst, hitchLine } from '../js/hitch-logic.js?v=102';
+import { dirtyRuns, RowTexture } from '../js/world3d-rows.js?v=102';
+import { HouseKits, HOUSES, nextHouse } from '../js/world3d-houses.js?v=102';
+import { VIEWS, PACE, paceOf, boxDistance } from '../js/world3d-view-logic.js?v=102';
+import { CityBatch } from '../js/world3d-city-batch.js?v=102';
+import { mergePieces, mergeWork } from '../js/world3d-kit.js?v=102';
+import { refreshMatrices } from '../js/world3d-batch.js?v=102';
+import { runNow } from '../js/world3d-slices.js?v=102';
 
 test('V_93 the clock gives a part its own time, not the time of a part inside it', () => {
   let t = 0;

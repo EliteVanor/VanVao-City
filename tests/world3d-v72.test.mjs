@@ -2,20 +2,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import * as B from '../js/world3d-progress-logic.js?v=101';
-import { REGION_BEACONS } from '../js/world3d-regions-logic.js?v=101';
-import { FISH_SPECIES, CRITTER_SPECIES, FAST_TRAVEL_SPOTS } from '../js/world3d-activities-logic.js?v=101';
-import { LUCKY_CAT_RULES } from '../js/world3d-luckycat-logic.js?v=101';
+import * as B from '../js/world3d-progress-logic.js?v=102';
+import { REGION_BEACONS } from '../js/world3d-regions-logic.js?v=102';
+import { FISH_SPECIES, CRITTER_SPECIES, FAST_TRAVEL_SPOTS } from '../js/world3d-activities-logic.js?v=102';
+import { LUCKY_CAT_RULES } from '../js/world3d-luckycat-logic.js?v=102';
 import {
   DISTRICTS, BUILDINGS, VEHICLE_SPECS, WORLD, createAdaptiveRes, stepAdaptiveRes, restFrameMs, FRAME_REST,
-} from '../js/world3d-logic.js?v=101';
-import { WEATHER_MODES } from '../js/world3d-weather-logic.js?v=101';
-import { ROOM_RULES } from '../js/world3d-mp-logic.js?v=101';
+} from '../js/world3d-logic.js?v=102';
+import { WEATHER_MODES } from '../js/world3d-weather-logic.js?v=102';
+import { ROOM_RULES } from '../js/world3d-mp-logic.js?v=102';
 
-import { ghostFingers } from '../js/world3d-touch-logic.js?v=101';
+import { ghostFingers } from '../js/world3d-touch-logic.js?v=102';
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonLayerOf, crayonBase, crayonBytes, crayonArrayMaterial, toArrayUv, setupCrayonArray, CRAYON_LAYERS } from '../js/world3d-crayon-array.js?v=101';
-import { batchStaticMeshes } from '../js/world3d-batch.js?v=101';
+import { crayonLayerOf, crayonBase, crayonBytes, crayonArrayMaterial, toArrayUv, setupCrayonArray, CRAYON_LAYERS } from '../js/world3d-crayon-array.js?v=102';
+import { batchStaticMeshes } from '../js/world3d-batch.js?v=102';
 
 const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 

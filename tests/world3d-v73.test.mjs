@@ -1,13 +1,13 @@
 // V_73: the photo album (js/world3d-album-logic.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALBUM, albumEntry, albumMatches, cleanAlbum, inPicture, RAINBOW_ARC } from '../js/world3d-album-logic.js?v=101';
-import { GOALS } from '../js/world3d-progress-logic.js?v=101';
-import { DISTRICTS, WORLD } from '../js/world3d-logic.js?v=101';
-import { NPC_JOBS } from '../js/world3d-city-logic.js?v=101';
+import { ALBUM, albumEntry, albumMatches, cleanAlbum, inPicture, RAINBOW_ARC } from '../js/world3d-album-logic.js?v=102';
+import { GOALS } from '../js/world3d-progress-logic.js?v=102';
+import { DISTRICTS, WORLD } from '../js/world3d-logic.js?v=102';
+import { NPC_JOBS } from '../js/world3d-city-logic.js?v=102';
 import {
   TALK, ownsUmbrella, pickLine, rainPace, remember, stepUmbrella, talkTopics, wrapBubble,
-} from '../js/world3d-talk-logic.js?v=101';
+} from '../js/world3d-talk-logic.js?v=102';
 
 /** A shot that sees exactly the given points, each `dist` away. */
 const shot = (points = [], extra = {}) => ({
@@ -17,8 +17,8 @@ const shot = (points = [], extra = {}) => ({
 });
 const ids = (s) => albumMatches(s).map((e) => e.id);
 
-test('album: 25 pictures, unique ids, every place inside the world', () => {
-  assert.equal(ALBUM.length, 25);
+test('album: 26 pictures, unique ids, every place inside the world', () => {
+  assert.equal(ALBUM.length, 26);
   assert.equal(new Set(ALBUM.map((e) => e.id)).size, 25);
   for (const e of ALBUM) {
     assert.ok(e.name && e.hint && e.icon && e.cash > 0, e.id);

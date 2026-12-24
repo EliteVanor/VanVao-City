@@ -26,6 +26,8 @@ export const STATS = new Map(Object.entries({
   weeks: sum, album: max, goals: sum, balloons: sum, ducks: sum, buffalo: sum, monkey: sum, fireworks: sum, sits: sum, sleeps: sum, catVisits: sum, hats: set, friends: max, days: max,
   // V_98: party games
   parties: sum, partyWins: sum, partyKinds: set,
+  // V_102: the neighbours
+  favours: sum, hearts: max,
   // V_101: the fair
   cans: sum, canStreak: max,
   // V_97: rescue shifts
@@ -109,7 +111,7 @@ export const GOALS = [
   { id: 'balloons', group: 'fun', icon: '🎈', name: 'Bụp bóng quà', stat: 'balloons', steps: [1, 10, 40], cash: [50, 150, 400] },
   { id: 'fireworks', group: 'fun', icon: '🎆', name: 'Pháo hoa', stat: 'fireworks', steps: [1, 15], cash: [50, 150] },
   { id: 'photos', group: 'fun', icon: '📸', name: 'Sống ảo', stat: 'photos', steps: [1, 15, 60], cash: [50, 150, 400] },
-  { id: 'album', group: 'fun', icon: '🖼️', name: 'Đầy cuốn album', stat: 'album', steps: [5, 12, 25], cash: [200, 500, 1500], title: 'Phó Nháy Mèowami' },
+  { id: 'album', group: 'fun', icon: '🖼️', name: 'Đầy cuốn album', stat: 'album', steps: [5, 12, 26], cash: [200, 500, 1500], title: 'Phó Nháy Mèowami' },
   { id: 'weeks', group: 'fun', icon: '🗓️', name: 'Trọn ba việc trong tuần', stat: 'weeks', steps: [1, 4, 12], cash: [100, 400, 1500], title: 'Tuần Nào Cũng Xong' },
   { id: 'cook', group: 'work', icon: '🍳', name: 'Ra món!', stat: 'cooked', steps: [10, 100, 500], cash: [50, 300, 1000], title: 'Đầu Bếp Phố' },
   { id: 'cook-stars', group: 'work', icon: '⭐', name: 'Ba bếp ba sao', stat: 'cookStars', steps: [1, 5, 9], cash: [50, 250, 1000], title: 'Bếp Trưởng' },
@@ -128,6 +130,8 @@ export const GOALS = [
   { id: 'party-wins', group: 'fun', icon: '🥇', name: 'Đứng nhất bục', stat: 'partyWins', steps: [1, 8, 25], cash: [100, 400, 1000], title: 'Trùm Trò Chơi' },
   { id: 'party-kinds', group: 'fun', icon: '🎲', name: 'Trò nào cũng thử', stat: 'partyKinds', steps: [2, 4], cash: [150, 500], title: 'Hội Trưởng Hội Chơi' },
   { id: 'cans', group: 'fun', icon: '🥫', name: 'Bắn lon hội chợ', stat: 'cans', steps: [10, 100, 500], cash: [50, 200, 600], title: 'Xạ Thủ Hội Chợ' },
+  { id: 'favours', group: 'fun', icon: '🏘️', name: 'Giúp hàng xóm', stat: 'favours', steps: [1, 12, 50], cash: [50, 300, 900], title: 'Hàng Xóm Quốc Dân' },
+  { id: 'hearts', group: 'fun', icon: '❤️', name: 'Đi đâu cũng có người quen', stat: 'hearts', steps: [3, 20, 60], cash: [100, 400, 1500], title: 'Cả Phố Thương' },
   { id: 'can-streak', group: 'fun', icon: '🎯', name: 'Phát nào trúng phát đó', stat: 'canStreak', steps: [5, 15, 30], cash: [50, 200, 500] },
   { id: 'rescues', group: 'work', icon: '🚨', name: 'Cứu người, dập lửa', stat: 'rescues', steps: [3, 15, 50], cash: [100, 300, 1000], title: 'Anh Hùng Đường Phố' },
   { id: 'rescue-best', group: 'work', icon: '🏅', name: 'Ca trực đủ 9 sao', stat: 'rescueBest', steps: [6, 9], cash: [100, 400] },

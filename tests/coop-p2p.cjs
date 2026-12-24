@@ -77,7 +77,7 @@ const init = () => {
 
   // Guest walks into the sea, so the game itself switches to swimming.
   const sea = await guest.evaluate(async () => {
-    const L = await import('./js/world3d-logic.js?v=101');
+    const L = await import('./js/world3d-logic.js?v=102');
     const w = window.__punchFace.getWorld3D();
     let s = null;
     for (let x = 200; x < 260 && !s; x += 2) if (L.isWaterPoint(x, 40) && L.isWaterPoint(x + 8, 40)) s = { x: x + 4, z: 40 };
@@ -289,6 +289,16 @@ const init = () => {
   await host.evaluate((i) => { const n = window.__punchFace.getWorld3D().npcs[i]; n.cs.aggro = 0; n.cs.foeId = null; }, shooter);
   v57.guestId = guestId;
 
+  // V_102: the neighbours: the same person at the same place on both screens, at every hour.
+  await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); const n = w.neighbours.list[1]; Object.assign(w.player, { x: n.x + 3, y: 0, z: n.z }); });
+  await guest.waitForFunction(() => { const w = window.__punchFace.getWorld3D(); const n = w.neighbours.list[1]; return n.net && w.elapsed - n.net.at < 1.2; }, null, { timeout: 60000 });
+  const hood = (pg) => pg.evaluate(() => { const w = window.__punchFace.getWorld3D(); return { phase: w.timePhase, list: w.neighbours.list.map((n) => ({ i: n.index, id: n.resident.id, x: n.x, z: n.z })) }; });
+  const [hoodH, hoodG] = await Promise.all([hood(host), hood(guest)]);
+  assert.deepEqual(hoodG.list.map((n) => [n.i, n.id]), hoodH.list.map((n) => [n.i, n.id]), 'v102: the same twelve');
+  const apart102 = hoodH.list.map((n, i) => Math.hypot(n.x - hoodG.list[i].x, n.z - hoodG.list[i].z));
+  assert.ok(Math.max(...apart102) < 6, `v102: a neighbour stands at one place for both (${JSON.stringify({ apart102, hoodH, hoodG })})`);
+  await guest.evaluate(() => Object.assign(window.__punchFace.getWorld3D().player, { x: 4, y: 0, z: 40 }));
+
   // V_58: the host runs the weather, the street event, the ball and the police for everyone;
   // knocked props replay on every screen; each player's reward stays on their own screen.
   const v58 = {};
@@ -375,7 +385,7 @@ const init = () => {
   // V_43: a pin the guest drops reaches the host (and clears for both).
   // Pixels come from the game's own map frame: a copy of its numbers here went stale when V_64 grew the map.
   const tapMapAt = (at) => guest.evaluate(async (spot) => {
-    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=101');
+    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=102');
     const w = window.__punchFace.getWorld3D();
     const { x, z } = spot || w.pin;
     const px = worldToMap(x, z, 260);
