@@ -41,7 +41,7 @@ A new player finishes the first favour in 22 seconds of game time when walking s
 - Each neighbour does something at their place: a banh mi cart, a sewing machine, a pot of pho, an easel, a chess table with an empty stool, a microphone. Hands move, the chess player sits. They stop and turn to you when you come close.
 - Four places moved a few metres: they stood at a lamp, a power pole or in a row of parked scooters.
 - On a phone held sideways the message box covered the prompt that says what to press. It now sits above it.
-- Cost: 0 to 1 more draw at the start, still 57 shaders.
+- Cost: 0 to 1 more draw at the start, still 57 shaders. Laptop frame 5.0 and 4.9 ms (V_101 against V_103, 3,600 frames each), worst 1% 10.4 and 10.1. A few single frames over 16 ms (3 and 6) come at no fixed place and match nothing new.
 
 **For round 13 (stories):** Bích Liên, Minh Khang, Diễm Quỳnh and Thảo My already speak about their story in their lines.
 
