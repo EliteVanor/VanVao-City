@@ -2707,7 +2707,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   });
   // V_61 (owner: after a chase the police cars stayed stuck): 25 game-seconds later every former chaser is back in traffic.
   for (let step = 5; step <= 25; step += 5) await page.waitForFunction((step) => window.__punchFace.getWorld3D().elapsed - window.__v60.t1 >= step, step, { steps: TURBO, timeout: 180000 });
-  const v61home = await page.evaluate(async () => {
+  const look61 = () => page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
     const segs = (await import('/js/world3d-city-logic.js?v=105')).roadSegments((await import('/js/world3d-logic.js?v=105')).WORLD);
     const roadD = (x, z) => Math.min(...segs.map((g) => (g.axis === 'x'
@@ -2722,7 +2722,15 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
       });
   });
   // The owner's bug: cars pinned on a building or a sidewalk. A car waiting on the road (behind traffic) is fine.
-  const v61lost = v61home.filter((c) => !c.home && Math.abs(c.v) < 2 && (c.road > 7 || c.wall));
+  const lostOf61 = (list) => list.filter((c) => !c.home && Math.abs(c.v) < 2 && (c.road > 7 || c.wall));
+  let v61home = await look61();
+  // V_105: one look can fall in a red light with a car queued beside its lane (112 replays: 4 of 784 cars, all home 5 s
+  // later). Whoever is still out gets one light (16 s) more. A pinned car is as pinned then.
+  for (let step = 30; step <= 45 && (lostOf61(v61home).length || v61home.filter((c) => c.home).length < v61home.length - 1); step += 5) {
+    await page.waitForFunction((t) => window.__punchFace.getWorld3D().elapsed - window.__v60.t1 >= t, step, { steps: TURBO, timeout: 180000 });
+    v61home = await look61();
+  }
+  const v61lost = lostOf61(v61home);
   const v61gap = Math.min(...v61home.flatMap((a, i) => v61home.slice(i + 1).map((b) => Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]))));
   assert.ok(v61home.length >= 3 && v61lost.length === 0 && v61home.filter((c) => c.home).length >= v61home.length - 1,
     `V_61: police cars are back on their lanes after the chase (${JSON.stringify(v61home)})`);
