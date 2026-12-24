@@ -1,7 +1,7 @@
 // V_78: a game controller plays the city (rules: gamepad-logic.js). The browser is asked for the pad once a
 // frame and only while one is plugged in. Menus belong to the page: cb.onPadMenu(state) answers true when one is open.
-import { pickPad, readPad, padInput, PAD } from './gamepad-logic.js?v=108';
-import { padHelp } from './world3d-look-logic.js?v=108';
+import { pickPad, readPad, padInput, PAD } from './gamepad-logic.js?v=109';
+import { padHelp } from './world3d-look-logic.js?v=109';
 
 export class PadControls {
   constructor(world, signal) {

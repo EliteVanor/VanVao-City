@@ -1,19 +1,19 @@
 // V_96: the festival in the world: the square, Santa, presents on roofs, the present run, hats and foam snow.
 // Rules: world3d-festival-logic.js. How it looks: world3d-festival-build.js. Off or far away it draws nothing.
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=108';
-import { loadJSON, saveJSON } from './storage.js?v=108';
+import * as audio from './audio.js?v=109';
+import { loadJSON, saveJSON } from './storage.js?v=109';
 import {
   GIFTS, GIFT_RULES, MIDNIGHT, NOEL, NOEL_SOLIDS, RUN, cleanNoel, dropPoint, festivalOn, giftAt, nextGift, packNoel, placeGifts,
   planRun, seasonOf, startRun, stepRun, strikesTwelve, throwGift,
-} from './world3d-festival-logic.js?v=108';
-import { CHOIR, choirPose, choirView } from './world3d-choir-logic.js?v=108';
-import { FESTIVAL_BUILDERS, choirPieces, giftPieces, hatPieces } from './world3d-festival-build.js?v=108';
-import { BUILDINGS, ROOF_PLATFORMS, earnCash } from './world3d-logic.js?v=108';
-import { NPC_JOBS } from './world3d-city-logic.js?v=108';
-import { INK_LINE_MAT, getKitMat, getSignMat } from './world3d-art.js?v=108';
-import { freezeStatic } from './world3d-batch.js?v=108';
-import { mergePieces, mergeWork } from './world3d-kit.js?v=108';
+} from './world3d-festival-logic.js?v=109';
+import { CHOIR, choirPose, choirView } from './world3d-choir-logic.js?v=109';
+import { FESTIVAL_BUILDERS, choirPieces, giftPieces, hatPieces } from './world3d-festival-build.js?v=109';
+import { BUILDINGS, ROOF_PLATFORMS, earnCash } from './world3d-logic.js?v=109';
+import { NPC_JOBS } from './world3d-city-logic.js?v=109';
+import { INK_LINE_MAT, getKitMat, getSignMat } from './world3d-art.js?v=109';
+import { freezeStatic } from './world3d-batch.js?v=109';
+import { mergePieces, mergeWork } from './world3d-kit.js?v=109';
 
 const KEY = 'w3d-noel';
 const BUILD_MS = 3;      // building takes this much of a frame at most

@@ -2,15 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as N from '../js/world3d-neighbours-logic.js?v=108';
-import { HOBBIES } from '../js/world3d-hobbies-logic.js?v=108';
-import * as L from '../js/world3d-logic.js?v=108';
-import { buildSidewalkGraph } from '../js/world3d-crowd-logic.js?v=108';
-import { roadSegments, doorPoint } from '../js/world3d-city-logic.js?v=108';
-import { wrapBubble } from '../js/world3d-talk-logic.js?v=108';
-import { ALBUM, albumMatches } from '../js/world3d-album-logic.js?v=108';
-import { lockMove, lockStart } from '../js/world3d-look-logic.js?v=108';
-import { nearestRoadPoint } from '../js/world3d-gps-logic.js?v=108';
+import * as N from '../js/world3d-neighbours-logic.js?v=109';
+import { HOBBIES } from '../js/world3d-hobbies-logic.js?v=109';
+import * as L from '../js/world3d-logic.js?v=109';
+import { buildSidewalkGraph } from '../js/world3d-crowd-logic.js?v=109';
+import { roadSegments, doorPoint } from '../js/world3d-city-logic.js?v=109';
+import { wrapBubble } from '../js/world3d-talk-logic.js?v=109';
+import { ALBUM, albumMatches } from '../js/world3d-album-logic.js?v=109';
+import { lockMove, lockStart } from '../js/world3d-look-logic.js?v=109';
+import { nearestRoadPoint } from '../js/world3d-gps-logic.js?v=109';
 
 const { NEIGHBOUR, NEIGHBOURS } = N;
 const blocked = (x, z) => L.isWaterPoint(x, z) || L.resolveBuildingCollisions(x, z, 0.4, L.BUILDINGS, 0, { solidEnterable: true }).hit;
