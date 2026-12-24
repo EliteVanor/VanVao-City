@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 import {
   WORLD_SYNC, packWeather, cleanWeather, packEvent, cleanEvent, cleanEventDone, sharesEventReward,
   nearestPlayer, packBall, cleanBall, friendKicker, cleanPropKnock, cleanStars, wantedTarget,
-} from '../js/world3d-worldsync-logic.js?v=103';
-import { EVENT_CONFIG, STREET_EVENT_TYPES, SOCCER_GOAL_REWARD, stepSoccerBall, createSoccerState } from '../js/world3d-events.js?v=103';
-import { knockProp } from '../js/world3d-wreck-logic.js?v=103';
+} from '../js/world3d-worldsync-logic.js?v=104';
+import { EVENT_CONFIG, STREET_EVENT_TYPES, SOCCER_GOAL_REWARD, stepSoccerBall, createSoccerState } from '../js/world3d-events.js?v=104';
+import { knockProp } from '../js/world3d-wreck-logic.js?v=104';
 
 const world = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
 const wreck = readFileSync(new URL('../js/world3d-wreck.js', import.meta.url), 'utf8');

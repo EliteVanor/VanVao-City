@@ -1,7 +1,7 @@
 // V_78: a game controller plays the city (rules: gamepad-logic.js). The browser is asked for the pad once a
 // frame and only while one is plugged in. Menus belong to the page: cb.onPadMenu(state) answers true when one is open.
-import { pickPad, readPad, padInput, PAD } from './gamepad-logic.js?v=103';
-import { padHelp } from './world3d-look-logic.js?v=103';
+import { pickPad, readPad, padInput, PAD } from './gamepad-logic.js?v=104';
+import { padHelp } from './world3d-look-logic.js?v=104';
 
 export class PadControls {
   constructor(world, signal) {
@@ -55,7 +55,7 @@ export class PadControls {
       w._dragLook(s.look.x * k, s.look.y * k * 0.7);
     }
     if (w.photoMode) return;
-    const hands = foot && !w.kitchen.open; // V_91: a cook holds a bowl, not a weapon
+    const hands = foot && !w.kitchen.open && !w.stories.open; // V_91: a cook holds a bowl, not a weapon
     this._hold(hands && s.gas > 0.3, hands && s.brake > 0.3);
     for (const b of s.pressed) this._press(b, foot);
   }
@@ -71,7 +71,7 @@ export class PadControls {
 
   _press(b, foot) {
     const w = this.w;
-    if (w.karaoke.pad(b) || w.kitchen.pad(b) || w.party.pad(b)) return;
+    if (w.karaoke.pad(b) || w.kitchen.pad(b) || w.stories.pad(b) || w.party.pad(b)) return;
     if (b === 'a') {
       if (w.timingGame) w.pressTimingGame();
       else if (w.fishingState.phase !== 'idle') w.reelFishing();

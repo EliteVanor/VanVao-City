@@ -1,30 +1,31 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=103';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=103';
-import { loadJSON, saveJSON } from './storage.js?v=103';
-import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=103';
-import { loadFriendFace } from './face.js?v=103';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=103';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=103';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=103';
-import { Entrance } from './entrance.js?v=103';
-import { setBoil } from './crayon.js?v=103';
-import { loadRewards, RewardPopup } from './rewards.js?v=103';
-import { PrizeCinema } from './cinema.js?v=103';
-import { getBlob } from './storage.js?v=103';
-import * as audio from './audio.js?v=103';
-import { createComfortUi } from './comfort-ui.js?v=103';
-import { createKeysUi } from './keys-ui.js?v=103';
-import { isShortcut } from './keys-logic.js?v=103';
-import { createGarageUi } from './garage-ui.js?v=103';
-import { padWords } from './gamepad-logic.js?v=103';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=103';
-import { createArmory } from './world3d-armory.js?v=103';
-import { createFestivalUi } from './festival-ui.js?v=103';
-import { createPartyUi } from './party-ui.js?v=103';
-import { createNeighboursUi } from './neighbours-ui.js?v=103';
-import { preloadWorld } from './preload.js?v=103';
+import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=104';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=104';
+import { loadJSON, saveJSON } from './storage.js?v=104';
+import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=104';
+import { loadFriendFace } from './face.js?v=104';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=104';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=104';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=104';
+import { Entrance } from './entrance.js?v=104';
+import { setBoil } from './crayon.js?v=104';
+import { loadRewards, RewardPopup } from './rewards.js?v=104';
+import { PrizeCinema } from './cinema.js?v=104';
+import { getBlob } from './storage.js?v=104';
+import * as audio from './audio.js?v=104';
+import { createComfortUi } from './comfort-ui.js?v=104';
+import { createKeysUi } from './keys-ui.js?v=104';
+import { isShortcut } from './keys-logic.js?v=104';
+import { createGarageUi } from './garage-ui.js?v=104';
+import { padWords } from './gamepad-logic.js?v=104';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=104';
+import { createArmory } from './world3d-armory.js?v=104';
+import { createFestivalUi } from './festival-ui.js?v=104';
+import { createPartyUi } from './party-ui.js?v=104';
+import { createNeighboursUi } from './neighbours-ui.js?v=104';
+import { createStoriesUi } from './stories-ui.js?v=104';
+import { preloadWorld } from './preload.js?v=104';
 
 const $ = (id) => document.getElementById(id);
 /** V_93: the 3D HUD comes 8 times a second. The same words again would still make the browser lay out the page. */
@@ -233,20 +234,20 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod, bmod, amod] = await Promise.all([
       friend,
-      import('./world3d.js?v=103'),
-      import('./world3d-logic.js?v=103'),
-      import('./world3d-events.js?v=103'),
-      import('./world3d-touch.js?v=103'),
-      import('./world3d-progress-logic.js?v=103'),
-      import('./world3d-album-logic.js?v=103'),
+      import('./world3d.js?v=104'),
+      import('./world3d-logic.js?v=104'),
+      import('./world3d-events.js?v=104'),
+      import('./world3d-touch.js?v=104'),
+      import('./world3d-progress-logic.js?v=104'),
+      import('./world3d-album-logic.js?v=104'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
     book3dMod = bmod;
     album3dMod = amod;
-    import('./world3d-week-logic.js?v=103').then((m) => { week3dMod = m; }).catch(() => {});
-    import('./world3d-room-actions-logic.js?v=103').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-week-logic.js?v=104').then((m) => { week3dMod = m; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=104').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -361,14 +362,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=103')
+      import('./world3d-perf.js?v=104')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=103')
+      import('./world3d-touch-debug.js?v=104')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -1010,6 +1011,7 @@ function goalRow(v) {
 /** V_72: the goals of the city book, drawn when the pane opens and when a goal is won. */
 function renderBook() {
   hoodUi.draw();
+  talesUi.draw();
   const book = world3d?.book;
   const rules = book3dMod;
   if (!book || !rules) return;
@@ -1127,6 +1129,7 @@ const STEER_MODES = ['arrows', 'wheel', 'stick'];
 const STEER_GLYPHS = { arrows: 'arrows', wheel: 'wheel', stick: 'stick' };
 
 const hoodUi = createNeighboursUi({ $, getWorld: () => world3d, closePhone: () => setPhoneOpenFn(false) }); // V_102
+const talesUi = createStoriesUi({ $, getWorld: () => world3d, closePhone: () => setPhoneOpenFn(false) }); // V_104
 const festivalUi = createFestivalUi({ $, getWorld: () => world3d, closePhone: () => setPhoneOpenFn(false) }); // V_96
 const partyUi = createPartyUi({ $, getWorld: () => world3d, closePhone: () => setPhoneOpenFn(false), touch: () => isTouchLayout, padOn: () => Boolean(comfortUi?.padOn) }); // V_98
 
@@ -1197,6 +1200,8 @@ function syncPvpToggle(h) {
 function neighbourPrompt({ name, act, what }, touch) {
   const key = touch ? 'Chạm 💬' : 'Bấm F';
   if (act === 'give') return touch ? `🎁 Chạm 🎁 để đưa cho ${name}` : `🎁 Bấm F để đưa cho ${name}`;
+  if (act === 'offer' || act === 'story') return `📖 ${key} để nghe ${name} kể: ${what}`; // V_104
+  if (act === 'sing') return touch ? `🎤 Chạm 💬 để hát với ${name}` : `🎤 Bấm F để hát với ${name}`;
   if (act === 'ask') return `❗ ${key} để giúp ${name}: ${what}`;
   return act === 'greet' ? `💬 ${key} để chào ${name}` : `💬 ${key} để tám với ${name}`;
 }
@@ -1408,6 +1413,10 @@ function update3dHud(h) {
       const gives = h.neighbour.act === 'give';
       setGlyph(actBtn, gives ? 'gift' : 'talk');
       actBtn.setAttribute('aria-label', gives ? `Đưa đồ cho ${h.neighbour.name}` : h.neighbour.act === 'ask' ? `Giúp ${h.neighbour.name}: ${h.neighbour.what}` : `Trò chuyện với ${h.neighbour.name}`);
+    } else if (onFoot && h.story) { // V_104
+      showAct(() => world3d.stories.act());
+      setGlyph(actBtn, 'hand');
+      actBtn.setAttribute('aria-label', `${h.story.name}: ${h.story.verb}`);
     } else if (onFoot && h.buffalo && (h.buffalo.off || !h.nearCar)) {
       showAct(() => world3d.animals.act());
       setGlyph(actBtn, h.buffalo.off ? 'exit' : 'buffalo');
@@ -1532,6 +1541,9 @@ function update3dHud(h) {
   } else if (onFoot && h.neighbour) { // V_102
     prompt.hidden = false;
     setText(prompt, neighbourPrompt(h.neighbour, touchWords));
+  } else if (onFoot && h.story) { // V_104
+    prompt.hidden = false;
+    setText(prompt, `${h.story.icon} ${touchWords ? 'Chạm ✋' : 'Bấm F'} để ${h.story.verb}`);
   } else if (h.nearPeerCar) {
     prompt.hidden = false;
     prompt.textContent = touchWords

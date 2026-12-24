@@ -1,10 +1,10 @@
 // V_73: the photo album at work: what is in the viewfinder, what a shot adds, and the small prints.
 // Rules and the list of pictures: world3d-album-logic.js.
 import * as THREE from '../vendor/three.module.min.js';
-import { ALBUM_RULES, albumMatches, albumPrintKey, cleanAlbum, inPicture } from './world3d-album-logic.js?v=103';
-import { segmentBlockedAt } from './world3d-aim-logic.js?v=103';
-import { earnCash, getGroundHeight, getTimeOfDayPalette, PLATFORMS } from './world3d-logic.js?v=103';
-import { loadJSON, saveJSON, putBlobAt } from './storage.js?v=103';
+import { ALBUM_RULES, albumMatches, albumPrintKey, cleanAlbum, inPicture } from './world3d-album-logic.js?v=104';
+import { segmentBlockedAt } from './world3d-aim-logic.js?v=104';
+import { earnCash, getGroundHeight, getTimeOfDayPalette, PLATFORMS } from './world3d-logic.js?v=104';
+import { loadJSON, saveJSON, putBlobAt } from './storage.js?v=104';
 
 const KEY = 'w3d-album';
 const P = new THREE.Vector3();
@@ -88,6 +88,7 @@ export class PhotoAlbum {
   take(imageDataUrl) {
     const all = albumMatches(this.shot());
     this.w.neighbours.photo(all.map((e) => e.id)); // V_102: someone may have asked for this one
+    this.w.stories.tell('photo', all.map((e) => e.id)); // V_104
     const fresh = all.filter((e) => !this.done[e.id]);
     if (!fresh.length) return [];
     for (const e of fresh) {

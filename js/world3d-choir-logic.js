@@ -1,6 +1,6 @@
 // V_99: the cat choir at Notre-Dame: its carols and where it stands. Pure: no DOM, no audio, no Three.js.
 // The tunes are old enough to belong to everybody (1557, 1839, 1857). The words are our own.
-import { RADIO_STATIONS } from './songs.js?v=103';
+import { RADIO_STATIONS } from './songs.js?v=104';
 
 const [C, F, G] = [[60, 64, 67], [57, 60, 65], [59, 62, 67]];
 const ROOT = new Map([[C, 48], [F, 41], [G, 43]]);

@@ -3,20 +3,20 @@
 // message in a co-op room; hearts and favours belong to the player and stay on this screen.
 import * as THREE from '../vendor/three.module.min.js';
 import {
-  NEIGHBOUR, allHearts, askLine, canAsk, catSpot, cleanNeighbourBook, dayPart, favourKind, favourName, favoursLeft, greet, heartRow, heartsFor,
+  NEIGHBOUR, allHearts, askLine, befriend, canAsk, catSpot, cleanNeighbourBook, dayPart, favourKind, favourName, favoursLeft, greet, heartRow, heartsFor,
   neighbourAt, neighbourLine, openDay, packNeighbourBook, thank, thanksLine,
-} from './world3d-neighbours-logic.js?v=103';
-import { HOBBIES } from './world3d-hobbies-logic.js?v=103';
-import { BUILDINGS, earnCash, lerpAngle, localDayKey } from './world3d-logic.js?v=103';
-import { doorPoint } from './world3d-city-logic.js?v=103';
-import { FISHING_SPOTS } from './world3d-activities-logic.js?v=103';
-import { albumEntry } from './world3d-album-logic.js?v=103';
-import { nearestRoadPoint } from './world3d-gps-logic.js?v=103';
-import { outOfSight } from './world3d-crowd-logic.js?v=103';
-import { badgeSprite, getKitMat } from './world3d-art.js?v=103';
-import { mergePieces } from './world3d-kit.js?v=103';
-import { loadJSON, saveJSON } from './storage.js?v=103';
-import * as audio from './audio.js?v=103';
+} from './world3d-neighbours-logic.js?v=104';
+import { HOBBIES } from './world3d-hobbies-logic.js?v=104';
+import { BUILDINGS, earnCash, lerpAngle, localDayKey } from './world3d-logic.js?v=104';
+import { doorPoint } from './world3d-city-logic.js?v=104';
+import { FISHING_SPOTS } from './world3d-activities-logic.js?v=104';
+import { albumEntry } from './world3d-album-logic.js?v=104';
+import { nearestRoadPoint } from './world3d-gps-logic.js?v=104';
+import { outOfSight } from './world3d-crowd-logic.js?v=104';
+import { badgeSprite, getKitMat } from './world3d-art.js?v=104';
+import { mergePieces } from './world3d-kit.js?v=104';
+import { loadJSON, saveJSON } from './storage.js?v=104';
+import * as audio from './audio.js?v=104';
 
 const KEY = 'w3d-neighbours';
 const AT = {}; // where someone should be now, filled for one person at a time
@@ -102,7 +102,18 @@ export class Neighbours {
     const dz = AT.z - npc.z;
     const off = Math.hypot(dx, dz);
     let yaw = AT.yaw;
-    if (npc.waitT > 0 || npc.held) {
+    if (npc.errand) {
+      // V_104: out of the car and over to the sidewalk.
+      const ex = npc.errand.x - npc.x;
+      const ez = npc.errand.z - npc.z;
+      const d = Math.hypot(ex, ez);
+      const go = Math.min(1, (NEIGHBOUR.speed * 1.4 * dt) / (d || 1));
+      npc.x += ex * go;
+      npc.z += ez * go;
+      npc.standing = go >= 1;
+      yaw = d > 0.05 ? Math.atan2(ex, ez) : npc.yaw;
+      if (go >= 1) npc.errand = null;
+    } else if (npc.waitT > 0 || npc.held) {
       npc.standing = true;
       yaw = close ? Math.atan2(p.x - npc.x, p.z - npc.z) : npc.yaw;
     } else if (off <= 0.4 + CATCH_UP * dt) {
@@ -220,17 +231,20 @@ export class Neighbours {
   /** What F does with `npc` now. The prompt, the touch button and the press all ask here. */
   _next(npc) {
     if (this.job?.npc === npc) return this.job.stage === 'back' ? 'give' : 'wait';
+    const tale = this.w.stories.has(npc); // V_104: a story you are in comes first, a new one after hello
+    if (tale && tale !== 'offer') return tale;
     if (this.met !== npc) return 'greet';
-    return !this.job && canAsk(this.book, npc.resident.id) ? 'ask' : 'chat';
+    if (tale) return tale;
+    return !this.job && canAsk(this.book, npc.resident.id) && !this.w.stories.busyWith(npc) ? 'ask' : 'chat';
   }
 
   _kindName(npc, kind) { return favourName(npc.resident, kind, kind === 'photo' ? albumEntry(npc.resident.photo).name : ''); }
 
   hud() {
-    const npc = this.near();
+    const npc = this.w.stories.open ? null : this.near();
     if (!npc) return null;
     const act = this._next(npc);
-    const what = act === 'ask' ? this._kindName(npc, favourKind(this.book, npc.resident.id)) : act === 'give' || act === 'wait' ? this._kindName(npc, this.job.kind) : '';
+    const what = act === 'ask' ? this._kindName(npc, favourKind(this.book, npc.resident.id)) : act === 'give' || act === 'wait' ? this._kindName(npc, this.job.kind) : act === 'offer' || act === 'story' ? this.w.stories.nameFor(npc) : '';
     return { name: npc.name, act, what };
   }
 
@@ -244,6 +258,7 @@ export class Neighbours {
     npc.waveT = 0;
     const act = this._next(npc);
     this.met = npc;
+    if ((act === 'story' || act === 'sing' || act === 'offer') && w.stories.meet(npc)) { w._emitHud(); return true; }
     audio.play('pop');
     if (act === 'give') this._finish(npc);
     else if (act === 'ask') this._start(npc);
@@ -259,6 +274,15 @@ export class Neighbours {
     }
     w._emitHud();
     return true;
+  }
+
+  /** V_104: a story brings you closer. */
+  closer(npc, points) {
+    const was = this.hearts(npc);
+    befriend(this.book, npc.resident.id, points);
+    this._save();
+    this._heartsUp(npc, was);
+    if (this.hearts(npc) >= NEIGHBOUR.friendAt) this._plant();
   }
 
   _heartsUp(npc, was) {
@@ -317,7 +341,7 @@ export class Neighbours {
     if (!this.job) return;
     const { npc } = this.job;
     this._end();
-    if (npc.seatedCarId) this._letOut(npc);
+    if (npc.seatedCarId) this.letOut(npc);
     this.w._emitHud();
   }
 
@@ -372,7 +396,7 @@ export class Neighbours {
     for (const npc of this.list) {
       if (npc.waveT > 0) npc.waveT -= dt;
       // Whoever rides with you gets out when you do.
-      if (npc.seatedCarId && npc.seatedCarId !== w.inCar?.id) this._letOut(npc);
+      if (npc.seatedCarId && npc.seatedCarId !== w.inCar?.id) this.letOut(npc);
     }
     if (j) this._stepJob(j, dt);
     if (this.later && (this.later.t -= dt) <= 0) { w.cb.onToast?.(this.later.words); this.later = null; }
@@ -406,8 +430,7 @@ export class Neighbours {
       } else if (Math.hypot(npc.x - j.x, npc.z - j.z) > 4) this._go(npc.x, npc.z); // a guest's neighbour may walk on
     } else if (j.kind === 'ride') {
       if (j.stage === 'go') {
-        if (!npc.seatedCarId && car && stopped && !npc.dead && Math.hypot(npc.x - car.x, npc.z - car.z) < 7) w.seatNpc(npc);
-        if (npc.seatedCarId) {
+        if (this.board(npc)) {
           j.stage = 'ride';
           const { ride } = npc.resident;
           const door = ride.at ? { x: ride.at[0], z: ride.at[1] } : buildingDoor(ride.to);
@@ -418,13 +441,20 @@ export class Neighbours {
         j.stage = 'go';
         this._go(npc.x, npc.z);
       } else if (stopped && d < NEIGHBOUR.rideM) {
-        this._letOut(npc);
+        this.letOut(npc);
         this._finish(npc);
       }
     }
   }
 
-  _letOut(npc) {
+  /** They get in when your car stops next to them. True: they sit in it. */
+  board(npc) {
+    const { inCar: car } = this.w;
+    if (!npc.seatedCarId && car && !npc.dead && Math.abs(car.speed || 0) < NEIGHBOUR.stopMps && Math.hypot(npc.x - car.x, npc.z - car.z) < 7) this.w.seatNpc(npc);
+    return Boolean(npc.seatedCarId);
+  }
+
+  letOut(npc) {
     this.w.unseatNpc(npc);
     npc.waitT = 6;
   }
