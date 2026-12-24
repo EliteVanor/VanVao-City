@@ -1,6 +1,6 @@
 // V_112: Tết. Its days by the Vietnamese calendar, the flower street, the lion, the wishes, the red envelopes and the
 // customs. Pure: no DOM, no audio, no Three.js.
-import { RADIO_STATIONS } from './songs.js?v=110';
+import { RADIO_STATIONS } from './songs.js?v=112';
 
 // ---------- the days ----------
 /**
@@ -43,7 +43,7 @@ export const TET = {
   pot: { x: 152.2, z: 476.4, r: 1 },
   poles: [{ x: 126, z: 467.4 }, { x: 154, z: 467.4 }, { x: 126, z: 489.6 }, { x: 154, z: 489.6 }],
   mai: [{ x: 127, z: 476.6 }, { x: 127.4, z: 482 }, { x: 153, z: 481.2 }, { x: 134.6, z: 467.8 }, { x: 145.4, z: 467.8 }],
-  tubs: [[136.4, 473.2], [143.6, 473.2], [146.4, 478.4], [146.6, 482.6], [143.8, 485], [136.4, 485], [148.6, 487.8], [150.8, 487.8]],
+  tubs: [[134.1, 475.2], [145.9, 475.2], [146.4, 478.4], [146.6, 482.6], [143.8, 485], [136.4, 485], [148.6, 487.8], [150.8, 487.8]],
   /** Where you stand to talk to them. */
   masterStand: { x: 131.8, z: 471.4, reach: 2 },
   wrapStand: { x: 148, z: 472.2, reach: 2.2 },

@@ -1,6 +1,6 @@
 // V_99: the cat choir at Notre-Dame: its carols and where it stands. Pure: no DOM, no audio, no Three.js.
 // The tunes are old enough to belong to everybody (1557, 1839, 1857). The words are our own.
-import { RADIO_STATIONS } from './songs.js?v=110';
+import { RADIO_STATIONS } from './songs.js?v=112';
 
 const [C, F, G] = [[60, 64, 67], [57, 60, 65], [59, 62, 67]];
 const ROOT = new Map([[C, 48], [F, 41], [G, 43]]);
@@ -52,13 +52,14 @@ export function choirPose(t, stray, calm) {
 
 /**
  * Where the camera hangs so performers this wide show above the music panel: { away, y, down }. `free` is the part of
- * the screen's height above the panel. A narrow screen needs distance, and the camera climbs with it.
+ * the screen's height above the panel. A narrow screen needs distance, and the camera climbs with it. `tall` (V_112): so does a low one, where the panel leaves a strip.
  */
-export function panelView({ aspect, fov, free }, { wide, least = 8.5, high = 5.1, middle = 1.2 }) {
+export function panelView({ aspect, fov, free }, { wide, tall = 0, least = 8.5, high = 5.1, middle = 1.2 }) {
   const half = Math.tan((fov * Math.PI) / 360);
-  const away = Math.max(least, wide / (half * aspect));
+  const strip = Math.max(tall ? 0.15 : 0.3, free);
+  const away = Math.max(least, wide / (half * aspect), tall / (2 * half * strip));
   const y = high + Math.max(0, away - least) * 0.25;
-  const up = 1 - Math.min(0.9, Math.max(0.3, free)) * 1.1; // their middle sits a bit under the middle of the free part
+  const up = 1 - Math.min(0.9, strip) * 1.1; // their middle sits a bit under the middle of the free part
   return { away, y, down: Math.atan2(y - middle, away) + Math.atan(up * half) };
 }
 /** All nine cats, over the conductor's head and over the paper cave. */

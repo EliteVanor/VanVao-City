@@ -1,8 +1,8 @@
 // V_109: you slip around a post instead of standing still in front of it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { slipAround } from '../js/world3d-feel-logic.js?v=110';
-import { buildPropGrid, resolvePropCollisions, PLAYER_RULES } from '../js/world3d-logic.js?v=110';
+import { slipAround } from '../js/world3d-feel-logic.js?v=112';
+import { buildPropGrid, resolvePropCollisions, PLAYER_RULES } from '../js/world3d-logic.js?v=112';
 
 /** Walk towards (0, 20) from (x, 0) with a post of radius `r` at (0, 6). Seconds until past it, or null. */
 function walk(x, r, slip = true, dt = 1 / 60) {

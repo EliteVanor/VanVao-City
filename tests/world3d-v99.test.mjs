@@ -1,12 +1,12 @@
 // V_99: the cat choir: carols you can play, stars kept apart from karaoke, and a choir that stands clear of everything else.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as K from '../js/world3d-karaoke-logic.js?v=110';
-import { CAROLS, CHOIR, CHOIR_SOLIDS, choirPose, choirView } from '../js/world3d-choir-logic.js?v=110';
-import { NOEL, NOEL_SOLIDS } from '../js/world3d-festival-logic.js?v=110';
-import { choirPieces } from '../js/world3d-festival-build.js?v=110';
-import { RADIO_STATIONS } from '../js/songs.js?v=110';
-import { getNowPlayingLabel, setRadioStation } from '../js/audio.js?v=110';
+import * as K from '../js/world3d-karaoke-logic.js?v=112';
+import { CAROLS, CHOIR, CHOIR_SOLIDS, choirPose, choirView } from '../js/world3d-choir-logic.js?v=112';
+import { NOEL, NOEL_SOLIDS } from '../js/world3d-festival-logic.js?v=112';
+import { choirPieces } from '../js/world3d-festival-build.js?v=112';
+import { RADIO_STATIONS } from '../js/songs.js?v=112';
+import { getNowPlayingLabel, setRadioStation } from '../js/audio.js?v=112';
 
 test('every carol is 8 full bars, with a chord and a line of words for each, and all three groups sing', () => {
   for (const { id, words } of CAROLS) {

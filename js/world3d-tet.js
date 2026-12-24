@@ -2,22 +2,22 @@
 // neighbours, the customs, midnight over the water. Rules: world3d-tet-logic.js. How it looks: world3d-tet-build.js.
 // The place itself (built when you come, gone when you leave): world3d-stage.js.
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=110';
-import { loadJSON, saveJSON } from './storage.js?v=110';
+import * as audio from './audio.js?v=112';
+import { loadJSON, saveJSON } from './storage.js?v=112';
 import {
   CUSTOMS, CUSTOM_CASH, DANCES, ENVELOPE, ENVELOPES, HALF_OF, LEAVES, LION, LIXI, PEACH, PEACH_SOLIDS, SKY, SWEEP, TET, TET_DAYS, TET_SOLIDS, WORDS,
   cleanTet, countdown, customsDone, envelopeAt, hopAt, nextEnvelope, packTet, tetCount, tetFor, wishesFor, wordsFor,
-} from './world3d-tet-logic.js?v=110';
-import { TET_BOX, envelopePieces, leafPieces, lionCloth, lionHead, lionTail, peachPieces } from './world3d-tet-build.js?v=110';
-import { FESTIVAL_BUILDERS } from './world3d-festival-build.js?v=110';
-import { MIDNIGHT, festivalOn, strikesTwelve } from './world3d-festival-logic.js?v=110';
-import { FEASTS } from './world3d-kitchen-logic.js?v=110';
-import { NEIGHBOUR } from './world3d-neighbours-logic.js?v=110';
-import { panelView } from './world3d-choir-logic.js?v=110';
-import { PanelView, Stage, lightPool } from './world3d-stage.js?v=110';
-import { getSignMat } from './world3d-art.js?v=110';
-import { freezeStatic } from './world3d-batch.js?v=110';
-import { mergePieces } from './world3d-kit.js?v=110';
+} from './world3d-tet-logic.js?v=112';
+import { TET_BOX, envelopePieces, leafPieces, lionCloth, lionHead, lionTail, peachPieces } from './world3d-tet-build.js?v=112';
+import { FESTIVAL_BUILDERS } from './world3d-festival-build.js?v=112';
+import { MIDNIGHT, festivalOn, strikesTwelve } from './world3d-festival-logic.js?v=112';
+import { FEASTS } from './world3d-kitchen-logic.js?v=112';
+import { NEIGHBOUR } from './world3d-neighbours-logic.js?v=112';
+import { panelView } from './world3d-choir-logic.js?v=112';
+import { PanelView, Stage, lightPool } from './world3d-stage.js?v=112';
+import { getSignMat } from './world3d-art.js?v=112';
+import { freezeStatic } from './world3d-batch.js?v=112';
+import { mergePieces } from './world3d-kit.js?v=112';
 
 const KEY = 'w3d-tet';
 const M = new THREE.Matrix4();
@@ -60,7 +60,7 @@ export class Tet extends Stage {
     this.mate = null;     // a friend at the same lion
     this.role = 'both';
     this.stars = { me: null, mate: null }; // of the dance that just ended
-    this.panelView = new PanelView(world, { x: LION.x, z: LION.z, yaw: Math.PI, view: (s) => panelView(s, { wide: LION.apart + 1.9, least: 8.6, high: 4.6, middle: 2.75 }) });
+    this.panelView = new PanelView(world, { x: LION.x, z: LION.z, yaw: Math.PI, view: (s) => panelView(s, { wide: LION.apart + 1.9, tall: 3.8, least: 8.6, high: 4.6, middle: 2.75 }) });
   }
 
   // ---------- on and off ----------
@@ -346,7 +346,7 @@ export class Tet extends Stage {
     const list = wordsFor(save.words);
     const { x, z } = TET.master;
     w.stories.ask({
-      npc: { x, z }, who: '🖌️ Ông đồ', icon: '🧧', name: `Xin chữ ${save.words.size}/${WORDS.length}`,
+      npc: { x, z }, who: '🖌️ Ông đồ', icon: '🧧', name: 'Xin chữ đầu năm',
       lines: ['Mài mực xong rồi. Đầu năm con muốn xin chữ gì?'], choice: list.map((o) => ({ text: `${o.word}: ${o.says}` })),
       answer: (i) => {
         const o = list[i];
