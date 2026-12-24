@@ -1,6 +1,6 @@
 // V_93: names what ran in the slowest frames. Only for ?perf=1 (js/world3d-perf.js): it wraps the parts of a frame
 // with a clock, so a visit without the overlay runs the plain methods.
-import { HITCH, createClock, topParts, keepWorst } from './hitch-logic.js?v=116';
+import { HITCH, createClock, topParts, keepWorst } from './hitch-logic.js?v=117';
 
 const PARTS = {
   _stepPlayer: 'người chơi', _stepTraffic: 'xe cộ', _stepNpcs: 'người đi bộ', _stepPoliceResponse: 'cảnh sát', _stepRegions: 'vùng miền',

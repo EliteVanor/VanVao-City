@@ -4,13 +4,13 @@
 // Thú Cưng Bút Sáp đồng hành (Mèo/Cún/Vịt/Ếch/Heo) & Trạm Pháo Hoa Bãi Biển.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes } from './world3d-batch.js?v=116';
+import { batchStaticMeshes } from './world3d-batch.js?v=117';
 import {
   INK_HEX,
   crayonMat,
   addInkOutline,
   badgeSprite,
-} from './world3d-art.js?v=116';
+} from './world3d-art.js?v=117';
 import {
   FISHING_SPOTS,
   SCENIC_RIDES,
@@ -20,7 +20,7 @@ import {
   stepCritters,
   computeRidePose,
   stepPetFollow,
-} from './world3d-activities-logic.js?v=116';
+} from './world3d-activities-logic.js?v=117';
 
 const FISHING_SURFACE_Y = {
   'pier-east': { dockY: 0.45, waterY: 0.04 },
