@@ -4,8 +4,8 @@
 // Each one lives on one city block and only walks its sidewalk, so nobody has to cross a road. Where they
 // stand is a function of the hour alone: every co-op screen works out the same spot without a message.
 
-import { dayGap } from './world3d-logic.js?v=107';
-import { talkTopics } from './world3d-talk-logic.js?v=107';
+import { dayGap } from './world3d-logic.js?v=108';
+import { talkTopics } from './world3d-talk-logic.js?v=108';
 
 export const NEIGHBOUR = {
   count: 12,

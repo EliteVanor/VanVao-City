@@ -1,4 +1,4 @@
-import { rewardOpensCinema } from './game-logic.js?v=107';
+import { rewardOpensCinema } from './game-logic.js?v=108';
 // Mèowami city layout rules (V_16): which way each building faces, where its door is,
 // its collision walls, civic stations and NPC jobs. Pure data and math: no DOM, no THREE.
 //
@@ -490,6 +490,28 @@ export function carAhead(car, cars, fx, fz, skip = null) {
     return other;
   }
   return null;
+}
+
+const halfWide = (c) => (c.kind === 'bike' ? 0.45 : 1.05);
+
+/**
+ * V_108: two that turn into one lane side by side. carAhead sees nobody (neither is in front), so they drove on one
+ * inside the other for minutes. The one that is behind, even by a hand, eases off until there is a gap.
+ */
+export function givesWay(car, cars, fx, fz, skip = null) {
+  for (let i = 0; i < cars.length; i++) {
+    const other = cars[i];
+    const dx = other.x - car.x;
+    if (dx > 4.6 || dx < -4.6) continue;
+    const dz = other.z - car.z;
+    if (dz > 4.6 || dz < -4.6 || other === car || other === skip) continue;
+    if (other.kind === 'heli' || other.kind === 'plane' || other.kind === 'boat' || Math.abs(other.speed || 0) < 0.5) continue;
+    const ahead = dx * fx + dz * fz;
+    if (ahead < -0.05 || ahead > 4.4 || Math.abs(dx * fz - dz * fx) > halfWide(car) + halfWide(other)) continue;
+    if (Math.sin(other.yaw) * fx + Math.cos(other.yaw) * fz < 0.5) continue; // not the same way
+    if (ahead > 0.05 || car.id > other.id) return true;
+  }
+  return false;
 }
 
 /** V_92 (out of _stepTraffic): is a crossing [x, z] just ahead? V_57: stop before the zebra, bumper included. */
