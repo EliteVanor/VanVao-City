@@ -2,7 +2,7 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
-## Round 14 (Dec 24 2026): V_106 traffic goes around, V_107 camera studio, V_108 city watch
+## Round 14 (Dec 24 2026): V_106 traffic goes around, V_107 camera studio, V_108 city watch, V_109 slip around
 
 **Plan review 3.** Rounds 11 to 13 fit their five hours, each with one extra version, and nothing was cut. No bench card and no play report has come. The owner's last words: lag on the laptop, "best gameplay and feel", and do not touch the 2D game.
 
@@ -38,6 +38,11 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 - `tools/watch.cjs` plays the city by itself and lists what no player would accept.
 - **Its first run found two cars that drove one inside the other for minutes.** Two that turn into one lane side by side saw nobody in front. Now the one behind eases off. Two cars also started on the very same spot.
 - **It found people walking through a noodle kiosk.** The cause was bigger: 13 sidewalks downtown were missing, because a house front stood on the usual line. Walkers now step nearer to the road at 12 of them. The one past the fire station stays closed. Downtown has more people on foot.
+
+**Built, V_109 (slip around)**
+
+- `tools/routes.cjs`: a robot walks every sidewalk (10 km) and drives every lane (6.6 km) as the player. **Driving: not one bump.** Walking: 4 spots where a post stood dead ahead and you stopped for good.
+- **You slip around posts, trees and bins now**, instead of standing still in front of them. One spot is left, at 100, 37, where a post stands close to a house corner: there you have to steer.
 
 ## Round 13 (Dec 24 2026): V_104 the stories
 

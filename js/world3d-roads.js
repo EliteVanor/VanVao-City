@@ -1,18 +1,18 @@
 // V_82: stars on the road, and the drift boost, in the world. Rules: world3d-road-logic.js, world3d-drift-logic.js,
 // world3d-trial-logic.js (laps, V_50) and the table in world3d-challenge-logic.js. Saved with the star courses.
 import * as THREE from '../vendor/three.module.min.js';
-import { CHALLENGES, CHALLENGE_BY_ID, KINDS, formatResult, isBetter, starsFor } from './world3d-challenge-logic.js?v=108';
-import { ROAD, TRAPS, JUMP_BY_RAMP, ZONES, isRoadVehicle, stepTraps, stepZone, zoneStart } from './world3d-road-logic.js?v=108';
-import { SPEED_LINES, boostMul, boostStart, landRoll, settleRoll, speedLineCount, stepBoost } from './world3d-drift-logic.js?v=108';
+import { CHALLENGES, CHALLENGE_BY_ID, KINDS, formatResult, isBetter, starsFor } from './world3d-challenge-logic.js?v=109';
+import { ROAD, TRAPS, JUMP_BY_RAMP, ZONES, isRoadVehicle, stepTraps, stepZone, zoneStart } from './world3d-road-logic.js?v=109';
+import { SPEED_LINES, boostMul, boostStart, landRoll, settleRoll, speedLineCount, stepBoost } from './world3d-drift-logic.js?v=109';
 import {
   TRIAL_COURSES, TRIAL_RULES, cleanTrialSave, formatLap, ghostAt, stepTrial, trialLegs, trialPoint, trialResult, trialStart,
-} from './world3d-trial-logic.js?v=108';
-import { mergeParts } from './world3d-challenges.js?v=108';
-import { badgeSprite, buildVehicle3D } from './world3d-art.js?v=108';
-import { PLATFORMS, VEHICLE_SPECS, earnCash, getGroundHeight } from './world3d-logic.js?v=108';
-import { shakeMul } from './settings-logic.js?v=108';
-import { loadJSON, saveJSON } from './storage.js?v=108';
-import * as audio from './audio.js?v=108';
+} from './world3d-trial-logic.js?v=109';
+import { mergeParts } from './world3d-challenges.js?v=109';
+import { badgeSprite, buildVehicle3D } from './world3d-art.js?v=109';
+import { PLATFORMS, VEHICLE_SPECS, earnCash, getGroundHeight } from './world3d-logic.js?v=109';
+import { shakeMul } from './settings-logic.js?v=109';
+import { loadJSON, saveJSON } from './storage.js?v=109';
+import * as audio from './audio.js?v=109';
 
 const M = new THREE.Matrix4();
 const Q = new THREE.Quaternion();

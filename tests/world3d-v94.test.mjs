@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ShaderChunk } from '../vendor/three.module.min.js';
-import { quickShadows, patchShadows } from '../js/world3d-shade.js?v=108';
+import { quickShadows, patchShadows } from '../js/world3d-shade.js?v=109';
 
 const part = (text) => text.slice(text.indexOf('defined( SHADOWMAP_TYPE_PCF )'), text.indexOf('defined( SHADOWMAP_TYPE_PCF_SOFT )'));
 const reads = (text) => text.match(/texture2DCompare\(/g).length;

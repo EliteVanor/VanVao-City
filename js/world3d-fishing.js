@@ -1,14 +1,14 @@
 // V_74: fishing with a fight, rods and the fish buyer's stall. Rules: world3d-fishing-logic.js.
 import * as THREE from '../vendor/three.module.min.js';
-import { FISH_SPECIES, reelFishing, stepFishing } from './world3d-activities-logic.js?v=108';
+import { FISH_SPECIES, reelFishing, stepFishing } from './world3d-activities-logic.js?v=109';
 import {
   FISHMONGER, RODS, buyRod, cleanAngler, createFight, dailyOrder, deliver, fishHint, pullFight, rodOf, stepFight,
-} from './world3d-fishing-logic.js?v=108';
-import { getTimeOfDayPalette, localDayKey, spendCash } from './world3d-logic.js?v=108';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=108';
-import { loadJSON, saveJSON } from './storage.js?v=108';
-import { STORM } from './world3d-storm-logic.js?v=108';
-import * as audio from './audio.js?v=108';
+} from './world3d-fishing-logic.js?v=109';
+import { getTimeOfDayPalette, localDayKey, spendCash } from './world3d-logic.js?v=109';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=109';
+import { loadJSON, saveJSON } from './storage.js?v=109';
+import { STORM } from './world3d-storm-logic.js?v=109';
+import * as audio from './audio.js?v=109';
 
 const KEY = 'w3d-angler';
 const FISH = new Map(FISH_SPECIES.map((f) => [f.id, f]));

@@ -1,7 +1,7 @@
 // V_75: the city at night. Pure rules: no DOM, no Three.js.
 // 1. The night market in Phố Đêm: 14 stalls, open from dusk, one dish each.
 // 2. The crowd tide: out of everyone's sight, walkers move from quiet districts to busy ones.
-import { newWalk, outOfSight } from './world3d-crowd-logic.js?v=108';
+import { newWalk, outOfSight } from './world3d-crowd-logic.js?v=109';
 
 const eat = (id, emoji, name, price, effect, line) => ({ id, emoji, name, price, effect, line });
 

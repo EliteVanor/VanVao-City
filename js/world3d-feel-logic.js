@@ -166,3 +166,26 @@ export function clearWay(f, c, blocked, { step = 0.6, min = 0.02, gap = 0.2 } = 
 
 /** In front of a wall at once, back out slowly. */
 export const easeClear = (cur, free, dt, r = FOLLOW) => (free <= cur ? free : cur + (free - cur) * ease(r.out, dt));
+
+/**
+ * V_109: walking into a post, a tree or a bin. Pushed straight back you stand still in front of it, and a hair to the
+ * side you crawl. So at least `share` of the step goes sideways, the way you already lean (dead centre: to the right).
+ * `from` → `to` is the step you wanted, `out` where the push left you. Changes and returns `out`.
+ */
+export function slipAround(from, to, out, share = 0.6) {
+  const vx = to.x - from.x; const vz = to.z - from.z;
+  const px = out.x - to.x; const pz = out.z - to.z;
+  const v = Math.hypot(vx, vz); const p = Math.hypot(px, pz);
+  if (v < 1e-4 || p < 1e-6) return out;
+  const nx = px / p; const nz = pz / p;
+  const into = vx * nx + vz * nz;
+  if (into >= 0) return out; // you walk away from it already
+  const sx = vx - into * nx; const sz = vz - into * nz;
+  const side = Math.hypot(sx, sz);
+  if (side >= share * v) return out;
+  const centre = side < 0.02 * v;
+  const add = share * v - side;
+  out.x += (centre ? nz : sx / side) * add;
+  out.z += (centre ? -nx : sz / side) * add;
+  return out;
+}
