@@ -1,12 +1,12 @@
 // V_81: runs the countryside (rules: world3d-animals-logic.js). Five draws when you are there, none when you are not.
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=115';
-import { setPlayerAccessory3D, crayonTexture, crayonMat } from './world3d-art.js?v=115';
-import { earnCash, isWaterPoint } from './world3d-logic.js?v=115';
-import { saveJSON } from './storage.js?v=115';
+import * as audio from './audio.js?v=116';
+import { setPlayerAccessory3D, crayonTexture, crayonMat } from './world3d-art.js?v=116';
+import { earnCash, isWaterPoint } from './world3d-logic.js?v=116';
+import { saveJSON } from './storage.js?v=116';
 import {
   DUCKS, FLOCKS, duckAt, onDuckRoad, stepYield, BUFFALO, stepBuffalo, buffaloLost, MONKEY, newMonkey, stepMonkey,
-} from './world3d-animals-logic.js?v=115';
+} from './world3d-animals-logic.js?v=116';
 
 const SHOW_M = 130;
 const M = new THREE.Matrix4();

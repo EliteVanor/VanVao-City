@@ -23,6 +23,7 @@ export const KEYS = [
   k('camera', 'c', '🎥', { walk: 'Góc nhìn', drive: 'Góc nhìn', fly: 'Góc nhìn', swim: 'Góc nhìn' }),
   k('photo', 'k', '📸', { walk: 'Chụp ảnh', drive: 'Chụp ảnh', fly: 'Chụp ảnh', swim: 'Chụp ảnh' }),
   k('phone', 'p', '📱', { walk: 'Điện thoại', drive: 'Điện thoại', fly: 'Điện thoại', swim: 'Điện thoại' }),
+  k('say', 't', '💬', { walk: 'Nói nhanh', drive: 'Nói nhanh', fly: 'Nói nhanh', swim: 'Nói nhanh' }), // V_116
   k('nitro', 'n', '🔥', { drive: 'Nitro', fly: 'Nitro', card: 'Từ chối' }, false, '👎'),
   k('yes', 'y', '👍', { card: 'Đồng ý' }),
   k('card', 'b', '⌨️', { walk: 'Bảng phím', drive: 'Bảng phím', fly: 'Bảng phím', swim: 'Bảng phím' }),

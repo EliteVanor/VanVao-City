@@ -3,7 +3,7 @@
 // Everyone keeps a line of their own (`npc.line`, from the job or the big list). On top of it, people
 // near you now and then talk about what is going on: you, the weather, the hour, the district.
 
-import { NPC_JOBS } from './world3d-city-logic.js?v=115';
+import { NPC_JOBS } from './world3d-city-logic.js?v=116';
 
 export const TALK = {
   everyS: [9, 20], // game seconds between two remarks nobody asked for

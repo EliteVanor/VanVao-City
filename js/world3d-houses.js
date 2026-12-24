@@ -1,7 +1,7 @@
 // V_93: the small details of the houses near you (windows, balconies, pipes). A house used to be built in one go when
 // you came near, 2 to 5 ms in the middle of a drive. Now it is built in slices, starting before you arrive.
-import { freezeStatic } from './world3d-batch.js?v=115';
-import { runNow } from './world3d-slices.js?v=115';
+import { freezeStatic } from './world3d-batch.js?v=116';
+import { runNow } from './world3d-slices.js?v=116';
 
 export const HOUSES = { aheadM: 25 }; // details are made this far before they show
 

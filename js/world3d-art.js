@@ -2,14 +2,14 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes } from './world3d-batch.js?v=115';
-import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=115';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=115';
-import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=115';
-import { facadePieces, shade } from './world3d-facade-logic.js?v=115';
-import { mergeWork } from './world3d-kit.js?v=115';
-import { ROOM } from './world3d-interior-logic.js?v=115';
-import { walkInInteriorPlan } from './world3d-seats-logic.js?v=115';
+import { batchStaticMeshes } from './world3d-batch.js?v=116';
+import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=116';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=116';
+import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=116';
+import { facadePieces, shade } from './world3d-facade-logic.js?v=116';
+import { mergeWork } from './world3d-kit.js?v=116';
+import { ROOM } from './world3d-interior-logic.js?v=116';
+import { walkInInteriorPlan } from './world3d-seats-logic.js?v=116';
 
 export const INK_HEX = 0x26221f;
 const INK_STR = '#26221f';
@@ -3647,6 +3647,8 @@ export function buildInteriorRoom3D(theme, b = {}, interaction = {}, nightGlowLi
   }
 
   // V_20: furniture is drawn from the interior layout (world3d-interior.js).
+
+  if (opts.worker === false) return { group, worker: null, bounds: { ...ROOM.walk }, exitPos: { ...ROOM.exit }, npcPos: { x: 0, z: -1e4 } }; // V_116: a home has nobody behind a desk
 
   // Animated NPC worker behind/near the desk at (0, 0, -2.5)
   const workerName = interaction?.workerName || b?.label || 'Chủ quán';

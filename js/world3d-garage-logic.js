@@ -1,6 +1,6 @@
 // V_90: your own garage: which city cars are for sale, their paint and one tuning step each. Pure rules: no DOM, no Three.js.
-import { VEHICLE_SPECS } from './world3d-logic.js?v=115';
-import { boardPaints, BOARD_RULES } from './world3d-boards-logic.js?v=115';
+import { VEHICLE_SPECS } from './world3d-logic.js?v=116';
+import { boardPaints, BOARD_RULES } from './world3d-boards-logic.js?v=116';
 
 /** Prices follow how fast a car is. The first one is cheap, so a new player owns something soon. */
 export const SALE = [

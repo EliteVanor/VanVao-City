@@ -1,13 +1,13 @@
 // V_78: the page side of the easy start: the "Dễ chịu" settings block, the guide's chip and hand, controller
 // menus, and keeping the phone awake. Rules: settings-logic.js, gamepad-logic.js, world3d-guide-logic.js.
-import { nextFocus } from './gamepad-logic.js?v=115';
-import { wantsAwake } from './settings-logic.js?v=115';
-import { SOUNDS, addCaption } from './captions-logic.js?v=115';
-import { glyphSvg } from './touch-icons.js?v=115';
+import { nextFocus } from './gamepad-logic.js?v=116';
+import { wantsAwake } from './settings-logic.js?v=116';
+import { SOUNDS, addCaption } from './captions-logic.js?v=116';
+import { glyphSvg } from './touch-icons.js?v=116';
 
 const FOCUSABLE = 'button, [role="button"], a[href], input, select, textarea, [tabindex="0"]';
 
-export function createComfortUi({ $, getWorld, isTouchLayout, setPhoneOpen, togglePhone, exitPhoto, closeWheel }) {
+export function createComfortUi({ $, getWorld, isTouchLayout, setPhoneOpen, togglePhone, exitPhoto, closeWheel, say = () => false }) {
   const root = document.documentElement;
   const screen = $('screen-3d');
   let guide = null;
@@ -129,7 +129,7 @@ export function createComfortUi({ $, getWorld, isTouchLayout, setPhoneOpen, togg
     if (!menu) {
       if (w?.photoMode && s.pressed.has('b')) exitPhoto();
       else if (w?.photoMode && s.pressed.has('a')) $('w3d-photo-snap').click();
-      else if (s.pressed.has('up')) nextRadio();
+      else if (s.pressed.has('up') && !say()) nextRadio(); // V_116: with friends in the room it opens the quick phrases
       return false;
     }
     if (s.pressed.has('b')) { close(menu); return true; }

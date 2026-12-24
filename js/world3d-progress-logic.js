@@ -32,6 +32,8 @@ export const STATS = new Map(Object.entries({
   poses: set, frames: set, crowdPics: sum, friendPics: sum, timerPics: sum, clips: sum, themes: sum,
   // V_104: the stories
   stories: max, endings: max,
+  // V_116: a home of your own, and friends in it
+  homes: max, homePieces: max, homeGuests: sum, homeVisits: sum, homeCat: sum, phrases: set,
   // V_101: the fair
   cans: sum, canStreak: max,
   // V_97: rescue shifts
@@ -164,6 +166,13 @@ export const GOALS = [
   { id: 'tet-words', group: 'fun', icon: '🖌️', name: 'Đủ sáu chữ ông đồ', stat: 'tetWords', steps: [1, 6], cash: [50, 300] },
   { id: 'tet-customs', group: 'fun', icon: '🏮', name: 'Ăn Tết cho đủ lệ', stat: 'tetCustoms', steps: [1, 6], cash: [100, 500], title: 'Người Giữ Tết' },
   { id: 'tet-nights', group: 'fun', icon: '🎆', name: 'Đón giao thừa', stat: 'tetNights', steps: [1], cash: [150] },
+  // V_116: a home of your own
+  { id: 'home-own', group: 'work', icon: '🏡', name: 'An cư lạc nghiệp', stat: 'homes', steps: [1, 3], cash: [200, 1500], title: 'Chủ Nhà Ba Cổng' },
+  { id: 'home-pieces', group: 'fun', icon: '🛋️', name: 'Nhà là phải có đồ', stat: 'homePieces', steps: [4, 12, 40], cash: [100, 300, 900], title: 'Trùm Bày Biện' },
+  { id: 'home-guests', group: 'fun', icon: '🫖', name: 'Khách tới nhà', stat: 'homeGuests', steps: [1, 10], cash: [100, 400] },
+  { id: 'home-visits', group: 'fun', icon: '🥾', name: 'Ghé nhà bạn chơi', stat: 'homeVisits', steps: [1, 10], cash: [100, 400] },
+  { id: 'home-cat', group: 'fun', icon: '🐈', name: 'Con sen chăm chỉ', stat: 'homeCat', steps: [1, 20], cash: [50, 300] },
+  { id: 'say-all', group: 'fun', icon: '💬', name: 'Nói ít hiểu nhiều', stat: 'phrases', steps: [3, 12], cash: [50, 250] },
   // Quậy phá
   { id: 'props', group: 'trouble', icon: '🪑', name: 'Dọn vỉa hè bằng xe', stat: 'props', steps: [5, 50, 250], cash: [50, 150, 500], title: 'Ác Mộng Ghế Đá' },
   { id: 'wrecks', group: 'trouble', icon: '💥', name: 'Khói bốc lên rồi', stat: 'wrecks', steps: [1, 15], cash: [50, 250] },

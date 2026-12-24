@@ -278,6 +278,53 @@ button, input, select { font: inherit; color: inherit; }
 .garage-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border: 3px solid var(--ink); border-radius: 14px; background: var(--paper); color: inherit; font: inherit; font-size: calc(14px * var(--ui-text)); cursor: pointer; }
 .garage-card:focus-visible, .garage-paint:focus-visible { outline: 4px solid #2f6fed; outline-offset: 3px; }
 .garage-own { padding: 2px 8px; border: 2px solid var(--ink); border-radius: 10px; background: var(--yellow); font-size: calc(15px * var(--ui-text)); }
+/* V_116: the home window: a list of houses, or the plan with the furniture. The plan sits beside (or under) the room. */
+.home-body { padding-top: 12px; font-size: calc(16px * var(--ui-text)); }
+.w3d-home .bar { grid-template-columns: 1fr auto 48px; }
+.w3d-home .bar h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w3d-home .bar .shop-price { font-size: calc(16px * var(--ui-text)); }
+.home-main { display: flex; flex-direction: column; gap: 10px; }
+.home-main h3, .home-main p { margin: 0; font-size: calc(16px * var(--ui-text)); }
+.home-house { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px; border: 3px solid var(--ink); border-radius: var(--wobble); background: #fff7d6; }
+.home-face { font-size: 34px; line-height: 1; }
+.home-words { display: flex; flex-direction: column; flex: 1 1 150px; font-size: calc(18px * var(--ui-text)); }
+.home-words span { font-size: calc(15px * var(--ui-text)); }
+.home-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.home-acts .btn { min-height: 44px; font-size: calc(15px * var(--ui-text)); }
+.home-plan { display: grid; grid-template-columns: repeat(2, 1fr) 18px repeat(2, 1fr); gap: 6px; padding: 8px; border: 3px solid var(--ink); border-radius: 12px; background: #f5dec0; }
+.home-cell:nth-child(4n + 3) { grid-column: 4; }
+.home-cell { min-height: 46px; border: 2.5px solid var(--ink); border-radius: 10px; background: #fffdf5; font-size: 24px; line-height: 1; cursor: pointer; }
+.home-cell[aria-pressed=true] { background: var(--yellow); box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--ink); }
+.home-main .home-door { text-align: center; font-size: calc(13px * var(--ui-text)); }
+.home-pieces { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 8px; }
+.home-piece { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 3px; min-height: 92px; padding: 6px 4px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--paper); color: inherit; font: inherit; font-size: calc(13px * var(--ui-text)); line-height: 1.15; cursor: pointer; }
+.home-piece i { font-size: 26px; font-style: normal; line-height: 1; }
+.home-piece b { font-size: calc(13px * var(--ui-text)); font-weight: normal; }
+.home-piece[aria-pressed=true] { background: var(--yellow); }
+.home-kept { padding: 2px 8px; border: 2px solid var(--ink); border-radius: 10px; background: #b8f29e; }
+.home-styles { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px; }
+.home-style { width: 48px; height: 48px; border: 3px solid var(--ink); border-radius: 50%; cursor: pointer; }
+.home-style[aria-pressed=true] { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--ink); }
+.home-cell:focus-visible, .home-piece:focus-visible, .home-style:focus-visible, .say-ring button:focus-visible { outline: 4px solid #2f6fed; outline-offset: 2px; }
+.w3d-home.decor { width: min(400px, 44vw); margin: 12px 12px 12px auto; }
+.w3d-home.decor::backdrop { background: transparent; }
+@media (min-height: 640px) { .home-plan { position: sticky; top: 0; z-index: 1; } } /* the plan stays while the furniture list scrolls */
+@media (max-aspect-ratio: 1/1) {
+  .home-cell { min-height: 40px; }
+  .w3d-home.decor { width: min(720px, 96vw); max-height: 56dvh; margin: auto auto 10px; }
+}
+
+/* V_116: twelve quick phrases on a clock face */
+.w3d-say { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: none; place-items: center; }
+.w3d-say[open] { display: grid; }
+.w3d-say::backdrop { background: rgba(38, 34, 31, 0.36); }
+.say-ring { --d: min(380px, 94vmin); position: relative; width: var(--d); height: var(--d); border-radius: 50%; }
+.say-one, .say-shut { position: absolute; left: 50%; top: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 3px solid var(--ink); border-radius: 50%; background: var(--grain), #fffdf5; color: var(--ink); font: inherit; cursor: pointer; }
+.say-one { --s: calc(var(--d) * 0.2); width: var(--s); height: var(--s); margin: calc(var(--s) / -2); transform: rotate(var(--at)) translateY(calc(var(--d) * -0.4)) rotate(calc(-1 * var(--at))); }
+.say-one i { font-size: calc(var(--d) * 0.068); font-style: normal; line-height: 1; }
+.say-one span { font-size: 12px; line-height: 1.05; white-space: nowrap; }
+.say-one:hover { background: var(--grain), var(--yellow); }
+.say-shut { width: 52px; height: 52px; margin: -26px; background: var(--grain), #ffc9c6; font-size: 18px; }
 #shop-special-btn, .shop-special-btn { background: var(--grain), linear-gradient(155deg, #a5f3fc 0%, #ff99cc 100%); }
 .w3d-wanted { font-size: calc(22px * var(--ui-text)); letter-spacing: 2px; filter: drop-shadow(2px 2px 0 var(--ink)); }
 .w3d-wanted:empty { display: none; }

@@ -45,10 +45,10 @@ export function seedFromId(id) {
   return h >>> 0;
 }
 
-const INK = '#26221f';
-const WOOD = '#c98a56';
-const WOOD_D = '#8a5a3a';
-const WHITE = '#fffdf5';
+export const INK = '#26221f';
+export const WOOD = '#c98a56';
+export const WOOD_D = '#8a5a3a';
+export const WHITE = '#fffdf5';
 const STEEL = '#b8c2cc';
 const CRAYONS = ['#ff5d73', '#ffb36b', '#ffe14d', '#7cff6b', '#4df5ff', '#4da6ff', '#b892ff', '#ff7eb6'];
 
@@ -56,7 +56,8 @@ const CRAYONS = ['#ff5d73', '#ffb36b', '#ffe14d', '#7cff6b', '#4df5ff', '#4da6ff
 // Layout builder: primitives plus a furniture library
 // ---------------------------------------------------------------------------
 
-class Builder {
+/** V_116: exported for the player's own home (world3d-home-logic.js). */
+export class Builder {
   constructor(seed) {
     this.rand = rng(seed);
     this.solid = [];
@@ -2050,7 +2051,7 @@ function normalizeStairSpecs(stairs, floor = 1) {
   });
 }
 
-function placeAllStairs(L, stairs, floor = 1) {
+export function placeAllStairs(L, stairs, floor = 1) {
   const specs = normalizeStairSpecs(stairs, floor);
   const placed = [];
   let preferSide = 1;
