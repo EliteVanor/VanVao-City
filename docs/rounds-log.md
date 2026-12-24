@@ -31,7 +31,7 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 
 **Built, V_115 (the first guest of the year)**
 
-- The plan's first cut is in after all: **xông đất**, the sixth custom. After the last rocket a neighbour asks for you, another one each year, with a pin on the map. You have until that evening (about 90 seconds) to get there with the first wish. It pays 268 and counts once a year.
+- The plan's first cut is in after all: **xông đất**, the sixth custom. After the last rocket a neighbour asks for you, another one each year, with a pin on the map that goes where they go. You have until that evening (about 90 seconds) to get there with the first wish. It pays 268 and counts once a year.
 - The game says only what the sources agree on: the first person who enters after midnight is thought to bring the house its luck for the year ([VietnamPlus](https://www.vietnamplus.vn/xong-dat-ngay-tet-co-truyen-phong-tuc-y-nghia-va-nhung-luu-y-post1007150.vnp), [VTC](https://vtcnews.vn/nguon-goc-va-y-nghia-tuc-xong-dat-dau-nam-ar592843.html)). It leaves out the rules on who should not come: they differ by region and family, and they exclude people.
 
 **Cut:** nothing.

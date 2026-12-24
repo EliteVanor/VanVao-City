@@ -1017,7 +1017,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     f.wish(host);
     await sleep(700);
     w.stories._pick(1);
-    out.first.push(w.cash - cash, f.canWish(host), f.save.first);
+    out.first.push(w.cash - cash, f.canWish(host), f.save.first, await until(() => !w.pin));
     w.stories.close();
     w.setPin(pin);
     out.shaders = shaders() - linked;
@@ -1045,7 +1045,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   assert.deepEqual([tet112.cake, tet112.ask, tet112.word, tet112.wish[1], tet112.envelope[1]], [[true, 1], [true, 3, '🖌️ Ông đồ'], [1, true], false, ['rua']], tetWord);
   assert.ok(tet112.wish[0] >= 120 && tet112.envelope[0] >= 68, tetWord);
   assert.deepEqual([tet112.paid, tet112.phone], [['anh', 'chu', 'goi', 'quet'], 5], tetWord);
-  assert.deepEqual([tet112.first.slice(0, 3), tet112.first[3] >= 268, tet112.first.slice(4)], [[true, true, true], true, [false, true]], `v115: ${JSON.stringify(tet112.first)}`);
+  assert.deepEqual([tet112.first.slice(0, 3), tet112.first[3] >= 268, tet112.first.slice(4)], [[true, true, true], true, [false, true, true]], `v115: ${JSON.stringify(tet112.first)}`);
   assert.deepEqual([tet112.count, tet112.sky, tet112.shaders, tet112.gone], [true, true, 0, [0, false, true, '', null]], tetWord);
   // V_97: the horn of a fire truck, an ambulance and a police car starts a shift. Each job runs to its pay, and traffic makes way.
   const rescue97 = await page.evaluate(async () => {

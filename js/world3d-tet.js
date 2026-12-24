@@ -12,7 +12,7 @@ import { TET_BOX, envelopePieces, leafPieces, lionCloth, lionHead, lionTail, pea
 import { FESTIVAL_BUILDERS } from './world3d-festival-build.js?v=115';
 import { MIDNIGHT, festivalOn, strikesTwelve } from './world3d-festival-logic.js?v=115';
 import { FEASTS } from './world3d-kitchen-logic.js?v=115';
-import { NEIGHBOUR, NEIGHBOURS, neighbourAt } from './world3d-neighbours-logic.js?v=115';
+import { NEIGHBOUR, NEIGHBOURS } from './world3d-neighbours-logic.js?v=115';
 import { panelView } from './world3d-choir-logic.js?v=115';
 import { PanelView, Stage, lightPool } from './world3d-stage.js?v=115';
 import { Strollers } from './world3d-strollers.js?v=115';
@@ -57,7 +57,7 @@ export class Tet extends Stage {
     this.show = null;     // the fireworks while they last
     this.left = 0;        // seconds to midnight, for the chip
     this.fresh = false;   // V_115: the first day of the year, someone waits for a first guest
-    this.hostPin = null;  // the pin this set on the map
+    this.host = null;     // { npc, x, z }: the host and the pin this set on the map
     this.shown = '';
     this.dancing = false;
     this.half = [0, 1].map(() => ({ from: 1, to: 1, at: -Infinity, stray: false })); // the head, the tail
@@ -84,6 +84,7 @@ export class Tet extends Stage {
       this.show = null;
       this.left = 0;
       this.fresh = false;
+      if (this.host) this._hostPin();
       this._chip();
       this._clear();
     }
@@ -146,6 +147,7 @@ export class Tet extends Stage {
     if (this.slowT > 0) return;
     this.slowT = 0.1;
     if (show) this._sweep();
+    if (this.host) this._hostPin();
     this._customs();
     this._tell(w);
   }
@@ -344,7 +346,7 @@ export class Tet extends Stage {
       answer: (i) => {
         const { fit } = list[i];
         this.save.wished.add(id);
-        if (first) { this.save.first = true; if (w.pin && w.pin === this.hostPin) w.setPin(null); w.fireConfetti({ x: npc.x, y: 2, z: npc.z }, false); }
+        if (first) { this.save.first = true; w.fireConfetti({ x: npc.x, y: 2, z: npc.z }, false); }
         this._keep();
         const cash = first ? LIXI.firstCash : fit ? LIXI.fitCash : LIXI.cash;
         this._pay(cash);
@@ -460,13 +462,29 @@ export class Tet extends Stage {
     s.n += 1;
   }
 
-  /** V_115: after the last rocket a neighbour asks for you. The pin shows where they will be, unless you set your own. */
+  /** V_115: after the last rocket a neighbour asks for you. The pin goes where they go, unless you set your own. */
   _invite() {
     const { w } = this;
     if (this.save.first || !this.fresh) return;
     const r = NEIGHBOURS.find((q) => q.id === firstHost(this.row.year));
-    if (!w.pin) { const { x, z } = neighbourAt(r, 0.12); w.setPin({ x, z }); this.hostPin = w.pin; }
+    const npc = w.npcs.find((n) => n.resident?.id === r.id);
+    if (!w.pin && npc) { this.host = { npc, x: npc.x, z: npc.z }; w.setPin({ x: npc.x, z: npc.z }); }
     w.cb.onToast?.(`🚪 ${r.name} nhờ bạn xông đất! Tới ${r.spots[0]} chúc nhà ${r.name} trước khi trời tối nha.`);
+  }
+
+  /** They walk to work in the morning. A pin of your own, the visit or the evening ends it. */
+  _hostPin() {
+    const { w, host } = this;
+    const mine = w.pin && w.pin.x === host.x && w.pin.z === host.z;
+    if (mine && this.fresh && !this.save.first) {
+      if (Math.hypot(host.npc.x - host.x, host.npc.z - host.z) < 4) return;
+      host.x = host.npc.x;
+      host.z = host.npc.z;
+      w.setPin({ x: host.x, z: host.z });
+      return;
+    }
+    if (mine) w.setPin(null);
+    this.host = null;
   }
 
   /** Once a season, after the first quiet seconds outdoors. */
