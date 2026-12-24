@@ -13,13 +13,18 @@ export const scopeLook = (fov, base) => (fov > 0 && base > fov ? Math.max(0.06, 
  * also makes big moves, but they come in a row. Answers in `st.dx`, `st.dy`.
  */
 export const LOCK = { wild: 300, times: 4, plus: 60 };
-export const lockStart = () => ({ fresh: true, last: 0, dx: 0, dy: 0 });
+export const lockStart = () => ({ fresh: true, last: 0, wx: 0, wy: 0, dx: 0, dy: 0 });
 export function lockMove(st, dx, dy, r = LOCK) {
   const x = Number.isFinite(dx) ? dx : 0;
   const y = Number.isFinite(dy) ? dy : 0;
   const size = Math.max(Math.abs(x), Math.abs(y));
-  const drop = st.fresh || (size > r.wild && size > st.last * r.times + r.plus);
-  st.last = st.fresh ? 0 : size; // a second wild one in a row is a real move
+  const wild = size > r.wild;
+  // V_102: the browser puts the pointer back to the middle and sends the same jump there and back, more than once.
+  // A hand never repeats a wild move to the pixel.
+  const echo = wild && Math.abs(x) === st.wx && Math.abs(y) === st.wy;
+  const drop = st.fresh || echo || (wild && size > st.last * r.times + r.plus);
+  if (drop && wild) { st.wx = Math.abs(x); st.wy = Math.abs(y); }
+  if (!echo) st.last = st.fresh ? 0 : size; // a second wild one in a row, of another size, is a real move
   st.fresh = false;
   st.dx = drop ? 0 : x;
   st.dy = drop ? 0 : y;
