@@ -5,13 +5,13 @@
 //   - A mesh can have more than one look: `userData.looks` lists the materials it is known to swap between (a
 //     building's far and near walls). With any other material or shape (burnt car, target glow) it draws itself.
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonArrayMaterial, crayonBytes } from './world3d-crayon-array.js?v=104';
-import { drawSlots, shapeCopy } from './world3d-batch.js?v=104';
-import { paintKind, nearFirst } from './world3d-paint-logic.js?v=104';
-import { PaintTable, PictureArray, batchPaint } from './world3d-paint.js?v=104';
-import { RowTexture } from './world3d-rows.js?v=104';
-import { listDrawers, toWalk } from './world3d-walk.js?v=104';
-import { boxDistance, paceOf } from './world3d-view-logic.js?v=104';
+import { crayonArrayMaterial, crayonBytes } from './world3d-crayon-array.js?v=105';
+import { drawSlots, shapeCopy } from './world3d-batch.js?v=105';
+import { paintKind, nearFirst } from './world3d-paint-logic.js?v=105';
+import { PaintTable, PictureArray, batchPaint } from './world3d-paint.js?v=105';
+import { RowTexture } from './world3d-rows.js?v=105';
+import { listDrawers, toWalk } from './world3d-walk.js?v=105';
+import { boxDistance, paceOf } from './world3d-view-logic.js?v=105';
 
 const MIN_PARTS = 4; // fewer of a kind are not worth a batch
 const fresh = THREE.Object3D.prototype.onBeforeRender;
@@ -33,13 +33,14 @@ function inkCopy(o) {
   return geo;
 }
 
-/** The branch itself moved or turned: a parked car that drives off is not quiet any more. */
+/** The branch itself moved or turned: a parked car that drives off is not quiet any more. 2: it jumped to another place. */
 function stirred(g) {
   const { position: p, quaternion: q } = g.node;
   const s = (g.at ||= new Float64Array(6));
-  if (s[0] === p.x && s[1] === p.y && s[2] === p.z && s[3] === q.x && s[4] === q.y && s[5] === q.z) return false;
+  if (s[0] === p.x && s[1] === p.y && s[2] === p.z && s[3] === q.x && s[4] === q.y && s[5] === q.z) return 0;
+  const far = Math.abs(s[0] - p.x) + Math.abs(s[1] - p.y) + Math.abs(s[2] - p.z) > JUMP_M;
   s[0] = p.x; s[1] = p.y; s[2] = p.z; s[3] = q.x; s[4] = q.y; s[5] = q.z;
-  return true;
+  return far ? 2 : 1;
 }
 
 /** `city <paint> <throws><catches a shadow>[ #n]` without the first of the two and the number. */
@@ -47,10 +48,15 @@ const shaderOf = (name) => name.replace(/ #\d+$/, '').replace(/.(.)$/, '$1');
 
 const SPLIT_M = 40; // a root whose movers stand farther apart than this is paced in parts
 
+const JUMP_M = 3; // in one frame
+const SPARE_M = 6; // room around a mover for what it did since its last turn, and a bubble over a head
+
 const STILL_PER_FRAME = 200; // sleeping parts looked at a frame
 
 const M = new THREE.Matrix4();
 const FRUSTUM = new THREE.Frustum();
+const BALL = new THREE.Sphere();
+const AT = new THREE.Vector3();
 
 /**
  * A BatchedMesh that finds what the camera sees with a sphere per piece, kept up to date when the piece moves.
@@ -179,6 +185,7 @@ export class CityBatch {
         p.o.layers.disable(0);
       }
     }
+    for (const g of this.groups) g.reach = this._reachOf(g);
     this.count = [...this.still, ...this.groups].reduce((n, g) => n + g.parts.length, 0);
     this._kinds = this._culled = this._todo = null;
     this.paints.sync();
@@ -221,13 +228,45 @@ export class CityBatch {
     return [...byChild].flatMap(([c, parts]) => this._split({ root: g.root, parts }, c));
   }
 
-  _boxOf(parts, b = [0, 0, 0, 0]) {
-    b[0] = b[1] = Infinity; b[2] = b[3] = -Infinity;
+  _boxOf(parts, b = [0, 0, 0, 0, 0, 0]) {
+    b[0] = b[1] = b[4] = Infinity; b[2] = b[3] = b[5] = -Infinity;
     for (const { o } of parts) {
       const e = o.matrixWorld.elements;
       b[0] = Math.min(b[0], e[12]); b[1] = Math.min(b[1], e[14]); b[2] = Math.max(b[2], e[12]); b[3] = Math.max(b[3], e[14]);
+      b[4] = Math.min(b[4], e[13]); b[5] = Math.max(b[5], e[13]);
     }
     return b;
+  }
+
+  /** V_105: how far things in this group stick out of its box of places, also those that draw themselves. */
+  _reachOf(g) {
+    const b = this._boxOf(g.parts);
+    let reach = 0;
+    g.node.traverse((o) => {
+      if (o === g.node && !o.geometry) return;
+      let r = 1;
+      AT.setFromMatrixPosition(o.matrixWorld);
+      if (o.geometry && !o.isSprite) {
+        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+        BALL.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
+        AT.copy(BALL.center);
+        r = BALL.radius;
+      }
+      reach = Math.max(reach, r + Math.hypot(boxDistance(b, AT.x, AT.z), Math.max(b[4] - AT.y, 0, AT.y - b[5])));
+    });
+    return Number.isFinite(reach) ? reach : Infinity;
+  }
+
+  /** Can this camera see the group? `planes` were set for this picture. */
+  _inView(g, planes) {
+    const b = g.box;
+    const x = (b[0] + b[2]) / 2; const y = (b[4] + b[5]) / 2; const z = (b[1] + b[3]) / 2;
+    const r = -(Math.hypot(b[2] - b[0], b[3] - b[1], b[5] - b[4]) / 2 + g.reach + SPARE_M);
+    for (let i = 0; i < 6; i++) {
+      const { normal: q, constant } = planes[i];
+      if (q.x * x + q.y * y + q.z * z + constant < r) return false;
+    }
+    return true;
   }
 
   /** What `o` looks like with each of its materials: [{ mat, pieces }], or null when it must draw itself. */
@@ -419,15 +458,21 @@ export class CityBatch {
   pace(cam) {
     const { x, z } = cam.position;
     this._frame = (this._frame || 0) + 1;
+    let planes = null;
+    if (cam.isCamera) { // where it stands now, not where the last picture was taken
+      cam.updateMatrixWorld();
+      planes = FRUSTUM.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).planes;
+    }
     for (let i = 0; i < this.groups.length; i++) {
       const g = this.groups[i];
       const seen = this._visible(g.node);
       const fresh = seen !== g.seen;
       g.seen = seen;
       if (!seen) { g.node.isResting = !fresh; continue; } // one last look, to hide its pieces
-      if (stirred(g)) g.quiet = 0;
-      const every = fresh || !g.box ? 1
-        : paceOf({ dist: boxDistance(g.box, x, z), quiet: g.quiet, whole: !g.root.drawnItself, asleep: g.root.isAsleep });
+      const moved = stirred(g);
+      if (moved) g.quiet = 0;
+      const every = fresh || !g.box || moved === 2 ? 1
+        : paceOf({ dist: boxDistance(g.box, x, z), quiet: g.quiet, whole: !g.root.drawnItself, asleep: g.root.isAsleep, seen: !planes || this._inView(g, planes) });
       g.node.isResting = every > 1 && (this._frame + i) % every !== 0;
     }
   }

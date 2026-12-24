@@ -1,7 +1,7 @@
 // V_80: the city bus line. Pure rules: no DOM, no Three.js.
 // The route is one loop of road; every place on it is a distance `s` in metres along the bus lane.
-import { clampDt } from './world3d-logic.js?v=104';
-import { TRAFFIC_LOOP_CENTERS, trafficLane, rightOf } from './world3d-city-logic.js?v=104';
+import { clampDt } from './world3d-logic.js?v=105';
+import { TRAFFIC_LOOP_CENTERS, trafficLane, rightOf } from './world3d-city-logic.js?v=105';
 
 export const BUS = {
   id: 'meowami-bus',
