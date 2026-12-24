@@ -2,6 +2,45 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Round 13 (Dec 24 2026): V_104 the stories
+
+**Built**
+
+- **Four stories**, told by Bích Liên (mum's pho), Minh Khang (the house in an old photo), Diễm Quỳnh (the song on the bus) and Thảo My (the cat with six names). 5 to 8 steps each, two endings. They offer them after your first favour in the city.
+- **Every step is something the city already had**: talk, fetch a dish, take a picture, cook, sing, fish, give a lift, find a cat. At most 3 lines before you do something.
+- **An ending stays in the city for good**: a pho stall, a recipe board, a small yellow house, a memory corner under the star fruit tree, a stage, a bench at the bus stop, a cat statue, a house with six doors. F does something at each one. At the stage (evening) and the bench (afternoon) Diễm Quỳnh sings when you come close.
+- **Play again for the other ending**: both places stay. First ending 💵 800 and 5 points of friendship, the other one 💵 400.
+- **MeoOS > Sổ Tay > Chuyện Trong Phố:** where each story is, the last talk to read again, put off, go on, play again, a pin.
+- 2 goals (88 in 240 steps).
+
+**Different from the plan**
+
+- The words are in a strip at the bottom, not in a bubble over the head. A bubble is too small on a phone, does not follow the text size setting, and a screen reader cannot read it.
+- **Together:** a story is each player's own. Nothing goes over the network, and each player sees only the places they earned.
+- Nothing was cut.
+
+**Found on the way**
+
+- After a lift the neighbour got out in the middle of the road. They now walk to the sidewalk.
+- The purple light of the ring stood between you and the person you talked to. It is off while they speak.
+- The neighbour whose story you are in asked for a favour in the middle of it. They wait now.
+
+**Tests:** every path of every story from an empty save, with a save and load after each single thing. The city test plays all four through the real F key, car, kitchen and fish. The phone test does an offer by thumb and goes on after a reload. The co-op test checks that a story stays with its player.
+
+**Measured** (V_103 against V_104, in turn on one machine, no real GPU)
+
+| | V_103 | V_104 |
+|---|---|---|
+| Laptop, CPU ms a frame: middle, worst 1% | 5.2, 10.4 | 5.3, 9.7 |
+| Phone, the same (two runs, order swapped) | 4.6 and 5.4, 8.3 and 10.3 | 4.8 and 5.1, 8.5 and 9.7 |
+| World step with all eight places earned | 1.15 | 1.22 |
+| Draws at the start, four directions | 132, 126, 149, 162 | 132, 129, 149, 162 |
+| Shader programs | 57 | 57 |
+
+The page that runs second in a pair is a little slower, so the two versions cost the same.
+
+**Not checked:** a real laptop or phone, a person playing a story (10 to 15 minutes is an estimate from the steps), and the live site.
+
 ## Round 12 (Dec 24 2026): V_102 the neighbours, V_103 their hobbies
 
 **Built**
