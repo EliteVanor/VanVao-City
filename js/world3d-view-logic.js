@@ -56,12 +56,14 @@ export function fogForView(near, far, v) {
 /**
  * V_93: how often something that may move is brought up to date: every how many frames. Rides and lucky cats went
  * round at full pace 400 m from anybody. `quiet`: frames in which nothing in it changed. `whole`: the city batch draws all of it.
+ * V_105 `seen`: the camera can see it. Its shadow may still fall into the picture, so it never stops.
  */
-export const PACE = { farM: [[350, 12], [200, 4], [130, 2]], quietFrames: 30, quiet: 4, asleep: 8 };
-export function paceOf({ dist, quiet = 0, whole = false, asleep = false }, p = PACE) {
+export const PACE = { farM: [[350, 12], [200, 4], [130, 2]], quietFrames: 30, quiet: 4, asleep: 8, unseen: 3 };
+export function paceOf({ dist, quiet = 0, whole = false, asleep = false, seen = true }, p = PACE) {
   if (asleep) return p.asleep;
   for (const [m, every] of p.farM) if (dist > m) return every;
-  return whole && quiet >= p.quietFrames ? p.quiet : 1;
+  if (whole && quiet >= p.quietFrames) return p.quiet;
+  return seen ? 1 : p.unseen;
 }
 
 /** Metres from a point to a box [x0, z0, x1, z1] on the map; 0 inside. */

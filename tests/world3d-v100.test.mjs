@@ -2,11 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { KEYS, PLACES, ARROWS, rawKey, typingTool, isShortcut, canBind, cleanKeys, rebind, makeBinds, keyName } from '../js/keys-logic.js?v=104';
-import { lookSpeed, scopeLook, lockStart, lockMove, wheelStart, stepWheel, isNotched, WHEEL, addKick, stepKick, kickOpen, KICK, padHelp } from '../js/world3d-look-logic.js?v=104';
-import { applyLookDelta, stepCameraZoom, CAMERA_ZOOM, LOOK_SENSITIVITY, smoothSteer } from '../js/world3d-logic.js?v=104';
-import { cleanSettings } from '../js/settings-logic.js?v=104';
-import { STEER_CLASS } from '../js/world3d-feel-logic.js?v=104';
+import { KEYS, PLACES, ARROWS, rawKey, typingTool, isShortcut, canBind, cleanKeys, rebind, makeBinds, keyName } from '../js/keys-logic.js?v=105';
+import { lookSpeed, scopeLook, lockStart, lockMove, wheelStart, stepWheel, isNotched, WHEEL, addKick, stepKick, kickOpen, KICK, padHelp } from '../js/world3d-look-logic.js?v=105';
+import { applyLookDelta, stepCameraZoom, CAMERA_ZOOM, LOOK_SENSITIVITY, smoothSteer } from '../js/world3d-logic.js?v=105';
+import { cleanSettings } from '../js/settings-logic.js?v=105';
+import { STEER_CLASS } from '../js/world3d-feel-logic.js?v=105';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const ev = (key, code = '', more = {}) => ({ key, code, ...more });

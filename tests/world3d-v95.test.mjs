@@ -1,8 +1,8 @@
 // V_95: name the graphics chip, and say which half of a frame is slow.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chipName, isSoftware, middle, slowHalf } from '../js/gpu-logic.js?v=104';
-import { watchChip, readChip } from '../js/world3d-gpu.js?v=104';
+import { chipName, isSoftware, middle, slowHalf } from '../js/gpu-logic.js?v=105';
+import { watchChip, readChip } from '../js/world3d-gpu.js?v=105';
 
 test('chip names are short, whatever the browser wraps them in', () => {
   assert.equal(chipName('ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)'), 'Intel UHD Graphics 620');
