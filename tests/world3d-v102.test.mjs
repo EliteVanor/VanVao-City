@@ -2,14 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as N from '../js/world3d-neighbours-logic.js?v=102';
-import * as L from '../js/world3d-logic.js?v=102';
-import { buildSidewalkGraph } from '../js/world3d-crowd-logic.js?v=102';
-import { roadSegments, doorPoint } from '../js/world3d-city-logic.js?v=102';
-import { wrapBubble } from '../js/world3d-talk-logic.js?v=102';
-import { ALBUM, albumMatches } from '../js/world3d-album-logic.js?v=102';
-import { lockMove, lockStart } from '../js/world3d-look-logic.js?v=102';
-import { nearestRoadPoint } from '../js/world3d-gps-logic.js?v=102';
+import * as N from '../js/world3d-neighbours-logic.js?v=103';
+import { HOBBIES } from '../js/world3d-hobbies-logic.js?v=103';
+import * as L from '../js/world3d-logic.js?v=103';
+import { buildSidewalkGraph } from '../js/world3d-crowd-logic.js?v=103';
+import { roadSegments, doorPoint } from '../js/world3d-city-logic.js?v=103';
+import { wrapBubble } from '../js/world3d-talk-logic.js?v=103';
+import { ALBUM, albumMatches } from '../js/world3d-album-logic.js?v=103';
+import { lockMove, lockStart } from '../js/world3d-look-logic.js?v=103';
+import { nearestRoadPoint } from '../js/world3d-gps-logic.js?v=103';
 
 const { NEIGHBOUR, NEIGHBOURS } = N;
 const blocked = (x, z) => L.isWaterPoint(x, z) || L.resolveBuildingCollisions(x, z, 0.4, L.BUILDINGS, 0, { solidEnterable: true }).hit;
@@ -175,4 +176,18 @@ test('v102: the jump there and back when the mouse is caught never turns the vie
   assert.deepEqual(run([[0, 0], [0, 0], [640, 360], [-640, -360], [-640, -360], [0, 0], [0, 0]]), { x: 0, y: 0 });
   assert.deepEqual(run([[0, 0], [640, 360], [-640, -360], [12, 3]]), { x: 12, y: 3 }, 'the hand after it counts');
   assert.deepEqual(run([[0, 0], [5, 0], [410, 20], [452, 18]]), { x: 457, y: 18 }, 'a flick loses one move at most');
+});
+
+test('v103: everyone has a hobby to show, small enough for a sidewalk', () => {
+  assert.deepEqual(Object.keys(HOBBIES).sort(), NEIGHBOURS.map((r) => r.id).sort());
+  for (const [id, h] of Object.entries(HOBBIES)) {
+    assert.equal(h.arms.length, 4, id);
+    assert.ok(h.pieces.length >= 6 && h.pieces.length <= 45, `${id}: ${h.pieces.length} pieces`);
+    for (const [shape, x, y, z, sx, sy, sz, color] of h.pieces) {
+      assert.ok(['b', 'c', 'cx', 'co', 'k'].includes(shape), `${id} ${shape}`);
+      assert.ok([x, y, z, sx, sy, sz].every(Number.isFinite) && Math.min(sx, sy, sz) > 0, id);
+      assert.match(color, /^#[0-9a-f]{6}$/, id);
+      assert.ok(Math.abs(x) + sx / 2 < 1.35 && z + sz / 2 < 1.8 && y + sy / 2 < 2.4, `${id}: a piece sticks out (${x}, ${y}, ${z})`);
+    }
+  }
 });

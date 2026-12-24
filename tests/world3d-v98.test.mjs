@@ -1,14 +1,14 @@
 // V_98: party games: the call, the four games, who left, computer players, and what a guest may send.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as P from '../js/world3d-party-logic.js?v=102';
+import * as P from '../js/world3d-party-logic.js?v=103';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { qrMatrix } from '../js/qr.js?v=102';
-import { SYNC_BOX } from '../js/world3d-mp-logic.js?v=102';
-import { WORLD, VEHICLE_SPECS, isPointInsideBuilding, isWaterPoint, getGroundHeight, PLATFORMS } from '../js/world3d-logic.js?v=102';
-import { createSoccerState, stepSoccerBall } from '../js/world3d-events.js?v=102';
-import { TRAFFIC_LOOP_CENTERS, trafficLane } from '../js/world3d-city-logic.js?v=102';
+import { qrMatrix } from '../js/qr.js?v=103';
+import { SYNC_BOX } from '../js/world3d-mp-logic.js?v=103';
+import { WORLD, VEHICLE_SPECS, isPointInsideBuilding, isWaterPoint, getGroundHeight, PLATFORMS } from '../js/world3d-logic.js?v=103';
+import { createSoccerState, stepSoccerBall } from '../js/world3d-events.js?v=103';
+import { TRAFFIC_LOOP_CENTERS, trafficLane } from '../js/world3d-city-logic.js?v=103';
 
 const { PARTY, GAMES } = P;
 const DT = 1 / 30;

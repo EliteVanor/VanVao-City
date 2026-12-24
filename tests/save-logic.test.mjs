@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   collectSave, encodeSaveCode, decodeSaveCode, applySave, checksum, saveCodeError,
   requestPersist, persistLine, SAVE_PREFIX, CODE_HEAD, MAX_CODE_CHARS,
-} from '../js/save-logic.js?v=102';
+} from '../js/save-logic.js?v=103';
 
 function memStore(init = {}) {
   const m = new Map(Object.entries(init));

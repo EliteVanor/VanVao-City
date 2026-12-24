@@ -1,4 +1,4 @@
-import { inStickArea, ghostFingers } from './world3d-touch-logic.js?v=102';
+import { inStickArea, ghostFingers } from './world3d-touch-logic.js?v=103';
 
 // Mobile & Pointer Touch Controls for Mèowami City 3D.
 // Includes floating auto-sprint joystick, multi-style vehicle steering (arrows | wheel | stick)

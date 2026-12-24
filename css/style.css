@@ -1178,6 +1178,8 @@ button, input, select { font: inherit; color: inherit; }
 @media (pointer: coarse), (max-width: 760px) { .toast { bottom: calc(env(safe-area-inset-bottom) + 312px); font-size: calc(15px * var(--ui-text)); } }
 @media (max-width: 360px) { .toast { bottom: calc(env(safe-area-inset-bottom) + 272px); font-size: calc(14px * var(--ui-text)); } }
 @media (max-height: 500px) and (pointer: coarse), (max-height: 500px) and (max-width: 960px) { .toast { bottom: calc(env(safe-area-inset-bottom) + 58px); font-size: calc(14px * var(--ui-text)); } }
+/* V_103: in the city that is where the prompt says what to press: the toast goes above it. */
+@media (max-height: 500px) and (pointer: coarse), (max-height: 500px) and (max-width: 960px) { #screen-3d.active ~ .toast { bottom: calc(env(safe-area-inset-bottom) + 104px); } }
 
 @media (prefers-reduced-motion: reduce) {
   .enter-btn, .enter-btn[aria-busy=true], .reward-card, #hp-fill.low,

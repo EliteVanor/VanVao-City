@@ -5,23 +5,25 @@ import * as THREE from '../vendor/three.module.min.js';
 import {
   NEIGHBOUR, allHearts, askLine, canAsk, catSpot, cleanNeighbourBook, dayPart, favourKind, favourName, favoursLeft, greet, heartRow, heartsFor,
   neighbourAt, neighbourLine, openDay, packNeighbourBook, thank, thanksLine,
-} from './world3d-neighbours-logic.js?v=102';
-import { BUILDINGS, earnCash, lerpAngle, localDayKey } from './world3d-logic.js?v=102';
-import { doorPoint } from './world3d-city-logic.js?v=102';
-import { FISHING_SPOTS } from './world3d-activities-logic.js?v=102';
-import { albumEntry } from './world3d-album-logic.js?v=102';
-import { nearestRoadPoint } from './world3d-gps-logic.js?v=102';
-import { outOfSight } from './world3d-crowd-logic.js?v=102';
-import { badgeSprite, getKitMat } from './world3d-art.js?v=102';
-import { mergePieces } from './world3d-kit.js?v=102';
-import { loadJSON, saveJSON } from './storage.js?v=102';
-import * as audio from './audio.js?v=102';
+} from './world3d-neighbours-logic.js?v=103';
+import { HOBBIES } from './world3d-hobbies-logic.js?v=103';
+import { BUILDINGS, earnCash, lerpAngle, localDayKey } from './world3d-logic.js?v=103';
+import { doorPoint } from './world3d-city-logic.js?v=103';
+import { FISHING_SPOTS } from './world3d-activities-logic.js?v=103';
+import { albumEntry } from './world3d-album-logic.js?v=103';
+import { nearestRoadPoint } from './world3d-gps-logic.js?v=103';
+import { outOfSight } from './world3d-crowd-logic.js?v=103';
+import { badgeSprite, getKitMat } from './world3d-art.js?v=103';
+import { mergePieces } from './world3d-kit.js?v=103';
+import { loadJSON, saveJSON } from './storage.js?v=103';
+import * as audio from './audio.js?v=103';
 
 const KEY = 'w3d-neighbours';
 const AT = {}; // where someone should be now, filled for one person at a time
 const SLOW_S = 0.2;
 const WHITE = new THREE.Color('#ffffff');
 const M = new THREE.Matrix4();
+const PROP_M = 70; // their things are drawn this near
 const CATCH_UP = 4.6; // m/s, for someone who fell behind (a talk, a bump)
 
 /** The lost cat, face to +z, one mesh. */
@@ -68,6 +70,14 @@ export class Neighbours {
     for (let i = 0; i < NEIGHBOUR.count; i++) this.pots.setColorAt(i, WHITE); // the same shader as the umbrellas
     this.pots.visible = false;
     this.root.add(this.cat, this.pots);
+    for (const npc of this.list) {
+      npc.hobby = HOBBIES[npc.resident.id];
+      npc.prop = new THREE.Mesh(mergePieces(npc.hobby.pieces, { outlines: false }).geometry, getKitMat());
+      npc.prop.position.set(npc.resident.at[0][0], 0, npc.resident.at[0][1]); // apart from the start, so the city batch paces each on its own
+      npc.prop.visible = false;
+      npc.busy = false; // at their place, doing their thing
+      this.root.add(npc.prop);
+    }
     world.exteriorGroup.add(this.root);
     this._plant();
     if (openDay(this.book, localDayKey())) this._save();
@@ -87,6 +97,7 @@ export class Neighbours {
     const p = w.player;
     const close = !w.activeDoorBuilding && Math.hypot(p.x - npc.x, p.z - npc.z) < NEIGHBOUR.nearM * 2;
     neighbourAt(r, w.timePhase, AT);
+    npc.busy = false;
     const dx = AT.x - npc.x;
     const dz = AT.z - npc.z;
     const off = Math.hypot(dx, dz);
@@ -98,7 +109,9 @@ export class Neighbours {
       npc.x = AT.x;
       npc.z = AT.z;
       npc.standing = !AT.moving;
-      if (npc.standing && close) yaw = Math.atan2(p.x - npc.x, p.z - npc.z);
+      npc.busy = npc.standing && AT.part < 3;
+      // Whoever sits stays seated, the rest turn to you and leave their work for a moment.
+      if (npc.standing && close && !npc.hobby.sit) { yaw = Math.atan2(p.x - npc.x, p.z - npc.z); npc.busy = false; }
     } else if (off < 12 || ((Math.abs(dx) < 0.6 || Math.abs(dz) < 0.6) && off < 60)) {
       // A straight way along their side of the block.
       npc.x += (dx / off) * CATCH_UP * dt;
@@ -117,6 +130,40 @@ export class Neighbours {
     }
     npc.netMoving = !npc.standing;
     npc.yaw = lerpAngle(npc.yaw, yaw, Math.min(1, dt * 7));
+  }
+
+  /** From _stepNpcs, for the picture: hands at work. False: they stand or walk like anyone. */
+  pose(npc) {
+    if (!npc.busy) return false;
+    const { arms: [rest, move, speed, left], sit = 0, bob = 0 } = npc.hobby;
+    const { mesh } = npc;
+    const s = Math.sin(npc.walkPhase * 0.6 * speed);
+    mesh.root.position.set(npc.x, (npc.y || 0) - sit + Math.abs(s) * bob, npc.z);
+    mesh.root.rotation.y = npc.yaw;
+    mesh.legL.rotation.x = sit ? -1.35 : 0;
+    mesh.legR.rotation.x = sit ? -1.35 : 0;
+    mesh.armL.rotation.x = rest * left - s * move * left;
+    mesh.armR.rotation.x = npc.waveT > 0 ? -2.7 + Math.sin(npc.walkPhase * 2.4) * 0.35 : rest + s * move;
+    return true;
+  }
+
+  /** A guest's screen gets the place from the host: at work when that is where the hour puts them, looking at it. */
+  netPose(npc) {
+    neighbourAt(npc.resident, this.w.timePhase, AT);
+    npc.busy = !AT.moving && AT.part < 3 && Math.hypot(AT.x - npc.x, AT.z - npc.z) < 0.6 && Math.cos(AT.yaw - npc.yaw) > 0.8;
+    return this.pose(npc);
+  }
+
+  /** Their things stand at the place of the hour, while they are due there. */
+  _props(cam, inside) {
+    for (const npc of this.list) {
+      const { prop } = npc;
+      neighbourAt(npc.resident, this.w.timePhase, AT);
+      prop.visible = !inside && !AT.moving && AT.part < 3 && Math.hypot(AT.x - cam.x, AT.z - cam.z) < PROP_M;
+      if (!prop.visible) continue;
+      prop.position.set(AT.x, 0.07, AT.z); // on top of the pavement
+      prop.rotation.y = AT.yaw;
+    }
   }
 
   /** Out of everyone's reach (140 m and more): just be there. */
@@ -417,6 +464,7 @@ export class Neighbours {
     this._tag(best);
     const cam = w.camera.position;
     this.pots.visible = !w.activeDoorBuilding && this.potAt.some((q) => Math.hypot(q.x - cam.x, q.z - cam.z) < 90);
+    this._props(cam, Boolean(w.activeDoorBuilding));
     w._syncFareChip();
   }
 

@@ -1,9 +1,9 @@
 // V_90: the player's own cars. A bought car is the city's own car with that id: it leaves the traffic, waits at the curb,
 // keeps its paint and its tuning. Rules: world3d-garage-logic.js. The page side: garage-ui.js.
-import * as audio from './audio.js?v=102';
-import { loadJSON, saveJSON } from './storage.js?v=102';
-import { spendCash, SHOPS } from './world3d-logic.js?v=102';
-import { PAINTS, PAINT_PRICE, SALE, TUNES, TUNE_PRICE, bars, cleanGarage, packGarage, paintOpen, quote, saleSpec, tunedSpec } from './world3d-garage-logic.js?v=102';
+import * as audio from './audio.js?v=103';
+import { loadJSON, saveJSON } from './storage.js?v=103';
+import { spendCash, SHOPS } from './world3d-logic.js?v=103';
+import { PAINTS, PAINT_PRICE, SALE, TUNES, TUNE_PRICE, bars, cleanGarage, packGarage, paintOpen, quote, saleSpec, tunedSpec } from './world3d-garage-logic.js?v=103';
 
 const KEY = 'w3d-garage';
 const HOME = 'mint-garage';
