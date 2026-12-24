@@ -1,5 +1,5 @@
 // world3d-gpu.js (V_95): what the graphics chip is and how long it works on a picture.
-import { chipName, isSoftware, middle } from './gpu-logic.js?v=107';
+import { chipName, isSoftware, middle } from './gpu-logic.js?v=108';
 
 /** The chip's name as the browser tells it. Shown to the player only, never sent anywhere. */
 export function readChip(gl) {

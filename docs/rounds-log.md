@@ -2,7 +2,7 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
-## Round 14 (Dec 24 2026): V_106 traffic goes around, V_107 camera studio
+## Round 14 (Dec 24 2026): V_106 traffic goes around, V_107 camera studio, V_108 city watch
 
 **Plan review 3.** Rounds 11 to 13 fit their five hours, each with one extra version, and nothing was cut. No bench card and no play report has come. The owner's last words: lag on the laptop, "best gameplay and feel", and do not touch the 2D game.
 
@@ -18,7 +18,26 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 - **Now a driver waits 2.5 seconds, checks that the middle of the road is free, goes around and moves back in.** Also around a wreck, and around you when you sit still in your car.
 - **Dancers block no zebra.** People near a boombox or a flash mob stopped to dance in the middle of a crossing, and the cars waited for the whole song. They finish crossing first.
 - **Measured** (a car left at 9 places in the lane, 100 seconds each): the longest wait of any car was 99 to 100 seconds before, the whole test. Now 8 to 10 at 8 of them, which is a red light. The ninth had the test's own player standing in the road.
-- **Not checked:** how it looks to a person. Cars pass 2.5 m away, middle to middle.
+- **CI found one more case:** a driver bumper to bumper behind the stopped car clipped its corner (1.6 m, middle to middle). It now swings out slowly and sharply. Cars pass 3 m away.
+
+**Built, V_107 (camera studio)**
+
+- **8 poses** (wave, cheer, jump, hero, dab, sit, bow, kung fu), look at the camera, distance and height sliders, a self timer (3 or 10 s). Up to 4 calm people near you join in and wave.
+- **Wide or tall.** A tall 9:16 picture for stories carries the city's name, your title and the game's address. The bright part of the screen is exactly the picture.
+- **Frames** drawn in crayon: Tet, Noel, Saigon, Hanoi, beach. No image files.
+- **Clips of 10 seconds**, up to 1280 × 720 (or tall), without buttons, with your frame. You can leave photo mode and play on while it records. When it is done, a small button waits; nothing covers the road.
+- **Send or save:** the phone's own share sheet for the picture or the clip, else a download. The game uploads nothing.
+- **Together:** a friend sees your pose. 6 goals (94 in 253 steps).
+- **Keys:** 1 to 8 poses, C people, Space picture, V clip. Controller: A picture, Y clip, X people, left and right poses, B out.
+- **Measured:** a 10 s clip in Chromium here is an mp4 of 0.3 MB (at most about 6 MB by its bit rate). Copying one picture for a clip takes 15 ms on this machine, which has no graphics chip and has to read the view back. The plan asked for 3 ms, and that cannot be measured here. So the recorder measures itself: over 6 ms it takes 15 pictures a second and not 30. Off, it costs one check a frame.
+- **Cut:** sound in clips (plan review 3) and stickers. The frames carry the drawings.
+- **Not checked:** iPhone and Android (recording, the share sheet), how fast it records on a real graphics chip.
+
+**Built, V_108 (city watch)**
+
+- `tools/watch.cjs` plays the city by itself and lists what no player would accept.
+- **Its first run found two cars that drove one inside the other for minutes.** Two that turn into one lane side by side saw nobody in front. Now the one behind eases off. Two cars also started on the very same spot.
+- **It found people walking through a noodle kiosk.** The cause was bigger: 13 sidewalks downtown were missing, because a house front stood on the usual line. Walkers now step nearer to the road at 12 of them. The one past the fire station stays closed. Downtown has more people on foot.
 
 ## Round 13 (Dec 24 2026): V_104 the stories
 

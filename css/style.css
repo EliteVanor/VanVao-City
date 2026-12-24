@@ -653,7 +653,7 @@ button, input, select { font: inherit; color: inherit; }
 .w3d-vf-reticle {
   position: absolute; left: 50%; top: 50%; translate: -50% -50%;
   width: 28px; height: 28px; border-radius: 50%;
-  border: 2.5px dashed rgba(255, 253, 245, 0.82);
+  border: 2.5px dashed rgba(255, 253, 245, 0.5);
   filter: drop-shadow(1px 1px 0 rgba(38, 34, 31, 0.75));
 }
 .w3d-vf-tag {
@@ -1117,7 +1117,10 @@ button, input, select { font: inherit; color: inherit; }
     flex-wrap: nowrap; justify-content: safe center; max-width: min(840px, 86vw); padding: 0 2px 4px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x;
   }
   .w3d-photo-row .chip-sm { flex: none; }
-  .w3d-photo-snap { font-size: calc(14.5px * var(--ui-text)); padding: 5px 12px; min-height: 44px; }
+  .w3d-photo-tabs, .w3d-photo-actions { gap: 5px; }
+  .w3d-photo-tabs .chip-sm { padding: 5px 7px; white-space: nowrap; }
+  .w3d-photo-actions .btn { white-space: nowrap; }
+  .w3d-photo-snap { font-size: calc(14.5px * var(--ui-text)); padding: 5px 9px; min-height: 44px; }
   .w3d-polaroid { max-width: min(300px, calc(100vw - 32px)); padding: 8px 8px 10px; }
   .w3d-polaroid-img { max-height: 28dvh; }
 }
