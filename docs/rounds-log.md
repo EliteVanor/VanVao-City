@@ -2,7 +2,7 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
-## Round 12 (Dec 24 2026): V_102, the neighbours
+## Round 12 (Dec 24 2026): V_102 the neighbours, V_103 their hobbies
 
 **Built**
 
@@ -35,6 +35,13 @@ The neighbours cost about 0.07 ms a frame.
 A new player finishes the first favour in 22 seconds of game time when walking straight to everything (script). The goal was under 5 minutes.
 
 **Not checked:** a real laptop or phone, a person playing it, and the live site.
+
+**Built, V_103**
+
+- Each neighbour does something at their place: a banh mi cart, a sewing machine, a pot of pho, an easel, a chess table with an empty stool, a microphone. Hands move, the chess player sits. They stop and turn to you when you come close.
+- Four places moved a few metres: they stood at a lamp, a power pole or in a row of parked scooters.
+- On a phone held sideways the message box covered the prompt that says what to press. It now sits above it.
+- Cost: 0 to 1 more draw at the start, still 57 shaders.
 
 **For round 13 (stories):** Bích Liên, Minh Khang, Diễm Quỳnh and Thảo My already speak about their story in their lines.
 
