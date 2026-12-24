@@ -3,10 +3,10 @@
 // twice the moving traffic.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as S from '../js/world3d-carsync-logic.js?v=114';
-import { VEHICLE_SPECS } from '../js/world3d-logic.js?v=114';
-import { trafficLane, TRAFFIC_LOOP_CENTERS } from '../js/world3d-city-logic.js?v=114';
-import { newWreck } from '../js/world3d-wreck-logic.js?v=114';
+import * as S from '../js/world3d-carsync-logic.js?v=115';
+import { VEHICLE_SPECS } from '../js/world3d-logic.js?v=115';
+import { trafficLane, TRAFFIC_LOOP_CENTERS } from '../js/world3d-city-logic.js?v=115';
+import { newWreck } from '../js/world3d-wreck-logic.js?v=115';
 
 const car = (o = {}) => ({ id: 'taxi', x: 10, y: 0, z: 20, yaw: 1.2345, speed: 8.888, wk: newWreck({ kind: 'car' }), ...o });
 

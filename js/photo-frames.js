@@ -1,6 +1,6 @@
 // V_107: the look of a picture outside the 3D view: colour filters, crayon frames, the stamp and the story strip.
 // Everything is drawn once per size on its own canvas, then copied (a clip copies it 30 times a second).
-import { FRAMES } from './world3d-photo-logic.js?v=114';
+import { FRAMES } from './world3d-photo-logic.js?v=115';
 
 const INK = '#26221f';
 const FONT = "Pangolin, 'Comic Sans MS', cursive";

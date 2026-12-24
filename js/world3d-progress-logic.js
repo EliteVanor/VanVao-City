@@ -162,7 +162,7 @@ export const GOALS = [
   { id: 'tet-cakes', group: 'work', icon: '🟩', name: 'Gói bánh ngày Tết', stat: 'tetCakes', steps: [5, 40], cash: [100, 400], title: 'Nghệ Nhân Bánh Chưng' },
   { id: 'tet-wishes', group: 'fun', icon: '💬', name: 'Đi chúc Tết cả xóm', stat: 'tetWishes', steps: [3, 12], cash: [100, 500] },
   { id: 'tet-words', group: 'fun', icon: '🖌️', name: 'Đủ sáu chữ ông đồ', stat: 'tetWords', steps: [1, 6], cash: [50, 300] },
-  { id: 'tet-customs', group: 'fun', icon: '🏮', name: 'Ăn Tết cho đủ lệ', stat: 'tetCustoms', steps: [1, 5], cash: [100, 500], title: 'Người Giữ Tết' },
+  { id: 'tet-customs', group: 'fun', icon: '🏮', name: 'Ăn Tết cho đủ lệ', stat: 'tetCustoms', steps: [1, 6], cash: [100, 500], title: 'Người Giữ Tết' },
   { id: 'tet-nights', group: 'fun', icon: '🎆', name: 'Đón giao thừa', stat: 'tetNights', steps: [1], cash: [150] },
   // Quậy phá
   { id: 'props', group: 'trouble', icon: '🪑', name: 'Dọn vỉa hè bằng xe', stat: 'props', steps: [5, 50, 250], cash: [50, 150, 500], title: 'Ác Mộng Ghế Đá' },

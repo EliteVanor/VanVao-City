@@ -1,8 +1,8 @@
 // V_107: a 10 second clip of the city: the 3D view only, no buttons, with your frame. It costs nothing until you record.
 // Silent on purpose: the sound belongs to a file the 2D game shares, and that part stays as it is.
-import { STUDIO, clipDue, clipExt, cropOf, fileName, pickClipType, shotSize, stepTimer } from './world3d-photo-logic.js?v=114';
-import { overlayOf, paintShot } from './photo-frames.js?v=114';
-import * as audio from './audio.js?v=114';
+import { STUDIO, clipDue, clipExt, cropOf, fileName, pickClipType, shotSize, stepTimer } from './world3d-photo-logic.js?v=115';
+import { overlayOf, paintShot } from './photo-frames.js?v=115';
+import * as audio from './audio.js?v=115';
 
 export class ClipRecorder {
   constructor(world) {

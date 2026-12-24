@@ -5,18 +5,18 @@ import * as THREE from '../vendor/three.module.min.js';
 import {
   NEIGHBOUR, allHearts, askLine, befriend, canAsk, catSpot, cleanNeighbourBook, dayPart, favourKind, favourName, favoursLeft, greet, heartRow, heartsFor,
   neighbourAt, neighbourLine, openDay, packNeighbourBook, thank, thanksLine,
-} from './world3d-neighbours-logic.js?v=114';
-import { HOBBIES } from './world3d-hobbies-logic.js?v=114';
-import { BUILDINGS, earnCash, lerpAngle, localDayKey } from './world3d-logic.js?v=114';
-import { doorPoint } from './world3d-city-logic.js?v=114';
-import { FISHING_SPOTS } from './world3d-activities-logic.js?v=114';
-import { albumEntry } from './world3d-album-logic.js?v=114';
-import { nearestRoadPoint } from './world3d-gps-logic.js?v=114';
-import { outOfSight } from './world3d-crowd-logic.js?v=114';
-import { badgeSprite, getKitMat } from './world3d-art.js?v=114';
-import { mergePieces } from './world3d-kit.js?v=114';
-import { loadJSON, saveJSON } from './storage.js?v=114';
-import * as audio from './audio.js?v=114';
+} from './world3d-neighbours-logic.js?v=115';
+import { HOBBIES } from './world3d-hobbies-logic.js?v=115';
+import { BUILDINGS, earnCash, lerpAngle, localDayKey } from './world3d-logic.js?v=115';
+import { doorPoint } from './world3d-city-logic.js?v=115';
+import { FISHING_SPOTS } from './world3d-activities-logic.js?v=115';
+import { albumEntry } from './world3d-album-logic.js?v=115';
+import { nearestRoadPoint } from './world3d-gps-logic.js?v=115';
+import { outOfSight } from './world3d-crowd-logic.js?v=115';
+import { badgeSprite, getKitMat } from './world3d-art.js?v=115';
+import { mergePieces } from './world3d-kit.js?v=115';
+import { loadJSON, saveJSON } from './storage.js?v=115';
+import * as audio from './audio.js?v=115';
 
 const KEY = 'w3d-neighbours';
 const AT = {}; // where someone should be now, filled for one person at a time

@@ -1,6 +1,6 @@
 // V_112: Tết. Its days by the Vietnamese calendar, the flower street, the lion, the wishes, the red envelopes and the
 // customs. Pure: no DOM, no audio, no Three.js.
-import { RADIO_STATIONS } from './songs.js?v=114';
+import { RADIO_STATIONS } from './songs.js?v=115';
 
 // ---------- the days ----------
 /**
@@ -118,7 +118,7 @@ export const WISHES = [
   { id: 'nghe', icon: '🎨', text: 'Chúc ra món nào là cả phố mê món đó!', to: ['kim-chi', 'diem-quynh'] },
   { id: 'ca', icon: '🎣', text: 'Chúc quăng câu nào là dính cá to câu đó!', to: ['tan-loc'] },
 ];
-export const LIXI = { fitCash: 120, cash: 60, fitPoints: 3, points: 1, need: 3 };
+export const LIXI = { fitCash: 120, cash: 60, firstCash: 268, fitPoints: 3, points: 1, need: 3 };
 
 /** Three wishes to choose from: the one made for them and two more. The same person always hears the same three. */
 export function wishesFor(id) {
@@ -130,6 +130,16 @@ export function wishesFor(id) {
   list.splice(seed % 3, 0, WISHES[fit]);
   return list.map((w) => ({ id: w.id, text: `${w.icon} ${w.text}`, fit: w === WISHES[fit] }));
 }
+
+/**
+ * V_115: xông đất, the first guest of the year. One neighbour asks you, another one each year. It counts from midnight
+ * until the evening of the first day (parts of a day: NEIGHBOUR.parts). `fresh`: it counted a moment ago.
+ */
+export function firstHost(year) {
+  const ids = WISHES.flatMap((w) => w.to).sort();
+  return ids[((year * 5) % ids.length + ids.length) % ids.length];
+}
+export const firstDay = (fresh, struck, phase, midnight, evening) => struck || (fresh && (phase >= midnight || phase < evening));
 
 // ---------- red envelopes in the city ----------
 /** Frozen: an id is a row in the save. No pin: the riddle in the phone names the place in other words. */
@@ -178,6 +188,7 @@ export const SWEEP = { nearM: 1.5, cash: 100 };
 export const CUSTOMS = [
   { id: 'quet', icon: '🧹', name: 'Quét lá trên phố hoa', how: 'Đi qua 8 đống lá khô trên phố hoa', why: 'Quét trước giao thừa là đuổi xui năm cũ. Mùng một thì cất chổi, sợ quét mất lộc.' },
   { id: 'chuc', icon: '💬', name: 'Chúc Tết ba hàng xóm', how: 'Gặp hàng xóm có tên trên phố rồi bắt chuyện', why: 'Gặp nhau đầu năm, câu chúc đi trước, bao lì xì theo sau.' },
+  { id: 'xong', icon: '🚪', name: 'Xông đất', how: 'Coi giao thừa ở phố hoa, rồi tới chúc nhà đã nhờ bạn', why: 'Người xưa tin rằng ai bước vô nhà đầu tiên sau giao thừa sẽ đem vận may cả năm cho nhà đó.' },
   { id: 'goi', icon: '🟩', name: 'Gói bánh chưng', how: 'Quầy bánh trên phố hoa, làm xong một cái', why: 'Bánh chưng vuông của miền Bắc, bánh tét tròn dài của miền Nam. Nồi bánh sôi suốt đêm.' },
   { id: 'chu', icon: '🖌️', name: 'Xin chữ ông đồ', how: 'Ông đồ ngồi chiếu trên phố hoa', why: 'Đầu năm xin một chữ hay, treo trong nhà nhìn cả năm.' },
   { id: 'anh', icon: '📸', name: 'Chụp ảnh cả nhà', how: 'Mở máy ảnh, gọi cả xóm vào chụp chung', why: 'Tết là lúc cả nhà về đủ, nên phải có một tấm chung.' },
@@ -185,7 +196,7 @@ export const CUSTOMS = [
 export const CUSTOM_CASH = 150;
 
 export const customsDone = (s) => CUSTOMS.filter((c) => ({
-  quet: s.swept.size >= LEAVES.length, chuc: s.wished.size >= LIXI.need, goi: s.wrapped, chu: s.asked, anh: s.photo,
+  quet: s.swept.size >= LEAVES.length, chuc: s.wished.size >= LIXI.need, goi: s.wrapped, chu: s.asked, anh: s.photo, xong: s.first,
 }[c.id])).map((c) => c.id);
 
 // ---------- midnight ----------
@@ -209,7 +220,7 @@ export function cleanTet(saved, year) {
   return {
     year, found: some(same && s.found, KNOWN.found), wished: some(same && s.wished, KNOWN.wished), swept: some(same && s.swept, KNOWN.swept),
     words: some(s.words, KNOWN.words), paid: some(same && s.paid, new Set(CUSTOMS.map((c) => c.id))),
-    wrapped: same && s.wrapped === true, photo: same && s.photo === true, asked: same && s.asked === true, told: same && s.told === true,
+    wrapped: same && s.wrapped === true, photo: same && s.photo === true, asked: same && s.asked === true, told: same && s.told === true, first: same && s.first === true,
     cake: Number.isInteger(s.cake) ? Math.max(0, Math.min(3, s.cake)) : 0,
   };
 }

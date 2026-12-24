@@ -1,8 +1,8 @@
 // V_106: traffic goes around a car that stands in its lane with nobody at the wheel.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lineFree, passAim, passSpeed, standsInWay, stepPass } from '../js/world3d-pass-logic.js?v=114';
-import { carAhead } from '../js/world3d-city-logic.js?v=114';
+import { lineFree, passAim, passSpeed, standsInWay, stepPass } from '../js/world3d-pass-logic.js?v=115';
+import { carAhead } from '../js/world3d-city-logic.js?v=115';
 
 /** A small street: `cars` drive with the same steering as _stepTraffic, `rest` stand still. */
 function drive(cars, rest, seconds, dt = 1 / 30, each = () => {}) {
