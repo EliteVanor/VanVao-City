@@ -44,6 +44,13 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 - `tools/routes.cjs`: a robot walks every sidewalk (10 km) and drives every lane (6.6 km) as the player. **Driving: not one bump.** Walking: 4 spots where a post stood dead ahead and you stopped for good. Doors: all 188 can be reached, open the right room and let you out again.
 - **You slip around posts, trees and bins now**, instead of standing still in front of them. One spot is left, at 100, 37, where a post stands close to a house corner: there you have to steer.
 
+**Speed, V_105 against V_109** (this machine draws in software, so only the difference counts)
+
+- Draw calls the same (laptop at most 167, limit 300), 57 shaders before and after.
+- Median frame: laptop 8.5 to 8.8 ms, phone 6.5 to 6.8 ms. Worst frame: laptop 28.8 to 27.2, phone 25.4 to 14.3.
+- One step of the game: 1.15 to 1.19 ms (limit 2.5). The 0.05 ms is cars looking beside them.
+- Not measured: a clip on a real graphics chip.
+
 ## Round 13 (Dec 24 2026): V_104 the stories
 
 **Built**
