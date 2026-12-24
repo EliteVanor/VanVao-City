@@ -1,11 +1,12 @@
 // V_73: the photo album at work: what is in the viewfinder, what a shot adds, and the small prints.
 // Rules and the list of pictures: world3d-album-logic.js.
 import * as THREE from '../vendor/three.module.min.js';
-import { ALBUM_RULES, albumMatches, albumPrintKey, cleanAlbum, inPicture } from './world3d-album-logic.js?v=109';
-import { cropOf } from './world3d-photo-logic.js?v=109';
-import { segmentBlockedAt } from './world3d-aim-logic.js?v=109';
-import { earnCash, getGroundHeight, getTimeOfDayPalette, PLATFORMS } from './world3d-logic.js?v=109';
-import { loadJSON, saveJSON, putBlobAt } from './storage.js?v=109';
+import { ALBUM_RULES, albumMatches, albumPrintKey, cleanAlbum, inPicture } from './world3d-album-logic.js?v=110';
+import { cropOf } from './world3d-photo-logic.js?v=110';
+import { segmentBlockedAt } from './world3d-aim-logic.js?v=110';
+import { earnCash, getGroundHeight, getTimeOfDayPalette, PLATFORMS } from './world3d-logic.js?v=110';
+import { PhotoTheme } from './world3d-theme.js?v=110';
+import { loadJSON, saveJSON, putBlobAt } from './storage.js?v=110';
 
 const KEY = 'w3d-album';
 const P = new THREE.Vector3();
@@ -29,7 +30,8 @@ export class PhotoAlbum {
     this.w = world;
     this.done = cleanAlbum(loadJSON(KEY, null));
     this.t = 0;
-    this.shown = null;
+    this.shown = '';
+    this.theme = new PhotoTheme(world); // V_110
   }
 
   get count() { return Object.keys(this.done).length; }
@@ -69,40 +71,46 @@ export class PhotoAlbum {
     };
   }
 
-  /** Four times a second in photo mode: tell the viewfinder which missing picture this would be. */
+  /** Four times a second in photo mode: tell the viewfinder which missing picture, or which theme, this would be. */
   step(dt) {
     if (!this.w.photoMode) {
-      if (this.shown) this._show(null);
+      if (this.shown) this._show('');
       return;
     }
     this.t += dt;
     if (this.t < ALBUM_RULES.lookS) return;
     this.t = 0;
-    this._show(albumMatches(this.shot()).find((e) => !this.done[e.id]) || null);
+    const shot = this.shot();
+    const theme = this.theme.look(shot);
+    const fresh = theme?.ok ? null : albumMatches(shot).find((e) => !this.done[e.id]);
+    this._show(fresh ? `🖼️ Album: ${fresh.name}` : theme?.text || '');
   }
 
-  _show(entry) {
-    if (entry === this.shown) return;
-    this.shown = entry;
-    this.w.cb.onAlbumLook?.(entry);
+  _show(text) {
+    if (text === this.shown) return;
+    this.shown = text;
+    this.w.cb.onAlbumLook?.(text);
   }
 
   /** A picture was taken: add what is new, pay for it, keep a print. Returns the new entries. */
   take(imageDataUrl) {
-    const all = albumMatches(this.shot());
+    const shot = this.shot();
+    const all = albumMatches(shot);
     this.w.neighbours.photo(all.map((e) => e.id)); // V_102: someone may have asked for this one
     this.w.stories.tell('photo', all.map((e) => e.id)); // V_104
     const fresh = all.filter((e) => !this.done[e.id]);
+    const theme = this.theme.take(shot); // V_110
+    if (theme) fresh.push(theme);
     if (!fresh.length) return [];
     for (const e of fresh) {
-      this.done[e.id] = Date.now();
+      if (!e.theme) this.done[e.id] = Date.now();
       if (imageDataUrl) savePrint(e.id, imageDataUrl).then(() => this.w.cb.onAlbumPrint?.(e.id)).catch(() => {});
     }
     saveJSON(KEY, this.done);
     this.w.cash = earnCash(this.w.cash, fresh.reduce((n, e) => n + e.cash, 0));
     saveJSON('w3d-cash', this.w.cash);
-    this.w.note('album', this.count);
-    this._show(null);
+    if (this.count) this.w.note('album', this.count);
+    this._show('');
     return fresh;
   }
 }

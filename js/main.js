@@ -1,32 +1,32 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=109';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=109';
-import { loadJSON, saveJSON } from './storage.js?v=109';
-import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=109';
-import { loadFriendFace } from './face.js?v=109';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=109';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=109';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=109';
-import { Entrance } from './entrance.js?v=109';
-import { setBoil } from './crayon.js?v=109';
-import { loadRewards, RewardPopup } from './rewards.js?v=109';
-import { PrizeCinema } from './cinema.js?v=109';
-import { getBlob } from './storage.js?v=109';
-import * as audio from './audio.js?v=109';
-import { createComfortUi } from './comfort-ui.js?v=109';
-import { createKeysUi } from './keys-ui.js?v=109';
-import { isShortcut } from './keys-logic.js?v=109';
-import { createGarageUi } from './garage-ui.js?v=109';
-import { padWords } from './gamepad-logic.js?v=109';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=109';
-import { createArmory } from './world3d-armory.js?v=109';
-import { createFestivalUi } from './festival-ui.js?v=109';
-import { createPartyUi } from './party-ui.js?v=109';
-import { createNeighboursUi } from './neighbours-ui.js?v=109';
-import { createStoriesUi } from './stories-ui.js?v=109';
-import { createPhotoUi } from './photo-ui.js?v=109';
-import { preloadWorld } from './preload.js?v=109';
+import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=110';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=110';
+import { loadJSON, saveJSON } from './storage.js?v=110';
+import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=110';
+import { loadFriendFace } from './face.js?v=110';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=110';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=110';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=110';
+import { Entrance } from './entrance.js?v=110';
+import { setBoil } from './crayon.js?v=110';
+import { loadRewards, RewardPopup } from './rewards.js?v=110';
+import { PrizeCinema } from './cinema.js?v=110';
+import { getBlob } from './storage.js?v=110';
+import * as audio from './audio.js?v=110';
+import { createComfortUi } from './comfort-ui.js?v=110';
+import { createKeysUi } from './keys-ui.js?v=110';
+import { isShortcut } from './keys-logic.js?v=110';
+import { createGarageUi } from './garage-ui.js?v=110';
+import { padWords } from './gamepad-logic.js?v=110';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=110';
+import { createArmory } from './world3d-armory.js?v=110';
+import { createFestivalUi } from './festival-ui.js?v=110';
+import { createPartyUi } from './party-ui.js?v=110';
+import { createNeighboursUi } from './neighbours-ui.js?v=110';
+import { createStoriesUi } from './stories-ui.js?v=110';
+import { createPhotoUi } from './photo-ui.js?v=110';
+import { preloadWorld } from './preload.js?v=110';
 
 const $ = (id) => document.getElementById(id);
 /** V_93: the 3D HUD comes 8 times a second. The same words again would still make the browser lay out the page. */
@@ -240,20 +240,20 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod, bmod, amod] = await Promise.all([
       friend,
-      import('./world3d.js?v=109'),
-      import('./world3d-logic.js?v=109'),
-      import('./world3d-events.js?v=109'),
-      import('./world3d-touch.js?v=109'),
-      import('./world3d-progress-logic.js?v=109'),
-      import('./world3d-album-logic.js?v=109'),
+      import('./world3d.js?v=110'),
+      import('./world3d-logic.js?v=110'),
+      import('./world3d-events.js?v=110'),
+      import('./world3d-touch.js?v=110'),
+      import('./world3d-progress-logic.js?v=110'),
+      import('./world3d-album-logic.js?v=110'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
     book3dMod = bmod;
     album3dMod = amod;
-    import('./world3d-week-logic.js?v=109').then((m) => { week3dMod = m; }).catch(() => {});
-    import('./world3d-room-actions-logic.js?v=109').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-week-logic.js?v=110').then((m) => { week3dMod = m; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=110').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -293,10 +293,10 @@ async function launch3dWorld(autoRoom = '') {
           $('w3d-fight').classList.toggle('surging', f.surging);
         },
         ...photoUi.hooks, // V_107
-        onAlbumLook: (e) => {
+        onAlbumLook: (text) => {
           const tag = $('w3d-vf-tag');
-          tag.textContent = e ? `🖼️ Album: ${e.name}` : '📸 MeoGram';
-          tag.classList.toggle('album', Boolean(e));
+          tag.textContent = text || '📸 MeoGram';
+          tag.classList.toggle('album', Boolean(text));
         },
         onAlbumPrint: (id) => { albumPrints.delete(id); renderAlbum(); },
         onRegionEnter: (info) => showRegionBanner(info),
@@ -369,14 +369,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=109')
+      import('./world3d-perf.js?v=110')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=109')
+      import('./world3d-touch-debug.js?v=110')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -2099,9 +2099,54 @@ function toggleToyWheel(forceOpen) {
 // V_73: the album. A print is read from IndexedDB once per page; a save code brings the list back without it.
 const albumPrints = new Map();
 
+/** The small print of a picture, or its icon until it is there. */
+function printInto(pic, id, alt) {
+  if (!albumPrints.has(id)) {
+    albumPrints.set(id, getBlob(album3dMod.albumPrintKey(id)).then((b) => (b ? URL.createObjectURL(b) : null)));
+  }
+  albumPrints.get(id).then((url) => {
+    if (!url) return;
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = alt;
+    pic.replaceChildren(img);
+  });
+}
+
+function goThere(at, name) {
+  const go = document.createElement('button');
+  go.type = 'button';
+  go.className = 'chip-sm';
+  go.textContent = '📍 Chỉ đường';
+  go.setAttribute('aria-label', `Chỉ đường tới ${name}`);
+  go.addEventListener('click', () => { world3d?.pinPlace?.(at); setPhoneOpenFn(false); });
+  return go;
+}
+
+/** V_110: this week's photo theme, on top of the feed. */
+function renderPhotoTheme(album) {
+  const v = album.theme.view();
+  const el = (tag, cls, text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
+  const pic = el('div', 'album-pic');
+  const ico = el('span', '', v.icon);
+  ico.setAttribute('aria-hidden', 'true');
+  pic.append(ico);
+  if (v.done) printInto(pic, v.print, `Ảnh của bạn: ${v.name}`);
+  const box = el('div', 'theme-text');
+  box.append(
+    el('small', '', `🗓️ Đề tài tuần này • ${v.days > 1 ? `còn ${v.days} ngày` : 'hôm nay là ngày cuối'}`),
+    el('strong', '', v.name),
+    el('p', '', v.done ? '✅ Chụp rồi! Thứ hai có đề tài mới.' : `${v.parts.join(' • ')} • +💵 ${v.cash}`),
+  );
+  if (!v.done) box.append(goThere(v.at, v.place));
+  $('photo-theme').classList.toggle('done', v.done);
+  $('photo-theme').replaceChildren(pic, box);
+}
+
 function renderAlbum() {
   const album = world3d?.album;
   if (!album || !album3dMod) return;
+  renderPhotoTheme(album);
   const { ALBUM } = album3dMod;
   $('album-count').textContent = `${album.count}/${ALBUM.length}`;
   if (!$('album-box').open) return;
@@ -2116,32 +2161,13 @@ function renderAlbum() {
     ico.setAttribute('aria-hidden', 'true');
     ico.textContent = e.icon;
     pic.append(ico);
-    if (done) {
-      if (!albumPrints.has(e.id)) {
-        albumPrints.set(e.id, getBlob(album3dMod.albumPrintKey(e.id)).then((b) => (b ? URL.createObjectURL(b) : null)));
-      }
-      albumPrints.get(e.id).then((url) => {
-        if (!url) return;
-        const img = document.createElement('img');
-        img.src = url;
-        img.alt = `Ảnh của bạn: ${e.name}`;
-        pic.replaceChildren(img);
-      });
-    }
+    if (done) printInto(pic, e.id, `Ảnh của bạn: ${e.name}`);
     const name = document.createElement('strong');
     name.textContent = e.name;
     const hint = document.createElement('p');
     hint.textContent = done ? `Chụp ngày ${new Date(album.done[e.id]).toLocaleDateString('vi-VN')}` : `${e.hint} +💵 ${e.cash}`;
     tile.append(pic, name, hint);
-    if (!done && e.at) {
-      const go = document.createElement('button');
-      go.type = 'button';
-      go.className = 'chip-sm';
-      go.textContent = '📍 Chỉ đường';
-      go.setAttribute('aria-label', `Chỉ đường tới ${e.name}`);
-      go.addEventListener('click', () => { world3d?.pinPlace?.(e.at); setPhoneOpenFn(false); });
-      tile.append(go);
-    }
+    if (!done && e.at) tile.append(goThere(e.at, e.name));
     return tile;
   }));
 }

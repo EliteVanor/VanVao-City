@@ -48,7 +48,7 @@ An arrow means "the next round uses this part". The left column comes first: it 
 | 11 | Dec 23 19:10 | `laptop-controls` | Mouse, keyboard, trackpad and pad feel in the city | laptop players | done: V_100, V_101 (the shooting stall). Card on B, full screen on L |
 | 12 | Dec 24 00:10 | `neighbours` | 12 residents, favours | cozy players, 30+ | done: V_102, V_103 (hobbies). Nothing cut |
 | 13 | Dec 24 05:10 | `stories` | 4 short stories with choices | adults, overseas Vietnamese | done: V_104, V_105 (lighter frames). Nothing cut. Words in a strip, not a bubble |
-| 14 | Dec 24 10:10 | `camera-studio` | Poses, clips, sharing. **Plan review 3** | teens, creators | done: V_106 (traffic goes around), V_107 (camera studio), V_108 (city watch), V_109 (slip around posts). Clips have no sound: `js/audio.js` is shared with the 2D game |
+| 14 | Dec 24 10:10 | `camera-studio` | Poses, clips, sharing. **Plan review 3** | teens, creators | done: V_106 (traffic goes around), V_107 (camera studio), V_108 (city watch), V_109 (slip around posts), V_110 (weekly photo theme). Clips have no sound: `js/audio.js` is shared with the 2D game |
 | 15 | Dec 24 15:10 | `tet` | Tet flower street and games | all, overseas Vietnamese | planned |
 | 16 | Dec 24 20:10 | `home` | Your home, visits, quick phrases | cozy players, friends | planned |
 | 17 | Dec 25 01:10 | `table-games` | Ô ăn quan, caro, cards on the sidewalk | 50+, puzzle players | planned |
@@ -547,7 +547,7 @@ In this order. Any round may take the first open one, and marks it here.
 9. ~~A choir at Notre-Dame that you conduct.~~ Done in round 10 (V_99).
 
 10. ~~**City watch** (plan review 3).~~ Done in round 14 (V_108, `tools/watch.cjs`). A tool that plays the city by itself for a long time and reports what no player would accept: a car or a person that stands too long, somebody inside a wall or under the ground, two cars in one place, memory or draws that grow. Fix what it finds. Round 14 found a two-minute jam by luck. This finds the next one on purpose.
-11. **A photo theme every week** (plan review 3). Like the three weekly goals: one theme from the date ("three people and a boat", "Landmark 81 in the rain"), told by the viewfinder, paid once.
+11. ~~**A photo theme every week** (plan review 3).~~ Done in round 14 (V_110). Like the three weekly goals: one theme from the date ("three people and a boat", "Landmark 81 in the rain"), told by the viewfinder, paid once.
 
 Done early in round 2: day and night, photo album, sky rings and sea buoys (V_77), fish, street talk, the 2D feel.
 
