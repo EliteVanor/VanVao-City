@@ -23,6 +23,7 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 
 - After a lift the neighbour got out in the middle of the road. They now walk to the sidewalk.
 - The purple light of the ring stood between you and the person you talked to. It is off while they speak.
+- **On a slow phone one tap could count twice.** The game answers a touch at once and drops the browser's own late click, but only when it lands on the same button. A tap that changes the button (or closes the panel) let the second click through. CI found it at one frame a second. Now a click at the spot of an answered tap is that same tap. This helps every button of the city, not only the stories.
 - The neighbour whose story you are in asked for a favour in the middle of it. They wait now.
 
 **Tests:** every path of every story from an empty save, with a save and load after each single thing. The city test plays all four through the real F key, car, kitchen and fish. The phone test does an offer by thumb and goes on after a reload. The co-op test checks that a story stays with its player.
@@ -40,6 +41,13 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 The page that runs second in a pair is a little slower, so the two versions cost the same.
 
 **Not checked:** a real laptop or phone, a person playing a story (10 to 15 minutes is an estimate from the steps), and the live site.
+
+**Built, V_105 (lighter frames)**
+
+- A CPU profile showed the biggest single item was working out where everything stands: 1,670 positions a frame, also for people and cars behind the camera. Those now get a turn every third frame. 1,670 became 1,040.
+- They are right again on the frame they come into view, or when they jump. A test turns the camera fast for 720 frames and compares every visible one.
+- **Measured** (V_104 against V_105, four runs, order swapped): middle frame 6.7 and 7.0 → 6.2 and 6.6 ms on the laptop view, 6.1 and 5.6 → 5.8 and 5.3 on the phone view. That is 4 to 7% of the frame, 6 to 9% of the draw part.
+- **Same picture:** in 432 frames at 9 places, with the camera turning fast, the rule rested something 9,432 times. Not once was any part of it in view.
 
 ## Round 12 (Dec 24 2026): V_102 the neighbours, V_103 their hobbies
 
