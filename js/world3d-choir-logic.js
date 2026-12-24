@@ -51,13 +51,15 @@ export function choirPose(t, stray, calm) {
 }
 
 /**
- * Where the camera hangs so all nine cats show above the panel: { z, y, down }. `free` is the part of the screen's
- * height above the panel. It hangs over the conductor's head, and over the paper cave when a narrow screen needs distance.
+ * Where the camera hangs so performers this wide show above the music panel: { away, y, down }. `free` is the part of
+ * the screen's height above the panel. A narrow screen needs distance, and the camera climbs with it.
  */
-export function choirView({ aspect, fov, free }) {
+export function panelView({ aspect, fov, free }, { wide, least = 8.5, high = 5.1, middle = 1.2 }) {
   const half = Math.tan((fov * Math.PI) / 360);
-  const far = Math.max(8.5, (CHOIR.apart + 1.5) / (half * aspect));
-  const y = 5.1 + Math.max(0, far - 8.5) * 0.25;
-  const up = 1 - Math.min(0.9, Math.max(0.3, free)) * 1.1; // the middle of the cats sits a bit under the middle of the free part
-  return { z: CHOIR.z + far, y, down: Math.atan2(y - 1.2, far) + Math.atan(up * half) };
+  const away = Math.max(least, wide / (half * aspect));
+  const y = high + Math.max(0, away - least) * 0.25;
+  const up = 1 - Math.min(0.9, Math.max(0.3, free)) * 1.1; // their middle sits a bit under the middle of the free part
+  return { away, y, down: Math.atan2(y - middle, away) + Math.atan(up * half) };
 }
+/** All nine cats, over the conductor's head and over the paper cave. */
+export const choirView = (screen) => panelView(screen, { wide: CHOIR.apart + 1.5 });

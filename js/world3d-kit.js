@@ -43,6 +43,13 @@ function template(shape) {
   return TEMPLATES[kind];
 }
 
+/** Puts pieces around a spot that is turned by `yaw`. */
+export const around = (list, spot) => {
+  const c = Math.cos(spot.yaw || 0);
+  const s = Math.sin(spot.yaw || 0);
+  return (shape, x, y, z, sx, sy, sz, color, turn = 0) => list.push([shape, spot.x + x * c + z * s, y, spot.z - x * s + z * c, sx, sy, sz, color, (spot.yaw || 0) + turn]);
+};
+
 const _m = new THREE.Matrix4();
 const _rot = new THREE.Matrix4();
 const _pre = new THREE.Matrix4();

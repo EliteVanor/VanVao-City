@@ -8,7 +8,7 @@ import { nextFocus } from './gamepad-logic.js?v=110';
 import { partPicture } from './kitchen-icons.js?v=110';
 import {
   DROP, KITCHEN_STARS, PARTS, PLACES, POUR, SHIFT, TOOLS, cleanKitchen, kitchenStars, menuOf, orderFor, packKitchen, packShift,
-  placeById, placeOf, planDrops, pourMark, pourZone, settleDrop, settleShift, shiftStars, startShift, stepOrder, stepShift, wishText,
+  placeById, placeOf, planDrops, pourMark, pourZone, settleDrop, settleShift, shiftStars, starsAt, startShift, stepOrder, stepShift, wishText,
 } from './world3d-kitchen-logic.js?v=110';
 
 const KEY = 'w3d-kitchen';
@@ -70,11 +70,14 @@ export class Kitchen {
   /** Is there a kitchen in this building? */
   at(buildingId) { return Boolean(placeOf(buildingId)); }
 
-  show(buildingId) {
-    const place = placeOf(buildingId);
+  show(buildingId) { return this.openAt(placeOf(buildingId)); }
+
+  /** V_112: also a festival's kitchen, which stands in the street. `best`: { get, set } its stars. */
+  openAt(place, best = null) {
     if (!place || this.open || !this.box || this.w._deadLock()) return false;
     if ((this.w.wanted?.stars || 0) > 0) { this.w.cb.onToast?.('🚨 Cảnh sát đang tìm bạn, chủ quán không dám cho vào bếp!'); audio.play('bonk'); return false; }
     this.place = place;
+    this.best = best || { get: () => this.save.stars.get(place.id), set: (n) => { this.save.stars.set(place.id, n); this._save(); this.w.note('cookStars', this.stars); } };
     this.stood = { x: this.w.player.x, z: this.w.player.z };
     this.open = true;
     this.w.keys?.clear?.();
@@ -103,9 +106,9 @@ export class Kitchen {
 
   _menu(result) {
     const { place, save } = this;
-    const own = save.tools.get(place.id);
+    const own = save.tools.get(place.id) || [];
     this.box.dataset.view = 'menu';
-    $('w3d-kit-title').textContent = `${place.icon} ${place.name} ${starText(save.stars.get(place.id))}`;
+    $('w3d-kit-title').textContent = `${place.icon} ${place.name} ${starText(this.best.get())}`;
     $('w3d-kit-score').textContent = `💵 ${this.w.cash}`;
     const list = el('ul', 'kit-dishes');
     list.append(...menuOf(place.id, this._hasFish()).map((d) => {
@@ -118,10 +121,11 @@ export class Kitchen {
     }));
     const btn = (key, cls, text) => { const b = el('button', cls, text); b.type = 'button'; b.dataset.menu = key; return b; };
     const go = el('div', 'kit-go');
-    go.append(btn('shift', 'btn primary-btn', '🍳 Vào ca 3 phút'), btn('drops', 'btn', this.drops ? '🛵 Bỏ chuyến giao' : '🛵 Giao 3 món'));
+    go.append(btn('shift', 'btn primary-btn', place.go || '🍳 Vào ca 3 phút'));
+    if (!place.feast) go.append(btn('drops', 'btn', this.drops ? '🛵 Bỏ chuyến giao' : '🛵 Giao 3 món'));
     if (this._friendHere()) go.prepend(btn('help', 'btn primary-btn', `🤝 Phụ bếp cho ${this.w.remotePlayers.get(this.friend.id)?.name || 'bạn chơi'}`));
     const tools = el('div', 'kit-tools');
-    tools.append(...TOOLS.map((t) => {
+    if (!place.feast) tools.append(...TOOLS.map((t) => {
       const b = btn(`tool-${t.id}`, 'btn kit-tool', '');
       const has = own.includes(t.id);
       b.append(el('strong', '', `${t.icon} ${t.name}`), el('span', '', t.text), el('em', '', has ? '✅ Đã có' : `💵 ${t.price}`));
@@ -129,7 +133,7 @@ export class Kitchen {
       return b;
     }));
     $('w3d-kit-menu').replaceChildren(
-      Object.assign(el('p', 'kit-result', result || 'Khách gọi món gì thì bấm đúng thứ tự trong hình. Bước cuối: bấm khi vạch vào vùng xanh.'), { id: 'w3d-kit-result' }),
+      Object.assign(el('p', 'kit-result', result || place.help || 'Khách gọi món gì thì bấm đúng thứ tự trong hình. Bước cuối: bấm khi vạch vào vùng xanh.'), { id: 'w3d-kit-result' }),
       go, list, tools,
     );
     $('w3d-kit-menu').querySelector('button')?.focus({ preventScroll: true });
@@ -166,7 +170,7 @@ export class Kitchen {
   // ---------- a shift ----------
   start() {
     if (!this.open || this.run) return false;
-    this._begin(startShift(this.place.id, { tools: this.save.tools.get(this.place.id), fish: this._hasFish() }), null);
+    this._begin(startShift(this.place.id, { tools: this.save.tools.get(this.place.id) || [], fish: this._hasFish() }), null);
     this._sync();
     return true;
   }
@@ -253,6 +257,7 @@ export class Kitchen {
     w.buzz('step');
     w.note('cooked');
     w.stories.tell('cook', this.place.id); // V_104
+    if (this.place.feast) w.tet.wrapped(); // V_112
     if (out.perfect) w.note('pours');
     this._say(`${out.order.guest} ${out.perfect ? 'Chuẩn vị!' : out.order.wrong ? 'Cũng được nha!' : 'Ngon!'} +${out.points}`, out.perfect ? 'good' : '');
   }
@@ -270,8 +275,8 @@ export class Kitchen {
     if (!run) return;
     const active = this._active();
     $('w3d-kit-title').textContent = this.place.icon;
-    const stars = shiftStars(run.points);
-    const goal = SHIFT.stars[stars];
+    const stars = shiftStars(run.points, run.place);
+    const goal = starsAt(run.place)[stars];
     $('w3d-kit-score').textContent = `${starText(stars)} ${run.points}${goal ? `/${goal}` : ''}`;
     $('w3d-kit-rail').replaceChildren(...run.orders.map((o) => {
       const d = menuOf(run.place, true).find((x) => x.id === o.dish);
@@ -384,22 +389,19 @@ export class Kitchen {
     this.run = null;
     this.chef = null;
     this.mates.clear();
-    const best = this.save.stars.get(place.id);
-    const res = settleShift(run.points, best);
+    const res = settleShift(run.points, this.best.get(), place.id);
     this.pressAt = performance.now(); // a hand still cooking buys nothing
     if (res.cash) this._pay(res.cash);
     if (res.gained) {
-      this.save.stars.set(place.id, res.stars);
-      this._save();
-      w.note('cookStars', this.stars);
+      this.best.set(res.stars);
       w.fireConfetti({ x: w.player.x, y: (w.player.y || 0) + 2, z: w.player.z }, false, w.activeDoorBuilding ? w.interiorGroup : null);
     }
     if (run.served) w.note('work');
     audio.play(res.stars ? 'taskDone' : 'pickup');
-    const goal = SHIFT.stars[res.stars];
+    const goal = starsAt(place.id)[res.stars];
     this._menu(run.served
-      ? `${starText(res.stars)} ${run.served} món, ${run.points} điểm. +💵 ${res.cash}${goal ? ` • ${goal} điểm là thêm một sao` : ' • Bếp trưởng!'}`
-      : 'Chưa ra món nào. Vào ca lại nha!');
+      ? `${starText(res.stars)} ${run.served} món, ${run.points} điểm. +💵 ${res.cash}${goal ? ` • ${goal} điểm là thêm một sao` : place.feast ? ' • Khéo hết sức!' : ' • Bếp trưởng!'}`
+      : place.feast ? 'Chưa xong cái nào. Gói lại nha!' : 'Chưa ra món nào. Vào ca lại nha!');
     w._emitHud();
   }
 

@@ -76,7 +76,7 @@ export class StreetPeople {
       time: getTimeOfDayPalette(w.timePhase).mode,
       district: getDistrictAt(at.x, at.z)?.id || null,
       inCar: Boolean(w.inCar),
-      festival: w.festival.on?.id || null,
+      festival: w.festival.on?.id || w.tet.on?.id || null,
     };
   }
 

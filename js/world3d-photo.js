@@ -207,7 +207,9 @@ export class PhotoStudio {
     if (this.crowd.length) w.note('crowdPics');
     if (this.timed) w.note('timerPics');
     this.timed = false;
-    if (this._friendInPicture()) w.note('friendPics');
+    const friend = this._friendInPicture();
+    if (friend) w.note('friendPics');
+    if (friend || this.crowd.length) w.tet.photo(); // V_112
   }
 
   _friendInPicture() {

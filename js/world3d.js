@@ -100,6 +100,7 @@ import { PAINTS } from './world3d-garage-logic.js?v=110';
 import { Karaoke } from './world3d-karaoke.js?v=110';
 import { Kitchen } from './world3d-kitchen.js?v=110';
 import { Festival } from './world3d-festival.js?v=110';
+import { Tet } from './world3d-tet.js?v=110';
 import { Rescue } from './world3d-rescue.js?v=110';
 import { RESCUE } from './world3d-rescue-logic.js?v=110';
 import { FairRange } from './world3d-range.js?v=110';
@@ -658,6 +659,7 @@ onePass(THREE.Material); // V_94
     for (const sc of this.streetLife?.plan?.scooters || []) this._propItems.push({ kind: 'scooter', x: sc.x, z: sc.z });
     for (const c of this.streetLife?.plan?.cafes || []) this._propItems.push({ kind: 'cafe', x: c.x, z: c.z });
     this.festival = new Festival(this); // V_96: its tree and stalls are props you walk into while it is on
+    this.tet = new Tet(this); // V_112
     this.range = new FairRange(this); // V_101
     this.neighbours = new Neighbours(this); // V_102
     this.stories = new Stories(this, this._life.signal); // V_104
@@ -895,7 +897,7 @@ onePass(THREE.Material); // V_94
       ...this.npcs.map((n) => n.mesh?.root),
       ...(this.shopWorkers || []).map((w) => w.mesh?.root || w.root),
       this.taskVisualGroup, this.challenges?.root, this.roads?.root, this.boards?.mesh, this.streetEventGroup, this.ferris?.group, this.rollerCoaster,
-      this.observatory, this.cruiseShip, this._vietnamAnimGroup, this._regionsSys?.animatedGroup, this.night?.root, this.storm?.mesh, this.bus?.root, this.animals?.root, this.festival?.root, this.range?.root, this.neighbours?.root, this.stories?.root, this.soccerBallMesh, this.parachuteMesh,
+      this.observatory, this.cruiseShip, this._vietnamAnimGroup, this._regionsSys?.animatedGroup, this.night?.root, this.storm?.mesh, this.bus?.root, this.animals?.root, this.festival?.root, this.tet?.root, this.tet?.peach.root, this.range?.root, this.neighbours?.root, this.stories?.root, this.soccerBallMesh, this.parachuteMesh,
       ...(this.buildingLodItems || []).map((it) => it.detailGroup),
       ...(this._vistaRoots || []), ...(this.clouds || []), this.ocean, this.shoreFoam,
     ].filter(Boolean));
@@ -1012,6 +1014,7 @@ onePass(THREE.Material); // V_94
       },
       onToy: (pkt) => this._handleRemoteToy(pkt),
       onKitchen: (id, m) => this.kitchen?.hear(id, m), // V_91
+      onTet: (id, m) => this.tet?.hear(id, m), // V_112
       onParty: (id, m) => this.party?.hear(id, m), // V_98
       onFx: (fx, name) => this.combat?.remoteFx(fx, name),
       // V_56: vehicle sync (see world3d-carsync-logic.js).
@@ -3823,7 +3826,7 @@ onePass(THREE.Material); // V_94
         return;
       }
       if (this.range.act()) return; // V_101
-      if (this.festival.act()) return; // V_96: a word with Santa
+      if (this.festival.act() || this.tet.act()) return; // V_96: a word with Santa. V_112: the lion, the cakes, the word master
       if (this.nearVendor()) {
         this.cb.onOpenShop?.(this.vendorInteraction());
         return;
@@ -4092,7 +4095,7 @@ onePass(THREE.Material); // V_94
     this.comfort = cleanSettings({ ...this.comfort, ...patch });
     saveJSON('comfort', this.comfort);
     if (patch && 'quality' in patch) this.view.setQuality();
-    if (patch && 'festival' in patch) this.festival.refresh();
+    if (patch && 'festival' in patch) { this.festival.refresh(); this.tet.refresh(); }
     if (this.comfort.calm && this.wanted.stars) this.wanted = { stars: 0, timer: 0 };
     this._emitHud();
     return this.comfort;
@@ -5242,6 +5245,7 @@ onePass(THREE.Material); // V_94
     const rp = this.remotePlayers.get(id);
     if (!rp) return;
     this.kitchen?.gone(id);
+    this.tet?.gone(id); // V_112
     if (rp.inCarId) {
       const car = this.cars.find((c) => c.id === rp.inCarId);
       if (car) {
@@ -5607,6 +5611,7 @@ onePass(THREE.Material); // V_94
     this.karaoke.step(dt);
     this.kitchen.step(dt);
     this.festival.step(dt);
+    this.tet.step(dt); // V_112
     this.range.step(dt); // V_101
     this.neighbours.step(dt);
     this.stories.step(dt);
@@ -6880,7 +6885,7 @@ onePass(THREE.Material); // V_94
   }
 
   _syncFareChip() {
-    const text = this.party.chip || (this.fare && this.inCar ? fareChipText(this.fare) : this.rescue.chip || this.bus.chip || this.kitchen.chip || this.festival.chip || this.range.chip || this.neighbours.chip || this.stories.chip);
+    const text = this.party.chip || (this.fare && this.inCar ? fareChipText(this.fare) : this.rescue.chip || this.bus.chip || this.kitchen.chip || this.festival.chip || this.tet.chip || this.range.chip || this.neighbours.chip || this.stories.chip);
     if (text === this._fareText) return;
     this._fareText = text;
     this.cb.onFare?.(text);
@@ -8048,6 +8053,7 @@ onePass(THREE.Material); // V_94
     }
 
     this.festival.frame(this.camera, dt); // V_99
+    this.tet.frame(this.camera, dt); // V_112
     this.range.frame(this.camera);
     this._stepViewFade();
     this._stepLuckyCats(dt);
@@ -8262,7 +8268,7 @@ onePass(THREE.Material); // V_94
       nearCar: nearCar ? nearCar.name : null,
       bus: this.bus.hud(),
       buffalo: this.animals.hud(),
-      festival: this.festival.hud(), // V_96
+      festival: this.festival.hud() || this.tet.hud(), // V_96, V_112
       range: this.range.hud(), // V_101
       neighbour: this.neighbours.hud(), // V_102
       story: this.stories.hud(), // V_104
@@ -8736,7 +8742,7 @@ onePass(THREE.Material); // V_94
       }
     }
     // V_96: the festival's square, and the presents that still wait on a roof.
-    const fair = !radar && this.festival.marks();
+    const fair = !radar && (this.festival.marks() || this.tet.marks());
     if (fair) {
       g.font = '10px sans-serif';
       for (const q of fair.gifts) g.fillText('🎁', mx(q.x), mz(q.z));

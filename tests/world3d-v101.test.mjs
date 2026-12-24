@@ -129,7 +129,7 @@ test('the touch action button never shows without something to do', () => {
   const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
   assert.equal(main.split('actBtn.hidden = false').length - 1, 1, 'only showAct shows it');
   assert.ok(main.includes('const showAct = (run) => { actBtn.hidden = false; actRun = run; };'));
-  for (const what of ['range', 'festival', 'animals']) assert.ok(main.includes(`showAct(() => world3d.${what}.act())`), what);
+  for (const what of ['range', 'festival', 'tet', 'animals']) assert.ok(main.includes(`showAct(() => world3d.${what}.act())`), what);
   assert.ok(main.includes('onContextAction: () => { if (world3d) actRun?.(); }'));
 });
 

@@ -6,6 +6,8 @@ import { earnCash } from './world3d-logic.js?v=110';
 import { loadJSON, saveJSON } from './storage.js?v=110';
 import * as audio from './audio.js?v=110';
 
+/** What the city book counts for each set: a finished song, the stars. */
+const BOOK = { karaoke: ['songs', 'songStars'], choir: ['carols', 'carolStars'], lan: ['tetDances', 'tetStars'] };
 const INK = '#26221f';
 const COLOR = ['#5db7ff', '#ffd23f', '#ff7a8a'];
 const KEYS = new Map([['a', 0], ['arrowleft', 0], ['s', 1], ['arrowdown', 1], ['arrowup', 1], [' ', 1], ['d', 2], ['arrowright', 2]]);
@@ -19,7 +21,7 @@ export class Karaoke {
     this.save = cleanKaraoke(loadJSON('w3d-karaoke', null));
     this.open = false;
     this.set = 'karaoke';
-    this.onSing = null; // told about every tap: (lane, sung in time?), and ('end', stars) after a song
+    this.onSing = null; // told about ('start', { id, level }), every tap (lane, sung in time?), and ('end', stars) after a song
     this.run = null;   // the song being sung
     this.sound = null; // its clock and voice
     this.flash = [0, 0, 0];
@@ -118,6 +120,7 @@ export class Karaoke {
     this.sound = audio.startKaraoke(id, KARAOKE.passes, KARAOKE.lead);
     this._score();
     document.activeElement?.blur?.();
+    this.onSing?.('start', { id, level });
     return true;
   }
 
@@ -195,10 +198,10 @@ export class Karaoke {
       w.cash = earnCash(w.cash, res.cash);
       saveJSON('w3d-cash', w.cash);
     }
-    const choir = this.set === 'choir';
-    if (res.stars) { if (choir) w.note('carols'); else w.note('songs'); }
+    const [done, stars] = BOOK[this.set];
+    if (res.stars) w.note(done);
     if (res.gained) {
-      if (choir) w.note('carolStars', this.starTotal); else w.note('songStars', this.starTotal);
+      w.note(stars, this.starTotal);
       w.fireConfetti({ x: w.player.x, y: 2, z: w.player.z }, false, ...(w.activeDoorBuilding ? [w.interiorGroup] : []));
     }
     this.onSing?.('end', res.stars);

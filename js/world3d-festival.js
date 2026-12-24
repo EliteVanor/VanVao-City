@@ -9,15 +9,14 @@ import {
 } from './world3d-festival-logic.js?v=110';
 import { CHOIR, choirPose, choirView } from './world3d-choir-logic.js?v=110';
 import { FESTIVAL_BUILDERS, choirPieces, giftPieces, hatPieces } from './world3d-festival-build.js?v=110';
-import { BUILDINGS, ROOF_PLATFORMS, earnCash } from './world3d-logic.js?v=110';
+import { BUILDINGS, ROOF_PLATFORMS } from './world3d-logic.js?v=110';
 import { NPC_JOBS } from './world3d-city-logic.js?v=110';
-import { INK_LINE_MAT, getKitMat, getSignMat } from './world3d-art.js?v=110';
+import { getSignMat } from './world3d-art.js?v=110';
+import { PanelView, Stage, lightPool } from './world3d-stage.js?v=110';
 import { freezeStatic } from './world3d-batch.js?v=110';
-import { mergePieces, mergeWork } from './world3d-kit.js?v=110';
+import { mergePieces } from './world3d-kit.js?v=110';
 
 const KEY = 'w3d-noel';
-const BUILD_MS = 3;      // building takes this much of a frame at most
-const LEAVE_M = 15;      // hidden this much farther out than shown, so it does not blink at the edge
 const GIFT_SEE_M = 170;
 const GIFT_TURN_M = 60;  // the one present near you turns
 const HATS = 24;
@@ -28,43 +27,16 @@ const BARE = new Set(Object.entries(NPC_JOBS).filter(([, j]) => j.hatShape === '
 const M = new THREE.Matrix4();
 const Q = new THREE.Quaternion();
 const UP = new THREE.Vector3(0, 1, 0);
-const SIDE = new THREE.Vector3(1, 0, 0);
 const AT = new THREE.Vector3();
 const ONE = new THREE.Vector3(1, 1, 1);
 const GONE = new THREE.Matrix4().makeScale(0, 0, 0);
 const WHITE = new THREE.Color('#ffffff');
 
-/** Warm light on the ground: one see-through sheet, no real lamp (as in the night market). */
-function lightPool(spots) {
-  const [x0, x1, z0, z1] = [124, 156, 394, 432];
-  const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 152;
-  const g = c.getContext('2d');
-  for (const [x, z, m] of spots) {
-    const [px, py, r] = [(x - x0) * 4, (z - z0) * 4, m * 4];
-    const glow = g.createRadialGradient(px, py, 2, px, py, r);
-    glow.addColorStop(0, 'rgba(255, 176, 84, 0.42)');
-    glow.addColorStop(1, 'rgba(255, 140, 60, 0)');
-    g.fillStyle = glow;
-    g.fillRect(0, 0, c.width, c.height);
-  }
-  const map = new THREE.CanvasTexture(c);
-  map.colorSpace = THREE.SRGBColorSpace;
-  const pool = new THREE.Mesh(
-    new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
-  );
-  pool.position.set((x0 + x1) / 2, 0.24, (z0 + z1) / 2);
-  return pool;
-}
-
 const giftMat = () => new THREE.MeshBasicMaterial({ vertexColors: true });
 
-export class Festival {
+export class Festival extends Stage {
   constructor(world) {
-    this.w = world;
-    this.on = null;
+    super(world, 'festival', NOEL_SOLIDS);
     this.checkIn = 0;
     this.save = cleanNoel(loadJSON(KEY, null), seasonOf(new Date()));
     this.gifts = placeGifts(ROOF_PLATFORMS);
@@ -75,19 +47,15 @@ export class Festival {
     this.playS = 0;
     this.conducting = false;
     this.sang = [0, 1, 2].map(() => ({ at: -Infinity, stray: false }));
-    this.root = new THREE.Group(); // empty until the player comes near
-    this.root.name = 'festival';
-    this.root.visible = false;
-    this.solids = NOEL_SOLIDS.map((s) => ({ kind: 'stall', ...s, down: true })); // `down`: you walk through
-    world._propItems.push(...this.solids);
-    world.exteriorGroup.add(this.root);
+    this.panelView = new PanelView(world, { x: CHOIR.x, z: CHOIR.z, view: choirView });
   }
 
   // ---------- on and off ----------
   /** Asked once a second, and at once after a change in MeoOS. */
   refresh() {
     this.checkIn = 1;
-    const on = festivalOn(new Date(), this.w.comfort.festival);
+    const now = festivalOn(new Date(), this.w.comfort.festival);
+    const on = now?.id === 'noel' ? now : null;
     if (on === this.on) return;
     this.on = on;
     if (!on) { this.stopRun(); this.show = null; if (this.conducting) this.w.karaoke.close(); this._clear(); }
@@ -96,20 +64,9 @@ export class Festival {
 
   _keep() { saveJSON(KEY, packNoel(this.save)); }
 
-  _clear() {
-    this.work = null;
-    for (const o of [...this.root.children]) {
-      this.root.remove(o);
-      o.geometry.dispose();
-      if (o === this.pool) o.material.map.dispose();
-      for (const ink of o.children) ink.geometry.dispose();
-      if (!o.material.userData.shared && o.material !== INK_LINE_MAT) o.material.dispose();
-      o.dispose?.();
-    }
-    this.root.visible = false;
-    this.built = false;
-    this.lights = this.pool = this.snow = this.hats = this.giftMesh = this.choir = null;
-    for (const s of this.solids) s.down = true;
+  _zero() {
+    super._zero();
+    this.snow = this.hats = this.giftMesh = this.choir = null;
   }
 
   /** The presents alone, for a roof far from the square. */
@@ -128,29 +85,9 @@ export class Festival {
     this.giftMesh.instanceMatrix.needsUpdate = true;
   }
 
-  /** The square, a little every frame. Everything goes in hidden and shows at once. */
-  * _buildSquare() {
+  * _build() {
     const look = FESTIVAL_BUILDERS.get(this.on.props);
-    const { solid, lit, glow } = look.pieces();
-    yield;
-    const parts = [];
-    for (const [list, mat] of [[solid, getKitMat()], [lit, new THREE.MeshBasicMaterial({ vertexColors: true })]]) {
-      const { geometry, edges } = yield* mergeWork(list, { outlines: true, minOutline: this.w._isMobile ? 0.6 : 0.4 });
-      const body = new THREE.Mesh(geometry, mat);
-      body.castShadow = body.receiveShadow = list === solid;
-      const ink = new THREE.LineSegments(edges, INK_LINE_MAT);
-      ink.userData.ink = true;
-      parts.push(body, ink);
-      yield;
-    }
-    this.lights = [];
-    for (const list of glow) {
-      yield;
-      const mesh = new THREE.Mesh((yield* mergeWork(list, { outlines: false })).geometry, new THREE.MeshBasicMaterial({ vertexColors: true }));
-      this.lights.push(mesh);
-      parts.push(mesh);
-    }
-    yield;
+    const parts = yield* this._meshes(look.pieces());
     this.choir = [];
     for (let i = 0; i < 3; i++) {
       this.choir.push(yield* this._makeGroup(i));
@@ -159,7 +96,7 @@ export class Festival {
     parts.push(...this.choir);
     const sign = new THREE.Mesh(new THREE.BoxGeometry(8.4, 1.15, 0.14), getSignMat('🎄 GIÁNG SINH AN LÀNH', '#b3121f', '#fff3c4'));
     sign.position.set(NOEL.gate.x, 6.9, NOEL.gate.z);
-    this.pool = lightPool(look.pools);
+    this.pool = lightPool([124, 156, 394, 432], look.pools);
     parts.push(sign, this.pool, this._makeSnow(), this._makeHats());
     for (const p of parts) p.visible = false;
     this.root.add(...parts);
@@ -167,19 +104,11 @@ export class Festival {
     for (const g of this.choir) g.matrixAutoUpdate = true;
     this.square = parts.slice(0, -3).filter((p) => !this.choir.includes(p));
     yield;
-    this.built = true;
-    for (const s of this.solids) s.down = false;
   }
 
   /** V_99: three cats that sing one lane of the notes. */
   * _makeGroup(i) {
-    const { geometry, edges } = yield* mergeWork(choirPieces(i), { outlines: true, minOutline: this.w._isMobile ? 0.5 : 0.3 });
-    const g = new THREE.Mesh(geometry, getKitMat());
-    g.name = 'festival-choir';
-    g.castShadow = g.receiveShadow = true;
-    const ink = new THREE.LineSegments(edges, INK_LINE_MAT);
-    ink.userData.ink = true;
-    g.add(ink);
+    const g = yield* this._mover(choirPieces(i), 'festival-choir');
     g.position.set(CHOIR.x + (i - 1) * CHOIR.apart, 0, CHOIR.z);
     g.rotation.y = (1 - i) * 0.24; // the sides look at the conductor
     return g;
@@ -224,34 +153,18 @@ export class Festival {
     const { area } = this.on;
     const at = w.getWorldAnchorPos();
     const far = Math.hypot(at.x - area.x, at.z - area.z);
-    const near = far < area.seeM + (this.near ? LEAVE_M : 0);
-    this.near = near;
-    if (near && !this.built && !this.work) this.work = this._buildSquare();
-    if (this.work) this._go();
-    const show = near && this.built;
-    if (this.built && this.square[0].visible !== show) for (const o of this.square) o.visible = show;
+    const show = this._come(area, far);
     this._gifts(at, dt);
     if (this.built) this._lively(dt, at, far, show);
     this.root.visible = show || Boolean(this.giftMesh?.visible);
-    this._midnight(dt, near);
+    this._midnight(dt, this.near);
     if (this.run) this._stepRun(dt);
     this._tell(dt);
   }
 
-  _go() {
-    const end = performance.now() + BUILD_MS;
-    do { if (this.work.next().done) { this.work = null; return; } } while (performance.now() < end);
-  }
-
   _lively(dt, at, far, show) {
     const w = this.w;
-    if (show && !w._reducedMotion) {
-      const k = 0.5 + 0.5 * Math.sin(w.elapsed * 2.4);
-      this.lights[0].material.color.setScalar(0.62 + 0.38 * k);
-      this.lights[1].material.color.setScalar(1 - 0.38 * k);
-    }
-    this.pool.material.opacity = w.nightFactor; // by day the sun wins
-    this.pool.visible = show && w.nightFactor > 0.05;
+    this._shine(show);
     this.snow.visible = show && far < NOEL.snowM;
     if (this.snow.visible) this._snowfall(dt, at);
     this._wearHats(show);
@@ -273,29 +186,14 @@ export class Festival {
   }
 
   /** After the camera's own step: while conducting it glides to where the cats show above the panel, and back afterwards. */
-  frame(cam, dt) {
-    const { w } = this;
-    const to = this.conducting ? 1 : 0;
-    if (!to && !this.viewK) return;
-    this.viewK = w._reducedMotion || !to ? to : Math.min(1, (this.viewK || 0) + dt * 2.5);
-    if (!this.viewK) return;
-    const screen = window.innerWidth * 1e5 + window.innerHeight * 2 + (w.karaoke.run ? 1 : 0); // the panel is taller while they sing
-    if (screen !== this.viewFor) {
-      this.viewFor = screen;
-      this.view = choirView({ aspect: cam.aspect, fov: w.baseFov, free: w.karaoke.box.getBoundingClientRect().top / window.innerHeight });
-    }
-    const { z, y, down } = this.view;
-    const k = this.viewK * this.viewK * (3 - 2 * this.viewK);
-    cam.position.lerp(AT.set(CHOIR.x, y, z), k);
-    cam.quaternion.slerp(Q.setFromAxisAngle(SIDE, -down), k);
-  }
+  frame(cam, dt) { this.panelView.frame(cam, dt, this.conducting); }
 
   _conduct() {
     const { w } = this;
     const hop = (i, stray, wait = 0) => { this.sang[i] = { at: w.elapsed + wait, stray }; };
     const heard = (lane, good) => {
-      if (lane !== 'end') hop(lane, !good);
-      else if (good) for (let i = 0; i < 3; i++) hop(i, false, i * 0.15); // one after another, like a wave
+      if (typeof lane === 'number') hop(lane, !good);
+      else if (lane === 'end' && good) for (let i = 0; i < 3; i++) hop(i, false, i * 0.15); // one after another, like a wave
     };
     if (!w.karaoke.show('choir', heard)) return;
     this.conducting = true;
@@ -387,8 +285,6 @@ export class Festival {
     w._emitHud();
   }
 
-  _pay(cash) { const { w } = this; w.cash = earnCash(w.cash, cash); saveJSON('w3d-cash', w.cash); }
-
   _giveHat() {
     if (this.save.hat) return false;
     this.save.hat = true;
@@ -420,14 +316,6 @@ export class Festival {
   }
 
   // ---------- Santa ----------
-  _near(spot, m) { const p = this.w.player; return (p.y || 0) < 1.5 && Math.hypot(p.x - spot.x, p.z - spot.z) < m; }
-
-  /** Is the player next to this spot, on foot and free? */
-  _at(spot) {
-    const { w } = this;
-    return Boolean(this.on && this.built && !w.inCar && !w.ridingCar && !w.ridingPeerId && !w.activeDoorBuilding && !w.activeRide && !w.player.parachute && this._near(spot, spot.reach));
-  }
-
   hud() { return this._at(NOEL.santa) ? 'santa' : this._at(CHOIR.stand) ? 'choir' : null; }
 
   /** F next to Santa: the first time he gives you a hat, then his jobs open in the phone. F in front of the choir: conduct. */

@@ -47,10 +47,11 @@ test('V_110: the same theme for everyone, no repeat before the list is through, 
   const noel = [week(2026, 12, 17), week(2026, 12, 24)].map((w) => T.themeOf(w).id);
   assert.notEqual(noel[0], noel[1]);
   const rest = T.THEMES.filter((t) => !t.season).length;
-  const first = week(2027, 1, 11);
+  assert.equal(T.themeOf(week(2027, 2, 6)).season, 'tet');
+  const first = week(2027, 3, 1);
   const ids = Array.from({ length: rest }, (_, i) => T.themeOf(first + i));
   assert.equal(new Set(ids.map((t) => t.id)).size, rest);
-  assert.ok(ids.every((t) => !t.season), 'no Noel in spring');
+  assert.ok(ids.every((t) => !t.season), 'no Noel and no Tết in March');
   for (let i = 0; i < 60; i++) {
     assert.ok(T.themeOf(first + i), `week ${i}`);
     assert.equal(weekNumber(T.thursdayOf(first + i)), first + i, 'the Thursday is in its week');
