@@ -254,8 +254,10 @@ export function createPhotoUi({ $, getWorld, toast, onPost, onAlbum, beforeOpen,
   function key(k) {
     if (!open) return false;
     const p = studio();
-    if (k === ' ' || k === 'enter') snap();
-    else if (k === 'v') toggleClip();
+    if (k === ' ' || k === 'enter') {
+      if (document.activeElement?.matches('button:focus-visible')) return false; // somebody walks the buttons with Tab: it presses that one
+      snap();
+    } else if (k === 'v') toggleClip();
     else if (/^[1-8]$/.test(k)) { const o = p.poses[k - 1]; p.setPose(p.pose === o.id ? null : o.id); draw(); } else if (k === 'c') callCrowd();
     else return false;
     return true;
