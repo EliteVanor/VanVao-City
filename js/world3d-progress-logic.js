@@ -28,6 +28,8 @@ export const STATS = new Map(Object.entries({
   parties: sum, partyWins: sum, partyKinds: set,
   // V_102: the neighbours
   favours: sum, hearts: max,
+  // V_107: the camera studio
+  poses: set, frames: set, crowdPics: sum, friendPics: sum, timerPics: sum, clips: sum,
   // V_104: the stories
   stories: max, endings: max,
   // V_101: the fair
@@ -114,6 +116,12 @@ export const GOALS = [
   { id: 'fireworks', group: 'fun', icon: '🎆', name: 'Pháo hoa', stat: 'fireworks', steps: [1, 15], cash: [50, 150] },
   { id: 'photos', group: 'fun', icon: '📸', name: 'Sống ảo', stat: 'photos', steps: [1, 15, 60], cash: [50, 150, 400] },
   { id: 'album', group: 'fun', icon: '🖼️', name: 'Đầy cuốn album', stat: 'album', steps: [5, 12, 26], cash: [200, 500, 1500], title: 'Phó Nháy Mèowami' },
+  { id: 'poses', group: 'fun', icon: '🕺', name: 'Đủ tám dáng', stat: 'poses', steps: [1, 4, 8], cash: [50, 100, 300], title: 'Người Mẫu Vỉa Hè' },
+  { id: 'photo-frames', group: 'fun', icon: '🎴', name: 'Đóng khung', stat: 'frames', steps: [1, 5], cash: [50, 250] },
+  { id: 'crowd-pics', group: 'fun', icon: '🙋', name: 'Chụp cả xóm', stat: 'crowdPics', steps: [1, 12], cash: [50, 300] },
+  { id: 'friend-pics', group: 'fun', icon: '🫶', name: 'Ảnh chung với bạn', stat: 'friendPics', steps: [1, 8], cash: [100, 300] },
+  { id: 'timer-pics', group: 'fun', icon: '⏱️', name: 'Hẹn giờ', stat: 'timerPics', steps: [1, 8], cash: [50, 150] },
+  { id: 'clips', group: 'fun', icon: '🎬', name: 'Đạo diễn mười giây', stat: 'clips', steps: [1, 10], cash: [50, 300], title: 'Đạo Diễn Mèowami' },
   { id: 'weeks', group: 'fun', icon: '🗓️', name: 'Trọn ba việc trong tuần', stat: 'weeks', steps: [1, 4, 12], cash: [100, 400, 1500], title: 'Tuần Nào Cũng Xong' },
   { id: 'cook', group: 'work', icon: '🍳', name: 'Ra món!', stat: 'cooked', steps: [10, 100, 500], cash: [50, 300, 1000], title: 'Đầu Bếp Phố' },
   { id: 'cook-stars', group: 'work', icon: '⭐', name: 'Ba bếp ba sao', stat: 'cookStars', steps: [1, 5, 9], cash: [50, 250, 1000], title: 'Bếp Trưởng' },

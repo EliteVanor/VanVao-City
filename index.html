@@ -17,9 +17,9 @@
   <meta property="og:image" content="https://vanvaocity.elitevanor.workers.dev/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=106">
+  <link rel="stylesheet" href="css/style.css?v=107">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=106"></script>
+  <script type="module" src="js/main.js?v=107"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -307,9 +307,10 @@
       </div>
     </div>
 
-    <!-- MeoGram Photo Mode Viewfinder Overlay -->
-    <div id="w3d-photo-ui" class="w3d-photo-ui" hidden aria-label="Chế độ chụp ảnh MeoGram">
-      <div class="w3d-photo-frame" aria-hidden="true">
+    <!-- V_107: the camera studio (js/photo-ui.js) -->
+    <div id="w3d-photo-ui" class="w3d-photo-ui" hidden role="region" aria-label="Phòng chụp ảnh MeoGram">
+      <div id="w3d-photo-frame" class="w3d-photo-frame" aria-hidden="true">
+        <canvas id="w3d-photo-over" class="w3d-photo-over"></canvas>
         <span class="w3d-vf-corner tl"></span>
         <span class="w3d-vf-corner tr"></span>
         <span class="w3d-vf-corner bl"></span>
@@ -317,27 +318,60 @@
         <span class="w3d-vf-reticle"></span>
         <div class="w3d-vf-tag" id="w3d-vf-tag">📸 MeoGram</div>
       </div>
+      <div id="w3d-photo-count" class="w3d-photo-count" role="status" hidden></div>
       <div id="w3d-polaroid" class="w3d-polaroid" hidden role="region" aria-label="Ảnh vừa chụp">
         <button id="w3d-polaroid-close" class="icon-btn small-icon w3d-polaroid-close" type="button" aria-label="Đóng ảnh xem trước">✖️</button>
         <img id="w3d-polaroid-img" class="w3d-polaroid-img" alt="Ảnh vừa chụp tại Thành Phố Mèowami">
         <div id="w3d-polaroid-caption" class="w3d-polaroid-caption"></div>
         <div id="w3d-polaroid-meta" class="w3d-polaroid-meta"></div>
         <div class="w3d-polaroid-actions">
+          <button id="w3d-polaroid-share" class="btn primary-btn" type="button" hidden>📤 Gửi bạn bè</button>
           <button id="w3d-polaroid-save" class="btn" type="button">💾 Lưu ảnh</button>
-          <button id="w3d-polaroid-feed" class="btn primary-btn" type="button">📸 Xem MeoGram</button>
+          <button id="w3d-polaroid-feed" class="btn" type="button">📸 Xem MeoGram</button>
         </div>
       </div>
       <div class="w3d-photo-bar">
-        <div class="w3d-photo-filters" role="radiogroup" aria-label="Bộ lọc màu">
+        <div class="w3d-photo-tabs" role="group" aria-label="Chỉnh gì">
+          <button class="chip-sm" data-photo-panel="pose" type="button" aria-pressed="true">🕺 Dáng</button>
+          <button class="chip-sm" data-photo-panel="color" type="button" aria-pressed="false">🎨 Màu</button>
+          <button class="chip-sm" data-photo-panel="frame" type="button" aria-pressed="false">🖼️ Khung</button>
+          <button class="chip-sm" data-photo-panel="angle" type="button" aria-pressed="false">📐 Góc máy</button>
+        </div>
+        <div class="w3d-photo-page" data-photo-page="pose">
+          <div id="w3d-photo-poses" class="w3d-photo-row" role="group" aria-label="Dáng đứng">
+            <button id="w3d-photo-look" class="chip-sm" type="button" aria-pressed="false">👀 Nhìn ống kính</button>
+            <button id="w3d-photo-crowd" class="chip-sm" type="button" aria-pressed="false">🙋 Rủ người gần đây</button>
+          </div>
+          <p id="w3d-photo-nopose" class="w3d-photo-hint" hidden>Đứng dưới đất mới tạo dáng được</p>
+        </div>
+        <div class="w3d-photo-page w3d-photo-row w3d-photo-filters" data-photo-page="color" role="group" aria-label="Bộ lọc màu" hidden>
           <button class="chip-sm active" data-photo-filter="none" type="button" aria-pressed="true">✨ Gốc</button>
           <button class="chip-sm" data-photo-filter="sunset" type="button" aria-pressed="false">🌅 Hoàng hôn</button>
           <button class="chip-sm" data-photo-filter="neon" type="button" aria-pressed="false">🌈 Neon</button>
           <button class="chip-sm" data-photo-filter="retro" type="button" aria-pressed="false">🎞️ Cổ điển</button>
         </div>
-        <div class="w3d-photo-actions">
-          <button id="w3d-photo-snap" class="btn primary-btn w3d-photo-snap" type="button">📸 Chụp &amp; Đăng MeoGram</button>
-          <button id="w3d-photo-exit" class="btn danger w3d-photo-exit" type="button">✖️ Thoát</button>
+        <div id="w3d-photo-frames" class="w3d-photo-page w3d-photo-row" data-photo-page="frame" role="group" aria-label="Khung ảnh" hidden></div>
+        <div class="w3d-photo-page w3d-photo-sliders" data-photo-page="angle" hidden>
+          <label>🔍 Gần, xa <input id="w3d-photo-dist" type="range" min="0" max="100" step="1" value="46"></label>
+          <label>↕️ Thấp, cao <input id="w3d-photo-high" type="range" min="-14" max="50" step="1" value="0"></label>
         </div>
+        <div class="w3d-photo-actions">
+          <button id="w3d-photo-timer" class="icon-btn" type="button" aria-pressed="false" aria-label="Hẹn giờ: tắt">⏱️</button>
+          <button id="w3d-photo-shape" class="icon-btn" type="button" aria-label="Đổi ảnh ngang, dọc">🖥️</button>
+          <button id="w3d-photo-snap" class="btn primary-btn w3d-photo-snap" type="button">📸 Chụp</button>
+          <button id="w3d-photo-clip" class="btn w3d-photo-snap" type="button" aria-pressed="false" aria-label="Quay 10 giây">🎬 10s</button>
+          <button id="w3d-photo-exit" class="icon-btn w3d-photo-exit" type="button" aria-label="Thoát chế độ chụp ảnh">✖️</button>
+        </div>
+      </div>
+    </div>
+    <button id="w3d-clip-chip" class="w3d-clip-chip" type="button" hidden></button>
+    <div id="w3d-clip-card" class="w3d-polaroid w3d-clip-card" hidden role="region" aria-label="Đoạn phim vừa quay">
+      <button id="w3d-clip-close" class="icon-btn small-icon w3d-polaroid-close" type="button" aria-label="Đóng đoạn phim">✖️</button>
+      <video id="w3d-clip-video" class="w3d-polaroid-img" muted loop playsinline controls></video>
+      <div id="w3d-clip-meta" class="w3d-polaroid-meta"></div>
+      <div class="w3d-polaroid-actions">
+        <button id="w3d-clip-share" class="btn primary-btn" type="button" hidden>📤 Gửi bạn bè</button>
+        <button id="w3d-clip-save" class="btn" type="button">💾 Lưu phim</button>
       </div>
     </div>
 

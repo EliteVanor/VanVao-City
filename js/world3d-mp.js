@@ -2,16 +2,17 @@
 // Star topology: Host opens peer ID `vanngu-3d-<CODE>`, friends join via code or ?room=<CODE> link.
 // Syncs players, outfits, accessories, interiors, multi-seat vehicles, nitro/drift states, parachute and swim poses, toys, confetti, tasks, emotes, time-of-day, and shared 3-prize unlocks!
 
+import { cleanPose } from './world3d-photo-logic.js?v=107';
 import {
   normalizeRoomCode, hostRoomCode, bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName,
   remotePrizeAllowed, RATE_RULES, PVP_RATE, ALLOWED_ACCESSORIES, SYNC_BOX as BOX,
-} from './world3d-mp-logic.js?v=106';
-import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=106';
-import { cleanKitchenMsg, packShift } from './world3d-kitchen-logic.js?v=106';
-import { cleanPin } from './world3d-gps-logic.js?v=106';
-import { cleanStars, cleanWeather, cleanEvent, cleanEventDone, cleanBall, cleanPropKnock } from './world3d-worldsync-logic.js?v=106';
-import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=106';
-import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=106';
+} from './world3d-mp-logic.js?v=107';
+import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=107';
+import { cleanKitchenMsg, packShift } from './world3d-kitchen-logic.js?v=107';
+import { cleanPin } from './world3d-gps-logic.js?v=107';
+import { cleanStars, cleanWeather, cleanEvent, cleanEventDone, cleanBall, cleanPropKnock } from './world3d-worldsync-logic.js?v=107';
+import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=107';
+import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=107';
 
 const PEER_PREFIX = 'vanngu-3d-';
 const ALLOWED_TOYS = new Set(['confetti', 'balloon', 'boombox', 'skate']);
@@ -354,6 +355,7 @@ export class WorldMultiplayer {
         swimming: !hasSeat && !msg.parachute && Boolean(msg.swimming),
         // V_21: sitting on a chair or napping on a bed inside a room.
         roomPose: !hasSeat && (msg.roomPose === 'sit' || msg.roomPose === 'sleep') ? msg.roomPose : null,
+        shot: hasSeat ? null : cleanPose(msg.shot), // V_107: a pose from their photo mode
         // V_26: the weapon in hand (the receiver checks it is a real one) and whether they are down.
         wpn: !hasSeat && typeof msg.wpn === 'string' ? cleanStr(msg.wpn, 32, null) : null,
         dead: Boolean(msg.dead),

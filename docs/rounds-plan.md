@@ -68,7 +68,7 @@ Branches are `V_<next free number>-<name>`. A round that finishes early ships an
 6. **Look at it.** Screenshots on a laptop (1440×900) and before and after side by side, phone portrait (390×844), phone landscape, small Android (360×740) and PC. Open them.
 7. **Player check** (table below). Do the rows that the round touches.
 8. **Measure.** `node tools/measure.cjs <url> laptop phone`, on this round's start and on its end, one after the other on a quiet machine. That gives the draws. For CPU time use `node tools/pair.cjs <start url> <end url>`, which takes turns and shows a difference of 3%. Both go in the log. Over the budget: take something out before shipping.
-9. **Ship.** `?v=` everywhere, README (VI and EN) if a number changed, a line in `CLAUDE.md`, PR, and merge when unit, e2e, co-op and CI pass.
+9. **Ship.** `?v=` everywhere, README (VI and EN) if a number changed, a line in `CLAUDE.md`, PR, and merge when unit, e2e, co-op and CI pass. **After the merge, look at main's own CI run too.** Main was red for five hours before round 14 saw it, and the cause was a real traffic jam.
 10. **Log.** Built, measured, not checked, real time spent. Update the status table. Move cut items to the next round.
 
 Rounds 6, 10, 14 and 18 start with a **plan review** of at most 20 minutes, before step 4:
@@ -437,13 +437,13 @@ Note: the home you can buy moved to R16, so this round is about people only.
 **Goal:** a picture or a clip that people want to send. **For:** P3, P7. **Starts with plan review 3.** **Needs:** photo mode and album (V_73).
 
 1. **Poses and friends** (main). 8 poses for you, 2 for people near you, look at the camera, a height and zoom slider, a self timer. Extends `enterPhotoMode` and `capturePhoto`.
-2. **Clips** (main). Record the last or next 10 s from the canvas (`captureStream(30)`, MediaRecorder, sound mixed from the audio graph). Pick the type with `isTypeSupported`. Only while recording: no cost when off. Hide the button where it is not supported.
+2. **Clips** (main). Record the last or next 10 s from the canvas (`captureStream(30)`, MediaRecorder, **silent**, see plan review 3). Pick the type with `isTypeSupported`. Only while recording: no cost when off. Hide the button where it is not supported.
 3. **Share** (second). `navigator.canShare({ files })`, else download. Portrait 9:16 frame for stories, with a small title and the game's address. No upload by the game, no tracking.
 4. **Frames and stickers** (half). 6 crayon frames (Tet, Noel, Saigon, Hanoi, beach, none).
 
 **Done when**
-- A 10 s clip in Chromium plays, has sound and is under 12 MB. iPhone cannot be tested here: the log says so.
-- Recording costs under 3 ms a frame here, and nothing when off.
+- A 10 s clip in Chromium plays and is under 12 MB. iPhone cannot be tested here: the log says so.
+- Recording costs nothing when off. On a slow device it takes half the pictures, so the game stays smooth. (Its cost on a real graphics chip cannot be measured here: this machine has none.)
 - Without Web Share the button downloads.
 
 **Cut first:** stickers, then sound in clips.
@@ -505,7 +505,7 @@ Big pieces, no timer, undo of the last move against the computer, a rules page m
 **Goal:** the next person can change this game safely. **Starts with plan review 4.** No new feature.
 
 1. **Review** of everything from V_70 on (the `review-code` skill): saves, co-op messages, timers and listeners that stay behind, disposal of 3D parts. Fix what matters, with a test for each bug.
-2. **Split `js/world3d.js`** (about 8,900 lines). One system at a time, behavior fixed by tests first: toys (`_stepToys`, `_executeToyEffect`), football (`_stepSoccer`), photo mode, the map (`_drawMap`, `_getStaticMapBase`), police cars (`_stepPoliceResponse` to `_stepPoliceHeli`). Target: under 7,000 lines. Pictures and `_step` time stay the same.
+2. **Split `js/world3d.js`** (about 8,900 lines). One system at a time, behavior fixed by tests first: toys (`_stepToys`, `_executeToyEffect`), football (`_stepSoccer`), ~~photo mode~~ (done in V_107), the map (`_drawMap`, `_getStaticMapBase`), police cars (`_stepPoliceResponse` to `_stepPoliceHeli`). Target: under 7,000 lines. Pictures and `_step` time stay the same.
 3. **Measure** with `tools/measure.cjs` against R5. Undo or repair what cost too much.
 4. **Leaks.** Enter and leave the city 10 times, and every festival, home and party once. `renderer.info` returns to the same numbers.
 
@@ -545,6 +545,9 @@ In this order. Any round may take the first open one, and marks it here.
 7. ~~Shapes on the map.~~ Done in round 3 (V_79).
 8. ~~Subtitles for sounds.~~ Done in round 3 (V_79).
 9. ~~A choir at Notre-Dame that you conduct.~~ Done in round 10 (V_99).
+
+10. **City watch** (plan review 3). A tool that plays the city by itself for a long time and reports what no player would accept: a car or a person that stands too long, somebody inside a wall or under the ground, two cars in one place, memory or draws that grow. Fix what it finds. Round 14 found a two-minute jam by luck. This finds the next one on purpose.
+11. **A photo theme every week** (plan review 3). Like the three weekly goals: one theme from the date ("three people and a boat", "Landmark 81 in the rain"), told by the viewfinder, paid once.
 
 Done early in round 2: day and night, photo album, sky rings and sea buoys (V_77), fish, street talk, the 2D feel.
 
