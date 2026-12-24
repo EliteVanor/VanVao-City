@@ -41,7 +41,7 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 
 **Built, V_109 (slip around)**
 
-- `tools/routes.cjs`: a robot walks every sidewalk (10 km) and drives every lane (6.6 km) as the player. **Driving: not one bump.** Walking: 4 spots where a post stood dead ahead and you stopped for good.
+- `tools/routes.cjs`: a robot walks every sidewalk (10 km) and drives every lane (6.6 km) as the player. **Driving: not one bump.** Walking: 4 spots where a post stood dead ahead and you stopped for good. Doors: all 188 can be reached, open the right room and let you out again.
 - **You slip around posts, trees and bins now**, instead of standing still in front of them. One spot is left, at 100, 37, where a post stands close to a house corner: there you have to steer.
 
 ## Round 13 (Dec 24 2026): V_104 the stories
