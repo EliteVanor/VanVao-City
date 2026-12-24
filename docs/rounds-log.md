@@ -2,7 +2,7 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
-## Round 16 (Dec 24 2026): V_116 a home of your own
+## Round 16 (Dec 24 2026): V_116 a home of your own, V_117 half the triangles
 
 **Built**
 
@@ -18,6 +18,21 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 
 - **Every room in the city takes a third fewer draws:** 61 before, 40 now (bakery, mansion, same place and view). Walls, skirting, beams and lamps were 24 pieces, now 7. A pet is 7 instead of 13. Both look the same.
 - **The last spot where you got stuck on foot is gone** (100, 37). It was not a post, as the log said, but a house corner: flat against the wall, an arm's length from the way past, you stood still. Now you walk round any corner like that. The robot walks all 10 km of sidewalk without a stop.
+
+**Speed, V_117 (near only)**
+
+- Half of what the graphics chip drew each frame was too small or too far to see: the parked scooters, stools, cups, birds and wire tangles of the whole city. One wire tangle, 80 cm wide, came to 55,000 triangles. Now only the ones near the camera are drawn (scooters and stools to about 130 m on a laptop, birds and cups to 80 m).
+
+| Laptop | Before (V_115) | After (V_117) |
+|---|---|---|
+| Spawn | 270,000 triangles | 142,000 |
+| Street | 266,000 | 134,000 |
+| Park | 272,000 | 139,000 |
+| Hà Nội | 245,000 | 107,000 |
+| Hạ Long | 230,000 | 88,000 |
+| Beach | 243,000 | 104,000 |
+
+- Frame time on this machine, in turn, median, slowest 1%, worst: laptop 8.1, 15.3, 40.7 ms before and 7.9, 14.2, 21.9 after. Phone 5.9, 11.2, 14.0 and 6.0, 11.4, 15.8: the same. A real graphics chip has not measured it.
 
 **Cut:** nothing.
 
