@@ -32,7 +32,8 @@
 - **Rescue shifts:** take a fire truck, an ambulance or a police car from its station and press the horn. Three calls: put out fires, bring patients in, chase a bag thief. The siren makes the cars in front pull over.
 - **Noel in Saigon:** from Dec 15 to Jan 1 the square of Notre-Dame gets a 15 m tree, a paper nativity cave, soap-foam snow and Santa. Parachute onto roofs for 16 presents, race the clock to deliver 8 by scooter, throw snowballs, conduct a choir of cats in three carols, and watch the fireworks at midnight. MeoOS > Đài > Dễ chịu > Lễ hội turns it on all year, or off.
 - **Neighbours:** twelve people you get to know, each with a place for the morning, one for the afternoon and a favourite dish. Say hello, help out (a lost cat, a bowl of pho, a lift across town) and grow to five hearts. Days away cost nothing.
-- **City book:** 86 goals in 234 steps, from driving and fishing to making a mess. Every step pays cash, and finished goals give titles to wear, which also sign your MeoGram photos.
+- **Stories:** four neighbours tell you theirs once you have helped someone: mum's pot of pho, the house in an old photo, a song on the bus, the cat with six names. Each has two endings, and the one you choose leaves a new corner in the city for good.
+- **City book:** 88 goals in 240 steps, from driving and fishing to making a mess. Every step pays cash, and finished goals give titles to wear, which also sign your MeoGram photos.
 - **Photo album:** 26 pictures to take: 14 famous places and 12 moments (a rainbow, a lightning bolt, a lucky cat, a burning car). The viewfinder tells you when the angle is right, and each picture pays.
 - **People with something to say:** passers-by talk about the weather, the hour, the district and you. When it rains, umbrellas open and everyone without one hurries.
 - **Goals:** find 3 prizes (the third on the hotel roof plays a full-screen video) to unlock 5 endless mission types with streak bonuses.

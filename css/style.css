@@ -1366,7 +1366,7 @@ button, input, select { font: inherit; color: inherit; }
 .tale.done { background: #e9f7de; }
 .tale strong { font-weight: 400; font-size: calc(15px * var(--ui-text)); }
 .tale-state, .tale-end { color: #47413c; line-height: 1.35; }
-.tale-last summary { cursor: pointer; padding: 11px 0; }
+.tale-last summary { cursor: pointer; padding: 14px 0; line-height: 18px; min-height: 44px; }
 .tale-last p { margin: 0 0 6px; padding-left: 10px; border-left: 3px solid var(--yellow); line-height: 1.35; }
 .tale-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 .tale-btn { min-height: 44px; padding: 6px 12px; font-size: calc(13px * var(--ui-text)); }

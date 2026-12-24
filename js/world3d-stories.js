@@ -373,7 +373,7 @@ export class Stories {
   _key(e) {
     if (!this.talk || isShortcut(e) || document.querySelector('dialog[open]')) return;
     const k = rawKey(e);
-    if (k === 'tab') return;
+    if (k === 'tab' || /^f\d+$/.test(k)) return; // F5 and F12 stay the browser's
     e.stopImmediatePropagation();
     e.preventDefault();
     if (e.repeat) return;
