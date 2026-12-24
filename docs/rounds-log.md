@@ -2,7 +2,7 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
-## Round 14 (Dec 24 2026): V_106 traffic goes around, V_107 camera studio, V_108 city watch, V_109 slip around
+## Round 14 (Dec 24 2026): V_106 traffic goes around, V_107 camera studio, V_108 city watch, V_109 slip around, V_110 weekly photo theme
 
 **Plan review 3.** Rounds 11 to 13 fit their five hours, each with one extra version, and nothing was cut. No bench card and no play report has come. The owner's last words: lag on the laptop, "best gameplay and feel", and do not touch the 2D game.
 
@@ -50,6 +50,13 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 - Median frame: laptop 8.5 to 8.8 ms, phone 6.5 to 6.8 ms. Worst frame: laptop 28.8 to 27.2, phone 25.4 to 14.3.
 - One step of the game: 1.15 to 1.19 ms (limit 2.5). The 0.05 ms is cars looking beside them.
 - Not measured: a clip on a real graphics chip.
+
+**Built, V_110 (weekly photo theme)**
+
+- One theme a week, the same for everyone, from the date alone: "Tháp Rùa • dáng Nhảy lên". 15 themes, two of them for Noel. It pays 500 once, keeps the picture, and counts in the city book (95 goals, 256 steps).
+- The viewfinder says what is still missing ("Còn thiếu: khung Biển"). A card on top of the feed shows the theme and the way there.
+- **A robot took all 15**, on a laptop and on an upright phone. Three first ideas asked for people or cars in the picture. With the city running there was about one person near enough, so nobody could have done them. They ask for a pose now.
+- For round 15: add Tet themes with `season: 'tet'` next to the festival row.
 
 ## Round 13 (Dec 24 2026): V_104 the stories
 

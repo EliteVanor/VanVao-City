@@ -873,6 +873,16 @@ button, input, select { font: inherit; color: inherit; }
 .album-tile strong { font-weight: 400; font-size: calc(13px * var(--ui-text)); margin-top: 4px; }
 .album-tile p { margin: 1px 0 0; color: #5d564f; flex: 1; }
 .album-tile button { margin-top: 5px; }
+/* V_110: this week's photo theme, on top of the feed */
+.photo-theme { display: flex; gap: 9px; align-items: center; margin-bottom: 8px; padding: 7px; border: 2.5px solid var(--ink); border-radius: 10px; background: #fff3c4; box-shadow: 2px 2.5px 0 rgba(38, 34, 31, 0.6); }
+.photo-theme:empty { display: none; }
+.photo-theme.done { background: #e4f7d2; }
+.photo-theme .album-pic { flex: 0 0 34%; max-width: 150px; font-size: 30px; }
+.photo-theme .theme-text { flex: 1; min-width: 0; }
+.photo-theme small { font-size: calc(12px * var(--ui-text)); color: #5d564f; }
+.photo-theme strong { display: block; font-weight: 400; font-size: calc(16px * var(--ui-text)); }
+.photo-theme p { margin: 1px 0 5px; font-size: calc(13px * var(--ui-text)); }
+#w3d-vf-tag { max-width: calc(100% - 20px); width: max-content; text-align: center; }
 #w3d-vf-tag:not(.album) { display: none; }
 .w3d-vf-tag.album { background: var(--grain), #d9f7be; }
 

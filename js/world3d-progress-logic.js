@@ -29,7 +29,7 @@ export const STATS = new Map(Object.entries({
   // V_102: the neighbours
   favours: sum, hearts: max,
   // V_107: the camera studio
-  poses: set, frames: set, crowdPics: sum, friendPics: sum, timerPics: sum, clips: sum,
+  poses: set, frames: set, crowdPics: sum, friendPics: sum, timerPics: sum, clips: sum, themes: sum,
   // V_104: the stories
   stories: max, endings: max,
   // V_101: the fair
@@ -121,6 +121,7 @@ export const GOALS = [
   { id: 'crowd-pics', group: 'fun', icon: '🙋', name: 'Chụp cả xóm', stat: 'crowdPics', steps: [1, 12], cash: [50, 300] },
   { id: 'friend-pics', group: 'fun', icon: '🫶', name: 'Ảnh chung với bạn', stat: 'friendPics', steps: [1, 8], cash: [100, 300] },
   { id: 'timer-pics', group: 'fun', icon: '⏱️', name: 'Hẹn giờ', stat: 'timerPics', steps: [1, 8], cash: [50, 150] },
+  { id: 'themes', group: 'fun', icon: '🗓️', name: 'Đúng đề tài tuần', stat: 'themes', steps: [1, 4, 12], cash: [100, 400, 1200], title: 'Nhiếp Ảnh Gia Tuần' }, // V_110
   { id: 'clips', group: 'fun', icon: '🎬', name: 'Đạo diễn mười giây', stat: 'clips', steps: [1, 10], cash: [50, 300], title: 'Đạo Diễn Mèowami' },
   { id: 'weeks', group: 'fun', icon: '🗓️', name: 'Trọn ba việc trong tuần', stat: 'weeks', steps: [1, 4, 12], cash: [100, 400, 1500], title: 'Tuần Nào Cũng Xong' },
   { id: 'cook', group: 'work', icon: '🍳', name: 'Ra món!', stat: 'cooked', steps: [10, 100, 500], cash: [50, 300, 1000], title: 'Đầu Bếp Phố' },

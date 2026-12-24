@@ -1,6 +1,6 @@
 // V_107: the camera studio's buttons (photo mode in the 3D city), the picture card, the clip card and the REC chip.
 // What they do lives in world.photo (js/world3d-photo.js), so this page file loads nothing of the world.
-import * as audio from './audio.js?v=109';
+import * as audio from './audio.js?v=110';
 
 const SAFE = /^data:image\/(?:png|jpeg|webp);base64,/i;
 const el = (tag, cls, text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
@@ -140,7 +140,10 @@ export function createPhotoUi({ $, getWorld, toast, onPost, onAlbum, beforeOpen,
     const add = raw.albumNew || [];
     if (add.length) {
       audio.play('taskDone');
-      toast(`🖼️ Vào album: ${add.map((e) => e.name).join(', ')} • +💵 ${add.reduce((n, e) => n + e.cash, 0)}`);
+      const theme = add.find((e) => e.theme); // V_110
+      const album = add.filter((e) => !e.theme).map((e) => e.name);
+      const said = [theme && `🗓️ Đúng đề tài tuần: ${theme.name}`, album.length && `🖼️ Vào album: ${album.join(', ')}`].filter(Boolean);
+      toast(`${said.join(' • ')} • +💵 ${add.reduce((n, e) => n + e.cash, 0)}`);
       onAlbum();
     } else toast('📸 Đã đăng ảnh lên MeoGram!');
   }

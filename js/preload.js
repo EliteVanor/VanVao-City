@@ -21,6 +21,8 @@ export const WORLD_MODULES = [
   'world3d-rows.js',
   'world3d-walk.js', 'world3d-shade.js', 'world3d-gpu.js', 'gpu-logic.js',
   'world3d-week-logic.js',
+  'world3d-theme-logic.js',
+  'world3d-theme.js',
   'world3d-view-logic.js',
   'world3d-view.js',
   'world3d-boards-logic.js',

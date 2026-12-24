@@ -3,13 +3,13 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {
   FRAMES, POSES, STUDIO, cleanDist, cleanFrame, cleanHigh, cleanPose, cropOf, crowdPose, distOfSlider, fileName, pickCrowd, poseOf, shotSize, sliderOfDist, stepTimer,
-} from './world3d-photo-logic.js?v=109';
-import { overlayOf, paintShot } from './photo-frames.js?v=109';
-import { ClipRecorder } from './world3d-clip.js?v=109';
-import { PHOTO_FILTERS, createPhotoPost } from './world3d-events.js?v=109';
-import { cameraPitchLimits, getDistrictAt, getTimeOfDayPalette } from './world3d-logic.js?v=109';
-import { ALBUM_RULES, inPicture } from './world3d-album-logic.js?v=109';
-import * as audio from './audio.js?v=109';
+} from './world3d-photo-logic.js?v=110';
+import { overlayOf, paintShot } from './photo-frames.js?v=110';
+import { ClipRecorder } from './world3d-clip.js?v=110';
+import { PHOTO_FILTERS, createPhotoPost } from './world3d-events.js?v=110';
+import { cameraPitchLimits, getDistrictAt, getTimeOfDayPalette } from './world3d-logic.js?v=110';
+import { ALBUM_RULES, inPicture } from './world3d-album-logic.js?v=110';
+import * as audio from './audio.js?v=110';
 
 const AT = new THREE.Vector3();
 const BONES = ['armL', 'armR', 'legL', 'legR', 'head'];
@@ -79,6 +79,7 @@ export class PhotoStudio {
     w.photoOrbitDist = w.activeDoorBuilding ? 5.2 : (w.inCar ? 13.5 : 8.8);
     this.high = 0;
     this.left = 0;
+    w.album.theme.tell(); // V_110
     w._syncLocalPlayerVisibility();
     w._emitHud();
     return true;
