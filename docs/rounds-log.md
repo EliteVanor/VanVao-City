@@ -58,6 +58,12 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 - **A robot took all 15**, on a laptop and on an upright phone. Three first ideas asked for people or cars in the picture. With the city running there was about one person near enough, so nobody could have done them. They ask for a pose now.
 - For round 15: add Tet themes with `season: 'tet'` next to the festival row.
 
+**After the merge, V_111 (test only)**
+
+- **V_110 was merged on a green CI while one local run was still going, and that run then failed:** "in the car after pulling the driver out". From now on a merge waits for the local runs too.
+- **Cause: the test, not the game.** The test put the player at the driver's door of the first driven car it found. That car was on its way home from an earlier chase check, right beside a house, so the door was inside the wall. The game moved the player out by more than 0.9 m, which counts as walking away. A replay with the car at random places off its lane: 11 of 534 were cancelled this way, all by the wall. An instant cancel gives exactly the numbers of the failed run (1.05 s, driver still in).
+- Now the test waits for a car whose door is free and that is the nearest one (`atDriversDoor` in `tests/e2e.cjs`). The same replay with that check: 0 of more than 1,900.
+
 ## Round 13 (Dec 24 2026): V_104 the stories
 
 **Built**
