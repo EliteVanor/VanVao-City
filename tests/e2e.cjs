@@ -75,6 +75,21 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   };
   const errors = [];
   const consoleErrors = [];
+  // V_115: a browser without a window that holds a real mouse lock sends itself mouse moves without end (590,000 in 7 s,
+  // against 5 in a normal window). On a slow frame they pile up until the machine is out of memory. So the page gets a
+  // lock of its own with the browser's rules: it needs a click or a key first, and both ways fire the event.
+  const lockStandIn = () => {
+    let held = null; let allowed = false;
+    const set = (el) => { if (held === el) return; held = el; queueMicrotask(() => document.dispatchEvent(new Event('pointerlockchange', { bubbles: true }))); };
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => held });
+    Element.prototype.requestPointerLock = async function () {
+      if (!allowed && !navigator.userActivation.isActive) throw new DOMException('no click or key before the lock', 'NotAllowedError');
+      allowed = true;
+      set(this);
+    };
+    Document.prototype.exitPointerLock = () => set(null);
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && held) { allowed = false; set(null); } }, true);
+  };
   // V_72: the city book pays cash for almost anything, which would shift every check that counts money.
   // These players have finished every goal already; the book's own check (v72) starts from an empty one.
   const { GOALS } = await import('../js/world3d-progress-logic.js?v=115');
@@ -83,7 +98,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     if (!localStorage.getItem('punch-face:w3d-progress')) localStorage.setItem('punch-face:w3d-progress', book);
     if (!localStorage.getItem('punch-face:w3d-guide')) localStorage.setItem('punch-face:w3d-guide', '{"done":true}'); // V_78: nor does the paid guide
     if (!localStorage.getItem('punch-face:comfort')) localStorage.setItem('punch-face:comfort', '{"festival":"off"}'); // V_96: nor the calendar; its own check turns Noel on
-  }, doneBook);
+  }, doneBook).then(() => target.addInitScript(lockStandIn));
   // Each part starts on its own fresh page, so a part never depends on what another one left behind.
   const openPage = async () => {
     page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
