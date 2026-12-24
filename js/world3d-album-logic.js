@@ -1,4 +1,4 @@
-// V_73: the photo album. 25 pictures to take: 14 places and 11 moments. Pure rules: no DOM, no Three.js.
+// V_73: the photo album. 26 pictures to take: 14 places and 12 moments. Pure rules: no DOM, no Three.js.
 //
 // The world describes a shot as plain data and `see(point, r)`: is this point in the picture, how far is it,
 // and does nothing stand in front of it. A place counts when it is in the picture, close enough to be the
@@ -56,6 +56,7 @@ export const ALBUM = [
   moment('chay-no', '😎', 'Người ngầu không quay đầu', 'Đứng trước một chiếc xe đang cháy.', (s) => seen(s, s.fires, 25) > 0),
   moment('tia-set', '⚡', 'Tay nhanh hơn chớp', 'Trời bão, giơ máy lên và chờ tia sét.', (s) => seen(s, s.bolt, 1e4) > 0),
   moment('ban-than', '🤝', 'Tấm này có bạn', 'Rủ bạn vào phòng rồi chụp chung.', (s) => seen(s, s.friends, 20) > 0),
+  moment('hang-xom', '🏘️', 'Hàng xóm thân', 'Thân 5 tim với một người trong phố rồi chụp chung.', (s) => seen(s, s.close, 14) > 0), // V_102
 ];
 
 /** The IndexedDB key of a picture's small print. */

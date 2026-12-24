@@ -1,6 +1,6 @@
 // V_70: taxi passengers with a mood, and "call my car". Pure rules: no DOM, no Three.js.
-import { clampDt, WORLD } from './world3d-logic.js?v=101';
-import { roadSegments } from './world3d-city-logic.js?v=101';
+import { clampDt, WORLD } from './world3d-logic.js?v=102';
+import { roadSegments } from './world3d-city-logic.js?v=102';
 
 /**
  * What each passenger likes. Rates are points per second on a 0-100 score; `hit` and the event values

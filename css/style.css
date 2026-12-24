@@ -823,6 +823,10 @@ button, input, select { font: inherit; color: inherit; }
 .book-mid span { font-size: calc(12px * var(--ui-text)); color: #5d564f; }
 .book-goal .book-bar { height: 6px; border-width: 1.5px; }
 .book-right { flex: 0 0 auto; font-size: calc(13px * var(--ui-text)); }
+.book-mid .hood-hearts { color: #d6304a; letter-spacing: 1px; font-size: calc(14px * var(--ui-text)); }
+.hood-go { flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 4px 8px; }
+#hood-drop { min-height: 44px; margin: 6px 0; }
+#hood-note { margin: 4px 0 6px; }
 .book-group { border: 2px solid rgba(38, 34, 31, 0.25); border-radius: 10px; background: #fff; }
 .book-group + .book-group { margin-top: 5px; }
 .book-group summary { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 4px 10px; cursor: pointer; list-style: none; }

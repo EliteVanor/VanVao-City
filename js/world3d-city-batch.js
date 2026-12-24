@@ -5,13 +5,13 @@
 //   - A mesh can have more than one look: `userData.looks` lists the materials it is known to swap between (a
 //     building's far and near walls). With any other material or shape (burnt car, target glow) it draws itself.
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonArrayMaterial, crayonBytes } from './world3d-crayon-array.js?v=101';
-import { drawSlots, shapeCopy } from './world3d-batch.js?v=101';
-import { paintKind, nearFirst } from './world3d-paint-logic.js?v=101';
-import { PaintTable, PictureArray, batchPaint } from './world3d-paint.js?v=101';
-import { RowTexture } from './world3d-rows.js?v=101';
-import { listDrawers, toWalk } from './world3d-walk.js?v=101';
-import { boxDistance, paceOf } from './world3d-view-logic.js?v=101';
+import { crayonArrayMaterial, crayonBytes } from './world3d-crayon-array.js?v=102';
+import { drawSlots, shapeCopy } from './world3d-batch.js?v=102';
+import { paintKind, nearFirst } from './world3d-paint-logic.js?v=102';
+import { PaintTable, PictureArray, batchPaint } from './world3d-paint.js?v=102';
+import { RowTexture } from './world3d-rows.js?v=102';
+import { listDrawers, toWalk } from './world3d-walk.js?v=102';
+import { boxDistance, paceOf } from './world3d-view-logic.js?v=102';
 
 const MIN_PARTS = 4; // fewer of a kind are not worth a batch
 const fresh = THREE.Object3D.prototype.onBeforeRender;
