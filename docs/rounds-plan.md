@@ -546,7 +546,7 @@ In this order. Any round may take the first open one, and marks it here.
 8. ~~Subtitles for sounds.~~ Done in round 3 (V_79).
 9. ~~A choir at Notre-Dame that you conduct.~~ Done in round 10 (V_99).
 
-10. **City watch** (plan review 3). A tool that plays the city by itself for a long time and reports what no player would accept: a car or a person that stands too long, somebody inside a wall or under the ground, two cars in one place, memory or draws that grow. Fix what it finds. Round 14 found a two-minute jam by luck. This finds the next one on purpose.
+10. ~~**City watch** (plan review 3).~~ Done in round 14 (V_108, `tools/watch.cjs`). A tool that plays the city by itself for a long time and reports what no player would accept: a car or a person that stands too long, somebody inside a wall or under the ground, two cars in one place, memory or draws that grow. Fix what it finds. Round 14 found a two-minute jam by luck. This finds the next one on purpose.
 11. **A photo theme every week** (plan review 3). Like the three weekly goals: one theme from the date ("three people and a boat", "Landmark 81 in the rain"), told by the viewfinder, paid once.
 
 Done early in round 2: day and night, photo album, sky rings and sea buoys (V_77), fish, street talk, the 2D feel.

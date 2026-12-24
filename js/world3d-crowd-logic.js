@@ -5,11 +5,11 @@
 // while the cars on that road have a red light with time left to get across. The crowd keeper
 // brings knocked-out people back out of sight, so the city stays full up to CROWD.target.
 
-import { lightsAt, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=107';
+import { lightsAt, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=108';
 
 export const CROWD = {
   target: 160, // people on the street (one constant: tune it from the phone bench)
-  sidewalkM: 10.8, // sidewalk line and zebra crossings, from the road centre (roads are 16 m wide)
+  sidewalkM: 10.8, dodgeM: [0.6, 1, 1.5, 2], // sidewalk line and zebra crossings, from the road centre (roads are 16 m wide)
   crossSpeed: 3.6, // walkers hurry across at least this fast (m/s)
   crossSlackS: 0.6, // ...and start only with this much red left over after the walk
   respawnS: 10, // a knocked-out person comes back after this long...
@@ -50,16 +50,39 @@ export function buildSidewalkGraph(segs, lit = [], { s = CROWD.sidewalkM, blocke
   };
   const clear = (a, b) => {
     if (!blocked) return true;
-    for (let t = 0.1; t < 1; t += 0.1) if (blocked(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)) return false;
+    const n = Math.max(10, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 2)); // V_108: every 2 m, a kiosk is small
+    for (let k = 1; k < n; k++) if (blocked(a.x + ((b.x - a.x) * k) / n, a.z + ((b.z - a.z) * k) / n)) return false;
     return true;
   };
   const link = (i, j, light) => {
     const a = nodes[i];
     const b = nodes[j];
-    if (i === j || a.edges.some((e) => e.to === j) || !clear(a, b)) return;
+    if (i === j || a.edges.some((e) => e.to === j)) return true;
+    if (!clear(a, b)) return false;
     const len = Math.hypot(b.x - a.x, b.z - a.z);
     a.edges.push({ to: j, light, len });
     b.edges.push({ to: i, light, len });
+    return true;
+  };
+  /** V_108: a house stands on the usual line: walk nearer to the road, (tx, tz) is the way there. */
+  const along = (i, j, tx, tz) => {
+    if (link(i, j, null)) return;
+    const a = nodes[i];
+    const b = nodes[j];
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    const ux = (b.x - a.x) / len;
+    const uz = (b.z - a.z) / len;
+    for (const off of CROWD.dodgeM) {
+      const p = { x: a.x + ux * 3 + tx * off, z: a.z + uz * 3 + tz * off };
+      const q = { x: b.x - ux * 3 + tx * off, z: b.z - uz * 3 + tz * off };
+      if (!clear(a, p) || !clear(p, q) || !clear(q, b)) continue;
+      const pi = node(p.x, p.z);
+      const qi = node(q.x, q.z);
+      link(i, pi, null);
+      link(pi, qi, null);
+      link(qi, j, null);
+      return;
+    }
   };
   const junctions = roadJunctions(segs);
   const litSet = new Set(lit.map(([x, z]) => key(x, z)));
@@ -71,8 +94,8 @@ export function buildSidewalkGraph(segs, lit = [], { s = CROWD.sidewalkM, blocke
       const [ax, az] = on[i];
       const [bx, bz] = on[i + 1];
       for (const side of [-1, 1]) {
-        if (seg.axis === 'x') link(node(ax + side * s, az + s), node(bx + side * s, bz - s), null);
-        else link(node(ax + s, az + side * s), node(bx - s, bz + side * s), null);
+        if (seg.axis === 'x') along(node(ax + side * s, az + s), node(bx + side * s, bz - s), -side, 0);
+        else along(node(ax + s, az + side * s), node(bx - s, bz + side * s), 0, -side);
       }
     }
   }

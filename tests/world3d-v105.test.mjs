@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.min.js';
-import { CityBatch } from '../js/world3d-city-batch.js?v=107';
-import { runNow } from '../js/world3d-slices.js?v=107';
-import { refreshMatrices } from '../js/world3d-batch.js?v=107';
-import { PACE, paceOf } from '../js/world3d-view-logic.js?v=107';
+import { CityBatch } from '../js/world3d-city-batch.js?v=108';
+import { runNow } from '../js/world3d-slices.js?v=108';
+import { refreshMatrices } from '../js/world3d-batch.js?v=108';
+import { PACE, paceOf } from '../js/world3d-view-logic.js?v=108';
 
 function town(places) {
   const ext = new THREE.Group(); const flat = new THREE.MeshBasicMaterial(); const box = new THREE.BoxGeometry();
