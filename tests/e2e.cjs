@@ -906,6 +906,128 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   assert.deepEqual(noel96.gift, [true, 150, ['sai-gon']], 'v96: a present');
   assert.ok(noel96.started && /^🎁 0\/8/.test(noel96.chip) && noel96.ring, `v96: ${JSON.stringify(noel96)}`);
   assert.deepEqual([noel96.run, noel96.show, noel96.ball, noel96.gone], [[8, true, null], true, ['Bóng Tuyết', true], [0, false, true, true]], `v96: ${JSON.stringify(noel96)}`);
+  // V_112: Tết. Off it is nothing; on, the street is built in few draws; the lion, the cakes, the word master, a wish, an
+  // envelope, the leaves and midnight all work, each custom pays once, and off again nothing is left.
+  const tet112 = await page.evaluate(async () => {
+    const w = window.__punchFace.getWorld3D();
+    const f = w.tet;
+    const { ENVELOPES, LEAVES, TET, LION } = await import('./js/world3d-tet-logic.js?v=110');
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const until = async (ok) => { for (let i = 0; i < 300 && !ok(); i++) await sleep(100); return Boolean(ok()); };
+    const kept = ['w3d-karaoke', 'w3d-tet', 'w3d-neighbours'].map((k) => [`punch-face:${k}`, localStorage.getItem(`punch-face:${k}`)]);
+    const was = { car: w.inCar, cash: w.cash, yaw: w.cameraYaw, mode: w.timeMode, phase: w.timePhase, p: { ...w.player }, save: f.save, stars: new Map(w.karaoke.save.stars) };
+    const out = { off: [f.on, f.root.children.length, f.root.visible, f.peach.root.children.length, [...f.solids, ...f.peach.solids].every((s) => s.down), f.marks(), f.phone()] };
+    const stand = (p, more) => Object.assign(w.player, { x: p.x, y: 0, z: p.z, vx: 0, vz: 0, parachute: false, ...more });
+    w.inCar = null;
+    w.wanted = { stars: 0, timer: 0 };
+    w.setTimeMode('day');
+    w.setComfort({ festival: 'tet' });
+    f.save = Object.assign(f.save, { told: true, wrapped: false, photo: false, asked: false, cake: 0 });
+    for (const k of ['found', 'wished', 'swept', 'words', 'paid']) f.save[k].clear();
+    stand({ x: 140, z: 455 });
+    out.built = await until(() => f.built && f.square[0].visible);
+    out.solid = f.solids.every((s) => !s.down);
+    await sleep(400);
+    out.draws = 0;
+    f.root.traverseVisible((o) => { if (o.isMesh || o.isLineSegments) out.draws += 1; });
+    const shaders = () => w.renderer.info.programs.length;
+    const linked = shaders();
+    // the lion: three dances, by the picture alone (no sound is heard here), and it stands where the notes were
+    w.karaoke.save.stars.clear();
+    stand(LION.stand);
+    await until(() => f.hud() === 'lion');
+    w._emitHud();
+    out.prompt = document.getElementById('w3d-prompt').textContent;
+    w.pressAction();
+    out.songs = [...document.querySelectorAll('#w3d-kara-list [data-level="hard"]')].map((b) => b.dataset.song);
+    document.querySelector('[data-song="lan-loc"][data-level="hard"]').click();
+    w.karaoke.sound.stop();
+    let t = 0;
+    w.karaoke.sound = { now: () => t, sing() {}, stop() {} };
+    let cash = w.cash;
+    const { run } = w.karaoke;
+    const miss = run.notes.find((q) => q.lane !== run.notes[0].lane);
+    for (const q of run.notes) { t = q.t; w.karaoke.tap(q.lane); if (q === miss) { f.half[0].at = w.elapsed - 1; f.half[1].at = w.elapsed - 1; f._stepLion(true); out.hop = Math.abs(f.lion[0].position.x - (LION.x + (1 - q.lane) * LION.apart)) < 0.05 && Math.abs(f.lion[1].position.x - f.lion[0].position.x) < 0.05; } }
+    for (let i = 0; i < 40; i++) f.frame(w.camera, 0.05);
+    const box = document.getElementById('w3d-karaoke').getBoundingClientRect();
+    w.camera.updateMatrixWorld();
+    out.seen = [0, 1, 2].every((lane) => { const v = f.lion[0].position.clone().set(LION.x + (1 - lane) * LION.apart, 2.2, LION.z).project(w.camera); return Math.abs(v.x) < 1 && v.y < 1 && ((1 - v.y) / 2) * innerHeight < box.top; });
+    t = 1e3;
+    w.karaoke.step(0.016);
+    out.danced = [w.cash - cash, w.karaoke.save.stars.get('lan-loc:hard')];
+    w.player.z = LION.stand.z - 5;
+    f._stepLion(true);
+    f._stepLion(true);
+    out.left = [w.karaoke.open, f.dancing];
+    // the cakes: one is wrapped and tied
+    stand(TET.wrapStand);
+    w.pressAction();
+    w.kitchen.start();
+    await until(() => w.kitchen.run?.orders.length);
+    const o = w.kitchen._active();
+    for (const s of [...o.steps]) { w.kitchen.pourT = 0.62 * 1.1; w.kitchen.tap(s); await sleep(60); }
+    out.cake = [f.save.wrapped, w.kitchen.run?.served];
+    w.kitchen.close();
+    // the word master, on the strip the neighbours use
+    stand(TET.masterStand);
+    w.pressAction();
+    out.ask = [w.stories.open, document.querySelectorAll('#w3d-story-acts [data-pick]').length, document.getElementById('w3d-story-who').textContent];
+    await sleep(700); // a strip that just opened is deaf for a moment, so a double press picks nothing
+    w.stories._pick(1);
+    out.word = [f.save.words.size, w.stories.open];
+    w.stories.close();
+    // a wish for a neighbour, once a year
+    const npc = w.npcs.find((n) => n.resident && f.canWish(n));
+    cash = w.cash;
+    f.wish(npc);
+    const fit = w.stories.talk.choice.findIndex((c) => c.fit);
+    await sleep(700);
+    w.stories._pick(fit + 1);
+    out.wish = [w.cash - cash, f.canWish(npc)];
+    w.stories.close();
+    // an envelope, all the leaves, a picture
+    const [e] = ENVELOPES;
+    stand(e);
+    cash = w.cash;
+    await until(() => f.save.found.has(e.id));
+    out.envelope = [w.cash - cash, JSON.parse(localStorage.getItem('punch-face:w3d-tet')).found];
+    for (const l of LEAVES) { stand(l); f._sweep(); }
+    f.photo();
+    stand({ x: 140, z: 474.9 });
+    for (let i = 0; i < 8; i++) f._customs();
+    out.paid = [...f.save.paid].sort();
+    // midnight: the count, then the sky over the water
+    await until(() => f.near);
+    w.setTimeMode('auto');
+    w.timePhase = 0.84 - 5 / 150;
+    out.count = await until(() => /^🎆 Giao thừa: [1-5]$/.test(f.chip)) && await until(() => /Giao thừa/.test(document.getElementById('w3d-fare-chip').textContent));
+    const seq = w._fireworkSalvoSeq;
+    out.sky = await until(() => w._fireworkSalvoSeq >= seq + 2) && w._fireworkOrigin.x > 205;
+    out.shaders = shaders() - linked;
+    out.phone = f.phone().customs.filter((c) => c.done).length;
+    // off again: nothing left
+    w.setComfort({ festival: 'off' });
+    out.gone = [f.root.children.length, f.root.visible, [...f.solids].every((s) => s.down), f.chip, f.show];
+    w.karaoke.save.stars = was.stars;
+    f.save = was.save;
+    for (const k of ['found', 'wished', 'swept', 'words', 'paid']) f.save[k].clear();
+    for (const [k, v] of kept) { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); }
+    w.setTimeMode(was.mode);
+    w.timePhase = was.phase;
+    Object.assign(w, { inCar: was.car, cash: was.cash, cameraYaw: was.yaw });
+    Object.assign(w.player, was.p);
+    return out;
+  });
+  const tetWord = `v112: ${JSON.stringify(tet112)}`;
+  assert.deepEqual(tet112.off, [null, 0, false, 0, true, null, null], tetWord);
+  assert.ok(tet112.built && tet112.solid && tet112.draws > 5 && tet112.draws <= 18, tetWord);
+  assert.match(tet112.prompt, /múa lân/);
+  assert.deepEqual([tet112.songs, tet112.hop, tet112.seen, tet112.danced[1], tet112.left], [['lan-chao', 'lan-xom', 'lan-loc'], true, true, 3, [false, false]], tetWord);
+  assert.ok(tet112.danced[0] > 300, tetWord);
+  assert.deepEqual([tet112.cake, tet112.ask, tet112.word, tet112.wish[1], tet112.envelope[1]], [[true, 1], [true, 3, '🖌️ Ông đồ'], [1, true], false, ['rua']], tetWord);
+  assert.ok(tet112.wish[0] >= 120 && tet112.envelope[0] >= 68, tetWord);
+  assert.deepEqual([tet112.paid, tet112.phone], [['anh', 'chu', 'goi', 'quet'], 4], tetWord);
+  assert.deepEqual([tet112.count, tet112.sky, tet112.shaders, tet112.gone], [true, true, 0, [0, false, true, '', null]], tetWord);
   // V_97: the horn of a fire truck, an ambulance and a police car starts a shift. Each job runs to its pay, and traffic makes way.
   const rescue97 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();

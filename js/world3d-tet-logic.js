@@ -144,7 +144,7 @@ export const ENVELOPES = [
   { id: 'duc-ba', x: 128, z: 384, hint: 'Nhà thờ gạch đỏ có hai tháp chuông.' },
   { id: 'khach-san', x: 44, z: -26, hint: 'Khách sạn mang tên loài mèo, ngay giữa phố.' },
   { id: 'thien-van', x: -240, z: -76, hint: 'Trên đồi, chỗ người ta ngắm sao qua ống kính.' },
-  { id: 'san-bay', x: -112, z: -230, hint: 'Chỗ cả nhà đứng đợi người thân bay về ăn Tết.' },
+  { id: 'san-bay', x: -20, z: -233.6, hint: 'Chỗ cả nhà đứng đợi người thân bay về ăn Tết.' },
   { id: 'du-quay', x: 262, z: -112, hint: 'Bánh xe khổng lồ quay hoài mà không đi đâu.' },
 ];
 export const ENVELOPE = { cash: 68, allCash: 868, nearM: 1.9, seeM: 60 }; // 6 and 8 are the lucky ones
@@ -185,7 +185,7 @@ export const CUSTOMS = [
 export const CUSTOM_CASH = 150;
 
 export const customsDone = (s) => CUSTOMS.filter((c) => ({
-  quet: s.swept.size >= LEAVES.length, chuc: s.wished.size >= LIXI.need, goi: s.wrapped, chu: s.words.size > 0, anh: s.photo,
+  quet: s.swept.size >= LEAVES.length, chuc: s.wished.size >= LIXI.need, goi: s.wrapped, chu: s.asked, anh: s.photo,
 }[c.id])).map((c) => c.id);
 
 // ---------- midnight ----------
@@ -209,7 +209,7 @@ export function cleanTet(saved, year) {
   return {
     year, found: some(same && s.found, KNOWN.found), wished: some(same && s.wished, KNOWN.wished), swept: some(same && s.swept, KNOWN.swept),
     words: some(s.words, KNOWN.words), paid: some(same && s.paid, new Set(CUSTOMS.map((c) => c.id))),
-    wrapped: same && s.wrapped === true, photo: same && s.photo === true, told: same && s.told === true,
+    wrapped: same && s.wrapped === true, photo: same && s.photo === true, asked: same && s.asked === true, told: same && s.told === true,
     cake: Number.isInteger(s.cake) ? Math.max(0, Math.min(3, s.cake)) : 0,
   };
 }

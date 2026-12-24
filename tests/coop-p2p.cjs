@@ -246,6 +246,42 @@ const init = () => {
   const done91 = (pg) => pg.waitForFunction(() => !window.__punchFace.getWorld3D().kitchen.run, null, { timeout: 30000 })
     .then(() => pg.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.kitchen.close(); const paid = document.getElementById('w3d-kit-result').textContent; const { x, y, z } = w.back91; Object.assign(w.player, { x, y, z }); return { paid, shut: document.getElementById('w3d-kitchen').hidden }; }));
   Object.assign(kit91, { hostPay: await done91(host), guestPay: await done91(guest) });
+  // V_112: two players in one lion. The guest joins, the host picks the dance, both dance the same one, each moves their half on both screens.
+  const lion = (pg) => pg.evaluate(async () => {
+    const w = window.__punchFace.getWorld3D();
+    w.back112 = { x: w.player.x, y: w.player.y, z: w.player.z, cash: w.cash };
+    w.wanted = { stars: 0, timer: 0 };
+    w.setComfort({ festival: 'tet' });
+    w.tet.save.told = true;
+    Object.assign(w.player, { x: 131.4, y: 0, z: 481.6, vx: 0, vz: 0 });
+    for (let i = 0; i < 300 && !w.tet.built; i++) await new Promise((r) => setTimeout(r, 100));
+    return w.tet.act();
+  });
+  const tet112 = { host: await lion(host), guest: await lion(guest) };
+  for (const pg of [host, guest]) await pg.waitForFunction(() => window.__punchFace.getWorld3D().tet.mate, null, { timeout: 30000 });
+  await host.evaluate(() => document.querySelector('[data-song="lan-xom"][data-level="hard"]').click());
+  await guest.waitForFunction(() => window.__punchFace.getWorld3D().karaoke.run, null, { timeout: 30000 });
+  tet112.roles = await Promise.all([host, guest].map((pg) => pg.evaluate(() => window.__punchFace.getWorld3D().tet.role)));
+  // each plays by a clock of its own, so a slow test machine misses no beat
+  const dance = (pg) => pg.evaluate(async () => {
+    const { karaoke } = window.__punchFace.getWorld3D();
+    let t = 0;
+    karaoke.sound.stop();
+    karaoke.sound = { now: () => t, sing() {}, stop() {} };
+    for (const q of karaoke.run.notes) { t = q.t; karaoke.tap(q.lane); await new Promise((r) => setTimeout(r, 90)); }
+    window.__end112 = () => { t = 1e3; };
+    return karaoke.run.notes.at(-1).lane;
+  });
+  tet112.lanes = await Promise.all([dance(host), dance(guest)]);
+  const both = (pg, lane) => pg.waitForFunction((l) => window.__punchFace.getWorld3D().tet.half.every((h) => h.to === l), lane, { timeout: 30000 }).then(() => true);
+  tet112.moved = [await both(host, tet112.lanes[1]), await both(guest, tet112.lanes[0])];
+  await Promise.all([host, guest].map((pg) => pg.evaluate(() => { window.__end112(); })));
+  const duo = (pg) => pg.waitForFunction(() => window.__punchFace.getWorld3D().book.p.nums.tetDuos >= 1, null, { timeout: 30000 }).then(() => true);
+  tet112.duo = [await duo(host), await duo(guest)];
+  await guest.evaluate(() => window.__punchFace.getWorld3D().karaoke.close());
+  tet112.alone = await host.waitForFunction(() => { const { tet } = window.__punchFace.getWorld3D(); return !tet.mate && tet.role === 'both'; }, null, { timeout: 30000 }).then(() => true);
+  for (const pg of [host, guest]) await pg.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.karaoke.close(); w.setComfort({ festival: 'off' }); const { cash, ...p } = w.back112; Object.assign(w.player, p); w.cash = cash; });
+  assert.deepEqual(tet112, { host: true, guest: true, roles: ['head', 'tail'], lanes: tet112.lanes, moved: [true, true], duo: [true, true], alone: true }, `v112: ${JSON.stringify(tet112)}`);
   const games98 = await party98(host, guest);
   // V_57: the host runs the NPCs. The guest draws them from rows, its hits go to the host, the
   // host's knock-out and crowd keeper reach the guest, and a host NPC can shoot the guest.

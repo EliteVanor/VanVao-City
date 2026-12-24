@@ -223,7 +223,8 @@ export class Tet extends Stage {
       w.cb.onToast?.(`🦁 ${w.remotePlayers.get(id)?.name || 'Bạn chơi'} vào chung con lân. Một người chọn bài là cả hai cùng múa!`);
     } else if (m.k === 'go') {
       const { karaoke } = w;
-      if (id !== this.mate || !this.dancing || karaoke.run) return;
+      if (id !== this.mate || !this.dancing) return;
+      if (karaoke.run) { if (this.role === 'head' && id < w.mp.myId) this.role = 'tail'; return; } // both pressed at once: one gives way
       this.follow = true;
       karaoke.start(m.s, m.v);
       this.follow = false;
@@ -350,6 +351,7 @@ export class Tet extends Stage {
       answer: (i) => {
         const o = list[i];
         save.words.add(o.id);
+        save.asked = true;
         this._keep();
         w.note('tetWords', save.words.size);
         audio.play('pickup');
