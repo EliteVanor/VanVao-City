@@ -1,11 +1,11 @@
 // V_113: the people of a festival: they stroll clear of everything, keep out of your way, take seats at a show and run from a shot.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as S from '../js/world3d-strollers-logic.js?v=113';
-import { TET_CROWD, TET_SOLIDS, LION } from '../js/world3d-tet-logic.js?v=113';
-import { CHOIR, NOEL_CROWD, choirView } from '../js/world3d-choir-logic.js?v=113';
-import { NOEL_SOLIDS } from '../js/world3d-festival-logic.js?v=113';
-import { STROLLER_LOOKS } from '../js/world3d-strollers-build.js?v=113';
+import * as S from '../js/world3d-strollers-logic.js?v=114';
+import { TET_CROWD, TET_SOLIDS, LION } from '../js/world3d-tet-logic.js?v=114';
+import { CHOIR, NOEL_CROWD, choirView } from '../js/world3d-choir-logic.js?v=114';
+import { NOEL_SOLIDS } from '../js/world3d-festival-logic.js?v=114';
+import { STROLLER_LOOKS } from '../js/world3d-strollers-build.js?v=114';
 
 const seeded = (n) => () => { n = (n * 1103515245 + 12345) % 2147483648; return n / 2147483648; };
 const PLACES = [['tet', TET_CROWD, TET_SOLIDS, LION], ['noel', NOEL_CROWD, NOEL_SOLIDS, CHOIR]];

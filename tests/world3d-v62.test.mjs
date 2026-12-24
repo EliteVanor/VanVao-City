@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   VIEW_FADE, segmentHitsCylinder, viewBlockingProps, buildPropGrid,
-} from '../js/world3d-logic.js?v=113';
+} from '../js/world3d-logic.js?v=114';
 
 const world = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
 const art = readFileSync(new URL('../js/world3d-art.js', import.meta.url), 'utf8');
@@ -49,16 +49,16 @@ test('V_62: the café canopy is the patio view-fade part and the camera step res
 });
 
 // ---- V_62 audit fixes: untrusted saves and packets, NaN and negative time ----
-import { cleanGear, patchPrice, ARMOR_BY_ID, wearArmor, iconRow, heartRow, stepStamina, newStamina, withStaminaMax } from '../js/world3d-gear-logic.js?v=113';
-import { cleanLoadout, WEAPON_BY_ID, buyWeapon, newLoadout, homingYaw, applyDamage, newFighter } from '../js/world3d-combat-logic.js?v=113';
-import { cleanWeather, packWeather } from '../js/world3d-worldsync-logic.js?v=113';
-import { cleanPin } from '../js/world3d-gps-logic.js?v=113';
-import { ghostAt, cleanTrialSave } from '../js/world3d-trial-logic.js?v=113';
-import { stepTimingGame, createTimingGame } from '../js/world3d-room-actions-logic.js?v=113';
-import { spendCash, earnCash, cleanCash, CASH_MAX, clampDt, stepWanted } from '../js/world3d-logic.js?v=113';
-import { createTaskState } from '../js/world3d-tasks.js?v=113';
-import { createCollectionState, FISH_SPECIES } from '../js/world3d-activities-logic.js?v=113';
-import { cleanAccessory, ALLOWED_ACCESSORIES } from '../js/world3d-mp-logic.js?v=113';
+import { cleanGear, patchPrice, ARMOR_BY_ID, wearArmor, iconRow, heartRow, stepStamina, newStamina, withStaminaMax } from '../js/world3d-gear-logic.js?v=114';
+import { cleanLoadout, WEAPON_BY_ID, buyWeapon, newLoadout, homingYaw, applyDamage, newFighter } from '../js/world3d-combat-logic.js?v=114';
+import { cleanWeather, packWeather } from '../js/world3d-worldsync-logic.js?v=114';
+import { cleanPin } from '../js/world3d-gps-logic.js?v=114';
+import { ghostAt, cleanTrialSave } from '../js/world3d-trial-logic.js?v=114';
+import { stepTimingGame, createTimingGame } from '../js/world3d-room-actions-logic.js?v=114';
+import { spendCash, earnCash, cleanCash, CASH_MAX, clampDt, stepWanted } from '../js/world3d-logic.js?v=114';
+import { createTaskState } from '../js/world3d-tasks.js?v=114';
+import { createCollectionState, FISH_SPECIES } from '../js/world3d-activities-logic.js?v=114';
+import { cleanAccessory, ALLOWED_ACCESSORIES } from '../js/world3d-mp-logic.js?v=114';
 
 const PROTO_KEYS = ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf'];
 
@@ -196,8 +196,8 @@ test('V_62: runtime fixes stay wired (cash save, respawn cleanup, guest bubbles,
   assert.match(combat, /f\.t \+= dt;/);
 });
 
-import { boardPose, startBoarding, BOARD_POSE } from '../js/world3d-board-logic.js?v=113';
-import { getSeatWorldPos, createEjectedDriver } from '../js/world3d-logic.js?v=113';
+import { boardPose, startBoarding, BOARD_POSE } from '../js/world3d-board-logic.js?v=114';
+import { getSeatWorldPos, createEjectedDriver } from '../js/world3d-logic.js?v=114';
 
 test('V_62: the carjack door, the thrown-out driver and the exit side are all on the driver seat side', () => {
   for (const yaw of [0, 0.7, Math.PI / 2, 2.5, -1.2, Math.PI]) {
@@ -217,8 +217,8 @@ test('V_62: the carjack door, the thrown-out driver and the exit side are all on
   assert.match(world, /const sides = preferRight \? \[-1, 1\] : \[1, -1\];/);
 });
 
-import { carBoomAllowed } from '../js/world3d-carsync-logic.js?v=113';
-import { stepNpcBubble, stepNpcHop } from '../js/world3d-npc-step.js?v=113';
+import { carBoomAllowed } from '../js/world3d-carsync-logic.js?v=114';
+import { stepNpcBubble, stepNpcHop } from '../js/world3d-npc-step.js?v=114';
 
 test('V_62: a car boom counts only from the owner or the host', () => {
   assert.equal(carBoomAllowed('g2', 'g1', { connected: true, hostId: 'h' }), false, 'a bystander guest');

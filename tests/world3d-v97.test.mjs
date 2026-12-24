@@ -1,10 +1,10 @@
 // V_97: rescue shifts: which car does which job, the calls, the fire, the patient, the thief, the pay, and who makes way.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as R from '../js/world3d-rescue-logic.js?v=113';
-import { BUILDINGS, VEHICLE_SPECS } from '../js/world3d-logic.js?v=113';
-import { trafficLanes } from '../js/world3d-city-logic.js?v=113';
-import { GOALS } from '../js/world3d-progress-logic.js?v=113';
+import * as R from '../js/world3d-rescue-logic.js?v=114';
+import { BUILDINGS, VEHICLE_SPECS } from '../js/world3d-logic.js?v=114';
+import { trafficLanes } from '../js/world3d-city-logic.js?v=114';
+import { GOALS } from '../js/world3d-progress-logic.js?v=114';
 
 const { RESCUE } = R;
 const random = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };

@@ -2,7 +2,7 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
-## Round 15 (Dec 24 2026): V_112 Tết, V_113 festival people
+## Round 15 (Dec 24 2026): V_112 Tết, V_113 festival people, V_114 the way back
 
 **Built**
 
@@ -23,6 +23,12 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 - **The test that walks them for ten minutes found that the gate of the flower street was shut** by the goat and two flower beds. A path is open now.
 - The choir, like the lion, now stays whole above the panel on a phone held sideways. Before, the heads were cut off.
 
+**Built, V_114 (the way back)**
+
+- **Found by city watch with two stars:** officers inside houses, 14 places in 20 minutes. Whoever had left the sidewalk, to chase you or in a fright, walked straight back to the point where they left it, through any house in between.
+- Now they walk to the nearest sidewalk that they can reach without a wall. City watch finds none any more with two and with three stars.
+- Left alone: with stars, cars queue for a minute or more behind the police cars around a player who stands in the road. That is a road block.
+
 **Cut:** the first guest of the year (the plan's first cut).
 
 **Different from the plan:** there is no river in the city, so the fireworks go up over the sea, east of the street.
@@ -36,6 +42,8 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 - Bánh chưng square in dong leaves and northern, bánh tét round in banana leaves and southern: [VTC](https://vtcnews.vn/banh-chung-mien-nam-mien-trung-khac-banh-chung-mien-bac-the-nao-ar594533.html), [Vietnam Tourism](https://www.vietnamtourism.com/vi/banh-tet-mon-banh-mien-nam-an-the-nao-va-thu-o-au). The order of the layers: [Green SM](https://www.greensm.com/vn-vi/news/cach-goi-banh-chung).
 - The riddles: [Chùa Cầu on 20,000 đ and Khuê Văn Các on 100,000 đ](https://vtcnews.vn/nhung-dia-danh-nao-duoc-in-tren-tien-viet-nam-ar911878.html), [Ngọ Môn, the main south gate](https://en.wikipedia.org/wiki/Meridian_Gate_(Hu%E1%BA%BF)), [Landmark 81](https://www.skyscrapercenter.com/building/vincom-landmark-81/18192). Taller towers are planned: change that riddle when one opens.
 - The cây nêu stands as decoration. The game says nothing about its meaning, since no second source was found.
+
+**Speed, V_111 against V_113** (60 frames each in turn, median, slowest 1%, worst): laptop 8.5, 16.1, 34.3 ms before and 8.4, 15.0, 25.4 after. Phone 6.8, 12.7, 18.0 and 6.9, 12.5, 15.1. Nothing got slower.
 
 **Speed, V_111 against V_112** (this machine draws in software, so only the difference counts)
 

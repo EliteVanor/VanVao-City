@@ -2,10 +2,10 @@
 // little every frame and shown at once; off or far away it draws nothing. Noel (world3d-festival.js) and Tết
 // (world3d-tet.js) stand on this. Also the view over a music panel, which both the choir and the lion need.
 import * as THREE from '../vendor/three.module.min.js';
-import { INK_LINE_MAT, getKitMat } from './world3d-art.js?v=113';
-import { mergeWork } from './world3d-kit.js?v=113';
-import { earnCash } from './world3d-logic.js?v=113';
-import { saveJSON } from './storage.js?v=113';
+import { INK_LINE_MAT, getKitMat } from './world3d-art.js?v=114';
+import { mergeWork } from './world3d-kit.js?v=114';
+import { earnCash } from './world3d-logic.js?v=114';
+import { saveJSON } from './storage.js?v=114';
 
 const BUILD_MS = 3;  // building takes this much of a frame at most
 const LEAVE_M = 15;  // hidden this much farther out than shown, so it does not blink at the edge
