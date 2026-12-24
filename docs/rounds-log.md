@@ -2,6 +2,38 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Round 15 (Dec 24 2026): V_112 Tết
+
+**Built**
+
+- **The flower street** in front of the Bitexco, by itself from two weeks before to two weeks after New Year's Day (2027: Jan 23 to Feb 20), or any day from MeoOS. Yellow mai, kumquat pots, flower beds, lanterns, four cây nêu, the animal of the year at the gate (goat, monkey, rooster, dog: 2027 to 2030). Pink peach blossom stands at the turtle's lake in Hà Nội.
+- **Lion dance.** Six posts, three drum tunes of our own, two levels. The lane of a note is the post to hop to, so the picture alone is enough. **Two players share one lion** in co-op: one is the head, one the tail, and both get 150 for a dance with a star.
+- **Bánh chưng, bánh tét, bánh chưng gấc**, wrapped in the real order (leaf, rice, mung bean, pork, mung bean, rice, string), with the kitchen's rules.
+- **12 red envelopes** in the city, each with a riddle in the phone. No pin on the map.
+- **Five customs**, each with one line that says what it is for: sweep the leaves, wish three neighbours a good year (three wishes to pick from, one fits the person), wrap a cake, ask the word master for a word, take a picture with others.
+- **Midnight:** a count from ten and twelve salvos over the water, at the same time for everyone in a room.
+- 8 goals (103 in 273 steps), 4 photo themes for the weeks of Tết, Tết talk on the street.
+
+**Cut:** the first guest of the year (the plan's first cut).
+
+**Different from the plan:** there is no river in the city, so the fireworks go up over the sea, east of the street.
+
+**Checked facts**
+
+- Days: [2027](https://vtcnews.vn/tet-nguyen-dan-2027-la-ngay-nao-duong-lich-ar1053523.html), [2030](https://www.vietnamtourism.com/en/calendar), and a unit test that works out the new moon on the clock of Hà Nội for all four years. In 2030 Vietnam has Feb 2 and China Feb 3: the new moon is at 23:07 in Hà Nội.
+- Sweep before New Year's Eve and not on the first day: [Luật Minh Khuê](https://luatminhkhue.vn/dieu-kieng-ki-khong-nen-lam-vao-mung-1-tet.aspx), [Znews](https://znews.vn/7-dieu-kieng-ky-vao-mung-1-tet-post1628214.html).
+- Peach in the north, mai in the south: [SGGP](https://www.sggp.org.vn/tet-dau-chi-mai-nam-dao-bac-post676092.html) (which adds that today both are sold everywhere), [Văn Hóa](https://baovanhoa.vn/nhung-cay-hoa-tet-nao-la-xu-huong-nam-binh-ngo-2026-199583.html).
+- Asking for a word: [VnExpress](https://vnexpress.net/nhung-phong-tuc-dep-ngay-tet-2944688.html). One source only.
+- Bánh chưng square in dong leaves and northern, bánh tét round in banana leaves and southern: [VTC](https://vtcnews.vn/banh-chung-mien-nam-mien-trung-khac-banh-chung-mien-bac-the-nao-ar594533.html), [Vietnam Tourism](https://www.vietnamtourism.com/vi/banh-tet-mon-banh-mien-nam-an-the-nao-va-thu-o-au). The order of the layers: [Green SM](https://www.greensm.com/vn-vi/news/cach-goi-banh-chung).
+- The riddles: [Chùa Cầu on 20,000 đ and Khuê Văn Các on 100,000 đ](https://vtcnews.vn/nhung-dia-danh-nao-duoc-in-tren-tien-viet-nam-ar911878.html), [Ngọ Môn, the main south gate](https://en.wikipedia.org/wiki/Meridian_Gate_(Hu%E1%BA%BF)), [Landmark 81](https://www.skyscrapercenter.com/building/vincom-landmark-81/18192). Taller towers are planned: change that riddle when one opens.
+- The cây nêu stands as decoration. The game says nothing about its meaning, since no second source was found.
+
+**Speed:** SPEED
+
+**Checked:** CHECKED
+
+**Not checked:** a real phone, a real laptop with a graphics chip, the drums by ear, and a person from overseas reading the customs.
+
 ## Round 14 (Dec 24 2026): V_106 traffic goes around, V_107 camera studio, V_108 city watch, V_109 slip around, V_110 weekly photo theme
 
 **Plan review 3.** Rounds 11 to 13 fit their five hours, each with one extra version, and nothing was cut. No bench card and no play report has come. The owner's last words: lag on the laptop, "best gameplay and feel", and do not touch the 2D game.

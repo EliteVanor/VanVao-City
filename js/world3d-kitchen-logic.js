@@ -54,7 +54,7 @@ export const PLACES = [
  */
 export const FEASTS = [
   {
-    id: 'banhchung', icon: '🟩', name: 'Nồi bánh Tết', feast: 'tet', pour: { icon: '🪢', name: 'Cột lạt' }, stars: [70, 210, 380],
+    id: 'banhchung', icon: '🟩', name: 'Nồi bánh Tết', feast: 'tet', pour: { icon: '🪢', name: 'Cột lạt' }, stars: [40, 170, 360],
     help: 'Lá, nếp, đậu, thịt, đậu, nếp: gói theo đúng hình. Bước cuối: cột lạt khi vạch vào vùng xanh.', go: '🟩 Gói bánh 3 phút',
     tray: ['dong', 'chuoi', 'nep', 'dau', 'thit', 'gac'],
     dishes: [

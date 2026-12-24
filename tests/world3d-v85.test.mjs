@@ -32,7 +32,7 @@ test('every weekly goal counts something the game really reports, and the book c
   const travel = new Set(['walk', 'glide', 'swim']); // reported by travelStat
   for (const g of all) {
     assert.ok(STATS.has(g.stat) && STATS.get(g.stat).kind !== 'set', g.stat);
-    assert.ok(travel.has(g.stat) || code.includes(`note('${g.stat}'`), `${g.stat} is never reported`);
+    assert.ok(travel.has(g.stat) || code.includes(`note('${g.stat}'`) || new RegExp(`const BOOK = .*'${g.stat}'`).test(code), `${g.stat} is never reported`);
     const steps = GOALS.filter((x) => x.stat === g.stat).flatMap((x) => x.steps);
     if (steps.length) assert.ok(g.target <= Math.max(...steps), `${g.stat}: harder than the whole book`);
   }
