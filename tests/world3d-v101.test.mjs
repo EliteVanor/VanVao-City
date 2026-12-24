@@ -2,9 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as L from '../js/world3d-range-logic.js?v=113';
-import { CHALLENGE_BY_ID, starsFor, STAR_MAX } from '../js/world3d-challenge-logic.js?v=113';
-import { BUILDINGS, WORLD, isWaterPoint, resolveBuildingCollisions, firstPersonLookDir, buildPropGrid, resolvePropCollisions } from '../js/world3d-logic.js?v=113';
+import * as L from '../js/world3d-range-logic.js?v=114';
+import { CHALLENGE_BY_ID, starsFor, STAR_MAX } from '../js/world3d-challenge-logic.js?v=114';
+import { BUILDINGS, WORLD, isWaterPoint, resolveBuildingCollisions, firstPersonLookDir, buildPropGrid, resolvePropCollisions } from '../js/world3d-logic.js?v=114';
 
 const HZ = 1 / 60;
 const EYE = { x: 0, y: L.RANGE.eyeY, z: 0 };

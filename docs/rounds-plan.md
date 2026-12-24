@@ -49,7 +49,7 @@ An arrow means "the next round uses this part". The left column comes first: it 
 | 12 | Dec 24 00:10 | `neighbours` | 12 residents, favours | cozy players, 30+ | done: V_102, V_103 (hobbies). Nothing cut |
 | 13 | Dec 24 05:10 | `stories` | 4 short stories with choices | adults, overseas Vietnamese | done: V_104, V_105 (lighter frames). Nothing cut. Words in a strip, not a bubble |
 | 14 | Dec 24 10:10 | `camera-studio` | Poses, clips, sharing. **Plan review 3** | teens, creators | done: V_106 (traffic goes around), V_107 (camera studio), V_108 (city watch), V_109 (slip around posts), V_110 (weekly photo theme). Clips have no sound: `js/audio.js` is shared with the 2D game |
-| 15 | Dec 24 15:10 | `tet` | Tet flower street and games | all, overseas Vietnamese | done: V_112, V_113 (festival people). The first guest was cut |
+| 15 | Dec 24 15:10 | `tet` | Tet flower street and games | all, overseas Vietnamese | done: V_112, V_113 (festival people), V_114 (no walking through houses). The first guest was cut |
 | 16 | Dec 24 20:10 | `home` | Your home, visits, quick phrases | cozy players, friends | planned |
 | 17 | Dec 25 01:10 | `table-games` | Ô ăn quan, caro, cards on the sidewalk | 50+, puzzle players | planned |
 | 18 | Dec 25 06:10 | `code-health` | Review, split `world3d.js`. **Plan review 4** | the owner | planned |

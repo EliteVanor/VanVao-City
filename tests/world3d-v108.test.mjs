@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { givesWay, nearestLaneEntry, roadSegments, trafficLane } from '../js/world3d-city-logic.js?v=113';
-import { buildSidewalkGraph } from '../js/world3d-crowd-logic.js?v=113';
-import { MARKET, addLane } from '../js/world3d-night-logic.js?v=113';
-import { BUILDINGS, VEHICLE_SPECS, WORLD, isWaterPoint, resolveBuildingCollisions } from '../js/world3d-logic.js?v=113';
+import { givesWay, nearestLaneEntry, roadSegments, trafficLane } from '../js/world3d-city-logic.js?v=114';
+import { buildSidewalkGraph } from '../js/world3d-crowd-logic.js?v=114';
+import { MARKET, addLane } from '../js/world3d-night-logic.js?v=114';
+import { BUILDINGS, VEHICLE_SPECS, WORLD, isWaterPoint, resolveBuildingCollisions } from '../js/world3d-logic.js?v=114';
 
 const car = (id, x, z, more = {}) => ({ id, kind: 'car', x, z, yaw: 0, speed: 11, ...more });
 

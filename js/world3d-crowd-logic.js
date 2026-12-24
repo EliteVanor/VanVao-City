@@ -5,7 +5,7 @@
 // while the cars on that road have a red light with time left to get across. The crowd keeper
 // brings knocked-out people back out of sight, so the city stays full up to CROWD.target.
 
-import { lightsAt, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=113';
+import { lightsAt, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=114';
 
 export const CROWD = {
   target: 160, // people on the street (one constant: tune it from the phone bench)
@@ -215,6 +215,29 @@ export function walkPoint(graph, walk) {
   const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
   const k = Math.min(1, walk.t / len);
   return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k };
+}
+
+/**
+ * V_114: back to the sidewalks after a chase or a fright: the nearest place on them that `clear(x, z)` says you can walk
+ * straight to (never a crossing). Without one (a closed yard): the nearest. A walk, or null on an empty graph.
+ */
+export function joinWalk(graph, x, z, clear, tries = 12) {
+  const spots = [];
+  graph.nodes.forEach((a, from) => {
+    for (const e of a.edges) {
+      if (e.light || e.to < from) continue;
+      const b = graph.nodes[e.to];
+      const [dx, dz] = [b.x - a.x, b.z - a.z];
+      const len = Math.hypot(dx, dz) || 1;
+      const t = Math.max(0, Math.min(len, ((x - a.x) * dx + (z - a.z) * dz) / len));
+      const at = { from, to: e.to, light: null, t, waiting: false };
+      const [px, pz] = [a.x + (dx / len) * t, a.z + (dz / len) * t];
+      spots.push({ at, px, pz, d: Math.hypot(px - x, pz - z) });
+    }
+  });
+  if (!spots.length) return null;
+  spots.sort((a, b) => a.d - b.d);
+  return (spots.slice(0, tries).find((s) => clear(s.px, s.pz)) || spots[0]).at;
 }
 
 /** Spots spread along the sidewalks (never on a crossing), `stepM` apart, for the first crowd. */
