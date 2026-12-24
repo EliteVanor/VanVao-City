@@ -34,3 +34,9 @@ test('V_115: the save keeps it for this year only', () => {
   assert.equal(T.cleanTet(T.packTet(s), 2028).first, false);
   assert.equal(T.cleanTet({ year: 2027, first: 1 }, 2027).first, false);
 });
+
+test('V_115: no loop waits for a police star, because calm mode and party games give none', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /while \([^\n]*\) this\._triggerWanted\(\)/);
+});

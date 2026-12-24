@@ -7013,7 +7013,8 @@ onePass(THREE.Material); // V_94
           this.cb.onToast?.(`${mood.emoji} ${mood.name}: "${mood.wish}" 📍 ${curTask.dropoff.landmark}`);
         } else if (curTask.type === 'secret_drop') {
           const targetStars = stepRes.wantedStars || curTask.wantedOnPickup || 2;
-          while (this.wanted.stars < targetStars && !this.comfort.calm) this._triggerWanted();
+          // V_115: counted, not `while`: no star comes in calm mode or in a party game, and that froze the page.
+          for (let n = this.wanted.stars; n < targetStars; n++) this._triggerWanted();
           this.cb.onToast?.(`🕶️ Đã lấy mật thư! Cắt đuôi cảnh sát giao tới ${curTask.dropoff.landmark}!`);
         } else {
           this.cb.onToast?.(`📦 Đã nhận hàng! Giao ngay tới ${curTask.dropoff.landmark}!`);
