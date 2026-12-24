@@ -2,13 +2,13 @@
 
 import {
   TOOLS, SLAP, createState, applyHit, chargeLevel, chargeMultiplier, hitStopS, isTap, impactDamage, respawn as respawnState, crossedMilestones,
-} from './game-logic.js?v=105';
-import { layout, drawPart, drawHeadBack, drawHeadFront, drawTorsoBack, drawWings } from './bodies.js?v=105';
-import { paintBackground } from './backgrounds.js?v=105';
-import { FACE_W, FACE_H, OUTSIDE_PAD } from './face.js?v=105';
-import { crayon, blob, wobRect, starPath, setBoil, handText, wob, INK } from './crayon.js?v=105';
-import { addBruise, bruiseColor, bulgeFace, colorBruises } from './bruises.js?v=105';
-import * as audio from './audio.js?v=105';
+} from './game-logic.js?v=106';
+import { layout, drawPart, drawHeadBack, drawHeadFront, drawTorsoBack, drawWings } from './bodies.js?v=106';
+import { paintBackground } from './backgrounds.js?v=106';
+import { FACE_W, FACE_H, OUTSIDE_PAD } from './face.js?v=106';
+import { crayon, blob, wobRect, starPath, setBoil, handText, wob, INK } from './crayon.js?v=106';
+import { addBruise, bruiseColor, bulgeFace, colorBruises } from './bruises.js?v=106';
+import * as audio from './audio.js?v=106';
 
 const { Engine, Bodies, Body, Composite, Constraint, Events, Query } = window.Matter;
 

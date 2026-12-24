@@ -2,6 +2,16 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Round 14 (Dec 24 2026): V_106 traffic goes around, camera studio
+
+**Built, V_106 (traffic goes around)**
+
+- **Found by a red test on main.** The police test failed twice in CI, and round 13 blamed a red light. That was wrong. The test had left a stolen car in the lane, and the whole street stood behind it. In the game it was the same: get out in the middle of the road and nobody passes for two minutes, or never while you stay within 20 m.
+- **Now a driver waits 2.5 seconds, checks that the middle of the road is free, goes around and moves back in.** Also around a wreck, and around you when you sit still in your car.
+- **Dancers block no zebra.** People near a boombox or a flash mob stopped to dance in the middle of a crossing, and the cars waited for the whole song. They finish crossing first.
+- **Measured** (a car left at 9 places in the lane, 100 seconds each): the longest wait of any car was 99 to 100 seconds before, the whole test. Now 8 to 10 at 8 of them, which is a red light. The ninth had the test's own player standing in the road.
+- **Not checked:** how it looks to a person. Cars pass 2.5 m away, middle to middle.
+
 ## Round 13 (Dec 24 2026): V_104 the stories
 
 **Built**
@@ -48,7 +58,7 @@ The page that runs second in a pair is a little slower, so the two versions cost
 - They are right again on the frame they come into view, or when they jump. A test turns the camera fast for 720 frames and compares every visible one.
 - **Measured** (V_104 against V_105, four runs, order swapped): middle frame 6.7 and 7.0 → 6.2 and 6.6 ms on the laptop view, 6.1 and 5.6 → 5.8 and 5.3 on the phone view. That is 4 to 7% of the frame, 6 to 9% of the draw part.
 - **Same picture:** in 432 frames at 9 places, with the camera turning fast, the rule rested something 9,432 times. Not once was any part of it in view.
-- **The police test** failed once in CI: it looked at one moment, and a car on its way home stood in a queue at a red light. 128 replays of the chase: 4 of 896 cars were still on the way after 25 seconds, all home 5 seconds later. The test now looks again after one light. A car that is really stuck still fails it.
+- **The police test** failed once in CI: it looked at one moment, and a car on its way home stood in a queue at a red light. 128 replays of the chase: 4 of 896 cars were still on the way after 25 seconds, all home 5 seconds later. The test now looks again after one light. A car that is really stuck still fails it. (Round 14 found this explanation wrong, see V_106.)
 
 ## Round 12 (Dec 24 2026): V_102 the neighbours, V_103 their hobbies
 
