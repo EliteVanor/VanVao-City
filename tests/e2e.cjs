@@ -2724,7 +2724,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   // The owner's bug: cars pinned on a building or a sidewalk. A car waiting on the road (behind traffic) is fine.
   const lostOf61 = (list) => list.filter((c) => !c.home && Math.abs(c.v) < 2 && (c.road > 7 || c.wall));
   let v61home = await look61();
-  // V_105: one look can fall in a red light with a car queued beside its lane (112 replays: 4 of 784 cars, all home 5 s
+  // V_105: one look can fall in a red light with a car queued beside its lane (128 replays: 4 of 896 cars still on the way at 25 s, all home 5 s
   // later). Whoever is still out gets one light (16 s) more. A pinned car is as pinned then.
   for (let step = 30; step <= 45 && (lostOf61(v61home).length || v61home.filter((c) => c.home).length < v61home.length - 1); step += 5) {
     await page.waitForFunction((t) => window.__punchFace.getWorld3D().elapsed - window.__v60.t1 >= t, step, { steps: TURBO, timeout: 180000 });

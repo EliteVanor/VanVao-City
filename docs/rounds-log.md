@@ -48,6 +48,7 @@ The page that runs second in a pair is a little slower, so the two versions cost
 - They are right again on the frame they come into view, or when they jump. A test turns the camera fast for 720 frames and compares every visible one.
 - **Measured** (V_104 against V_105, four runs, order swapped): middle frame 6.7 and 7.0 → 6.2 and 6.6 ms on the laptop view, 6.1 and 5.6 → 5.8 and 5.3 on the phone view. That is 4 to 7% of the frame, 6 to 9% of the draw part.
 - **Same picture:** in 432 frames at 9 places, with the camera turning fast, the rule rested something 9,432 times. Not once was any part of it in view.
+- **The police test** failed once in CI: it looked at one moment, and a car on its way home stood in a queue at a red light. 128 replays of the chase: 4 of 896 cars were still on the way after 25 seconds, all home 5 seconds later. The test now looks again after one light. A car that is really stuck still fails it.
 
 ## Round 12 (Dec 24 2026): V_102 the neighbours, V_103 their hobbies
 
