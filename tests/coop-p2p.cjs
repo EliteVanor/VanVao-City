@@ -323,7 +323,16 @@ const init = () => {
   // end, a wrong move changes nothing, and the one who stays hears that the other one left.
   const v118 = {};
   for (const pg of [host, guest]) await pg.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.back118 = { p: { x: w.player.x, y: w.player.y, z: w.player.z }, cash: w.cash, yaw: w.cameraYaw }; w.wanted.stars = 0; });
-  const t118 = (pg, fn, a) => pg.waitForFunction(fn, a, { timeout: 30000 }).then(() => true);
+  const state118 = (pg) => pg.evaluate(() => {
+    const w = window.__punchFace.getWorld3D(); const { tables: t, player: p } = w;
+    return { me: t.me, host: w.mp.hostId, online: t.online, at: t.at && { i: t.at.i, n: t.at.st.n, left: t.at.left, closed: t.at.closed }, room: [...t.room.values()].map((q) => [q.i, q.p.map((x) => x?.[1]), q.m.length]), seat: Boolean(t.seat), down: w.roomSeat?.spot.prop?.down, open: document.getElementById('w3d-table').open, p: [p.x, p.y, p.z].map(Math.round), dead: w._deadLock(), party: Boolean(w.party.on), stars: w.wanted.stars, log: window.__log118 };
+  });
+  for (const pg of [host, guest]) await pg.evaluate(() => { // who got up, and why: printed when a wait runs out
+    const w = window.__punchFace.getWorld3D(); window.__log118 = [];
+    const up = w.standUp;
+    w.standUp = function standUp() { if (this.roomSeat) window.__log118.push(['up', new Error().stack.split('\n').slice(2, 5).map((l) => l.trim().split(' ')[1]).join(' < '), { down: this.roomSeat.spot.prop?.down, dead: this._deadLock(), keys: [...this.keys] }]); return up.call(this); };
+  });
+  const t118 = (pg, fn, a) => pg.waitForFunction(fn, a, { timeout: 30000 }).then(() => true, async (e) => { throw new Error(`v118 ${e.message}\nhost ${JSON.stringify(await state118(host))}\nguest ${JSON.stringify(await state118(guest))}`); });
   await host.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.tables.go(); w.tables.act(); document.querySelector('[data-key=friend-caro]').click(); });
   await t118(guest, () => window.__punchFace.getWorld3D().tables.view().waiting.length === 1);
   await guest.evaluate(() => { document.getElementById('w3d-open-table').click(); document.querySelector('[data-key^=join-]').click(); });
