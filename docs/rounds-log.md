@@ -6,7 +6,7 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 
 **Built**
 
-- **Games at every café table on the sidewalk.** F on a stool opens the board, walking gets you up. MeoOS > Bản đồ > 🎲 Bàn cờ sits you down at the nearest one.
+- **Games at every café table on the sidewalk** (65 tables, 195 stools). F on a stool opens the board, walking gets you up. MeoOS > Bản đồ > 🎲 Bàn cờ sits you down at the nearest one.
 - **Ô ăn quan:** the stones are sown one by one, a tap skips to the end. **Caro:** five in a row on 15×15. On a phone a finger picks a square and "Đặt" plays it, with a zoom to nine squares. **Tiến lên:** southern cards for four, with a hint button.
 - **Three computer players:** Bé Tí, Cô Bảy, Cụ Phước. No timer, undo, an unfinished game is kept, the rules are pictures.
 - **With a friend** (the two boards): one opens a table, the other sits down from the list. The host of the room checks every move, so a changed game on the other side cannot cheat.
@@ -15,6 +15,24 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 **Speed**
 
 - The city behind an open window (shop, garage, armory, wardrobe, tables, prize film) is drawn half as often. Until now that happened only behind MeoOS, or after a minute without input.
+- Our own code was profiled while driving through town: about 2.5 ms a step, and no single function takes more than 0.27 ms a frame. There is nothing big left to cut there. What still lags on a laptop is the graphics chip, and only a bench card from that laptop can show where.
+
+**Measured** (computer players)
+
+| | Hard beats three easy ones or one | Slowest move, processor slowed 4 times |
+|---|---|---|
+| Ô ăn quan | 197 of 200, 3 draws | 15 to 70 ms |
+| Caro | 199 of 200 | 86 ms |
+| Tiến lên, first of four (luck gives 50) | 162 of 200 | 25 ms a piece, spread over frames |
+
+**Found on the way**
+
+- Adding a fourth value to every computer player landed in a private setting of the caro player: it hardly looked ahead, and still beat the easy one, so no test noticed. Now all take the same values, and a test holds them to it.
+- The English README was three rounds behind with its number of goals. A test compares both with the book.
+
+**Left out:** cards with friends (the host would see every hand).
+
+**Not checked:** a real phone, a real laptop.
 
 ## Round 16 (Dec 24 2026): V_116 a home of your own, V_117 half the triangles
 
