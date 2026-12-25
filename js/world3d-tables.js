@@ -82,6 +82,7 @@ export class Tables {
     const { solo } = this.at || {};
     if (!solo || !undoSolo(solo)) return false;
     Object.assign(this.at, { st: replay(solo.game, solo.moves, solo.seed), before: null, steps: null });
+    this._forget();
     this.wait = TABLE.thinkS;
     this._keep();
     audio.play('pop');
@@ -209,6 +210,9 @@ export class Tables {
   /** V_119: what a decent player would do: the cards, or none to pass. */
   hint() { return moveCards(GAMES.get('cards').think(this.at.st, 1)); }
 
+  /** The thought was about the board as it was. */
+  _forget() { Object.assign(this.at, { job: null, next: null, done: false }); }
+
   _play(v) {
     const at = this.at;
     const bomb = at.game === 'cards' && v && at.st.turn === at.solo.me && at.st.last?.top >= 48 && moveCards(v).length > 3;
@@ -216,6 +220,7 @@ export class Tables {
     at.steps = [];
     GAMES.get(at.game).play(at.st, v, at.steps);
     at.solo.moves.push(v);
+    this._forget();
     if (bomb) { this.w.note('cardsBombs'); audio.play('boom'); }
     this._after();
   }
@@ -275,8 +280,16 @@ export class Tables {
     }
     if (at.st.over || at.st.turn === at.solo.me) return;
     this.wait -= dt;
+    const g = GAMES.get(at.game);
+    // V_120: a long thought is spread over the frames of the wait. Still not done 1.5 s later: the best so far.
+    if (g.ponder && !at.done) {
+      at.job ||= g.ponder(at.st, at.solo.level, Math.random, at.solo.moves);
+      const until = performance.now() + TABLE.workMs;
+      do { const r = at.job.next(); at.next = r.value; at.done = r.done; } while (!at.done && performance.now() < until);
+      if (!at.done && this.wait > -TABLE.lateS) return;
+    }
     if (this.wait > 0) return;
-    this._play(GAMES.get(at.game).think(at.st, at.solo.level, Math.random, at.solo.moves));
+    this._play(at.next ?? g.think(at.st, at.solo.level, Math.random, at.solo.moves));
   }
 
   // ---------- what the page draws ----------

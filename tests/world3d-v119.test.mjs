@@ -118,6 +118,32 @@ test('V_119: cards are not a game for two over the network, and second place pay
   assert.equal(tablePay({ won: false, level: 0, plies: 40, place: 3 }), TABLE.playedCash);
 });
 
+test('V_120: every computer player takes the same four things: the moves so far change no thought about a board game', () => {
+  for (const id of ['oaq', 'caro']) {
+    const g = GAMES.get(id);
+    const st = g.start();
+    const moves = [];
+    for (let k = 0; k < 9 && !st.over; k++) {
+      const m = g.think(st, 2, dice(k), moves);
+      assert.equal(m, g.think(st, 2, dice(k)), `${id}, move ${k}`);
+      g.play(st, m);
+      moves.push(m);
+    }
+    assert.ok(g.think.length <= 3, `${id}: no private setting in the place of the moves`);
+  }
+});
+
+test('V_120: the hard card player thinks in small steps and always has a move ready', () => {
+  const st = Array.from({ length: 200 }, (_, i) => newCards(i)).find((q) => cardsPlays(q.h[q.turn], null, true).length > 5); // 3♠ goes with something
+  const job = GAMES.get('cards').ponder(st, 2, dice(1), []);
+  let steps = 0;
+  for (let r = job.next(); ; r = job.next(), steps++) {
+    assert.ok(cardsPlay(structuredClone(st), r.value), 'the best so far is allowed');
+    if (r.done) { assert.equal(r.value, cardsThink(st, 2, dice(1), [])); break; }
+  }
+  assert.ok(steps > 50, `${steps} steps`);
+});
+
 test('V_119: both READMEs name the number of goals and steps the book has', () => {
   const goals = GOALS.length;
   const steps = GOALS.reduce((a, g) => a + g.steps.length, 0);

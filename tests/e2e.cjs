@@ -843,6 +843,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     const { at } = w.tables;
     const mine = await until(() => at.st.turn === 0);
     out.cards = [mine, dlg.querySelectorAll('.card-hand .pcard').length, dlg.querySelectorAll('.card-seat').length];
+    out.none = tap('put'); // nothing lifted, nothing to play
     tap('hint');
     const lifted = dlg.querySelectorAll('.card-hand [aria-pressed=true]').length;
     out.put = [tap(lifted ? 'put' : 'pass'), at.st.h[0].length === 13 - lifted];
@@ -863,7 +864,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   assert.match(table118.words, /chơi cờ/, `v118: ${table118.words}`);
   delete table118.words;
   assert.deepEqual(table118, {
-    chased: false, seat: [true, true], open: [true, 3], rest: [true, 0, true], programs: 0, rules: [true, 5, true], start: [true, false, true, true], answer: true, kept: 2, undo: [0, true], caro: [1, 112 - 1 - 15], win: [true, true, true, true], said: true, cards: [true, 13, 3], put: [true, true], places: [true, '0123', true, true],
+    chased: false, seat: [true, true], open: [true, 3], rest: [true, 0, true], programs: 0, rules: [true, 5, true], start: [true, false, true, true], answer: true, kept: 2, undo: [0, true], caro: [1, 112 - 1 - 15], win: [true, true, true, true], said: true, cards: [true, 13, 3], none: false, put: [true, true], places: [true, '0123', true, true],
   }, `v118: ${JSON.stringify(table118)}`);
   // V_116: a home of your own. Buy it in the shop, furnish it by touch, and it is still there after a reload and in a save code.
   const home116 = await page.evaluate(async () => {

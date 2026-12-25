@@ -149,9 +149,10 @@ function search(b, who, depth, lo, hi, left) {
   }
   return lo;
 }
-export const CARO_LOOK = { depth: 5, wide: 10, boards: 900 };
+export const CARO_LOOK = { depth: 5, wide: 10, boards: 700 };
 /** The move of a computer of `level` 0, 1 or 2. */
-export function caroThink(st, level, roll = Math.random, look = CARO_LOOK) {
+export function caroThink(st, level, roll = Math.random) {
+  const look = CARO_LOOK;
   if (!st.n) return (CELLS - 1) / 2;
   const who = st.turn + 1;
   const b = new Sight(st.c);
