@@ -1,5 +1,5 @@
 // V_39: input feel, driving feel, combat feel, co-op smoothing, first-use hitches.
-import { VIEWS } from '../js/world3d-view-logic.js?v=118';
+import { VIEWS } from '../js/world3d-view-logic.js?v=119';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,10 +8,10 @@ import {
   stickThrottle, STICK_RESPONSE, stepPlayer, PLAYER_RULES,
   steerGrip, smoothSteer, STEER_FEEL, stepVehicle,
   addShake, stepShake, shakeOffset, blastShake, crashShake, CAMERA_SHAKE, SHAKE_KICK,
-} from '../js/world3d-logic.js?v=118';
-import { WEAPONS, shotKick, flinchPush, flinchLean, COMBAT_RULES, WEAPON_BY_ID } from '../js/world3d-combat-logic.js?v=118';
-import { trackRemote, predictRemote, stepRemote, REMOTE_SMOOTH } from '../js/world3d-mp-logic.js?v=118';
-import { warmShaders } from '../js/world3d-batch.js?v=118';
+} from '../js/world3d-logic.js?v=119';
+import { WEAPONS, shotKick, flinchPush, flinchLean, COMBAT_RULES, WEAPON_BY_ID } from '../js/world3d-combat-logic.js?v=119';
+import { trackRemote, predictRemote, stepRemote, REMOTE_SMOOTH } from '../js/world3d-mp-logic.js?v=119';
+import { warmShaders } from '../js/world3d-batch.js?v=119';
 
 const ROOT = new URL('../', import.meta.url);
 
@@ -286,7 +286,7 @@ test('V_39 every InstancedMesh that takes instance colours gets its colour buffe
 });
 
 test('V_39 the follow camera waits FOLLOW_RESUME_S after a touch look drag lifts', async () => {
-  const { cameraFollowPaused, FOLLOW_RESUME_S } = await import('../js/world3d-logic.js?v=118');
+  const { cameraFollowPaused, FOLLOW_RESUME_S } = await import('../js/world3d-logic.js?v=119');
   const base = { dragging: false, touch: true, lastDragMoveAt: 9, now: 10 };
   assert.equal(cameraFollowPaused(base), false, 'no drag ended: follows');
   assert.equal(cameraFollowPaused({ ...base, lastDragEndAt: 9.5 }), true, 'just lifted: waits');

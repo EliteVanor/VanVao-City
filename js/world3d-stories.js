@@ -5,23 +5,23 @@ import * as THREE from '../vendor/three.module.min.js';
 import {
   ENDINGS, OFFER, STORIES, STORY, TREE, activeStep, answer, begin, canOffer, cleanStoryBook, endCount, endingById, hasEnding, lastTalk, linesOf,
   packStoryBook, storyById, storyOf, tell,
-} from './world3d-story-logic.js?v=118';
-import { STORY_PROPS } from './world3d-story-props.js?v=118';
-import { neighbourById } from './world3d-neighbours-logic.js?v=118';
-import { FISHING_SPOTS } from './world3d-activities-logic.js?v=118';
-import { albumEntry } from './world3d-album-logic.js?v=118';
-import { doorPoint } from './world3d-city-logic.js?v=118';
-import { nearestRoadPoint } from './world3d-gps-logic.js?v=118';
-import { KARAOKE, SONGS, songLength, startRun, wordsAt } from './world3d-karaoke-logic.js?v=118';
-import { PLACES as KITCHENS } from './world3d-kitchen-logic.js?v=118';
-import { BUILDINGS, earnCash, lerpAngle } from './world3d-logic.js?v=118';
-import { isShortcut, rawKey } from './keys-logic.js?v=118';
-import { wrapBubble } from './world3d-talk-logic.js?v=118';
-import { nextFocus } from './gamepad-logic.js?v=118';
-import { badgeSprite, getKitMat } from './world3d-art.js?v=118';
-import { mergePieces } from './world3d-kit.js?v=118';
-import { loadJSON, saveJSON } from './storage.js?v=118';
-import * as audio from './audio.js?v=118';
+} from './world3d-story-logic.js?v=119';
+import { STORY_PROPS } from './world3d-story-props.js?v=119';
+import { neighbourById } from './world3d-neighbours-logic.js?v=119';
+import { FISHING_SPOTS } from './world3d-activities-logic.js?v=119';
+import { albumEntry } from './world3d-album-logic.js?v=119';
+import { doorPoint } from './world3d-city-logic.js?v=119';
+import { nearestRoadPoint } from './world3d-gps-logic.js?v=119';
+import { KARAOKE, SONGS, songLength, startRun, wordsAt } from './world3d-karaoke-logic.js?v=119';
+import { PLACES as KITCHENS } from './world3d-kitchen-logic.js?v=119';
+import { BUILDINGS, earnCash, lerpAngle } from './world3d-logic.js?v=119';
+import { isShortcut, rawKey } from './keys-logic.js?v=119';
+import { wrapBubble } from './world3d-talk-logic.js?v=119';
+import { nextFocus } from './gamepad-logic.js?v=119';
+import { badgeSprite, getKitMat } from './world3d-art.js?v=119';
+import { mergePieces } from './world3d-kit.js?v=119';
+import { loadJSON, saveJSON } from './storage.js?v=119';
+import * as audio from './audio.js?v=119';
 
 const KEY = 'w3d-stories';
 const SLOW_S = 0.2;
