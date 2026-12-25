@@ -139,6 +139,7 @@ Static browser game, no build step. Serve with `npm start`, open http://localhos
 - V_119: tiến lên. Rules and players in `world3d-cards-logic.js`: a card is rank times 4 plus suit, a move is one number with a bit for each card (0 passes), the deal comes from `solo.seed`. The hard player deals the unseen cards again 30 times and plays each try out: it never reads another hand. `friends: false` in `GAMES` keeps a game off the network.
 - V_119: `tests/world3d-v119.test.mjs` checks the number of goals and steps in both READMEs.
 - V_120: every `think` in `GAMES` takes (board, level, roll, moves), no private extras. A slow one also has `ponder`, a generator that hands over its best move so far: `Tables.step` gives it 8 ms a frame. The city is drawn half as often behind the windows in `COVERS` (main.js): add a new window there unless you look at the world through it.
+- V_120: a word that friends check against my spot (`broadcastPrize`) goes out inside `mp.tick`, after the spot, never straight from the game code.
 - Cache bust is `?v=120` on every relative module import in js/ and tests/ (vendor/ excepted: those files never change and must load once), plus index.html: bump all of them together. `tests/world3d-v31.test.mjs` fails on any import without the version.
 
 - Shipping: the owner gave standing approval to push, open the PR and merge it right away once the work is done and verified (tests, e2e, screenshots). Merge with `merge_method=rebase` so commits keep the EliteVanor noreply author.

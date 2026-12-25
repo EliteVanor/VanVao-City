@@ -28,6 +28,7 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 **Found on the way**
 
 - Adding a fourth value to every computer player landed in a private setting of the caro player: it hardly looked ahead, and still beat the easy one, so no test noticed. Now all take the same values, and a test holds them to it.
+- In co-op, a prize could be lost for the friend when the game stuttered: the claim went out before the spot that proves it, and the friend's game waits one second for that spot. The claim now follows the spot. The co-op run failed on it once, and a replay of 3 rounds on the old code lost at least one prize in two of them.
 - The English README was three rounds behind with its number of goals. A test compares both with the book.
 
 **Left out:** cards with friends (the host would see every hand).
