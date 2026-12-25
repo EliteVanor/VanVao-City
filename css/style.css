@@ -364,6 +364,9 @@ button.oaq-sq { background: #fff7d6; box-shadow: inset 0 -5px 0 var(--green); cu
 .card-hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 2px; padding-top: 10px; }
 .card-hand .pcard { width: 44px; height: 60px; cursor: pointer; }
 .card-hand .pcard b { font-size: 24px; }
+/* V_122: thirteen cards are one row, or 7 and 6: never one card alone. */
+@media (min-width: 640px) and (min-height: 501px) { .card-hand { flex-wrap: nowrap; gap: 0 2px; } .card-hand .pcard { flex: 0 1 44px; min-width: 0; } }
+@media (max-width: 480px) { .card-hand .pcard { width: min(44px, (100% - 12px) / 7); } }
 .card-hand .pcard[aria-pressed=true] { background: var(--yellow); transform: translateY(-9px); box-shadow: 0 4px 0 var(--ink); }
 .pcard:focus-visible { outline: 4px solid #2f6fed; outline-offset: 2px; }
 .card-go { justify-content: center; }
@@ -719,7 +722,7 @@ button.oaq-sq { background: #fff7d6; box-shadow: inset 0 -5px 0 var(--green); cu
 .w3d-toy-wheel {
   position: fixed; inset: 0; z-index: 16;
   display: grid; place-items: center; padding: 16px;
-  background: rgba(38, 34, 31, 0.36); backdrop-filter: blur(3px);
+  background: rgba(38, 34, 31, 0.42); /* V_122: no blur, the whole 3D picture was read back for it */
 }
 .w3d-wheel-ring {
   position: relative; width: min(300px, 78vmin); height: min(300px, 78vmin);
