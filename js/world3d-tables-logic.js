@@ -1,10 +1,10 @@
 // V_118: games at a sidewalk table. One game is the list of its moves: saving it, taking a move back and checking what a friend
 // sent are all "play the list again". The rules of each game: world3d-oanquan-logic.js, world3d-caro-logic.js. Pure: no DOM.
-import { MAX_PLIES, newOaq, oaqPlay, oaqThink, oaqWinner } from './world3d-oanquan-logic.js?v=121';
-import { MOST_PLIES, cardsPlay, cardsPonder, cardsThink, cardsWinner, newCards } from './world3d-cards-logic.js?v=121';
-import { CELLS, caroPlay, caroThink, caroWinner, newCaro } from './world3d-caro-logic.js?v=121';
+import { MAX_PLIES, newOaq, oaqPlay, oaqThink, oaqWinner } from './world3d-oanquan-logic.js?v=122';
+import { MOST_PLIES, cardsPlay, cardsPonder, cardsThink, cardsWinner, newCards } from './world3d-cards-logic.js?v=122';
+import { CELLS, caroPlay, caroThink, caroWinner, newCaro } from './world3d-caro-logic.js?v=122';
 
-export const TABLE = { thinkS: 0.7, workMs: 8, lateS: 1.5, stepS: 0.17, nearM: 1.2, tellS: 4, friendCash: 40, playedCash: 10, minPlies: 6, nameMax: 24 };
+export const TABLE = { thinkS: 0.7, workMs: 8, lateS: 1.5, stepS: 0.17, nearM: 1.2, tellS: 4, friendCash: 80, playedCash: 20, minPlies: 6, nameMax: 24 };
 /** Every `think` takes (board, level, roll, moves so far). `ponder` is the same as a generator, for a player who needs longer. */
 export const GAMES = new Map([
   ['oaq', { icon: '🪨', name: 'Ô ăn quan', how: 'Rải sỏi, ăn quan', friends: true, start: newOaq, play: oaqPlay, winner: oaqWinner, think: oaqThink, top: 24, most: MAX_PLIES }],
@@ -14,9 +14,9 @@ export const GAMES = new Map([
 ]);
 /** Who sits across from you. Real winnings are small: this is a game to rest with. */
 export const LEVELS = [
-  { name: 'Dễ', icon: '🐣', who: 'Bé Tí', cash: 15 },
-  { name: 'Vừa', icon: '🙂', who: 'Cô Bảy', cash: 40 },
-  { name: 'Khó', icon: '🧓', who: 'Cụ Phước', cash: 90 },
+  { name: 'Dễ', icon: '🐣', who: 'Bé Tí', cash: 30 },
+  { name: 'Vừa', icon: '🙂', who: 'Cô Bảy', cash: 80 },
+  { name: 'Khó', icon: '🧓', who: 'Cụ Phước', cash: 180 },
 ];
 
 const int = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null);

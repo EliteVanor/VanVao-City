@@ -1,9 +1,9 @@
 // V_114: whoever left the sidewalk walks back to a place they can reach, not through a house.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSidewalkGraph, joinWalk, walkPoint } from '../js/world3d-crowd-logic.js?v=121';
-import { BUILDINGS, WORLD, isWaterPoint, resolveBuildingCollisions } from '../js/world3d-logic.js?v=121';
-import { roadSegments } from '../js/world3d-city-logic.js?v=121';
+import { buildSidewalkGraph, joinWalk, walkPoint } from '../js/world3d-crowd-logic.js?v=122';
+import { BUILDINGS, WORLD, isWaterPoint, resolveBuildingCollisions } from '../js/world3d-logic.js?v=122';
+import { roadSegments } from '../js/world3d-city-logic.js?v=122';
 
 const hit = (x, z, r) => resolveBuildingCollisions(x, z, r, BUILDINGS, 0, { solidEnterable: true }).hit;
 const graph = buildSidewalkGraph(roadSegments(WORLD), [], { blocked: (x, z) => isWaterPoint(x, z) || hit(x, z, 0.4) });

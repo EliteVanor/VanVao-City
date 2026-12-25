@@ -1,9 +1,9 @@
 // V_113: draws the people of a festival (rules: world3d-strollers-logic.js): one instanced mesh for each look, no
 // lights, no skeletons, no shadows. They are paper: nobody can hit or push them, they step aside and run from a shot.
 import * as THREE from '../vendor/three.module.min.js';
-import { mergeWork } from './world3d-kit.js?v=121';
-import { STROLL, leaveSeats, linkSpots, scare, startStrollers, stepStroller, strollPose, takeSeats } from './world3d-strollers-logic.js?v=121';
-import { STROLLER_LOOKS } from './world3d-strollers-build.js?v=121';
+import { mergeWork } from './world3d-kit.js?v=122';
+import { STROLL, leaveSeats, linkSpots, scare, startStrollers, stepStroller, strollPose, takeSeats } from './world3d-strollers-logic.js?v=122';
+import { STROLLER_LOOKS } from './world3d-strollers-build.js?v=122';
 
 const M = new THREE.Matrix4();
 const Q = new THREE.Quaternion();

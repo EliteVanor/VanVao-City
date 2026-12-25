@@ -146,7 +146,7 @@ Static browser game, no build step. Serve with `npm start`, open http://localhos
 - V_121: a figure built many times uses `pickGroups` / `compactGeometry`: they keep one shape per source (`deriveOnce`). Never make a new "shared" geometry per figure, nobody frees it.
 - V_121: something the player can start asks `_handsFree()` first (stove, song, talk, stall, party, photo, knock-out), then gets them off what carries them. `node tools/mixups.cjs <url>` tries every start from every state, `--chain 400 7` plays 400 at random. Run it after adding a start or a state.
 - V_121: a word in co-op that a friend waits for is said again until it is old (`TABLE.tellS`), never only once. Saying it twice must draw nothing.
-- Cache bust is `?v=121` on every relative module import in js/ and tests/ (vendor/ excepted: those files never change and must load once), plus index.html: bump all of them together. `tests/world3d-v31.test.mjs` fails on any import without the version.
+- Cache bust is `?v=122` on every relative module import in js/ and tests/ (vendor/ excepted: those files never change and must load once), plus index.html: bump all of them together. `tests/world3d-v31.test.mjs` fails on any import without the version.
 
 - Shipping: the owner gave standing approval to push, open the PR and merge it right away once the work is done and verified (tests, e2e, screenshots). Merge with `merge_method=rebase` so commits keep the EliteVanor noreply author.
 

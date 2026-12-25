@@ -1,7 +1,7 @@
 // V_118: the window of the sidewalk tables: the list of games, the two boards, the rules in pictures. It only shows
 // `world.tables.view()` and passes taps on; the rules are in world3d-*-logic.js. It imports none of them: the page would
 // load the city's code before the player opens it.
-import * as audio from './audio.js?v=121';
+import * as audio from './audio.js?v=122';
 
 const SIDE = 15;
 const quick = matchMedia('(prefers-reduced-motion: reduce)');

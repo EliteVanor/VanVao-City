@@ -2,9 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { MOST_PLIES, RANKS, SEATS, SUITS, beats, cardsMove, cardsPlay, cardsPlays, cardsThink, groups, kindOf, moveCards, newCards } from '../js/world3d-cards-logic.js?v=121';
-import { GAMES, LEVELS, TABLE, cleanTableMsg, cleanTables, newSolo, packTables, replay, tablePay, undoSolo } from '../js/world3d-tables-logic.js?v=121';
-import { GOALS } from '../js/world3d-progress-logic.js?v=121';
+import { MOST_PLIES, RANKS, SEATS, SUITS, beats, cardsMove, cardsPlay, cardsPlays, cardsThink, groups, kindOf, moveCards, newCards } from '../js/world3d-cards-logic.js?v=122';
+import { GAMES, LEVELS, TABLE, cleanTableMsg, cleanTables, newSolo, packTables, replay, tablePay, undoSolo } from '../js/world3d-tables-logic.js?v=122';
+import { GOALS } from '../js/world3d-progress-logic.js?v=122';
 
 const dice = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const c = (text) => text.split(' ').map((w) => RANKS.indexOf(w.slice(0, -1)) * 4 + SUITS.indexOf(w.at(-1))).sort((a, b) => a - b);

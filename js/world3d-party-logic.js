@@ -1,9 +1,9 @@
 // V_98: party games for 1 to 6 friends: a race, football, tag and prop hunt. Pure: no DOM, no Three.js, no network.
 // The host runs `stepParty` for the whole room from the spots it already receives (18 a second). A guest only says
 // yes, no, "another prop" or "I quit", so nobody can claim a gate, a goal or a catch, and nobody can hold a game up.
-import { TRIAL_COURSES } from './world3d-trial-logic.js?v=121';
-import { SOCCER_PITCH } from './world3d-events.js?v=121';
-import { bucketAllow } from './world3d-mp-logic.js?v=121';
+import { TRIAL_COURSES } from './world3d-trial-logic.js?v=122';
+import { SOCCER_PITCH } from './world3d-events.js?v=122';
+import { bucketAllow } from './world3d-mp-logic.js?v=122';
 
 /** `min` people it needs, `fill` up to this many with computer players, `foot`: played on foot. */
 export const GAMES = new Map([
@@ -23,7 +23,7 @@ export const PARTY = {
   hideS: 12, findM: 2, hidePace: 0.45, kinds: 8, // hide: time to hide, reach, how fast a flowerpot walks
   strayM: 6,         // this far outside the circle brings you back
   sendS: 0.1, slowSendS: 0.25, lostS: 6,
-  cash: [150, 110, 80, 60, 50, 40], roundCash: 2, // by place; only a finished game pays
+  cash: [300, 220, 160, 120, 100, 80], roundCash: 2, // by place; only a finished game pays
 };
 export const PARTY_RATE = { perS: 4, burst: 8 };
 export const PHASES = ['call', 'ready', 'play', 'podium'];

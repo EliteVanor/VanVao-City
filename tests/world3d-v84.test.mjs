@@ -1,8 +1,8 @@
 // V_84: karaoke.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as K from '../js/world3d-karaoke-logic.js?v=121';
-import { BGM_STEP_SEC, RADIO_STATIONS } from '../js/songs.js?v=121';
+import * as K from '../js/world3d-karaoke-logic.js?v=122';
+import { BGM_STEP_SEC, RADIO_STATIONS } from '../js/songs.js?v=122';
 
 const LEVELS = Object.keys(K.LEVELS);
 const each = (fn) => { for (const s of K.SONGS) for (const l of LEVELS) fn(s, l); };
@@ -86,7 +86,7 @@ test('a phone with a slow speaker: after a few songs the game fits the player', 
 
 test('each star pays once, and junk in a save is dropped', () => {
   const run = play('pop', 'hard', singer(0));
-  assert.deepEqual([K.settleSong(run, 0).cash, K.settleSong(run, 2).cash, K.settleSong(run, 3).cash], [555, 205, 30]);
+  assert.deepEqual([K.settleSong(run, 0).cash, K.settleSong(run, 2).cash, K.settleSong(run, 3).cash], [615, 265, 90]);
   assert.equal(K.settleSong(play('pop', 'hard', () => {}), 0).cash, 0);
   assert.equal(K.settleSong(play('pop', 'hard', () => {}), 2).best, 2, 'a bad go takes nothing away');
   for (const junk of [null, 3, 'x', [], { stars: 5 }, { stars: { 'pop:easy': 9, 'pop:hard': '3', __proto__: { 'meo:easy': 3 } }, offset: 'x' }]) {

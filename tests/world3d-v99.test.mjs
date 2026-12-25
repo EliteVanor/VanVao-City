@@ -1,12 +1,12 @@
 // V_99: the cat choir: carols you can play, stars kept apart from karaoke, and a choir that stands clear of everything else.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as K from '../js/world3d-karaoke-logic.js?v=121';
-import { CAROLS, CHOIR, CHOIR_SOLIDS, choirPose, choirView } from '../js/world3d-choir-logic.js?v=121';
-import { NOEL, NOEL_SOLIDS } from '../js/world3d-festival-logic.js?v=121';
-import { choirPieces } from '../js/world3d-festival-build.js?v=121';
-import { RADIO_STATIONS } from '../js/songs.js?v=121';
-import { getNowPlayingLabel, setRadioStation } from '../js/audio.js?v=121';
+import * as K from '../js/world3d-karaoke-logic.js?v=122';
+import { CAROLS, CHOIR, CHOIR_SOLIDS, choirPose, choirView } from '../js/world3d-choir-logic.js?v=122';
+import { NOEL, NOEL_SOLIDS } from '../js/world3d-festival-logic.js?v=122';
+import { choirPieces } from '../js/world3d-festival-build.js?v=122';
+import { RADIO_STATIONS } from '../js/songs.js?v=122';
+import { getNowPlayingLabel, setRadioStation } from '../js/audio.js?v=122';
 
 test('every carol is 8 full bars, with a chord and a line of words for each, and all three groups sing', () => {
   for (const { id, words } of CAROLS) {
@@ -26,8 +26,8 @@ test('every carol is 8 full bars, with a chord and a line of words for each, and
 test('a carol sung in time pays its stars once; the choir and the karaoke room count their own stars', () => {
   const run = K.startRun('noel-chuong', 'hard');
   for (const n of run.notes) assert.equal(K.sing(run, n.lane, n.t).mark, 'perfect');
-  assert.deepEqual(K.settleSong(run, 0), { ratio: 1, stars: 3, gained: 3, best: 3, cash: 555 });
-  assert.equal(K.settleSong(run, 3).cash, 30);
+  assert.deepEqual(K.settleSong(run, 0), { ratio: 1, stars: 3, gained: 3, best: 3, cash: 615 });
+  assert.equal(K.settleSong(run, 3).cash, 90);
   const { stars } = K.cleanKaraoke({ stars: { 'noel-chuong:hard': 3, 'pop:easy': 2, 'noel-x:easy': 3, 'noel-den:easy': 9 } });
   assert.deepEqual([...stars], [['pop:easy', 2], ['noel-chuong:hard', 3]]);
   assert.deepEqual([K.starsIn('karaoke', stars), K.starsIn('choir', stars), K.starsMax('choir')], [2, 3, 18]);

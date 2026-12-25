@@ -1,7 +1,7 @@
 // V_84: karaoke. The notes come from the songs the radio plays (songs.js). Pure rules: no DOM, no audio.
-import { BGM_STEP_SEC, RADIO_STATIONS } from './songs.js?v=121';
-import { CAROLS } from './world3d-choir-logic.js?v=121';
-import { DANCES } from './world3d-tet-logic.js?v=121';
+import { BGM_STEP_SEC, RADIO_STATIONS } from './songs.js?v=122';
+import { CAROLS } from './world3d-choir-logic.js?v=122';
+import { DANCES } from './world3d-tet-logic.js?v=122';
 
 /** Three songs, one line of words per bar. The words are our own. */
 export const SONGS = [
@@ -24,7 +24,7 @@ export const LEVELS = {
 };
 export const KARAOKE = {
   passes: 2, lead: 8 * BGM_STEP_SEC, lanes: 3, tail: 0.6,
-  goodPoints: 0.6, strayCost: 0.3, stars: [0.5, 0.75, 0.92], doneCash: 30,
+  goodPoints: 0.6, strayCost: 0.3, stars: [0.5, 0.75, 0.92], doneCash: 30, // for each star, every time
   minHits: 12, offset: { min: -0.08, max: 0.25 },
 };
 export const starsMax = (set) => SETS[set].songs.length * Object.keys(LEVELS).length * 3;
@@ -122,7 +122,7 @@ export function settleSong(run, had = 0) {
   const ratio = accuracy(run);
   const stars = starsOf(ratio);
   const gained = Math.max(0, stars - had);
-  return { ratio, stars, gained, best: Math.max(had, stars), cash: gained * LEVELS[run.level].cash + (stars ? KARAOKE.doneCash : 0) };
+  return { ratio, stars, gained, best: Math.max(had, stars), cash: gained * LEVELS[run.level].cash + stars * KARAOKE.doneCash };
 }
 
 /** The save: stars per song and level, and the player's own delay. Junk is dropped. */
