@@ -74,6 +74,10 @@ test('WorldMultiplayer._handleMessage sanitizes toy/confetti packets and preserv
   assert.equal(toys[0].toyId, 'confetti');
   assert.equal(toys[0].x, 500);
   assert.equal(toys[0].z, -500);
+  // V_121: a toy that is no word (an object without toString even threw an error)
+  for (const toyId of [5, null, ['skate'], { toString: null }]) mp._handleMessage('host', { t: 'toy', id: 'peer-9', toyId, x: 1, y: 0, z: 1 });
+  assert.ok(toys.slice(1).every((q) => q.toyId === 'confetti'));
+  toys.length = 1;
   assert.equal(toys[0].interiorId, 'sushi-spot');
 
   mp._handleMessage('host', {
