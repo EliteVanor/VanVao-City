@@ -172,11 +172,31 @@ function mergeList(list, matrixOf) {
   return { geo, material: crayon ? crayonArrayMaterial() : list[0].material };
 }
 
+/**
+ * V_121: a geometry made from `geo` is kept with it, so asking twice gives the same one. It is shared only when
+ * `geo` is: a copy of a shape that belongs to one mesh leaves the chip with that mesh.
+ */
+const derived = new WeakMap();
+function deriveOnce(geo, key, make) {
+  let kept = derived.get(geo);
+  if (!kept) derived.set(geo, kept = new Map());
+  if (!kept.has(key)) {
+    const next = make();
+    if (geo.userData.shared) next.userData.shared = true;
+    kept.set(key, next);
+  }
+  return kept.get(key);
+}
+
 /** The groups of `geo` that `keep(group)` picks, as a geometry that shares its vertices. */
 function pickGroups(geo, keep) {
+  const picked = geo.groups.filter(keep);
+  return deriveOnce(geo, `pick|${picked.map((g) => geo.groups.indexOf(g)).join(',')}`, () => groupsOnly(geo, picked));
+}
+
+function groupsOnly(geo, picked) {
   const next = new THREE.BufferGeometry();
   for (const name of Object.keys(geo.attributes)) next.setAttribute(name, geo.attributes[name]);
-  const picked = geo.groups.filter(keep);
   const index = new (geo.index.array.constructor)(picked.reduce((n, g) => n + g.count, 0));
   let at = 0;
   for (const g of picked) {
@@ -187,7 +207,6 @@ function pickGroups(geo, keep) {
   next.setIndex(new THREE.BufferAttribute(index, 1));
   if (!geo.boundingSphere) geo.computeBoundingSphere();
   next.boundingSphere = geo.boundingSphere.clone();
-  next.userData.shared = true;
   return next;
 }
 
@@ -351,9 +370,7 @@ export function mergeMeshList(arr, root) {
 // uses 2 materials (walls and roof). This reorders the index so faces that share a material sit
 // together, one group per material. The array keeps its length and each group points at the first
 // face's slot, so swapping in another array with the same pattern (setNear) still draws right, and
-// a single material (wreck char, paint) ignores groups. Compacted geometries are cached and shared.
-const compactCache = new Map();
-
+// a single material (wreck char, paint) ignores groups. Compacted geometries are kept with their source (deriveOnce).
 /** Material-slot pattern of a mesh: for each geometry group, the first group index using the same material. */
 export function materialPattern(mats, groups) {
   return groups.map((g) => groups.findIndex((h) => mats[h.materialIndex] === mats[g.materialIndex]));
@@ -363,8 +380,11 @@ export function materialPattern(mats, groups) {
 export function compactGeometry(geo, pattern) {
   const groups = geo.groups;
   if (!geo.index || groups.length < 2 || new Set(pattern).size === groups.length) return null;
-  const key = `${geo.uuid}|${pattern.join(',')}`;
-  if (compactCache.has(key)) return compactCache.get(key);
+  return deriveOnce(geo, `compact|${pattern.join(',')}`, () => compactOnce(geo, pattern));
+}
+
+function compactOnce(geo, pattern) {
+  const { groups } = geo;
   const src = geo.index.array;
   const out = new (src.constructor)(src.length);
   const next = new THREE.BufferGeometry();
@@ -383,9 +403,8 @@ export function compactGeometry(geo, pattern) {
   if (!geo.boundingSphere) geo.computeBoundingSphere();
   next.boundingSphere = geo.boundingSphere.clone();
   if (geo.boundingBox) next.boundingBox = geo.boundingBox.clone();
-  next.userData.shared = true;
+  next.userData.shared = true; // for the houses of the city, which stay
   next.userData.compactOf = geo.uuid;
-  compactCache.set(key, next);
   return next;
 }
 
