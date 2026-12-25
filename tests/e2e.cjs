@@ -912,9 +912,18 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     w.cameraYaw = was.yaw;
     w._snapCamera();
     out.free = [fish(), w.karaoke.open];
+    // no taxi shift in the middle of a race, and a friend with an odd skin gets a real one
+    const { party } = w;
+    w.party = { on: true };
+    out.race = [w.setTaxiShift(true), w.taxiShift];
+    w.party = party;
+    w._upsertRemotePlayer('e2e-odd', { name: 'Lạ', skin: 'constructor', x: 0, y: 0, z: 14 });
+    out.odd = [w.remotePlayers.get('e2e-odd').mesh.root.children.length > 1];
+    w._removeRemotePlayer('e2e-odd');
+    out.odd.push(w.remotePlayers.has('e2e-odd'));
     return out;
   });
-  assert.deepEqual(once121, { buffalo: [false, true, false], song: [false, false], fallen: [false, false, false], air: [false, true, false], free: [true, false] }, `v121: ${JSON.stringify(once121)}`);
+  assert.deepEqual(once121, { buffalo: [false, true, false], song: [false, false], fallen: [false, false, false], air: [false, true, false], free: [true, false], race: [false, false], odd: [true, false] }, `v121: ${JSON.stringify(once121)}`);
   // V_116: a home of your own. Buy it in the shop, furnish it by touch, and it is still there after a reload and in a save code.
   const home116 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
