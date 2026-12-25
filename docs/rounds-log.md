@@ -2,6 +2,53 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Round 19 (Dec 25 2026): V_122 polish and balance
+
+Played every activity on five screens (360x740, 390x844, 844x390, 1440x900, and the largest words and buttons), from an empty save and from a save of V_120: 26 situations, 6 tabs, 9 windows. A script put the player in each one, looked for covered, small, cut and off-screen things, and I looked at the pictures.
+
+**The worst ten, fixed**
+
+1. **A bubble could fill the whole view** when someone near the camera spoke to you in a car. A sign or bubble now takes at most 42% of the width and 17% of the height.
+2. **Messages lay on the buttons** you needed at that moment: fishing, photo bar, the round buttons on the right, the open phone. They now move out of the way.
+3. A goal notice covered the needle of the room jobs.
+4. The arrival card filled a third of a phone. It is now the name alone.
+5. **Small buttons** (corner, map chip, slots, horn, phone chips) were 21 to 38 px high to a finger. They look the same, but the place a finger may land is now 44 px for most and 36 px for the weapon slots of a phone on its side.
+6. Names of districts were cut on phones, and long notices broke into three lines.
+7. **The phone's tabs** ran over two uneven rows, and all settings hid behind the tab "Đài" (radio). Now three and three, and the tab is called "Cài đặt".
+8. Escape did not close the phone while you were in the name field.
+9. The 13th card of tiến lên lay alone in a row of its own.
+10. The toy wheel blurred the whole 3D picture behind it, which the browser pays for in every frame. No blur any more.
+
+**Also for smoothness**
+
+- With a gun out, every frame asked the page how high the picture is. That one question forces the browser to lay out the whole page again whenever the HUD changed. It now asks once per resize. A test counts it: 40 questions in 40 frames before, 0 now.
+- Cars out of sight or standing still no longer turn their wheels, rotors and drivers' arms (setting angles in the traffic code went from 2.9% to 1.2% of a step).
+
+**From round 18's "Not solved"**
+
+- **Car and scooter inside each other: explained.** They stood side by side at a red light, 1.6 m apart, and the tool counted 1.7 m as "inside". The real flaw behind it: drivers aimed at the far corner, so cars sat up to 1.5 m beside their lane line, toward the scooters. They now aim at a point 14 m ahead on their own line (`laneAim`), and the tool knows how wide each one is. In 3 runs of 20 minutes, V_120 had overlaps of two cars in every one (up to 7 seconds), V_122 had none.
+- The three fixes of round 18 without a test have one now.
+
+**Balance** (`node tools/income.mjs`, new: what each job pays a minute, what everything costs)
+
+Fishing paid 480 to 552 a minute, everything that needs skill 3 to 96. Nobody earns less now; these pay more:
+
+| Job | Before, a minute | Now, a minute |
+|---|---|---|
+| Kitchen, three stars | 96 | 231 |
+| Rescue call, two stars | 86 | 146 |
+| Party game, first / last | 53 / 14 | 106 / 28 |
+| Karaoke, a song you know, hard | 24 | 72 |
+| Board game, hard | 18 | 36 |
+
+The seconds behind these numbers are estimates, not measured play. Fishing still pays most.
+
+**Notes.** `CLAUDE.md` went from 84 KB to 12 KB: it holds the rules for everything. What concerns one system moved, word for word, to `docs/systems.md`, by topic. The README has four new pictures.
+
+**2D game:** nothing changed there but the version string.
+
+@@MEASURED@@
+
 ## Round 18 (Dec 25 2026): V_121 code health
 
 **Plan review 4.** Rounds 14 to 17 fit their five hours. Each shipped extra versions. Only cards with friends were left out. No bench card, no play report and no new words from the owner: lag on the laptop, "best gameplay and feel", and do not touch the 2D game still lead.
@@ -28,7 +75,7 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 
 Nothing the player sees may change in a split, so a new tool checks that: `tools/same.cjs` plays one fixed script in the old and the new version (same dice, same clock) and compares the whole world and the picture at 60 moments. All 60 are the same.
 
-**Bugs found and fixed** (each has a test)
+**Bugs found and fixed** (each has a test since V_122; the last part of 6, and 8, had none when this was written)
 
 1. **A friend could not join any more** after the host's phone was locked for a moment. The host lost the line to the meeting server and never went back to it. Now it does, after 2 seconds and then slower. Friends already in the room never notice.
 2. **A lost word about a board game** left a friend waiting for a table or a move for good. The host now says it again every 4 seconds. This is the best explanation for the co-op failure round 17 could not solve, not a proof: that failure never came back.
