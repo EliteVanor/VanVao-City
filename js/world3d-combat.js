@@ -598,7 +598,7 @@ export class Combat {
     // V_52: ranged weapons lock only onto a body near the crosshair on screen, never one well off it.
     const cam = this.w.camera;
     const px = this.w.pad?.using ? A.ASSIST_PX.pad : this.w.cb?.isTouchLayout?.() ? A.ASSIST_PX.touch : A.ASSIST_PX.mouse;
-    const maxAngle = A.assistAngle(px, cam.fov, this.w.canvas?.clientHeight || innerHeight);
+    const maxAngle = A.assistAngle(px, cam.fov, this.w.seen?.h || innerHeight);
     return A.crosshairAssist(ray.pos, ray.dir, o, targets, reach, { maxAngle, sMin: ray.sMin, grid: this.grid })
       // Point blank (3 m) still locks on whoever is in front: the third-person crosshair sits above
       // the player's head, so someone right in front of them is below it on screen.
@@ -1668,8 +1668,8 @@ export class Combat {
     const cam = this.w.camera;
     PROJ.set(x, y, z).project(cam);
     if (PROJ.z > 1) return null;
-    const cv = this.w.canvas;
-    return { x: (PROJ.x + 1) * 0.5 * cv.clientWidth, y: (1 - PROJ.y) * 0.5 * cv.clientHeight };
+    const at = this.w.seen;
+    return { x: (PROJ.x + 1) * 0.5 * at.w, y: (1 - PROJ.y) * 0.5 * at.h };
   }
 
   _updateDom(dt = 1 / 60) {

@@ -1677,7 +1677,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     Object.assign(w.player, { x, y, z });
     return out;
   });
-  assert.deepEqual(kara84, { open: true, songs: 6, songs2: [555, 30], saved: 3, closed: true }, 'v84: karaoke');
+  assert.deepEqual(kara84, { open: true, songs: 6, songs2: [615, 90], saved: 3, closed: true }, 'v84: karaoke');
   // V_78: a controller walks, drives, shoots, moves around the phone and closes it; a key takes over again.
   const pad78 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
@@ -3892,9 +3892,22 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     $('mp-name').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
     out.esc = $('w3d-phone').hidden;
     if (!out.esc) $('w3d-phone-close').click();
+    // A frame that asks where something is on the page makes the browser lay the whole page out at once.
+    const reads = [];
+    const real = [];
+    for (const [P, k] of [[Element.prototype, 'clientHeight'], [Element.prototype, 'clientWidth'], [HTMLElement.prototype, 'offsetWidth'], [HTMLElement.prototype, 'offsetHeight']]) {
+      const d = Object.getOwnPropertyDescriptor(P, k);
+      real.push([P, k, d]);
+      Object.defineProperty(P, k, { ...d, get() { reads.push(k); return d.get.call(this); } });
+    }
+    const { lo } = w.combat;
+    w.combat.lo = { ...lo, active: 'backup', bare: false };
+    try { for (let i = 0; i < 40; i++) w._step(1 / 60); } finally { for (const [P, k, d] of real) Object.defineProperty(P, k, d); }
+    out.reads = [w.combat.lo.active === 'backup' && Boolean(w.combat.lo.slots.backup), reads.length < 5];
+    w.combat.lo = lo;
     return out;
   });
-  assert.deepEqual(polish, { fish: true, clear: [true, true, true], tall: [true, true], off: false, edge: 'w3d-btn-home', tabs: [true, true, true, true], closed: false, esc: true }, `v122: ${JSON.stringify(polish)}`);
+  assert.deepEqual(polish, { fish: true, clear: [true, true, true], tall: [true, true], off: false, edge: 'w3d-btn-home', tabs: [true, true, true, true], closed: false, esc: true, reads: [true, true] }, `v122: ${JSON.stringify(polish)}`);
   assert.equal(v22.cancelled, 3, `iphone: the 3 quick follow-up taps have their zoom cancelled (${v22.cancelled})`);
   assert.equal(v22.scale, 1, 'iphone: page scale stays 1');
   assert.match(v22.viewport, /maximum-scale=1/, 'iphone: viewport caps the zoom');

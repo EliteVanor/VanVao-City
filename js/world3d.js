@@ -4141,6 +4141,7 @@ onePass(THREE.Material); // V_94
     if (!r.width || !r.height) return;
     this.view.resized();
     this.renderer.setSize(r.width, r.height, false);
+    this.seen = { w: r.width, h: r.height }; // V_122: what a frame needs of the page's layout, so no frame has to ask for it
     const aspect = r.width / r.height;
     this.baseFov = aspect < 0.78 ? 68 : 58;
     this.camera.fov = this.baseFov;
@@ -5183,8 +5184,9 @@ onePass(THREE.Material); // V_94
       if (car.kind === 'car') {
         car.mesh.chassis.position.y = (Math.abs(car.speed) > 1 ? Math.sin(this.elapsed * 22) * 0.03 : 0) + (car.body?.y || 0);
       }
-      for (const w of car.mesh.wheels) w.rotation.x += car.speed * dt * 1.4;
-      if (car.mesh.rotor) {
+      // V_122: each angle set costs a little, and most of the 54 cars are out of sight or stand still.
+      if (carShown && Math.abs(car.speed) > 0.01) for (const w of car.mesh.wheels) w.rotation.x += car.speed * dt * 1.4;
+      if (carShown && car.mesh.rotor) {
         const active = car === this.inCar || !!car.remoteDriverId || car.heliChase || (car.y || 0) > (car.wkHome?.y ?? 0) + 0.2;
         const spin = active ? 20 : 2.5;
         if (car.kind === 'heli') car.mesh.rotor.rotation.y += dt * spin;
@@ -5204,11 +5206,13 @@ onePass(THREE.Material); // V_94
         const dm = car.npcDriver.mesh;
         const seatPos = getSeatWorldPos(car, 0);
         dm.root.position.set(seatPos.x, seatPos.y + bob, seatPos.z);
-        dm.root.rotation.y = seatPos.yaw;
-        // Hands on the wheel, steering a little with the road.
-        const steer = Math.sin(this.elapsed * 1.7 + car.npcDriver.seed) * 0.12;
-        dm.armL.rotation.x = -1.15 + steer;
-        dm.armR.rotation.x = -1.15 - steer;
+        if (carShown) {
+          dm.root.rotation.y = seatPos.yaw;
+          // Hands on the wheel, steering a little with the road.
+          const steer = Math.sin(this.elapsed * 1.7 + car.npcDriver.seed) * 0.12;
+          dm.armL.rotation.x = -1.15 + steer;
+          dm.armR.rotation.x = -1.15 - steer;
+        }
       }
 
       // Position seated NPC/VIP passengers visibly inside their vehicle seats

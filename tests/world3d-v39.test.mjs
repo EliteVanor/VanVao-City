@@ -265,13 +265,13 @@ test('V_39 the camera shake is laid on for the draw only and drains in _step', (
   assert.match(src, /this\._steer = smoothSteer\(this\._steer \|\| 0, -inp\.right, dt, steerClass\(car\)\);/);
 });
 
-test('V_39 controls drawn over the 3D view carry no backdrop blur (only the open toy wheel may)', () => {
+test('V_39 controls drawn over the 3D view carry no backdrop blur (V_122: the toy wheel neither)', () => {
   const css = readFileSync(new URL('css/style.css', ROOT), 'utf8');
   const blurred = [];
   for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (/backdrop-filter/.test(m[2])) blurred.push(m[1].replace(/\/\*[\s\S]*?\*\//g, '').trim());
+    if (/backdrop-filter/.test(m[2].replace(/\/\*[\s\S]*?\*\//g, ''))) blurred.push(m[1].replace(/\/\*[\s\S]*?\*\//g, '').trim());
   }
-  assert.deepEqual(blurred, ['.w3d-toy-wheel']);
+  assert.deepEqual(blurred, []);
 });
 
 test('V_39 a flinch ends when combat lets the NPC go (calm or dead), so no body stays tilted', () => {

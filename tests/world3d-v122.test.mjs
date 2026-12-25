@@ -2,7 +2,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { laneAim, LANE_LOOK } from '../js/world3d-city-logic.js?v=122';
 import { BADGE, badgeShrink } from '../js/world3d-talk-logic.js?v=122';
 
@@ -49,9 +48,4 @@ test('what needs skill pays: a good shift, a won party game and a hard board gam
   assert.ok(of('party game, first place') >= taxi * 0.4);
   assert.ok(of('party game, first place') > of('party game, last place') * 2);
   assert.ok(of('board game won, Cụ Phước') > of('board game won, Bé Tí') * 3, 'a hard game pays more than a quick easy one');
-});
-
-test('nothing blurs the 3D picture behind it: the browser would read the whole screen back every frame', () => {
-  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.equal(/backdrop-filter\s*:/.test(css), false);
 });
