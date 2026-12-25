@@ -9,6 +9,7 @@ import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './wo
 import { facadePieces, shade } from './world3d-facade-logic.js?v=122';
 import { mergeWork } from './world3d-kit.js?v=122';
 import { ROOM } from './world3d-interior-logic.js?v=122';
+import { badgeShrink } from './world3d-talk-logic.js?v=122';
 import { walkInInteriorPlan } from './world3d-seats-logic.js?v=122';
 
 export const INK_HEX = 0x26221f;
@@ -917,6 +918,19 @@ function touchBadgeLru(texKey) {
   }
 }
 
+// V_122: a bubble right in front of the camera used to fill the view (a passer-by who talks to your car).
+// Up close it stays at most this part of the screen; only for this one drawing, so frozen signs keep their size.
+let badgeK = 1;
+function badgeNear(renderer, scene, camera) {
+  const m = this.matrixWorld.elements;
+  const c = camera.matrixWorldInverse.elements;
+  const p = camera.projectionMatrix.elements;
+  const d = -(c[2] * m[12] + c[6] * m[13] + c[10] * m[14] + c[14]);
+  badgeK = badgeShrink(Math.hypot(m[0], m[1], m[2]), Math.hypot(m[4], m[5], m[6]), d, p[0], p[5]);
+  if (badgeK < 1) for (let i = 0; i < 7; i++) m[i] *= badgeK;
+}
+function badgeBack() { if (badgeK < 1) for (let i = 0; i < 7; i++) this.matrixWorld.elements[i] /= badgeK; }
+
 /** Floating sprite badge (for emojis, speech bubbles, landmarks), bounded by 96-entry LRU. */
 export function badgeSprite(text, { bg = '#fff7d6', size = 2.4, fontSize = 58, depthTest = false, rows = null } = {}) {
   const texKey = `badge|${text}|${bg}|${fontSize}`;
@@ -963,6 +977,8 @@ export function badgeSprite(text, { bg = '#fff7d6', size = 2.4, fontSize = 58, d
   touchBadgeLru(texKey);
   const sprite = new THREE.Sprite(mat);
   sprite.scale.set(size * 2, size, 1);
+  sprite.onBeforeRender = badgeNear;
+  sprite.onAfterRender = badgeBack;
   return sprite;
 }
 

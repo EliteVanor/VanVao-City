@@ -3,6 +3,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { laneAim, LANE_LOOK } from '../js/world3d-city-logic.js?v=122';
+import { BADGE, badgeShrink } from '../js/world3d-talk-logic.js?v=122';
+
+test('a bubble in front of the camera never fills the view, one down the street keeps its size', () => {
+  const p5 = 1 / Math.tan((60 * Math.PI) / 360);
+  for (const aspect of [360 / 740, 844 / 390, 1.6]) {
+    const p0 = p5 / aspect;
+    for (const d of [0.3, 1, 2, 4, 8, 15, 30, 80]) {
+      const k = badgeShrink(3, 1.5, d, p0, p5);
+      assert.ok(k > 0 && k <= 1);
+      assert.ok((3 * k * p0) / (2 * d) <= BADGE.mostW + 1e-9 && (1.5 * k * p5) / (2 * d) <= BADGE.mostH + 1e-9, `${aspect.toFixed(2)} at ${d} m`);
+    }
+    assert.equal(badgeShrink(3, 1.5, 30, p0, p5), 1, 'far away nothing changes');
+  }
+  assert.equal(badgeShrink(3, 1.5, -2, p5, p5), 1, 'behind the camera');
+});
 
 test('a driver comes onto its own lane line soon after a corner, and stays on it', () => {
   // out of the corner 4 m beside its line, on the long east road

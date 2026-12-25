@@ -236,7 +236,7 @@ export function generateRandomTask(playerPos = { x: 0, z: 14 }, options = {}) {
       type: 'taxi',
       title: 'Chuyến Xe VIP Mèowami',
       emoji: '🚕',
-      description: `Lái xe có ghế khách tới đón VIP ở ${pickup.landmark} rồi đưa đến ${dropoff.landmark}!`,
+      description: `Đón khách ở ${pickup.landmark}, đưa tới ${dropoff.landmark}.`,
       stage: 'pickup',
       pickup,
       dropoff,

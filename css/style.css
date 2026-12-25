@@ -2231,3 +2231,72 @@ button.oaq-sq { background: #fff7d6; box-shadow: inset 0 -5px 0 var(--green); cu
   .party-card { max-height: calc(100dvh - 12px); }
   .party-rows { grid-template-columns: 1fr 1fr; margin: 4px 0; }
 }
+
+/* ===== V_122: polish. Nothing that pops up may sit on a button, and every button is big enough for a thumb. ===== */
+/* A message steps aside for a bar with buttons, for the photo bar and for the action buttons on the right. */
+#screen-3d.photo-mode ~ .toast { top: calc(env(safe-area-inset-top) + 14px); bottom: auto; }
+#screen-3d.timing-on .w3d-banners { visibility: hidden; }
+@media (pointer: coarse) and (orientation: portrait), (max-width: 760px) and (min-height: 501px) {
+  #screen-3d.active ~ .toast { left: calc(env(safe-area-inset-left) + 10px); max-width: calc(100vw - 122px); text-align: left; transform: translate(0, 30px); }
+  #screen-3d.active ~ .toast.show { transform: none; }
+  #screen-3d.active[data-side="left"] ~ .toast { left: auto; right: calc(env(safe-area-inset-right) + 10px); }
+  #screen-3d.bar-on ~ .toast { bottom: calc(env(safe-area-inset-bottom) + 372px); }
+  /* The district name has a row of its own with the cats: room for the whole name. */
+  .w3d-district { max-width: 188px; }
+  /* Arriving somewhere: the name is enough. */
+  .w3d-region-banner { min-width: 0; padding: 4px 14px 6px; }
+  .w3d-region-code, .w3d-region-sub { display: none; }
+  .w3d-region-tag, .w3d-region-beacons { white-space: nowrap; }
+  .w3d-region-title { font-size: calc(17px * var(--ui-text)); }
+  .w3d-banners { width: max-content; }
+  .w3d-corner { gap: 6px; }
+  .w3d-corner .icon-btn { width: 34px; height: 34px; }
+  .w3d-touch .w3d-scope-slider { top: calc(env(safe-area-inset-top) + 290px); }
+  .w3d-hotbar { --slot: 42px; }
+  #screen-3d { --hb-block: 100px; }
+}
+@media (max-width: 360px) and (min-height: 501px) {
+  .w3d-district { max-width: 176px; }
+  .big-text .w3d-district { max-width: 146px; } /* one row with the cats, or they slide under the map */
+  .w3d-hotbar { --slot: 40px; }
+  #screen-3d { --hb-block: 104px; }
+}
+@media (max-height: 500px) and (pointer: coarse), (max-height: 500px) and (max-width: 960px) {
+  #screen-3d.bar-on ~ .toast { bottom: calc(env(safe-area-inset-bottom) + 146px); }
+  .w3d-hotbar { --slot: 36px; }
+  .w3d-corner { gap: 8px; }
+}
+/* The small round and square buttons keep their size, the place a finger may land is 44 px. */
+@media (pointer: coarse) {
+  .w3d-corner .icon-btn[data-key]::after, .w3d-corner .icon-btn::after, .w3d-dock-toggle::after, .w3d-pill-btn::after, .hb-slot::after, .w3d-touch .steer-mode-btn::after, .w3d-touch .util-btn::after, .w3d-touch .arc-scope::after {
+    content: ''; display: block; position: absolute; inset: -6px -7px -6px -11px; min-width: 0; width: auto; height: auto; padding: 0; border: 0; background: none; opacity: 0; pointer-events: auto;
+  }
+  .w3d-dock-toggle, .w3d-pill-btn { position: relative; }
+  .w3d-dock-toggle::after { inset: -9px -6px; }
+  .w3d-pill-btn::after { inset: -14px -3px; }
+  .hb-slot::after { inset: -3px 0; }
+  .w3d-touch .steer-mode-btn::after { inset: -9px -6px; }
+  .w3d-touch .util-btn::after, .w3d-touch .arc-scope::after { inset: -7px; }
+  #w3d-ride-title { display: none; } /* the message says it; the bar may not reach the way out on the right */
+  .w3d-act-bar .chip-sm { min-height: 44px; padding-inline: 14px; font-size: calc(15px * var(--ui-text)); }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  .w3d-corner .icon-btn[data-key]::after, .w3d-corner .icon-btn::after { inset: -9px -7px -11px; }
+}
+/* The six tabs of the phone, and a message that never lies on what you read there. */
+.w3d-phone-tabs { display: grid; grid-template-columns: repeat(6, auto); gap: 4px; }
+.w3d-tab { min-width: 0; }
+@media (max-width: 480px) {
+  .w3d-phone-tabs { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .w3d-phone-tabs .w3d-tab { min-height: 40px; font-size: calc(13.5px * var(--ui-text)); }
+}
+@media (pointer: coarse) {
+  .w3d-phone .chip-sm, .w3d-phone .task-milestone-item, .w3d-phone input:not([type="range"]) { min-height: 40px; }
+  .key-hint { display: none; }
+  .feed-like { position: relative; }
+  .feed-like::after { content: ''; position: absolute; inset: -10px -6px; }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  #screen-3d.active.phone-open ~ .toast { bottom: auto; top: calc(env(safe-area-inset-top) + 8px); }
+}
+@media (pointer: fine) and (min-width: 761px) and (min-height: 501px) { #screen-3d.phone-open ~ .toast { right: 440px; } }

@@ -1992,7 +1992,7 @@ onePass(THREE.Material); // V_94
     this.fishingState = castFishingLine(this.fishingState, targetSpot, pal.mode);
     audio.play('fishingCast');
     this._showLocalBubble('🎣 Thả câu...');
-    this.cb.onToast?.(`🎣 Đã thả câu tại ${targetSpot.name}! Đợi cá cắn câu...`);
+    this.cb.onToast?.(`🎣 ${targetSpot.name}`); // the bar below says what to do
     this._emitHud();
     return true;
   }
@@ -2093,7 +2093,7 @@ onePass(THREE.Material); // V_94
     this.note('scenic', ride.id);
     audio.play('rideBell');
     this._syncLocalPlayerVisibility();
-    this.cb.onToast?.(`${ride.emoji} Đang trải nghiệm ${ride.name}! ${this._ctl('Kéo chuột xoay 360° • F để xuống', 'Vuốt để xoay 360° • Chạm 🚪 để xuống')}`);
+    this.cb.onToast?.(`${ride.name}! ${this._ctl('Kéo chuột để ngắm quanh • F để xuống', 'Vuốt để ngắm quanh')}`);
     this._emitHud();
     return true;
   }
@@ -3659,8 +3659,6 @@ onePass(THREE.Material); // V_94
     this.cameraYaw = vehicleCameraYaw(near.yaw, this.cameraMode);
     audio.play('door');
     this.note('cars', near.id);
-    const icon = near.kind === 'plane' ? '✈️' : near.kind === 'heli' ? '🚁' : near.kind === 'boat' ? '🚤' : near.kind === 'bike' ? '🏍️' : '🚗';
-    this.cb.onToast?.(`${icon} Đang lái ${near.name} (${near.seatCount} chỗ)!`);
     const duty = this.rescue.took(near); // V_97: asked before the stars
     for (let i = 0; i < theft; i++) this._triggerWanted();
     if (near.police) this.cb.onToast?.(duty ? `🚨 Trộm ${near.name}! Bấm còi ngay để nhận ca trực, không thì bị truy đuổi ${'⭐'.repeat(theft)}` : `🚨 Trộm ${near.name}! Cảnh sát truy đuổi ${'⭐'.repeat(theft)}`);
