@@ -3,10 +3,13 @@
 // state, does each thing a button or the phone can do there, plays 1.5 s, and lists what cannot be true together. Then
 // it leaves everything and checks that the player can still walk and is seen. It counts nothing twice: what the state alone
 // already shows is not blamed on the start.
+// node tools/mixups.cjs http://localhost:8080/ --chain 400 7   does 400 of these in a row with dice 7 and cleans up only
+// after trouble: what does a child with a phone in hand get to?
 const { chromium } = require('playwright');
 
 (async () => {
-  const [url = 'http://localhost:8080/', onlyState = '', onlyStart = ''] = process.argv.slice(2);
+  const [url = 'http://localhost:8080/', onlyState = '', onlyStart = '', dice = '1'] = process.argv.slice(2);
+  const chain = onlyState === '--chain' ? Number(onlyStart) || 400 : 0;
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await browser.newContext({ viewport: { width: 960, height: 600 } });
   await ctx.addInitScript(() => {
@@ -20,7 +23,7 @@ const { chromium } = require('playwright');
   await page.goto(url);
   await page.click('#enter-3d-btn', { force: true });
   await page.waitForFunction(() => window.__punchFace?.getWorld3D?.()?.elapsed > 0.5, null, { timeout: 180000 });
-  const out = await page.evaluate(async ([onlyState, onlyStart]) => {
+  const out = await page.evaluate(async ([onlyState, onlyStart, chain, dice]) => {
     const w = window.__punchFace.getWorld3D();
     cancelAnimationFrame(w.raf);
     const wait = (ms) => new Promise((q) => setTimeout(q, ms));
@@ -153,7 +156,24 @@ const { chromium } = require('playwright');
     const rows = [];
     let tried = 0;
     const missed = [];
-    for (const [state, into] of Object.entries(states)) {
+    if (chain) {
+      let seed = dice;
+      const roll = (n) => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return Math.floor((seed / 0x7fffffff) * n) % n; };
+      const free = () => !w.activeDoorBuilding && !w.inCar && !w.ridingCar && !w.activeRide && !w.animals.mounted && !w.roomSeat && w.fishingState.phase === 'idle' && !w._boarding && w._handsFree() && !w.player.parachute && !w.player.swimming && !w.wanted.stars;
+      // a state is put there by force, so only from an empty street
+      const all = [...Object.entries(states).filter(([k]) => !['on foot', 'high in the air'].includes(k)).map(([k, f]) => [k, () => free() && f()]), ...Object.entries(starts).filter(([k]) => k !== 'nothing'), ['a walk', () => { w.keys.add('w'); play(40); w.keys.delete('w'); }]];
+      const last = [];
+      await clean();
+      for (; tried < chain; tried++) {
+        const [name, go] = all[roll(all.length)];
+        last.push(name);
+        const bad = [];
+        try { await go(); play(5 + roll(60)); if (roll(3)) await door(); if (!w._doorBusy) { play(2); bad.push(...troubles()); } } catch (e) { bad.push(`THROWS ${e.stack.split('\n').slice(0, 3).join(' | ').replace(/http\S*\/js\//g, '')}`); }
+        if (bad.length) { rows.push([last.slice(-4, -1).join(' > '), name, bad.join('; ')]); last.length = 0; }
+        if (bad.length || tried % 50 === 49) { try { await clean(); const after = walk(); if (after.length) rows.push([last.slice(-4, -1).join(' > '), name, after.join('; ')]); } catch (e) { rows.push(['cleaning', name, e.message]); } last.length = 0; }
+        await wait(0);
+      }
+    } else for (const [state, into] of Object.entries(states)) {
       if (!state.includes(onlyState)) continue;
       let before = null;
       for (const [start, go] of Object.entries(starts)) {
@@ -162,7 +182,7 @@ const { chromium } = require('playwright');
         try {
           await clean();
           const ok = await into(); play(2);
-          if (ok === false || ok === null || (ok === undefined && !['on foot', 'in a room'].includes(state)) { missed.push(`${state}: ${ok}`); break; }
+          if (ok === false || ok === null || (ok === undefined && !['on foot', 'in a room'].includes(state))) { missed.push(`${state}: ${ok}`); break; }
           await go(); play(45); await door(); play(2);
           bad.push(...troubles());
           await clean();
@@ -176,9 +196,9 @@ const { chromium } = require('playwright');
       }
     }
     return { rows, tried, missed };
-  }, [onlyState, onlyStart]);
+  }, [onlyState, onlyStart, chain, Number(dice)]);
   for (const [state, start, bad] of out.rows) console.log(`${state.padEnd(28)} then ${start.padEnd(30)} ${bad}`);
   for (const m of out.missed) console.log(`could not get into the state "${m}"`);
-  console.log(`${out.tried} pairs tried, ${out.rows.length} with trouble`);
+  console.log(`${out.tried} ${chain ? 'in a row' : 'pairs tried'}, ${out.rows.length} with trouble`);
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

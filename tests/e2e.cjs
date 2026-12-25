@@ -3193,7 +3193,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     return window.__v60.was.map((id) => w.cars.find((c) => c.id === id)).filter((c) => c.wk?.state === 'ok' && c.ai)
       .map((c) => {
         const fx = Math.sin(c.yaw); const fz = Math.cos(c.yaw);
-        const ahead = w.cars.filter((o) => o !== c && Math.hypot(o.x - c.x, o.z - c.z) < 9.5 && (o.x - c.x) * fx + (o.z - c.z) * fz > 2.2).map((o) => o.id);
+        const ahead = w.cars.filter((o) => o !== c && Math.hypot(o.x - c.x, o.z - c.z) < 9.5 && (o.x - c.x) * fx + (o.z - c.z) * fz > 2.2).map((o) => `${o.id} at ${o.x.toFixed(0)},${o.z.toFixed(0)} v ${(o.speed || 0).toFixed(1)} ${o.ai ? 'ai' : 'parked'} ${o.npcDriver ? 'driven' : 'empty'} ${o.wk?.state}${o._boardHold ? ' held' : ''}${o.homeRoute || o.rejoin || o.entryPt ? ' away' : ''}`);
         return { id: c.id, home: !c.homeRoute && !c.entryPt && !c.rejoin, v: +c.speed.toFixed(1), at: [Math.round(c.x), Math.round(c.z)],
           road: +roadD(c.x, c.z).toFixed(1), wall: Boolean(c.chaseHitWall), braking: Boolean(c.braking), ahead };
       });
