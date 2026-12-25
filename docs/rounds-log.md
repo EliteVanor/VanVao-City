@@ -2,6 +2,64 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## All 20 rounds (Dec 21 to 25 2026): V_70 to V_123
+
+49 pull requests (#76 to #124), all merged with green tests. Nothing is open. Unit tests went from 571 to 984.
+
+```
+ lighter ──────────▶ easier ──────────▶ more to do ──────────▶ with friends ─────▶ kept clean
+ V_72, V_86 to V_88   V_78, V_100        V_70 to V_85, V_91     V_98 party games    V_121 code split
+ V_92 to V_95         V_122              V_96 to V_104          V_116 visits        V_122 notes
+ V_105, V_117, V_120                     V_112 to V_119         V_118 board games
+```
+
+**The game is much lighter.** Measured on the same machine in the same hour, twice each, no real graphics chip:
+
+| | Before round 1 (V_69) | Now (V_122) |
+|---|---|---|
+| Laptop, draws at spawn / street / park | 2538 / 2259 / 2507 | 138 / 137 / 139 |
+| Laptop, most draws in any direction | 3646 | 176 |
+| Laptop, processor time a frame in the drive, median / worst 1% | 21 to 23 / 38 to 57 ms | 3.4 to 3.6 / 6 ms |
+| Phone size, draws at spawn / street / park | 812 / 729 / 830 | 111 / 114 / 115 |
+| Phone size, processor time a frame, median / worst 1% | 10.5 to 10.8 / 19 ms | 3.4 / 6 ms |
+| Pictures on the graphics chip, laptop | 1331 | 256 |
+
+Part of it is a choice: on a laptop with a sharp screen the city is painted with half the pixels (2.6 instead of 5.2 million). The setting "Hình ảnh" brings the old sharpness back.
+
+**What is new**
+
+- **Work and money:** taxi shifts with moods, a bus line, a street kitchen, fire, ambulance and police shifts, a small garage, call my car.
+- **Play:** 16 star challenges and 30 smash boards, star courses in the sky and at sea, karaoke and a cat choir, a shooting stall, fishing with a fight, party games, ô ăn quan, caro and tiến lên.
+- **A city that lives:** 12 neighbours, 4 stories with choices, storms, the city at night, ducks, buffalo and a hat monkey. Traffic goes around a car that is in the way.
+- **Festivals:** Noel at Notre-Dame and a Tết flower street. Both open by the date, or by hand in the settings.
+- **Yours:** three homes to buy and furnish, a cat, visits by friends, a photo studio with clips and an album, a city book with 117 goals.
+- **Easy to use:** a first guide, controllers, keys you can change, bigger words and buttons, calm mode, captions, a save code.
+
+**Try these first**
+
+1. Open the 3D world on the laptop and drive. That is where the lag was.
+2. The Noel square at Notre-Dame, today.
+3. A shift in the kitchen of Phở Béo, or a taxi shift.
+4. Sit at a sidewalk table with a friend and play caro.
+5. Buy Nhà Hồng (💵 1200) and move the furniture.
+
+**Open**
+
+- Clips have no sound. It needs one new function in `js/audio.js`, which the 2D game shares: the owner decides.
+- On a phone four times slower than this server our own code takes 9 to 11 ms a frame. The goal was 8.
+- Things small and far away on the street may pop in at 80 to 130 m on a fast drive.
+- One co-op run in round 17 failed when a friend opened a table. The likely cause is fixed, but it never came back to prove it.
+- Fishing pays most by the minute. All pay is balanced on estimates.
+- Left out on purpose: playing offline, tiến lên with friends (the host would see all cards), the update of three.js.
+
+**Never tested**
+
+- On a real phone: everything since V_70. Touch, heat, battery, the lost-finger fix for iPhone, vibration, clips and the share sheet, the QR camera.
+- On a real laptop with a graphics chip, a real touchpad, Mac or controller. `?perf=bench` on the live site gives the numbers.
+- With people: how hard the games are, how the pay feels, how the carols and drums sound, 5 or 6 friends in one room over a real network.
+
+**The 2D game.** On Dec 22 the owner asked to leave it alone. Its own files did not change after that, but one shared file did: V_84 (karaoke) moved the radio tunes from `js/audio.js` to `js/songs.js`, seven minutes later. Checked in round 20: over 30 seconds each, the three stations make exactly the same sound calls as before. Before that request V_76 made the 2D arena feel heavier, as planned.
+
 ## Round 19 (Dec 25 2026): V_122 polish and balance
 
 Played every activity on five screens (360x740, 390x844, 844x390, 1440x900, and the largest words and buttons), from an empty save and from a save of V_120: 26 situations, 6 tabs, 9 windows. A script put the player in each one, looked for covered, small, cut and off-screen things, and I looked at the pictures.
@@ -26,7 +84,7 @@ Played every activity on five screens (360x740, 390x844, 844x390, 1440x900, and 
 
 **From round 18's "Not solved"**
 
-- **Car and scooter inside each other: explained.** They stood side by side at a red light, 1.6 m apart, and the tool counted 1.7 m as "inside". The real flaw behind it: drivers aimed at the far corner, so cars sat up to 1.5 m beside their lane line, toward the scooters. They now aim at a point 14 m ahead on their own line (`laneAim`), and the tool knows how wide each one is. In 3 runs of 20 minutes, V_120 had overlaps of two cars in every one (up to 7 seconds), V_122 had none.
+- **Car and scooter inside each other: explained.** They stood side by side at a red light, 1.6 m apart, and the tool counted 1.7 m as "inside". The real flaw behind it: drivers aimed at the far corner, so cars sat up to 1.5 m beside their lane line, toward the scooters. They now aim at a point 14 m ahead on their own line (`laneAim`), and the tool knows how wide each one is. In 3 runs of 20 minutes without police, V_120 had overlaps of two cars in every one (up to 7 seconds), V_122 had none. In a fourth run, with 3 stars, V_121 had 16 (up to 63 seconds) and V_122 had 3 (up to 2 seconds).
 - The three fixes of round 18 without a test have one now.
 
 **Balance** (`node tools/income.mjs`, new: what each job pays a minute, what everything costs)
@@ -56,7 +114,7 @@ The seconds behind these numbers are estimates, not measured play. Fishing still
 | Phone size: frame, mean / p99 | 6.66 / 11.6 ms | 6.87 / 13.0 ms |
 | Phone with the CPU slowed 4x: `_step` walking / driving / chase | 8.3 / 8.9 / 9.6 ms | 9.5 / 8.5 / 10.6 ms |
 
-These are from before the two smoothness changes above. Two runs of one version differ by about 10%, so: no slower, and not measurably faster. The goal of 8 ms on the slowed phone is still missed by a little; the cost is spread over many small things.
+These are from before the two smoothness changes above. The merged version, measured again: laptop 8.33 and 8.41 ms, phone size 6.93 and 6.79 ms, slowed phone (five runs each, in mixed order) 9.9 / 9.5 / 11.6 ms for V_121 and 9.2 / 8.6 / 10.6 ms for V_122. Two runs of one version differ by about 10%, so: no slower, and not measurably faster. The goal of 8 ms on the slowed phone is still missed; the cost is spread over many small things.
 
 **Checked:** 648 pairs of "in this state, start that" without trouble; police cars leaving a jam: 2 of 24 starts take over 90 seconds, as before; the rows of the player check: keyboard only and pad only (walk, phone, photo, car in, drive, out), one thumb on the right half (walk), calm mode (no police, no endless animation), small Android and iPhone sizes in every state.
 
