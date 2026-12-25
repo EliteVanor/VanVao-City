@@ -508,6 +508,7 @@ Big pieces, no timer, undo of the last move against the computer, a rules page m
 2. **Split `js/world3d.js`** (about 8,900 lines). One system at a time, behavior fixed by tests first: toys (`_stepToys`, `_executeToyEffect`), football (`_stepSoccer`), ~~photo mode~~ (done in V_107), the map (`_drawMap`, `_getStaticMapBase`), police cars (`_stepPoliceResponse` to `_stepPoliceHeli`). Target: under 7,000 lines. Pictures and `_step` time stay the same.
 3. **Measure** with `tools/measure.cjs` against R5. Undo or repair what cost too much.
 4. **Leaks.** Enter and leave the city 10 times, and every festival, home and party once. `renderer.info` returns to the same numbers.
+5. **Every start from every state** (plan review 4). Both bugs that round 17 found late had one cause: something started while the player was still in a car, on a ride or in a seat. A tool tries every start (door, table, home, party, taxi, photo, ride, car) from every state and checks that the player ends in one state only.
 
 **Done when** the tests pass without changes to what they expect, and the numbers are in the log.
 
@@ -515,6 +516,7 @@ Big pieces, no timer, undo of the last move against the computer, a rules page m
 
 **Goal:** everything works together. No new feature.
 
+0. Read the "Not solved" lines of rounds 17 and 18 in the log first: a lost message in co-op is worth more than a tenth rough edge (plan review 4).
 1. Play from an empty save and from an old one, on phone and PC sizes, through one item of every round. Write down each rough edge, fix the worst ten.
 2. Prices and goals together, with `tools/income.mjs`. Too much on screen: remove what nobody needs.
 3. The player check table, all rows, on the whole game.

@@ -2,6 +2,15 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Round 18 (Dec 25 2026): V_121 code health
+
+**Plan review 4.** Rounds 14 to 17 fit their five hours. Each shipped extra versions. Only cards with friends were left out. No bench card, no play report and no new words from the owner: lag on the laptop, "best gameplay and feel", and do not touch the 2D game still lead.
+
+- **Kept:** round 19 (polish) and round 20 (hand over), in this order. No player type of the table is without something, so no new feature takes their place.
+- **Changed, round 18:** one more check. The two bugs round 17 found late had one cause: something started while the player was still in a car or on a ride. A tool now tries every start from every state.
+- **Changed, round 19:** it opens with the unsolved co-op message, before the ten rough edges.
+- **Dropped:** nothing. "If time is left" is empty and stays empty: the last ten hours are for what is there.
+
 ## Round 17 (Dec 25 2026): V_118 board games, V_119 tiến lên, V_120 the city rests behind windows
 
 **Built**
