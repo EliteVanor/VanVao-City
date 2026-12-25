@@ -37,6 +37,7 @@ export function lineFree(st, car, cars) {
   for (const o of cars) {
     if (o === car || o === st.o || o.kind === 'heli' || o.kind === 'plane' || o.kind === 'boat') continue;
     const a = along(st, o) - a0;
+    if (o.pass?.phase === 'out' && o.pass.o === st.o && a > -PASS.freeBehindM && a < PASS.freeAheadM) return false; // one at a time around the same car
     if (a > (Math.abs(o.speed || 0) < PASS.stillMps ? -PASS.stillBehindM : -PASS.freeBehindM) && a < PASS.freeAheadM && Math.abs(side(st, o) - st.line) < PASS.freeSideM) return false;
   }
   return true;
