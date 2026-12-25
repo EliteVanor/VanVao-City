@@ -1,9 +1,9 @@
 // V_78: the page side of the easy start: the "Dễ chịu" settings block, the guide's chip and hand, controller
 // menus, and keeping the phone awake. Rules: settings-logic.js, gamepad-logic.js, world3d-guide-logic.js.
-import { nextFocus } from './gamepad-logic.js?v=117';
-import { wantsAwake } from './settings-logic.js?v=117';
-import { SOUNDS, addCaption } from './captions-logic.js?v=117';
-import { glyphSvg } from './touch-icons.js?v=117';
+import { nextFocus } from './gamepad-logic.js?v=118';
+import { wantsAwake } from './settings-logic.js?v=118';
+import { SOUNDS, addCaption } from './captions-logic.js?v=118';
+import { glyphSvg } from './touch-icons.js?v=118';
 
 const FOCUSABLE = 'button, [role="button"], a[href], input, select, textarea, [tabindex="0"]';
 
@@ -136,7 +136,8 @@ export function createComfortUi({ $, getWorld, isTouchLayout, setPhoneOpen, togg
     const list = visible(menu);
     const at = list.indexOf(document.activeElement);
     const dir = ['up', 'down', 'left', 'right'].find((d) => s.pressed.has(d));
-    if (dir) {
+    const pressed = dir && document.activeElement?.dataset.key === 'grid' && !document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: `Arrow${dir[0].toUpperCase()}${dir.slice(1)}`, cancelable: true })); // V_118: a board moves its own mark
+    if (dir && !pressed) {
       const el = list[at];
       if (el?.type === 'range' && (dir === 'left' || dir === 'right')) {
         if (dir === 'left') el.stepDown(5); else el.stepUp(5);

@@ -1,12 +1,12 @@
 // Phố Mèo street life scene: instanced scooters, plastic-stool cafés, power lines with perched birds,
 // plaza pigeons that scatter, ocean sun glints and beach footprints. About 20 draw calls in total.
 import * as THREE from '../vendor/three.module.min.js';
-import { NearInstances, NearSet } from './world3d-near.js?v=117';
-import { crayonMat, INK_HEX } from './world3d-art.js?v=117';
+import { NearInstances, NearSet } from './world3d-near.js?v=118';
+import { crayonMat, INK_HEX } from './world3d-art.js?v=118';
 import {
   planStreetLife, planPigeons, stepPigeon, lively, wireHeight,
   createFootprintTrail, stepFootprints, footprintAlpha, FOOTPRINT_RULES,
-} from './world3d-streetlife-logic.js?v=117';
+} from './world3d-streetlife-logic.js?v=118';
 
 const _m = new THREE.Matrix4();
 const _local = new THREE.Matrix4();
@@ -23,6 +23,15 @@ function instanced(geo, mat, count, { shadow = false } = {}) {
   mesh.receiveShadow = true;
   mesh.frustumCulled = false;
   return mesh;
+}
+
+/** Several boxes [x, y, z, width, height, depth] as one shape. */
+function boxesGeo(boxes) {
+  const parts = boxes.map(([x, y, z, w, h, d]) => new THREE.BoxGeometry(w, h, d).translate(x, y, z).toNonIndexed());
+  const out = new THREE.BufferGeometry();
+  for (const [key, size] of [['position', 3], ['normal', 3], ['uv', 2]]) out.setAttribute(key, new THREE.Float32BufferAttribute(parts.flatMap((g) => [...g.attributes[key].array]), size));
+  for (const g of parts) g.dispose();
+  return out;
 }
 
 // V_117: how many detail distances (75 m on a laptop) a part is drawn. The thin ones go first.
@@ -116,15 +125,24 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
   const cups = nearby(cupGeo, crayonMat('#fffdf5', 45), plan.cafes.length * 2, FAR.thin);
   const steamMat = own(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false }));
   const steam = nearby(steamGeo, steamMat, plan.cafes.length * 2, FAR.thin);
+  // V_118: a board with stones on every table, one shape for all
+  const gameGeo = own(boxesGeo([
+    [0, 0, 0, 0.4, 0.03, 0.24],
+    ...[[-0.15, -0.06], [-0.08, 0.05], [0, -0.05], [0.02, 0.07], [0.09, -0.06], [0.15, 0.04]].map(([x, z]) => [x, 0.03, z, 0.045, 0.035, 0.045]),
+  ]));
+  gameGeo.scale(C, C, C);
+  const games = nearby(gameGeo, white, plan.cafes.length, FAR.thin);
   let si = 0;
   plan.cafes.forEach((cafe, ci) => {
     const { x, z, yaw } = cafe;
     const cp = (mesh, idx, lx, ly, lz, o) => setPart(mesh, idx, x, 0, z, yaw, lx * C, ly * C, lz * C, o);
     cp(tTop, ci, 0, 0.48, 0);
     cp(tLeg, ci, 0, 0.24, 0);
-    cp(cups, ci * 2, 0.15, 0.57, 0.08);
-    cp(cups, ci * 2 + 1, -0.18, 0.57, -0.1);
-    const cafeParts = [[tTop, ci], [tLeg, ci], [cups, ci * 2], [cups, ci * 2 + 1]];
+    cp(cups, ci * 2, 0.27, 0.57, 0.17);
+    cp(cups, ci * 2 + 1, -0.27, 0.57, -0.17);
+    cp(games, ci, 0, 0.52, 0);
+    games.setColorAt(ci, _c.set(ci % 2 ? '#fff3cf' : '#e0a55a'));
+    const cafeParts = [[tTop, ci], [tLeg, ci], [cups, ci * 2], [cups, ci * 2 + 1], [games, ci]];
     pieces.cafes.push(cafeParts);
     for (let k = 0; k < cafe.stools; k++) {
       cafeParts.push([stools, si]);
@@ -135,7 +153,7 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
       si++;
     }
   });
-  group.add(tTop, tLeg, stools, cups, steam);
+  group.add(tTop, tLeg, stools, cups, steam, games);
 
   // ---------- 3. Power poles, sagging wires, tangles and perched birds ----------
   const poleGeo = own(new THREE.CylinderGeometry(0.13, 0.17, 1, 8));
@@ -276,8 +294,8 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
           // V_26: a café knocked over by a car has no steam.
           if (cafe.down) { setPart(steam, ci * 2 + k, cafe.x, -5, cafe.z, 0, 0, 0, 0, { sx: 0.001, sy: 0.001, sz: 0.001 }); continue; }
           const t = (elapsed * 0.6 + ci * 0.37 + k * 0.5) % 1;
-          const lx = k ? -0.18 : 0.15;
-          const lz = k ? -0.1 : 0.08;
+          const lx = k ? -0.27 : 0.27;
+          const lz = k ? -0.17 : 0.17;
           setPart(steam, ci * 2 + k, cafe.x, 0, cafe.z, cafe.yaw, (lx + Math.sin(t * 6 + ci) * 0.05) * C, (0.66 + t * 0.55) * C, lz * C, {
             sx: 0.6 + t, sy: 0.6 + t, sz: 0.6 + t,
           });

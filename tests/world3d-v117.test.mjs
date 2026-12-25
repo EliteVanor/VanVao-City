@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.min.js';
-import { NearInstances, NearSet } from '../js/world3d-near.js?v=117';
+import { NearInstances, NearSet } from '../js/world3d-near.js?v=118';
 
 const row = (n, tint = true) => { // copies at x = 0, 10, 20, ...
   const mesh = new NearInstances(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), n);

@@ -1,7 +1,7 @@
 // Merge many small facade pieces into ONE indexed mesh with vertex colors, plus ONE ink-outline
 // LineSegments (V_16). A building's windows, frames, shutters and roof clutter then cost 2 draw calls.
 import * as THREE from '../vendor/three.module.min.js';
-import { runNow } from './world3d-slices.js?v=117';
+import { runNow } from './world3d-slices.js?v=118';
 
 /** A five-pointed star, 1 m wide and thick, that faces along z (V_96). */
 function starGeometry() {

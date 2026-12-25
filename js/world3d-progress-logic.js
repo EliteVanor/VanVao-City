@@ -34,6 +34,8 @@ export const STATS = new Map(Object.entries({
   stories: max, endings: max,
   // V_116: a home of your own, and friends in it
   homes: max, homePieces: max, homeGuests: sum, homeVisits: sum, homeCat: sum, phrases: set,
+  // V_118: the sidewalk tables
+  tableGames: sum, oaqWins: sum, oaqBest: max, caroWins: sum, tableHard: sum, tableFriends: sum,
   // V_101: the fair
   cans: sum, canStreak: max,
   // V_97: rescue shifts
@@ -173,6 +175,13 @@ export const GOALS = [
   { id: 'home-visits', group: 'fun', icon: '🥾', name: 'Ghé nhà bạn chơi', stat: 'homeVisits', steps: [1, 10], cash: [100, 400] },
   { id: 'home-cat', group: 'fun', icon: '🐈', name: 'Con sen chăm chỉ', stat: 'homeCat', steps: [1, 20], cash: [50, 300] },
   { id: 'say-all', group: 'fun', icon: '💬', name: 'Nói ít hiểu nhiều', stat: 'phrases', steps: [3, 12], cash: [50, 250] },
+  // V_118: the sidewalk tables
+  { id: 'tables', group: 'fun', icon: '🎲', name: 'Khách quen bàn cờ', stat: 'tableGames', steps: [1, 10, 50], cash: [50, 200, 600], title: 'Cao Thủ Vỉa Hè' },
+  { id: 'oaq-wins', group: 'fun', icon: '🪨', name: 'Thắng ô ăn quan', stat: 'oaqWins', steps: [1, 10], cash: [80, 400] },
+  { id: 'oaq-best', group: 'fun', icon: '🏅', name: 'Hốt sạch bàn sỏi', stat: 'oaqBest', steps: [40, 55], cash: [100, 400], title: 'Vua Sỏi' },
+  { id: 'caro-wins', group: 'fun', icon: '❌', name: 'Năm quân một hàng', stat: 'caroWins', steps: [1, 10], cash: [80, 400] },
+  { id: 'table-hard', group: 'fun', icon: '🧓', name: 'Thắng Cụ Phước', stat: 'tableHard', steps: [1, 5], cash: [200, 800], title: 'Học Trò Cụ Phước' },
+  { id: 'table-friends', group: 'fun', icon: '👥', name: 'Đánh cờ với bạn', stat: 'tableFriends', steps: [1, 10], cash: [100, 400] },
   // Quậy phá
   { id: 'props', group: 'trouble', icon: '🪑', name: 'Dọn vỉa hè bằng xe', stat: 'props', steps: [5, 50, 250], cash: [50, 150, 500], title: 'Ác Mộng Ghế Đá' },
   { id: 'wrecks', group: 'trouble', icon: '💥', name: 'Khói bốc lên rồi', stat: 'wrecks', steps: [1, 15], cash: [50, 250] },

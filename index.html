@@ -17,9 +17,9 @@
   <meta property="og:image" content="https://vanvaocity.elitevanor.workers.dev/assets/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/friend.jpg" as="image">
-  <link rel="stylesheet" href="css/style.css?v=117">
+  <link rel="stylesheet" href="css/style.css?v=118">
   <script src="vendor/matter.min.js"></script>
-  <script type="module" src="js/main.js?v=117"></script>
+  <script type="module" src="js/main.js?v=118"></script>
 </head>
 <body>
   <!-- 1. Entrance: crayon field, dancing animals, two word-free icon buttons (2D Punch & 3D World) -->
@@ -635,7 +635,7 @@
 
         <!-- Tab 5: Full Mèowami Map & Fast Travel -->
         <div id="pane-map" class="w3d-pane" data-pane="map" role="tabpanel" aria-labelledby="tab-map" hidden>
-          <div class="mp-row"><button id="w3d-call-car" class="btn primary-btn" type="button">🔑 Gọi xe của tôi (J)</button><button id="w3d-open-garage" class="btn" type="button">🏠 Ga-ra</button><button id="w3d-open-home" class="btn" type="button">🏡 Nhà của tôi</button></div>
+          <div class="mp-row"><button id="w3d-call-car" class="btn primary-btn" type="button">🔑 Gọi xe của tôi (J)</button><button id="w3d-open-garage" class="btn" type="button">🏠 Ga-ra</button><button id="w3d-open-home" class="btn" type="button">🏡 Nhà của tôi</button><button id="w3d-open-table" class="btn" type="button">🎲 Bàn cờ</button></div>
           <canvas id="w3d-full-map" width="520" height="520" aria-label="Bản đồ Mèowami: chạm để ghim điểm đến"></canvas>
           <div class="mp-map-legend">👆 Chạm bản đồ để ghim điểm đến, chạm lại để gỡ</div>
           <div class="mp-map-legend">▲ Bạn • ● Bạn chơi • ⊞ Quà • ◎ Nhiệm vụ • ✹ Sự kiện • ◆ Trụ • ☆ Thử thách • 🚏 Trạm buýt • 📍 Ghim + đường tím • 🐢 Hồ Gươm • 🐉 Hạ Long</div>
@@ -857,6 +857,15 @@
       <form method="dialog"><button class="icon-btn" data-close aria-label="Đóng">✖️</button></form>
     </header>
     <div id="home-body" class="sheet-body home-body"><div id="home-main" class="home-main"></div></div>
+  </dialog>
+
+  <!-- V_118: board games at a sidewalk table -->
+  <dialog id="w3d-table" class="sheet w3d-table" aria-labelledby="table-title">
+    <header class="bar">
+      <h2 id="table-title">🎲 Bàn cờ vỉa hè</h2>
+      <form method="dialog"><button class="icon-btn" data-close aria-label="Đóng">✖️</button></form>
+    </header>
+    <div id="table-body" class="sheet-body table-body"><div id="table-main" class="table-main"></div></div>
   </dialog>
 
   <!-- V_32: an invite link asks before joining; strangers with the link see your name and character -->
