@@ -92,6 +92,7 @@ export class WorldMultiplayer {
     this._prizeAt = new Map();      // V_32: peerId -> time of their last accepted prize claim
     this._prizeHeld = new Map();    // V_32: peerId -> { index, at }: a claim waiting for their next spot
     this.sendTimer = 0;
+    this._claims = [];              // V_120: prizes I just picked up, told right after the spot that proves it
     this.worldTimer = 0;
     // V_56: vehicle sync (host → guests rows; damage to the owner; who keeps a contested car).
     this.hostId = null;
@@ -681,6 +682,7 @@ export class WorldMultiplayer {
         swimming: false,
         ...localState,
       });
+      for (const index of this._claims.splice(0)) this._broadcast({ t: 'prize', id: this.myId, index, by: this.myName });
     }
     // V_56: the host sends each guest the cars around them (and, once a second, every wreck in town).
     // V_57: the host sends each guest the NPCs around them, ~10 times a second.
@@ -728,9 +730,14 @@ export class WorldMultiplayer {
     }
   }
 
+  /**
+   * V_120: goes out with this frame's `tick`, after my spot. The others believe a claim only from somebody who stands at the
+   * prize: sent before the spot, it was lost for them when the next spot came more than `holdS` later (a slow frame).
+   */
   broadcastPrize(index) {
     if (!this.connected) return;
-    this._broadcast({ t: 'prize', id: this.myId, index, by: this.myName });
+    this._claims.push(index);
+    this.sendTimer = Infinity;
   }
 
   sendEmote(text) {
@@ -859,6 +866,7 @@ export class WorldMultiplayer {
     this._setPvp(false, false);
     this._prizeAt.clear();
     this._prizeHeld.clear();
+    this._claims.length = 0;
     if (this.peer) {
       try { this.peer.destroy(); } catch { /* ignore */ }
       this.peer = null;

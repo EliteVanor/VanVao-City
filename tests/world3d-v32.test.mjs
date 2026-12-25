@@ -245,6 +245,25 @@ test('mp: a claim sent just before the state that proves it waits for that state
   assert.deepEqual(unlocks, [0]);
 });
 
+test('V_120: a prize is told after the spot that proves it, so a slow frame cannot lose it for the others', () => {
+  const clock = { t: 0 };
+  const unlocks = [];
+  const host = makeMp({ clock, isHost: true, onPrizeUnlock: (i) => unlocks.push(i), getPrizeSpot: (i) => PRIZE_SPOTS[i] });
+  const guest = makeMp({ clock });
+  const sent = [];
+  guest.connected = true;
+  guest.conns.set('host', { open: true, send: (p) => { sent.push(p.t); host._handleMessage('guest-1', p); } });
+  guest.tick(0.06, { x: 0, y: 0, z: 0 });
+  guest.broadcastPrize(0); // picked up in this frame, before the packet with the new spot
+  assert.deepEqual(sent, ['state'], 'nothing goes out before the spot');
+  guest.tick(0.001, { x: 226, y: 0, z: 0 });
+  assert.deepEqual(sent, ['state', 'state', 'prize'], 'and both go out in the same frame');
+  clock.t = 3; // the next packet is three seconds away
+  assert.deepEqual(unlocks, [0]);
+  guest.tick(0.001, { x: 226, y: 0, z: 0 });
+  assert.equal(sent.length, 3, 'told once');
+});
+
 // === B: the ?perf=1 numbers ===
 import {
   PERF_BAR, createFrameStats, pushFrame, summarize, perfVerdict, quantile, benchPose,
