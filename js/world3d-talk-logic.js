@@ -95,6 +95,13 @@ export function wrapBubble(text, max = TALK.wrap) {
   return cut < 0 ? [s] : [s.slice(0, cut), s.slice(cut + 1)];
 }
 
+/** V_122: a bubble or sign near the camera takes at most this part of the screen. */
+export const BADGE = { mostW: 0.42, mostH: 0.17 };
+/** How much smaller it is drawn: `w` x `h` meters, `d` meters ahead, the camera's two scale numbers. */
+export function badgeShrink(w, h, d, p0, p5) {
+  return d > 0.05 ? Math.min(1, (BADGE.mostW * 2 * d) / (w * p0), (BADGE.mostH * 2 * d) / (h * p5)) : 1;
+}
+
 // ---------- umbrellas ----------
 
 export const UMBRELLA = {

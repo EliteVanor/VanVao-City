@@ -415,7 +415,7 @@ function warnNoChip() {
   setTimeout(() => {
     if (!world3d?.running) return;
     saveJSON('w3d-chip-told', true);
-    toast('🐢 Trình duyệt chưa dùng chip đồ họa nên sẽ giật. Cách bật: 📱 > Đài > Hình ảnh');
+    toast('🐢 Trình duyệt chưa dùng chip đồ họa nên sẽ giật. Cách bật: 📱 > Cài đặt > Hình ảnh');
     clearTimeout(toastTimer); // longer than other notes: there is a way to follow
     toastTimer = setTimeout(() => $('toast').classList.remove('show'), 7000);
   }, 6000);
@@ -1374,7 +1374,7 @@ function update3dHud(h) {
       fishMsg.textContent = currentFishingPhase === 'fight' ? (touchWords ? '💪 Chạm để kéo, ❗ thì buông tay' : '💪 Bấm F để kéo, ❗ thì buông tay')
         : currentFishingPhase === 'bite'
         ? '❗ Cá cắn câu rồi! Giật ngay!'
-        : `🎣 Đang thả câu${h.fishing?.spotName ? ` (${h.fishing.spotName})` : ''}...`;
+        : '🎣 Đợi cá cắn câu...';
     }
   }
 
@@ -1386,6 +1386,7 @@ function update3dHud(h) {
       setText(rideTitle, currentActiveRide.name || `${currentActiveRide.emoji || '🎡'} Đang ngắm cảnh`);
     }
   }
+  $('screen-3d').classList.toggle('bar-on', isFishing || Boolean(currentActiveRide)); // V_122: a message moves above the bar's buttons
 
   // Smart context-switching mobile controls!
   const touchEl = $('w3d-touch');
@@ -1967,6 +1968,7 @@ function renderTimingGame(g) {
   const box = $('w3d-timing');
   if (!box) return;
   box.hidden = !g;
+  $('screen-3d').classList.toggle('timing-on', Boolean(g)); // V_122: a notice never hides the needle
   if (!g) return;
   $('w3d-timing-title').textContent = `${g.emoji} ${g.verb}`;
   const zone = $('w3d-timing-zone');
@@ -2294,6 +2296,7 @@ function wire3dPhone() {
   setPhoneOpenFn = (open) => {
     const next = Boolean(open);
     if (next === !phone.hidden) return;
+    $('screen-3d').classList.toggle('phone-open', next); // V_122: a message moves off what you read
     if (next) {
       lastPhoneFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     }
