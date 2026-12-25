@@ -429,11 +429,9 @@ export class Party {
     if (w.festival.run) w.festival.stopRun();
     w.rescue.stop();
     if (w.karaoke.open) w.karaoke.close();
-    if (w.animals.mounted) w.animals.act();
     w.wanted = { stars: 0, timer: 0 };
     w.setTrigger(false);
-    if (w.activeRide) w.exitScenicRide();
-    if (w.inCar || w.ridingCar || w.ridingPeerId) w.toggleVehicle();
+    w.getOff();
     this.lastCar = w.lastDrivenCar;
     const i = s.players.indexOf(p);
     const at = startSpot(s.game, s.place, i, s.players.length, p.team);

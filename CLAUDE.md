@@ -140,6 +140,7 @@ Static browser game, no build step. Serve with `npm start`, open http://localhos
 - V_119: `tests/world3d-v119.test.mjs` checks the number of goals and steps in both READMEs.
 - V_120: every `think` in `GAMES` takes (board, level, roll, moves), no private extras. A slow one also has `ponder`, a generator that hands over its best move so far: `Tables.step` gives it 8 ms a frame. The city is drawn half as often behind the windows in `COVERS` (main.js): add a new window there unless you look at the world through it.
 - V_120: a word that friends check against my spot (`broadcastPrize`) goes out inside `mp.tick`, after the spot, never straight from the game code.
+- V_120: call `w.getOff()` (ride, car, animal) before a trip to a place where the player stands or sits. `_teleportTo` alone takes the car along.
 - Cache bust is `?v=120` on every relative module import in js/ and tests/ (vendor/ excepted: those files never change and must load once), plus index.html: bump all of them together. `tests/world3d-v31.test.mjs` fails on any import without the version.
 
 - Shipping: the owner gave standing approval to push, open the PR and merge it right away once the work is done and verified (tests, e2e, screenshots). Merge with `merge_method=rebase` so commits keep the EliteVanor noreply author.

@@ -799,6 +799,21 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     w.wanted.stars = 4;
     out.chased = w.tables.go();
     w.wanted.stars = 0;
+    // V_120: the phone works from a car, a ride and a buffalo too: you get off and sit down.
+    out.from = [];
+    const car = w.cars.find((c) => !c.ai && c.kind === 'car' && !c.police && !c.wreck);
+    const spot = [car.x, car.z];
+    Object.assign(w.player, { x: car.x + 2, z: car.z, y: 0 });
+    w.toggleVehicle(car);
+    out.from.push(await until(() => w.inCar), w.tables.go(), !w.inCar && Math.hypot(car.x - spot[0], car.z - spot[1]) < 5);
+    w.standUp();
+    w.boardScenicRide('ferris');
+    out.from.push(Boolean(w.activeRide), w.tables.go(), !w.activeRide);
+    w.standUp();
+    w.animals.rider = 0;
+    out.from.push(w.animals.mounted, w.tables.go(), !w.animals.mounted);
+    w.standUp();
+    w.wanted.stars = 0;
     const programs = w.renderer.info.programs.length;
     out.seat = [w.tables.go(), Boolean(w.roomSeat?.spot.table)];
     w._emitHud();
@@ -864,7 +879,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   assert.match(table118.words, /chơi cờ/, `v118: ${table118.words}`);
   delete table118.words;
   assert.deepEqual(table118, {
-    chased: false, seat: [true, true], open: [true, 3], rest: [true, 0, true], programs: 0, rules: [true, 5, true], start: [true, false, true, true], answer: true, kept: 2, undo: [0, true], caro: [1, 112 - 1 - 15], win: [true, true, true, true], said: true, cards: [true, 13, 3], none: false, put: [true, true], places: [true, '0123', true, true],
+    chased: false, from: Array(9).fill(true), seat: [true, true], open: [true, 3], rest: [true, 0, true], programs: 0, rules: [true, 5, true], start: [true, false, true, true], answer: true, kept: 2, undo: [0, true], caro: [1, 112 - 1 - 15], win: [true, true, true, true], said: true, cards: [true, 13, 3], none: false, put: [true, true], places: [true, '0123', true, true],
   }, `v118: ${JSON.stringify(table118)}`);
   // V_116: a home of your own. Buy it in the shop, furnish it by touch, and it is still there after a reload and in a save code.
   const home116 = await page.evaluate(async () => {

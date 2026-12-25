@@ -57,6 +57,7 @@ export class Tables {
     }
     if (!best) return false;
     if (w.roomSeat) w.standUp();
+    w.getOff();
     const out = 0.85;
     w._teleportTo({ x: best.x - Math.sin(best.yaw) * out, y: 0, z: best.z - Math.cos(best.yaw) * out });
     w._nearRoomSpot = best;
