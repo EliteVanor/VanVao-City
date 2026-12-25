@@ -50,6 +50,18 @@ const { chromium } = require('playwright');
     for (let i = 0; i < n; i++) { await visit(doorBuildingIds[i % doorBuildingIds.length]); if (i === (n >> 1) - 1) await count(`${i + 1} rooms`); }
     await count(`${n} rooms`);
     for (const k of [1, 2, 3]) { for (const id of eventIds) { w.triggerStreetEvent(id); await play(30); w._clearStreetEventMesh(); w.streetEventState.activeEvent = null; await play(10); } await count(`all ${eventIds.length} events, round ${k}`); }
+    // V_121: everything else that builds something for a while. Twice each: the first time may keep what it needs again.
+    const listeners = { n: 0 };
+    for (const [k, by] of [['addEventListener', 1], ['removeEventListener', -1]]) { const real = EventTarget.prototype[k]; EventTarget.prototype[k] = function count(t, f, o) { if (this === window || this === document || this === w.canvas) listeners.n += by; return real.call(this, t, f, o); }; }
+    const trips = {
+      'left the city 10 times': async () => { for (let i = 0; i < 10; i++) { document.getElementById('w3d-btn-home').click(); await new Promise((q) => setTimeout(q, 60)); document.getElementById('enter-3d-btn').click(); for (let k = 0; k < 100 && !w.running; k++) await new Promise((q) => setTimeout(q, 50)); cancelAnimationFrame(w.raf); w.running = false; await play(5); } },
+      'Noel and Tet': async () => { for (const f of ['noel', 'tet', 'off']) { w.setComfort({ festival: f }); await play(60); if (f !== 'off') { const a = f === 'noel' ? { x: w.festival.on.area.x, z: w.festival.on.area.z + 14 } : { x: 140, z: 462 }; Object.assign(w.player, a, { y: 0 }); w._updateBuildingLod(true); await play(400); } } await play(200); },
+      'home': async () => { const was = w.home.book.homes; w.home.book.homes = new Map([['pink-house', { style: 4, cells: new Map([[0, { id: 'sofa', rot: 0, v: 0 }], [3, { id: 'be-ca', rot: 0, v: 7 }]]) }]]); w.home.go('pink-house'); await new Promise((q) => setTimeout(q, 420)); await play(60); w.home.do({ act: 'turn', cell: 0 }); await play(10); await w.exitDoorBuilding(); w.home.book.homes = was; await play(10); },
+      'party games': async () => { for (const g of ['race', 'ball']) { if (!w.party.open(g)) throw new Error(`no ${g}`); await play(700); w.party.leave(); await play(300); } },
+      'a table and photo mode': async () => { w.tables.go(); w.tables.solo('oaq', 0); await play(60); w.tables.leave(); if (w.roomSeat) w.standUp(); w.enterPhotoMode(); await play(30); w.capturePhoto(); await play(10); w.exitPhotoMode(); await play(10); },
+      'every skin': async () => { const was = w.skin; for (let i = 0; i < 6; i++) { w._rebuildPlayerMesh(); await play(5); } w.setSkin(was); await play(5); },
+    };
+    for (const [what, go] of Object.entries(trips)) for (const k of [1, 2]) { try { await go(); } catch (e) { out.push({ what: `${what} FAILED ${e.message}` }); } await count(`${what} (${k}) L${listeners.n}`); }
     return { rows: out, doors: doorBuildingIds.length, eventIds };
   }, Number(rooms));
   console.log(`${rows.doors} doors; events: ${rows.eventIds.join(', ') || 'none found'}`);
