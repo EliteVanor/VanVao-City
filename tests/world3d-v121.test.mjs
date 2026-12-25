@@ -5,6 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { batchStaticMeshes } from '../js/world3d-batch.js?v=121';
 import { Tables } from '../js/world3d-tables.js?v=121';
 import { TABLE } from '../js/world3d-tables-logic.js?v=121';
+import { lineFree, stepPass } from '../js/world3d-pass-logic.js?v=121';
 import { WorldMultiplayer } from '../js/world3d-mp.js?v=121';
 import { doorWaitS } from '../js/world3d-mp-logic.js?v=121';
 import { crayonBase, crayonLayerOf, setupCrayonArray } from '../js/world3d-crayon-array.js?v=121';
@@ -121,4 +122,17 @@ test('a lost word about a table is said again: the friend still sees it, and the
 
   for (const t of [host, guest]) { t.w.mp.connected = false; t.step(0.1); t.at = null; t.step(0.1); }
   assert.deepEqual([host.room.size, host.host.tables.size, guest.room.size], [0, 0, 0], 'the tables of a room you left are not in the next one');
+});
+
+test('a packed queue behind an empty car clears up: nobody waits for whoever waits behind them', () => {
+  // where four police cars stood for good after a chase, with a stolen ice cream truck in the lane
+  const west = -Math.PI / 2;
+  const truck = { id: 'truck', kind: 'car', ai: false, x: 9.5, z: 106.5, yaw: west, speed: 0 };
+  const [a, b, c, d] = [[18, 105], [17, 108], [21, 109], [27, 107]].map(([x, z]) => ({ kind: 'car', ai: true, x, z, yaw: west, speed: 0 }));
+  const cars = [truck, a, b, c, d];
+  let st = null;
+  for (let t = 0; t < 4; t += 0.1) st = stepPass(st, b, truck, cars, 0.1);
+  assert.equal(st.phase, 'out', 'the first one goes around');
+  assert.equal(lineFree(st, b, [truck, b, { ...c, speed: 6 }]), false, 'but not in front of somebody who comes from behind');
+  assert.equal(lineFree(st, b, [truck, b, { ...c, x: b.x + 1 }]), false, 'nor into somebody beside it');
 });

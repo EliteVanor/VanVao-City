@@ -11,6 +11,7 @@ export const PASS = Object.freeze({
   clearM: 6.5, // this far past it: back into the lane
   freeAheadM: 17,
   freeBehindM: 5,
+  stillBehindM: 2.2, // beside it, not behind
   freeSideM: 1.9,
   speed: 6,
   nearM: 6.5, // this close behind it and not beside its lane yet: slowly, so it swings out before it touches
@@ -27,13 +28,16 @@ export function standsInWay(o) {
 const along = (st, p) => p.x * st.hx + p.z * st.hz;
 const side = (st, p) => p.x * st.hz - p.z * st.hx; // to the left of the heading
 
-/** Nobody on the line it wants to take (oncoming cars keep to their own lane, 3 m and more away). */
+/**
+ * Nobody on the line it wants to take (oncoming cars keep to their own lane, 3 m and more away). V_121: who stands still
+ * behind it does not count: they wait for this very car, and nobody would ever go.
+ */
 export function lineFree(st, car, cars) {
   const a0 = along(st, car);
   for (const o of cars) {
     if (o === car || o === st.o || o.kind === 'heli' || o.kind === 'plane' || o.kind === 'boat') continue;
     const a = along(st, o) - a0;
-    if (a > -PASS.freeBehindM && a < PASS.freeAheadM && Math.abs(side(st, o) - st.line) < PASS.freeSideM) return false;
+    if (a > (Math.abs(o.speed || 0) < PASS.stillMps ? -PASS.stillBehindM : -PASS.freeBehindM) && a < PASS.freeAheadM && Math.abs(side(st, o) - st.line) < PASS.freeSideM) return false;
   }
   return true;
 }
