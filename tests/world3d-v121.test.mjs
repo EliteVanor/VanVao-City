@@ -2,10 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes } from '../js/world3d-batch.js?v=120';
-import { WorldMultiplayer } from '../js/world3d-mp.js?v=120';
-import { doorWaitS } from '../js/world3d-mp-logic.js?v=120';
-import { crayonBase, crayonLayerOf, setupCrayonArray } from '../js/world3d-crayon-array.js?v=120';
+import { batchStaticMeshes } from '../js/world3d-batch.js?v=121';
+import { Tables } from '../js/world3d-tables.js?v=121';
+import { TABLE } from '../js/world3d-tables-logic.js?v=121';
+import { WorldMultiplayer } from '../js/world3d-mp.js?v=121';
+import { doorWaitS } from '../js/world3d-mp-logic.js?v=121';
+import { crayonBase, crayonLayerOf, setupCrayonArray } from '../js/world3d-crayon-array.js?v=121';
 
 const fill = (color, seed, { border = true, repeat = 1 } = {}) => {
   const map = new THREE.Texture();
@@ -79,4 +81,44 @@ test('a host who loses the meeting server goes back to it, and the room never cl
 
 test('the wait for the meeting server grows from 2 to 30 seconds', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 5, 50].map(doorWaitS), [2, 4, 8, 16, 30, 30, 30]);
+});
+
+test('a lost word about a table is said again: the friend still sees it, and the move still comes', () => {
+  let lost = 0; // how many words the line eats
+  const say = [];
+  const side = (isHost, myId, friend) => {
+    const drawn = { n: 0 };
+    const w = { remotePlayers: new Map([[friend, { id: friend, name: friend }]]), roomSeat: { spot: { table: { x: 1, z: 2 } } }, cb: { onTable: (k) => { if (k === 'draw') drawn.n++; }, onToast() {} }, note() {} };
+    const t = new Tables(w);
+    w.mp = { connected: true, isHost, myId, myName: myId, hostId: 'an', sendTable: (m) => { if (lost > 0) { lost--; return; } say.push(m); other.get(myId)()?.hear(myId, structuredClone(m)); } };
+    return Object.assign(t, { drawn });
+  };
+  const other = new Map([['an', () => guest], ['binh', () => host]]);
+  const host = side(true, 'an', 'binh');
+  const guest = side(false, 'binh', 'an');
+  const wait = () => { for (let t = 0; t < TABLE.tellS + 0.1; t += 0.1) { host.step(0.1); guest.step(0.1); } };
+  wait();
+  lost = 1;
+  host.invite('caro');
+  assert.equal(guest.view().waiting.length, 0, 'the word was lost');
+  wait();
+  assert.equal(guest.view().waiting.length, 1, 'and said again');
+  const { n } = guest.drawn;
+  wait(); wait();
+  assert.equal(guest.drawn.n, n, 'the same word again draws nothing');
+
+  guest.go = () => true;
+  assert.ok(guest.join(1));
+  assert.ok(host.move(112));
+  lost = 1;
+  assert.ok(guest.move(113)); // the move of the guest is lost: their board still waits for them, they tap again
+  assert.ok(guest.move(113));
+  lost = 1;
+  assert.ok(host.move(114)); // the host's word about this move is lost
+  assert.equal(guest.view().now.n, 2);
+  wait();
+  assert.equal(guest.view().now.n, 3);
+
+  for (const t of [host, guest]) { t.w.mp.connected = false; t.step(0.1); t.at = null; t.step(0.1); }
+  assert.deepEqual([host.room.size, host.host.tables.size, guest.room.size], [0, 0, 0], 'the tables of a room you left are not in the next one');
 });

@@ -1,13 +1,13 @@
 // V_118: the sidewalk tables at work: you sit on a plastic stool, open the board, play the computer or a friend in the room.
 // Rules: world3d-tables-logic.js. The page side: table-ui.js, which draws `view()`.
-import * as audio from './audio.js?v=120';
-import { loadJSON, saveJSON } from './storage.js?v=120';
-import { earnCash } from './world3d-logic.js?v=120';
-import { doorLocked } from './world3d-police-logic.js?v=120';
-import { cardsMove, moveCards } from './world3d-cards-logic.js?v=120';
+import * as audio from './audio.js?v=121';
+import { loadJSON, saveJSON } from './storage.js?v=121';
+import { earnCash } from './world3d-logic.js?v=121';
+import { doorLocked } from './world3d-police-logic.js?v=121';
+import { cardsMove, moveCards } from './world3d-cards-logic.js?v=121';
 import {
   GAMES, LEVELS, TABLE, TableHost, cleanTables, newSolo, packTables, replay, seatOf, tablePay, undoSolo,
-} from './world3d-tables-logic.js?v=120';
+} from './world3d-tables-logic.js?v=121';
 
 const KEY = 'w3d-tables';
 
@@ -19,6 +19,7 @@ export class Tables {
     this.room = new Map(); // table id -> what the host said last
     this.at = null; // the game in front of us: { solo } or { i, t }, with st, before, steps, end
     this.wait = 0;
+    this.tellT = 0;
     this.turns = 0; // who starts against the computer: one after the other
   }
 
@@ -131,6 +132,7 @@ export class Tables {
     const mine = t.p.some((q) => q?.[0] === this.me);
     if (t.x >= 0) this.room.delete(t.i); else this.room.set(t.i, t);
     if (!mine) {
+      if (known && t.x < 0 && known.m.length === t.m.length && Boolean(known.p[1]) === Boolean(t.p[1])) return; // told again
       if (!known && t.x < 0 && !t.p[1]) {
         this.w.cb.onToast?.(`${GAMES.get(t.g).icon} ${t.p[0][1]} rủ chơi ${GAMES.get(t.g).name}! Điện thoại > Bản đồ > 🎲 Bàn cờ là vào chung bàn.`);
         audio.play('ding');
@@ -273,6 +275,12 @@ export class Tables {
 
   step(dt) {
     const at = this.at;
+    const { mp } = this.w;
+    if (mp?.connected && mp.isHost) {
+      // V_121: a word said once can get lost, and then a friend waits for a table or a move that never comes.
+      this.tellT -= dt;
+      if (this.tellT <= 0) { this.tellT = TABLE.tellS; for (const t of this.host.tables.values()) mp.sendTable(t); }
+    } else if (!mp?.connected && !at && (this.room.size || this.host.tables.size)) { this.room.clear(); this.host = new TableHost(); }
     if (!at) return;
     if (at.t) {
       if (at.closed) return;
