@@ -3084,10 +3084,7 @@ onePass(THREE.Material); // V_94
 
     if (this.roomSeat) this.standUp();
     if (this.fishingState.phase !== 'idle') this.cancelFishing({ silent: true });
-    if (this.activeRide) this.exitScenicRide();
-    if (this.inCar || this.ridingCar || this.ridingPeerId) {
-      this.toggleVehicle();
-    }
+    this.getOff();
 
     const token = ++this._doorToken;
     this._doorBusy = true;
@@ -3292,10 +3289,16 @@ onePass(THREE.Material); // V_94
   /** V_31: respawn calls this so the player leaves every place they can be in before the teleport. */
   leaveAllPlaces() {
     if (this.roomSeat) this.standUp();
-    if (this.inCar || this.ridingCar || this.ridingPeerId) this.toggleVehicle();
-    if (this.activeRide) this.exitScenicRide();
+    this.getOff();
     if (this.activeDoorBuilding) this._resetInteriorImmediate();
     this._endTransientActions();
+  }
+
+  /** V_120: off whatever carries you (a scenic ride, a car, an animal). Before every trip to a place where you stand or sit. */
+  getOff() {
+    if (this.activeRide) this.exitScenicRide();
+    if (this.inCar || this.ridingCar || this.ridingPeerId) this.toggleVehicle();
+    if (this.animals.mounted) this.animals.dismount();
   }
 
   /**

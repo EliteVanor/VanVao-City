@@ -231,6 +231,7 @@ export class Home {
       audio.play('bonk');
       return false;
     }
+    w.getOff();
     const door = exitPose(b);
     w._teleportTo({ x: door.x, y: 0, z: door.z });
     w.player.yaw = door.yaw ?? 0;
