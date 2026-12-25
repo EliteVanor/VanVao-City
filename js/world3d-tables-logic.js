@@ -1,8 +1,8 @@
 // V_118: games at a sidewalk table. One game is the list of its moves: saving it, taking a move back and checking what a friend
 // sent are all "play the list again". The rules of each game: world3d-oanquan-logic.js, world3d-caro-logic.js. Pure: no DOM.
-import { MAX_PLIES, newOaq, oaqPlay, oaqThink, oaqWinner } from './world3d-oanquan-logic.js?v=119';
-import { MOST_PLIES, cardsPlay, cardsThink, cardsWinner, newCards } from './world3d-cards-logic.js?v=119';
-import { CELLS, caroPlay, caroThink, caroWinner, newCaro } from './world3d-caro-logic.js?v=119';
+import { MAX_PLIES, newOaq, oaqPlay, oaqThink, oaqWinner } from './world3d-oanquan-logic.js?v=120';
+import { MOST_PLIES, cardsPlay, cardsThink, cardsWinner, newCards } from './world3d-cards-logic.js?v=120';
+import { CELLS, caroPlay, caroThink, caroWinner, newCaro } from './world3d-caro-logic.js?v=120';
 
 export const TABLE = { thinkS: 0.7, stepS: 0.17, nearM: 1.2, friendCash: 40, playedCash: 10, minPlies: 6, nameMax: 24 };
 export const GAMES = new Map([

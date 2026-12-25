@@ -2,23 +2,23 @@
 // neighbours, the customs, midnight over the water. Rules: world3d-tet-logic.js. How it looks: world3d-tet-build.js.
 // The place itself (built when you come, gone when you leave): world3d-stage.js.
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=119';
-import { loadJSON, saveJSON } from './storage.js?v=119';
+import * as audio from './audio.js?v=120';
+import { loadJSON, saveJSON } from './storage.js?v=120';
 import {
   CUSTOMS, CUSTOM_CASH, DANCES, ENVELOPE, ENVELOPES, HALF_OF, LEAVES, LION, LIXI, PEACH, PEACH_SOLIDS, SKY, SWEEP, TET, TET_CROWD, TET_DAYS, TET_SOLIDS, WORDS,
   cleanTet, countdown, customsDone, envelopeAt, firstDay, firstHost, hopAt, nextEnvelope, packTet, tetCount, tetFor, wishesFor, wordsFor,
-} from './world3d-tet-logic.js?v=119';
-import { TET_BOX, envelopePieces, leafPieces, lionCloth, lionHead, lionTail, peachPieces } from './world3d-tet-build.js?v=119';
-import { FESTIVAL_BUILDERS } from './world3d-festival-build.js?v=119';
-import { MIDNIGHT, festivalOn, strikesTwelve } from './world3d-festival-logic.js?v=119';
-import { FEASTS } from './world3d-kitchen-logic.js?v=119';
-import { NEIGHBOUR, NEIGHBOURS } from './world3d-neighbours-logic.js?v=119';
-import { panelView } from './world3d-choir-logic.js?v=119';
-import { PanelView, Stage, lightPool } from './world3d-stage.js?v=119';
-import { Strollers } from './world3d-strollers.js?v=119';
-import { getSignMat } from './world3d-art.js?v=119';
-import { freezeStatic } from './world3d-batch.js?v=119';
-import { mergePieces } from './world3d-kit.js?v=119';
+} from './world3d-tet-logic.js?v=120';
+import { TET_BOX, envelopePieces, leafPieces, lionCloth, lionHead, lionTail, peachPieces } from './world3d-tet-build.js?v=120';
+import { FESTIVAL_BUILDERS } from './world3d-festival-build.js?v=120';
+import { MIDNIGHT, festivalOn, strikesTwelve } from './world3d-festival-logic.js?v=120';
+import { FEASTS } from './world3d-kitchen-logic.js?v=120';
+import { NEIGHBOUR, NEIGHBOURS } from './world3d-neighbours-logic.js?v=120';
+import { panelView } from './world3d-choir-logic.js?v=120';
+import { PanelView, Stage, lightPool } from './world3d-stage.js?v=120';
+import { Strollers } from './world3d-strollers.js?v=120';
+import { getSignMat } from './world3d-art.js?v=120';
+import { freezeStatic } from './world3d-batch.js?v=120';
+import { mergePieces } from './world3d-kit.js?v=120';
 
 const KEY = 'w3d-tet';
 const M = new THREE.Matrix4();
