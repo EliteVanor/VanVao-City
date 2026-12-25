@@ -1,15 +1,15 @@
 // V_118: the sidewalk tables at work: you sit on a plastic stool, open the board, play the computer or a friend in the room.
 // Rules: world3d-tables-logic.js. The page side: table-ui.js, which draws `view()`.
-import * as audio from './audio.js?v=118';
-import { loadJSON, saveJSON } from './storage.js?v=118';
-import { earnCash } from './world3d-logic.js?v=118';
-import { doorLocked } from './world3d-police-logic.js?v=118';
+import * as audio from './audio.js?v=119';
+import { loadJSON, saveJSON } from './storage.js?v=119';
+import { earnCash } from './world3d-logic.js?v=119';
+import { doorLocked } from './world3d-police-logic.js?v=119';
+import { cardsMove, moveCards } from './world3d-cards-logic.js?v=119';
 import {
   GAMES, LEVELS, TABLE, TableHost, cleanTables, newSolo, packTables, replay, seatOf, tablePay, undoSolo,
-} from './world3d-tables-logic.js?v=118';
+} from './world3d-tables-logic.js?v=119';
 
 const KEY = 'w3d-tables';
-const copy = (st) => ({ ...st, ...(st.b ? { b: [...st.b], q: [...st.q], s: [...st.s] } : { c: st.c.slice() }) });
 
 export class Tables {
   constructor(world) {
@@ -71,9 +71,9 @@ export class Tables {
   solo(game, level) {
     const kept = this.book.solo.get(game);
     this._leaveFriend();
-    const solo = level === null && kept ? kept : newSolo(game, level ?? 0, this.turns++ % 2);
+    const solo = level === null && kept ? kept : game === 'cards' ? newSolo(game, level ?? 0, 0, Math.floor(Math.random() * 2 ** 32)) : newSolo(game, level ?? 0, this.turns++ % 2);
     this.book.solo.set(game, solo);
-    this.at = { solo, game, st: replay(game, solo.moves), before: null, steps: null, end: null };
+    this.at = { solo, game, st: replay(game, solo.moves, solo.seed), before: null, steps: null, end: null };
     this.wait = TABLE.thinkS;
     this._draw();
   }
@@ -81,7 +81,7 @@ export class Tables {
   undo() {
     const { solo } = this.at || {};
     if (!solo || !undoSolo(solo)) return false;
-    Object.assign(this.at, { st: replay(solo.game, solo.moves), before: null, steps: null });
+    Object.assign(this.at, { st: replay(solo.game, solo.moves, solo.seed), before: null, steps: null });
     this.wait = TABLE.thinkS;
     this._keep();
     audio.play('pop');
@@ -150,7 +150,7 @@ export class Tables {
     if (was && t.m.length === was.t.m.length + 1) { // one more move: show it stone by stone
       at.before = was.st;
       at.steps = [];
-      at.st = copy(was.st);
+      at.st = structuredClone(was.st);
       GAMES.get(t.g).play(at.st, t.m.at(-1), at.steps);
     }
     this.at = at;
@@ -193,26 +193,37 @@ export class Tables {
   move(v) {
     const at = this.at;
     if (!at || at.closed || at.st.over || at.st.turn !== this.seatNo || (at.t && !at.t.p[1])) return false;
-    const next = copy(at.st);
+    const next = structuredClone(at.st);
     if (!GAMES.get(at.game).play(next, v)) return false;
     if (at.t) { this._ask({ k: 'm', i: at.i, n: at.t.m.length, v }); return true; }
     this._play(v);
     return true;
   }
 
+  /** V_119: may these cards go on the table now? */
+  fits(cards) { return Boolean(this.at) && this.at.st.turn === this.seatNo && GAMES.get(this.at.game).play(structuredClone(this.at.st), cardsMove(cards)); }
+
+  /** V_119: put these cards down, none to pass. */
+  put(cards) { return this.move(cardsMove(cards)); }
+
+  /** V_119: what a decent player would do: the cards, or none to pass. */
+  hint() { return moveCards(GAMES.get('cards').think(this.at.st, 1)); }
+
   _play(v) {
     const at = this.at;
-    at.before = copy(at.st);
+    const bomb = at.game === 'cards' && v && at.st.turn === at.solo.me && at.st.last?.top >= 48 && moveCards(v).length > 3;
+    at.before = structuredClone(at.st);
     at.steps = [];
     GAMES.get(at.game).play(at.st, v, at.steps);
     at.solo.moves.push(v);
+    if (bomb) { this.w.note('cardsBombs'); audio.play('boom'); }
     this._after();
   }
 
   /** A move is on the board: wait for the stones, save, and pay when it is over. */
   _after() {
     const at = this.at;
-    this.wait = TABLE.thinkS + at.steps.length * TABLE.stepS;
+    this.wait = at.st.out?.includes(this.seatNo) ? 0.15 : TABLE.thinkS + at.steps.length * TABLE.stepS; // V_119: out of cards: the others are quick
     if (at.st.over) this._end();
     if (at.solo) this._keep();
     else if (!at.st.over && at.st.turn === this.seatNo) this._nudge(`🎲 Tới lượt bạn ở bàn ${GAMES.get(at.game).name}!`);
@@ -224,8 +235,9 @@ export class Tables {
     const me = this.seatNo;
     const win = GAMES.get(at.game).winner(at.st);
     const won = win === -1 ? null : win === me;
-    const cash = tablePay({ won, level: at.solo ? at.solo.level : null, plies: at.st.n });
-    at.end = { won, cash };
+    const place = at.st.out ? at.st.out.indexOf(me) : null;
+    const cash = tablePay({ won, level: at.solo ? at.solo.level : null, plies: at.st.n, place });
+    at.end = { won, cash, place };
     if (at.solo) {
       at.solo.moves = [...at.solo.moves];
       this.book.solo.delete(at.game);
@@ -236,6 +248,7 @@ export class Tables {
     w.note('tableGames');
     if (won && at.game === 'oaq') w.note('oaqWins');
     if (won && at.game === 'caro') w.note('caroWins');
+    if (won && at.game === 'cards') w.note('cardsWins');
     if (won && at.solo?.level === 2) w.note('tableHard');
     if (at.game === 'oaq') w.note('oaqBest', at.st.s[me]);
     if (at.t) w.note('tableFriends');
@@ -263,13 +276,14 @@ export class Tables {
     if (at.st.over || at.st.turn === at.solo.me) return;
     this.wait -= dt;
     if (this.wait > 0) return;
-    this._play(GAMES.get(at.game).think(at.st, at.solo.level));
+    this._play(GAMES.get(at.game).think(at.st, at.solo.level, Math.random, at.solo.moves));
   }
 
   // ---------- what the page draws ----------
 
   _names() {
     const { at } = this;
+    if (at.game === 'cards') return ['Bạn', ...LEVELS.map((l) => `${l.icon} ${l.who}`)];
     if (at.solo) return ['Bạn', `${LEVELS[at.solo.level].icon} ${LEVELS[at.solo.level].who}`];
     const other = at.t.p.find((q) => q && q[0] !== this.me);
     return ['Bạn', other ? other[1] : null];
@@ -278,7 +292,7 @@ export class Tables {
   view() {
     const { at } = this;
     return {
-      games: [...GAMES].map(([id, g]) => ({ id, icon: g.icon, name: g.name, how: g.how, kept: this.book.solo.get(id)?.moves.length ? LEVELS[this.book.solo.get(id).level].who : null, won: this.book.won.get(id) })),
+      games: [...GAMES].map(([id, g]) => ({ id, icon: g.icon, name: g.name, how: g.how, friends: g.friends, kept: !this.book.solo.get(id)?.moves.length ? null : id === 'cards' ? 'cả bàn' : LEVELS[this.book.solo.get(id).level].who, won: this.book.won.get(id) })),
       levels: LEVELS,
       friends: this.online,
       waiting: [...this.room.values()].filter((t) => !t.p[1] && t.p[0][0] !== this.me).map((t) => ({ i: t.i, icon: GAMES.get(t.g).icon, text: `${t.p[0][1]} đang chờ: ${GAMES.get(t.g).name}` })),
@@ -286,7 +300,7 @@ export class Tables {
       now: at && {
         game: at.game, name: GAMES.get(at.game).name, icon: GAMES.get(at.game).icon, st: at.st, before: at.before, steps: at.steps, me: this.seatNo, names: this._names(),
         friend: Boolean(at.t), empty: Boolean(at.t && !at.t.p[1]), left: Boolean(at.left), closed: Boolean(at.closed), end: at.end,
-        last: (at.solo ? at.solo.moves : at.t.m).at(-1) ?? null, undo: Boolean(at.solo && !at.st.over && at.solo.moves.length > (at.solo.me ? 1 : 0)), n: at.st.n,
+        last: (at.solo ? at.solo.moves : at.t.m).at(-1) ?? null, undo: Boolean(at.solo && undoSolo({ ...at.solo, moves: [...at.solo.moves] })), n: at.st.n,
       },
     };
   }

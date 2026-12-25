@@ -35,7 +35,7 @@ export const STATS = new Map(Object.entries({
   // V_116: a home of your own, and friends in it
   homes: max, homePieces: max, homeGuests: sum, homeVisits: sum, homeCat: sum, phrases: set,
   // V_118: the sidewalk tables
-  tableGames: sum, oaqWins: sum, oaqBest: max, caroWins: sum, tableHard: sum, tableFriends: sum,
+  tableGames: sum, oaqWins: sum, oaqBest: max, caroWins: sum, tableHard: sum, tableFriends: sum, cardsWins: sum, cardsBombs: sum,
   // V_101: the fair
   cans: sum, canStreak: max,
   // V_97: rescue shifts
@@ -180,6 +180,8 @@ export const GOALS = [
   { id: 'oaq-wins', group: 'fun', icon: '🪨', name: 'Thắng ô ăn quan', stat: 'oaqWins', steps: [1, 10], cash: [80, 400] },
   { id: 'oaq-best', group: 'fun', icon: '🏅', name: 'Hốt sạch bàn sỏi', stat: 'oaqBest', steps: [40, 55], cash: [100, 400], title: 'Vua Sỏi' },
   { id: 'caro-wins', group: 'fun', icon: '❌', name: 'Năm quân một hàng', stat: 'caroWins', steps: [1, 10], cash: [80, 400] },
+  { id: 'cards-wins', group: 'fun', icon: '🃏', name: 'Về nhất tiến lên', stat: 'cardsWins', steps: [1, 10], cash: [80, 400] }, // V_119
+  { id: 'cards-bombs', group: 'fun', icon: '💣', name: 'Chặt heo', stat: 'cardsBombs', steps: [1, 5], cash: [100, 400], title: 'Đồ Tể Heo' },
   { id: 'table-hard', group: 'fun', icon: '🧓', name: 'Thắng Cụ Phước', stat: 'tableHard', steps: [1, 5], cash: [200, 800], title: 'Học Trò Cụ Phước' },
   { id: 'table-friends', group: 'fun', icon: '👥', name: 'Đánh cờ với bạn', stat: 'tableFriends', steps: [1, 10], cash: [100, 400] },
   // Quậy phá
