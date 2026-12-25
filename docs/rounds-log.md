@@ -49,6 +49,25 @@ Nothing the player sees may change in a split, so a new tool checks that: `tools
 - **Leaks:** out of the city and back 20 times, every festival, home, party, table, photo and skin twice (`tools/rooms.cjs`): no leak. Shaders stay at 57, page nodes and lamps do not move, memory ends at 136 MB (128 at the start). Shapes still grow by a few per trip: these are parts of the city that are drawn for the first time. Checked after six rounds of party games: every shape on the graphics chip is in the scene but two, and it is the same two every time. Never a new picture from a new figure or from leaving the city.
 - Text from friends never goes into the page as HTML.
 
+**Measured** (`tools/measure.cjs`, `tools/pair.cjs`)
+
+| | After round 5 | V_120 | V_121 |
+|---|---|---|---|
+| Laptop, draws at spawn / street / park / beach | 158 / 159 / 164 / 145 | 138 / 135 / 139 / 120 | 138 / 135 / 140 / 120 |
+| Phone, draws at spawn / street / park | 131 / 134 / 141 | 111 / 114 / 116 | 113 / 113 / 116 |
+| Laptop, CPU a frame in the drive, median (95%) | 4.5 ms (7.4) | 4.3 ms (6.6) | 4.5 ms (6.9) |
+| Side by side, 1,800 frames: step, median (99%) | | 2.2 ms (5.4) | 2.2 ms (4.9) |
+| Side by side, 1,800 frames: whole frame, median (99%) | | 7.3 ms (13.2) | 7.5 ms (13.0) |
+
+Thirteen rounds of new things cost nothing against round 5, so nothing had to be undone. V_120 and V_121 differ by less than two runs of one version do. Times of round 5 come from another day, so compare its draws, not its times.
+
+**Not solved** (first in line for round 19)
+
+- A car and a scooter drive inside each other for up to 8 seconds on the east road (x 107, z -70 to -25), and two scooters for up to 4 (x 105, z 40 to 80). `tools/watch.cjs` shows it in about half of the 20-minute runs. V_120 does it as often, so it is old.
+- The co-op failure of round 17: likely gone with bug 2, not proven.
+
+**Not checked:** a real phone, a real laptop's graphics chip.
+
 
 ## Round 17 (Dec 25 2026): V_118 board games, V_119 tiến lên, V_120 the city rests behind windows
 
