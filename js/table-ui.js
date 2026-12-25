@@ -1,7 +1,7 @@
 // V_118: the window of the sidewalk tables: the list of games, the two boards, the rules in pictures. It only shows
 // `world.tables.view()` and passes taps on; the rules are in world3d-*-logic.js. It imports none of them: the page would
 // load the city's code before the player opens it.
-import * as audio from './audio.js?v=118';
+import * as audio from './audio.js?v=119';
 
 const SIDE = 15;
 const quick = matchMedia('(prefers-reduced-motion: reduce)');
@@ -18,6 +18,7 @@ export function createTableUi({ $, getWorld, toast, onGone }) {
   let chosen = -1; // ô ăn quan: the square in hand
   let ghost = -1; // caro: the square under the finger or the keys
   let zoom = false;
+  let picked = []; // tiến lên: the cards in hand that you lifted
   let shown = null; // the last game drawn, so that a move is only played out once
   let run = null; // the stones on their way: { steps, k, b, q, s, hand, timer }
   let grid = null; // the caro canvas
@@ -51,10 +52,10 @@ export function createTableUi({ $, getWorld, toast, onGone }) {
       acts.append(...v.levels.map((l, i) => {
         const b = button(`new-${g.id}-${i}`, 'btn table-level', '', () => play(g.id, i));
         b.append(el('i', '', l.icon), el('span', '', l.name));
-        b.setAttribute('aria-label', `${g.name}, mức ${l.name}, đấu với ${l.who}`);
+        b.setAttribute('aria-label', `${g.name}, mức ${l.name}${g.friends ? `, đấu với ${l.who}` : ''}`);
         return b;
       }));
-      if (v.friends) acts.append(button(`friend-${g.id}`, 'btn', '👥 Rủ bạn chơi', () => { if (!tables().seat && !tables().go()) return; tables().invite(g.id); }));
+      if (v.friends && g.friends) acts.append(button(`friend-${g.id}`, 'btn', '👥 Rủ bạn chơi', () => { if (!tables().seat && !tables().go()) return; tables().invite(g.id); }));
       acts.append(button(`rules-${g.id}`, 'btn', '❓ Cách chơi', () => { rules = g.id; page = 'rules'; draw(); }));
       card.append(el('span', 'table-face', g.icon), words, acts);
       out.push(card);
@@ -293,6 +294,56 @@ export function createTableUi({ $, getWorld, toast, onGone }) {
     return [plate(now, 1, now.st), grid, plate(now, 0, now.st), acts];
   }
 
+  // ---------- tiến lên (V_119) ----------
+  const RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
+  const RANK_WORDS = ['Ba', 'Bốn', 'Năm', 'Sáu', 'Bảy', 'Tám', 'Chín', 'Mười', 'Bồi', 'Đầm', 'Già', 'Xì', 'Heo'];
+  const SUITS = ['♠', '♣', '♦', '♥'];
+  const SUIT_WORDS = ['bích', 'chuồn', 'rô', 'cơ'];
+  const PLACES = ['🥇', '🥈', '🥉', '🐢'];
+  const PLACE_WORDS = ['Nhất', 'Nhì', 'Ba', 'Bét'];
+  function card(c, act) {
+    const n = act ? button(`card-${c}`, 'pcard', null, act) : el('span', 'pcard');
+    n.append(el('b', '', RANKS[c >> 2]), el('i', '', SUITS[c & 3]));
+    n.classList.toggle('red', (c & 3) > 1);
+    const name = `${RANK_WORDS[c >> 2]} ${SUIT_WORDS[c & 3]}`;
+    if (act) { n.setAttribute('aria-label', name); n.setAttribute('aria-pressed', String(picked.includes(c))); }
+    return n;
+  }
+  const spread = (list) => { const s = el('div', 'pcards'); s.append(...list.map((c) => card(c))); return s; };
+  function cards(now) {
+    const { st } = now;
+    const mine = !st.over && st.turn === now.me;
+    picked = picked.filter((c) => st.h[now.me].includes(c));
+    const others = el('div', 'card-others');
+    for (const p of [1, 2, 3]) {
+      const place = st.out.indexOf(p);
+      const one = el('div', 'card-seat');
+      one.classList.toggle('turn', !st.over && st.turn === p);
+      one.classList.toggle('off', st.passed[p]);
+      one.append(el('strong', '', now.names[p]), el('span', '', place >= 0 ? `${PLACES[place]} ${PLACE_WORDS[place]}` : st.passed[p] ? 'Bỏ lượt' : `🂠 ${st.h[p].length} lá`));
+      others.append(one);
+    }
+    const felt = el('div', 'card-felt');
+    if (st.over) felt.append(el('p', '', st.out.map((p, i) => `${PLACES[i]} ${now.names[p]}`).join('  ')));
+    else if (st.last) felt.append(el('span', '', `${now.names[st.last.by]}:`), spread(st.last.c));
+    else felt.append(el('p', '', mine ? (st.n ? '🆕 Bàn trống: đánh gì cũng được' : '🆕 Bạn có 3♠: đánh trước, phải có lá 3♠') : '🆕 Bàn trống'));
+    const hand = el('div', 'card-hand');
+    hand.append(...st.h[now.me].map((c) => card(c, () => { picked = picked.includes(c) ? picked.filter((x) => x !== c) : [...picked, c]; audio.play('scopeTick'); draw(); })));
+    const acts = el('div', 'table-acts card-go');
+    const place = st.out.indexOf(now.me);
+    acts.append(tell(st.over ? words(now) : place >= 0 ? `${PLACES[place]} Bạn về ${PLACE_WORDS[place]}! Chờ mọi người đánh nốt…` : mine ? '👇 Chọn bài rồi bấm Đánh' : st.passed[now.me] ? '😌 Bạn đã bỏ lượt này' : `🤔 ${now.names[st.turn]} đang nghĩ…`));
+    if (!st.over && place < 0) {
+      const play = button('put', 'btn primary-btn', '✅ Đánh', () => { const c = picked; picked = []; if (tables().put(c)) audio.play('slap'); else { picked = c; draw(); } });
+      play.disabled = !mine || !tables().fits(picked);
+      const pass = button('pass', 'btn', '✋ Bỏ lượt', () => { picked = []; tables().put([]); });
+      pass.disabled = !mine || !st.last;
+      const hint = button('hint', 'btn', '💡 Gợi ý', () => { picked = tables().hint(); audio.play('pop'); draw(picked.length ? 'put' : 'pass'); if (!picked.length) tell('💡 Không có gì nên đánh: bỏ lượt đi.'); });
+      hint.disabled = !mine;
+      acts.append(play, pass, hint);
+    }
+    return [others, felt, hand, acts];
+  }
+
   // ---------- the rules, in pictures ----------
   function ruleBook() {
     const step = (pic, text) => { const s = el('li', 'table-rule'); s.append(pic, el('span', '', text)); return s; };
@@ -306,6 +357,17 @@ export function createTableUi({ $, getWorld, toast, onGone }) {
         step(pic(at([2, 1, 0, 7, 3, 2, 4, 1, 6, 5, 4, 3]), 3, true), 'Ô kế tiếp trống thì ăn hết ô ngay sau nó. Sau đó lại trống rồi có sỏi: ăn tiếp!'),
         step(pic(at([2, 1, 0, 0, 3, 2, 4, 1, 6, 5, 4, 6]), 11), 'Gặp hai ô trống liền nhau, hoặc gặp ô quan, là hết lượt. Quan 🪨 đáng 10 điểm, nhưng phải có từ 5 viên nằm cùng mới ăn được.'),
         step(pic(at([1, 2, 0, 1, 0, 0, 0, 3, 0, 1, 0, 0], [0, 0]), -1), 'Hai ô quan sạch bóng là hết ván. Sỏi còn trong hàng ai thì về người đó. Nhiều điểm hơn là thắng.'),
+      );
+    } else if (rules === 'cards') {
+      const c = (text) => text.split(' ').map((w) => RANKS.indexOf(w.slice(0, -1)) * 4 + SUITS.indexOf(w.at(-1)));
+      const pic = (...plays) => { const p = el('div', 'card-pic'); p.setAttribute('aria-hidden', 'true'); plays.forEach((t, i) => { if (i) p.append(el('b', '', '<')); p.append(spread(c(t))); }); return p; };
+      ol.append(
+        step(pic('3♠', '3♥', 'K♣', 'A♣', '2♥'), 'Nhỏ nhất là 3, lớn nhất là 2 (con heo). Cùng số thì ♠ < ♣ < ♦ < ♥. Ai có 3♠ đánh trước.'),
+        step(pic('7♠ 7♦', '9♣ 9♥'), 'Người sau đánh cùng kiểu, cùng số lá mà lớn hơn: lẻ, đôi, ba lá.'),
+        step(pic('4♠ 5♥ 6♣', '6♦ 7♠ 8♠'), 'Sảnh là từ ba lá nối nhau, khác chất cũng được, không có heo.'),
+        step(pic('8♥'), 'Không đỡ được thì bỏ lượt, chờ vòng sau. Ba người bỏ hết thì người đánh cuối mở vòng mới.'),
+        step(pic('2♠', '5♠ 5♣ 6♠ 6♦ 7♣ 7♥'), 'Chặt heo: ba đôi liền hoặc bốn lá giống nhau.'),
+        step(pic('3♠'), 'Hết bài trước là nhất. Ở đây không có tới trắng, không phạt heo thối, không ăn tiền.'),
       );
     } else {
       const pic = (rows) => {
@@ -331,6 +393,7 @@ export function createTableUi({ $, getWorld, toast, onGone }) {
     if (now.left) return '🪑 Bạn chơi đã rời bàn.';
     if (now.empty) return '📣 Đã gọi cả phòng. Có người ngồi vào là bắt đầu.';
     if (!now.st.over) return `🤔 ${now.names[1]} đang nghĩ…`;
+    if (now.end?.place != null) return `${PLACES[now.end.place]} Bạn về ${PLACE_WORDS[now.end.place]}!${now.end.cash ? ` +💵 ${now.end.cash}` : ''}`; // V_119
     const e = now.end;
     const pay = e?.cash ? ` +💵 ${e.cash}` : '';
     return e?.won === null ? `🤝 Hòa rồi!${pay}` : e?.won ? `🎉 Bạn thắng!${pay}` : `😅 ${now.names[1]} thắng ván này.${pay}`;
@@ -344,7 +407,7 @@ export function createTableUi({ $, getWorld, toast, onGone }) {
   }
   function foot(now) {
     const acts = el('div', 'table-acts table-foot');
-    if (now.st.over && !run && !now.closed) acts.append(button('again', 'btn primary-btn', '🔁 Ván nữa', () => { chosen = ghost = -1; tables().again(); }));
+    if (now.st.over && !run && !now.closed) acts.append(button('again', 'btn primary-btn', '🔁 Ván nữa', () => { chosen = ghost = -1; picked = []; tables().again(); }));
     if (now.undo && !run) acts.append(button('undo', 'btn', '↩️ Đi lại', () => { chosen = ghost = -1; tables().undo(); }));
     acts.append(button('rules', 'btn', '❓ Cách chơi', () => { settle(); rules = now.game; page = 'rules'; draw(); }));
     acts.append(button('leave', 'btn', now.friend ? '🚪 Rời bàn' : '🎲 Trò khác', () => { stop(); chosen = ghost = -1; tables().leave(); }));
@@ -362,7 +425,7 @@ export function createTableUi({ $, getWorld, toast, onGone }) {
       shown = now.st;
       chosen = -1;
       if (now.game === 'oaq' && now.steps.length) { animate(now, quick.matches ? 50 : v.stepMs); return; }
-      if (!now.st.over && now.st.turn === now.me) audio.play('pop');
+      if (!now.st.over && (now.st.turn === now.me || now.game === 'cards')) audio.play('pop');
       finished();
     } else if (now && now.st !== shown) { stop(); shown = now.st; }
     const key = focus || (dlg.contains(document.activeElement) ? document.activeElement.dataset?.key : null);
@@ -370,14 +433,14 @@ export function createTableUi({ $, getWorld, toast, onGone }) {
     const top = body.scrollTop;
     dlg.classList.toggle('play', page === 'play');
     $('table-title').textContent = page === 'rules' ? '❓ Cách chơi' : now ? `${now.icon} ${now.name}` : '🎲 Bàn cờ vỉa hè';
-    main.replaceChildren(...(page === 'rules' ? ruleBook() : now ? [...(now.game === 'oaq' ? oaq(now) : caro(now)), foot(now)] : list(v)));
+    main.replaceChildren(...(page === 'rules' ? ruleBook() : now ? [...(now.game === 'oaq' ? oaq : now.game === 'cards' ? cards : caro)(now), foot(now)] : list(v)));
     if (page === 'play' && now.game === 'caro') { paint(now); say(now); }
     body.scrollTop = top;
     if (key) (dlg.querySelector(`[data-key="${CSS.escape(key)}"]:not(:disabled)`) || dlg.querySelector('#table-main button:not(:disabled)'))?.focus({ preventScroll: true });
   }
 
   new ResizeObserver(() => { if (dlg.open && grid?.isConnected) { const now = tables()?.view().now; if (now) paint(now); } }).observe(main);
-  dlg.addEventListener('close', () => { stop(); chosen = ghost = -1; page = 'list'; });
+  dlg.addEventListener('close', () => { stop(); chosen = ghost = -1; picked = []; page = 'list'; });
   return {
     /** From the world: open the window, draw again, or ask whether it is open. */
     on(what) {

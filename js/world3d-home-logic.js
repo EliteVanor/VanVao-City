@@ -1,9 +1,9 @@
 // V_116: a home of your own. Which houses are for sale, the 24 pieces, where they stand, and what a friend's home may
 // look like when it comes in over co-op. Pure rules: no DOM, no Three.js. A floor is a grid of 12 spots, one piece each,
 // so pieces never overlap and there is always a way between them.
-import { Builder, INK, ROOM, WHITE, WOOD, WOOD_D, placeAllStairs, resolveInteriorMove, seedFromId } from './world3d-interior-logic.js?v=118';
-import { ALBUM } from './world3d-album-logic.js?v=118';
-import { ENDINGS } from './world3d-story-logic.js?v=118';
+import { Builder, INK, ROOM, WHITE, WOOD, WOOD_D, placeAllStairs, resolveInteriorMove, seedFromId } from './world3d-interior-logic.js?v=119';
+import { ALBUM } from './world3d-album-logic.js?v=119';
+import { ENDINGS } from './world3d-story-logic.js?v=119';
 
 export const HOME = {
   spots: 12, // on one floor
