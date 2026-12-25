@@ -334,7 +334,7 @@ export function createTableUi({ $, getWorld, toast, onGone }) {
     acts.append(tell(st.over ? words(now) : place >= 0 ? `${PLACES[place]} Bạn về ${PLACE_WORDS[place]}! Chờ mọi người đánh nốt…` : mine ? '👇 Chọn bài rồi bấm Đánh' : st.passed[now.me] ? '😌 Bạn đã bỏ lượt này' : `🤔 ${now.names[st.turn]} đang nghĩ…`));
     if (!st.over && place < 0) {
       const play = button('put', 'btn primary-btn', '✅ Đánh', () => { const c = picked; picked = []; if (tables().put(c)) audio.play('slap'); else { picked = c; draw(); } });
-      play.disabled = !mine || !tables().fits(picked);
+      play.disabled = !mine || !picked.length || !tables().fits(picked);
       const pass = button('pass', 'btn', '✋ Bỏ lượt', () => { picked = []; tables().put([]); });
       pass.disabled = !mine || !st.last;
       const hint = button('hint', 'btn', '💡 Gợi ý', () => { picked = tables().hint(); audio.play('pop'); draw(picked.length ? 'put' : 'pass'); if (!picked.length) tell('💡 Không có gì nên đánh: bỏ lượt đi.'); });

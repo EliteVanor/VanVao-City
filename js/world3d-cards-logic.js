@@ -123,8 +123,14 @@ export function cardsPlays(hand, last = null, first = false) {
   return out;
 }
 
+const known = new WeakMap(); // a hand is never changed in place, so its plays are found once
 /** A hand in as few plays as it can: runs first or sets first, whichever leaves fewer. */
 export function groups(hand) {
+  let g = known.get(hand);
+  if (!g) known.set(hand, g = split(hand));
+  return g;
+}
+function split(hand) {
   const cut = (runsFirst) => {
     const r = byRank(hand);
     const out = [];
@@ -189,9 +195,12 @@ function guess(st, seen, roll) {
   return st.h.map((h, p) => (p === st.turn ? mine : rest.slice(at, (at += h.length)).sort((a, b) => a - b)));
 }
 
-export const CARDS_LOOK = { tries: 9, deals: 14 };
-/** The move of a computer of `level` 0, 1 or 2. It never looks into the others' hands. `moves`: the game so far, for the cards gone. */
-export function cardsThink(st, level, roll = Math.random, moves = []) {
+export const CARDS_LOOK = { tries: 9, deals: 30 };
+/**
+ * A computer of `level` 0, 1 or 2 thinks, a little at a time: it hands over its best move so far after every small step, so the
+ * caller can spread the work over frames. It never looks into the others' hands. `moves`: the game so far, for the cards gone.
+ */
+export function* cardsPonder(st, level, roll = Math.random, moves = []) {
   const hand = st.h[st.turn];
   if (level === 0) {
     const all = cardsPlays(hand, st.last, !st.n);
@@ -209,16 +218,24 @@ export function cardsThink(st, level, roll = Math.random, moves = []) {
   for (const c of [...all.filter((q) => own.some((o) => same(o, q.c))), ...all].map((q) => q.c)) if (tries.length < CARDS_LOOK.tries && !tries.some((t) => same(t, c))) tries.push(c);
   if (tries.length === 1) return cardsMove(easy);
   const score = tries.map(() => 0);
-  const known = new Set(moves.flatMap(moveCards));
+  const seen = new Set(moves.flatMap(moveCards));
+  let best = cardsMove(easy);
   for (let d = 0; d < CARDS_LOOK.deals; d++) {
-    const h = guess(st, known, roll);
-    tries.forEach((c, i) => {
-      const g = { h: h.map((q) => q.slice()), turn: me, last: st.last, passed: [...st.passed], out: [...st.out], n: st.n, over: false };
-      cardsPlay(g, cardsMove(c));
+    const h = guess(st, seen, roll);
+    for (let i = 0; i < tries.length; i++) {
+      const g = { h: [...h], turn: me, last: st.last, passed: [...st.passed], out: [...st.out], n: st.n, over: false };
+      cardsPlay(g, cardsMove(tries[i]));
       for (let k = 0; k < 90 && !g.over && g.h[me].length; k++) cardsPlay(g, cardsMove(plain(g)));
       const place = g.out.indexOf(me);
       score[i] += place === 0 ? 5 : place === 1 ? 2.5 : place === 2 ? 1 : 0;
-    });
+      yield best;
+    }
+    best = cardsMove(tries[score.indexOf(Math.max(...score))]); // only after a whole deal: every try had the same cards
   }
-  return cardsMove(tries[score.indexOf(Math.max(...score))]);
+  return best;
+}
+/** The same in one go. */
+export function cardsThink(...what) {
+  const job = cardsPonder(...what);
+  for (;;) { const r = job.next(); if (r.done) return r.value; }
 }
