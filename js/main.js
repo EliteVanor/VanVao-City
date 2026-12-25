@@ -2716,7 +2716,7 @@ function wire3dInteractiveOverlays() {
   document.addEventListener('keydown', (e) => {
     if (e.repeat || !$('screen-3d').classList.contains('active')) return;
     if (document.querySelector('dialog[open]') || !$('reward-layer').hidden) return;
-    if (e.target.closest('input, textarea, select')) return;
+    if (e.key !== 'Escape' && e.target.closest('input, textarea, select')) return; // V_122: Escape also leaves the name field
     if (isShortcut(e) || !world3d) return;
     const key = world3d.binds.of(e); // V_100: the player's own keys
     const polaroid = $('w3d-polaroid');
