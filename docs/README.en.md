@@ -21,6 +21,7 @@
 - **Fish that fight back:** pull while the fish is tired, let go while it surges, or the line snaps. Three rods, and a fish buyer on the beach who orders three fish a day.
 - **The city at night:** after dark people drift to the lantern street, Saigon and Hanoi, and a night market opens with 14 stalls, one dish each. Taxi passengers change with the hour too: the sleepy one hates the horn.
 - **Three-star challenges:** 4 ring courses in the sky for helicopters and planes, 4 buoy courses at sea for boats, one of them between the rocks of Hạ Long. On the road: 5 speed traps, 4 long jumps, 4 drift zones and 3 laps with a ghost car. And a fair stall near the start: 40 seconds, a cork gun, cans, and a kitten you should not hit. 75 stars in all. Open MeoOS > Map and tap one to pin its start.
+- **Board games on the sidewalk.** Sit on a plastic stool and press F: ô ăn quan (the old Vietnamese stone game) or five in a row, against three computer players or a friend. No timer, undo, and an unfinished game waits for you.
 - **Three goals a week,** new every Monday and the same for everyone. 💵 300 each, 💵 700 more for all three. They are at the top of the city book.
 - **Karaoke:** take the mic in any karaoke room. 3 songs of our own, 2 levels. Tap in time and a cat sings the melody.
 - **30 smash boards** with a cat face, in alleys, on roofs and on the pier. Walk or drive through one to break it, 💵 50 each. The map marks only the boards of districts you have been to.
