@@ -8,8 +8,9 @@ import { BOARD_RULES, boardDelay, startBoarding, stepBoarding, boardingProgress 
 import { planRoute, edgeKey } from '../js/world3d-gps-logic.js?v=120';
 import { trafficLanes, nearestLaneEntry, roadSegments } from '../js/world3d-city-logic.js?v=120';
 import { WORLD, BUILDINGS, resolveBuildingCollisions } from '../js/world3d-logic.js?v=120';
+import { worldSource } from './world-source.mjs';
 
-const world = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
+const world = worldSource();
 const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
 const touch = readFileSync(new URL('../js/world3d-touch.js', import.meta.url), 'utf8');
 
@@ -201,7 +202,7 @@ test('V_61 a crowd of chasers is separated symmetrically: nobody ends inside ano
   assert.ok(Math.abs(Math.hypot(same[0].x - same[1].x, same[0].z - same[1].z) - CHASE.bodyM) < 1e-6, 'two on one spot split to a car width');
   const far = [{ x: 0, z: 0 }, { x: 10, z: 0 }];
   assert.deepEqual(separateCars(far), far, 'cars apart stay put');
-  assert.match(world, /this\._separatePolice\(\);\n  \}/, 'runs at the end of _stepTraffic');
+  assert.match(world, /this\.policeCars\.separate\(\);\n  \}/, 'runs at the end of _stepTraffic');
 });
 
 test('V_61 a wreck respawn puts a car back on its own loop (a chase may have moved it to another)', () => {

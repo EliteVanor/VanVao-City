@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 const SEGS = roadSegments(WORLD);
 const src = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
 // The lit junctions, read from world3d.js so the test follows the real list.
-const LIT = JSON.parse(src.match(/const INTERSECTIONS = (\[[\s\S]*?\]);/)[1].replace(/\s+/g, '').replace(/,\]$/, ']'));
+const LIT = INTERSECTIONS;
 const G = buildSidewalkGraph(SEGS, LIT);
 const S = CROWD.sidewalkM;
 
@@ -168,6 +168,7 @@ test('V_57: a wanderer knows the road; nearestNode finds a corner', () => {
 
 // ---- co-op NPC sync ----
 import * as N from '../js/world3d-npcsync-logic.js?v=120';
+import { INTERSECTIONS } from '../js/world3d-city-logic.js?v=120';
 
 const npc = (i, x, z, extra = {}) => ({ index: i, x, z, yaw: 0.5, dead: false, cs: { f: { hp: 60, maxHp: 60 } }, ...extra });
 

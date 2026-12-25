@@ -9,9 +9,10 @@ import { shotLineTarget, norm3 } from '../js/world3d-aim-logic.js?v=120';
 import { AIM_GLOW, glowLevel } from '../js/world3d-combat-logic.js?v=120';
 import { policeCarCanFire, POLICE_FIRE } from '../js/world3d-wreck-logic.js?v=120';
 import { addWantedStar, VEHICLE_SPECS, getGroundHeight, PLATFORMS } from '../js/world3d-logic.js?v=120';
+import { worldSource } from './world-source.mjs';
 
 const combat = readFileSync(new URL('../js/world3d-combat.js', import.meta.url), 'utf8');
-const world = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
+const world = worldSource();
 
 test('V_59 the shot hits (and glows) the first body on the line, not the one behind it', () => {
   const o = { x: 0, y: 1.3, z: 0 };

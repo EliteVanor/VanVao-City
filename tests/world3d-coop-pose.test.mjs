@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { remotePose, swimPose, chutePose, PLAYER_RULES } from '../js/world3d-logic.js?v=120';
 import { WorldMultiplayer } from '../js/world3d-mp.js?v=120';
+import { worldSource } from './world-source.mjs';
 
 // ---------- which pose a friend shows ----------
 
@@ -93,7 +94,7 @@ test('tick sends parachute and swimming, false by default', () => {
 // ---------- wiring guards ----------
 
 test('world3d sends the pose flags and poses friends from the shared pose table', () => {
-  const src = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
+  const src = worldSource();
   assert.match(src, /parachute:\s*Boolean\(this\.player\.parachute\)/);
   assert.match(src, /swimming:\s*Boolean\(this\.player\.swimming\)/);
   assert.match(src, /remotePose\(/);

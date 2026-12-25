@@ -7,8 +7,9 @@ import {
 } from '../js/world3d-worldsync-logic.js?v=120';
 import { EVENT_CONFIG, STREET_EVENT_TYPES, SOCCER_GOAL_REWARD, stepSoccerBall, createSoccerState } from '../js/world3d-events.js?v=120';
 import { knockProp } from '../js/world3d-wreck-logic.js?v=120';
+import { worldSource } from './world-source.mjs';
 
-const world = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
+const world = worldSource();
 const wreck = readFileSync(new URL('../js/world3d-wreck.js', import.meta.url), 'utf8');
 const mp = readFileSync(new URL('../js/world3d-mp.js', import.meta.url), 'utf8');
 
@@ -96,7 +97,7 @@ test('V_58 a knocked prop replays the same fall on every screen', () => {
 test('V_58 guests mirror the host: no own weather, events or ball physics', () => {
   assert.match(world, /if \(!this\._isGuest\(\)\) this\.weatherState = stepWeatherState/);
   assert.match(world, /setWeatherMode\(mode\) \{\s*if \(this\._isGuest\(\)\)/);
-  const ev = world.slice(world.indexOf('_stepStreetEvents(dt) {'), world.indexOf('_stepStreetEvents(dt) {') + 1200);
+  const ev = world.slice(world.indexOf('  step(dt) {', world.indexOf('export class StreetEvents'))).slice(0, 1200);
   assert.match(ev, /if \(this\._isGuest\(\)\) \{[\s\S]*?return;/, 'a guest never spawns or finishes an event');
   assert.match(world, /this\.mp\?\.sendEventDone\(curEv\)/);
   assert.match(world, /wantedTarget\(this\._worldPlayers\(\), car\)/, 'police cars chase friends too');

@@ -12,6 +12,7 @@ import {
 import { WEAPONS, shotKick, flinchPush, flinchLean, COMBAT_RULES, WEAPON_BY_ID } from '../js/world3d-combat-logic.js?v=120';
 import { trackRemote, predictRemote, stepRemote, REMOTE_SMOOTH } from '../js/world3d-mp-logic.js?v=120';
 import { warmShaders } from '../js/world3d-batch.js?v=120';
+import { worldSource } from './world-source.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 
@@ -215,7 +216,7 @@ test('V_39 predictRemote leads at most maxLead; stepRemote stops drifting once s
 });
 
 test('V_39 the world steps remote players and cars with stepRemote', () => {
-  const src = readFileSync(new URL('js/world3d.js', ROOT), 'utf8');
+  const src = worldSource();
   assert.match(src, /const at = stepRemote\(car, car\.remoteTarget\.track, this\.elapsed, dt\)/);
   assert.match(src, /const at = stepRemote\(rp, rp\.track/);
   assert.match(src, /rp\.track = trackRemote\(rp\.track/);

@@ -9,9 +9,10 @@ import { CROWD, buildSidewalkGraph, newWalk, outOfSight, pickEdge, stepWalk, onR
 import { roadSegments } from '../js/world3d-city-logic.js?v=120';
 import { BUILDINGS, DISTRICTS, WORLD, getDistrictAt, getTimeOfDayPalette } from '../js/world3d-logic.js?v=120';
 import { RIDER_MOODS, createFare, fareStars, honkFare, moodById, moodForTask, stepFare } from '../js/world3d-ride-logic.js?v=120';
+import { INTERSECTIONS } from '../js/world3d-city-logic.js?v=120';
 
 const src = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
-const LIT = JSON.parse(src.match(/const INTERSECTIONS = (\[[\s\S]*?\]);/)[1].replace(/\s+/g, '').replace(/,\]$/, ']'));
+const LIT = INTERSECTIONS;
 const SEGS = roadSegments(WORLD);
 const city = () => {
   const graph = buildSidewalkGraph(SEGS, LIT);

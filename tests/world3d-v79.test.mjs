@@ -103,7 +103,7 @@ test('captions: arrows follow the camera, the same sound keeps one line, the pre
 });
 
 test('wiring: every sound kind the world reports has a caption', () => {
-  const files = ['js/world3d.js', 'js/world3d-combat.js', 'js/world3d-wreck.js', 'js/world3d-storm.js'];
+  const files = ['js/world3d.js', 'js/world3d-combat.js', 'js/world3d-wreck.js', 'js/world3d-storm.js', 'js/world3d-street-events.js'];
   const used = new Set(files.flatMap((f) => [...src(f).matchAll(/\.hear\('([a-z]+)'/g)].map((m) => m[1])));
   assert.deepEqual([...used].sort(), [...SOUNDS.keys()].sort());
 });

@@ -3,11 +3,11 @@
 import { HITCH, createClock, topParts, keepWorst } from './hitch-logic.js?v=120';
 
 const PARTS = {
-  _stepPlayer: 'người chơi', _stepTraffic: 'xe cộ', _stepNpcs: 'người đi bộ', _stepPoliceResponse: 'cảnh sát', _stepRegions: 'vùng miền',
+  _stepPlayer: 'người chơi', _stepTraffic: 'xe cộ', _stepNpcs: 'người đi bộ', _stepRegions: 'vùng miền',
   _stepAmbient: 'không khí', _stepCamera: 'camera', _stepHud: 'bảng số', _emitHud: 'bảng số', _stepNetwork: 'mạng', _applyTimeOfDay: 'trời',
   _updateBuildingLod: 'nhà gần', _updateDetailCull: 'xa gần', _updateInkCull: 'nét mực', _draw: 'vẽ',
 };
-const MODULES = { people: 'phố xá', animals: 'thú', night: 'đêm', storm: 'mưa bão', bus: 'xe buýt', challenges: 'thử thách', roads: 'đường', book: 'sổ', kitchen: 'bếp', karaoke: 'karaoke', album: 'album' };
+const MODULES = { people: 'phố xá', animals: 'thú', night: 'đêm', storm: 'mưa bão', bus: 'xe buýt', challenges: 'thử thách', roads: 'đường', book: 'sổ', kitchen: 'bếp', karaoke: 'karaoke', album: 'album', policeCars: 'cảnh sát', friendFigures: 'bạn bè', streetEvents: 'sự kiện', football: 'đá banh', toys: 'đồ chơi' };
 
 /** Watch a running world. `frame()` after each frame, `worst` the list, `stop()` puts the world back. */
 export function watchHitches(w) {

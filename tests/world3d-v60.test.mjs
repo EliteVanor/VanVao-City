@@ -7,8 +7,9 @@ import {
 } from '../js/world3d-police-logic.js?v=120';
 import { VEHICLE_SPECS, getGroundHeight, PLATFORMS } from '../js/world3d-logic.js?v=120';
 import { planRoute } from '../js/world3d-gps-logic.js?v=120';
+import { worldSource } from './world-source.mjs';
 
-const world = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
+const world = worldSource();
 
 test('V_60 stealing cars alone stops at 3 stars; other crimes still go higher', () => {
   assert.equal(THEFT_STAR_CAP, 3);
@@ -153,7 +154,7 @@ test('V_60 two chasers are pushed apart to a car width', async () => {
   assert.deepEqual(pushApart({ x: 10, z: 0 }, [a]), { x: 10, z: 0 }, 'far cars stay put');
   const same = pushApart({ x: 0, z: 0 }, [a, { x: 0, z: 0 }]);
   assert.ok(Math.hypot(same.x, same.z) >= CHASE.bodyM - 1e-9, 'two cars on one spot still separate');
-  const world = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
+  const world = worldSource();
   assert.match(world, /pushApart\(car, car\.chaseBody/);
 });
 
@@ -164,7 +165,7 @@ test('V_60 a slot close behind is reached in reverse', async () => {
   assert.equal(slotBehind(car, { x: 0, z: 8 }), false, 'ahead: drive');
   assert.equal(slotBehind(car, { x: 0, z: -30 }), false, 'far behind: turn round');
   assert.equal(slotBehind(car, { x: 0, z: -1 }), false, 'already there');
-  const world = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
+  const world = worldSource();
   assert.match(world, /slotBehind\(car, aim\)/);
 });
 
