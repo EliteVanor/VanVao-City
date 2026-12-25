@@ -39,12 +39,14 @@ Nothing the player sees may change in a split, so a new tool checks that: `tools
 7. **A small leak:** every new figure of a friend or of yourself left one or two shapes on the graphics chip until you closed the page. In the city since V_72.
 8. Two odd words from a changed game on the other side: a toy that is not a word threw an error, a skin named "constructor" was drawn without colours.
 
+9. **Police cars could stand for good after a chase.** Four of them packed up behind an empty car in the lane: the first waited for the second to go before it drove around, the second waited for the first. A car that stands behind you no longer counts as "coming", and only one at a time drives around the same car. In 24 such scenes, 9 were stuck for good before, none now. Found by the test run that failed 1 time in 10.
+
 **Checked and found fine**
 
 - **Every start from every state** (`tools/mixups.cjs`, new): 24 states, 27 starts, 648 pairs. 20 had trouble before, none that matters now. Then 2,800 starts in a row at random: no trouble.
 - **Damaged co-op messages:** 36,000, made from real ones, into a running host and a running guest. The world stays whole. Only the toy above threw an error.
 - **Damaged saves:** 168,000 into 21 readers, and 28 starts of the whole game with broken saves in every place. It always starts. Only a save edited by hand (`{"toString":null}`) can still stop a reader; the game never writes that, so it stays.
-- **Leaks:** out of the city and back 20 times, every festival, home, party, table, photo and skin twice (`tools/rooms.cjs`): @@LEAK
+- **Leaks:** out of the city and back 20 times, every festival, home, party, table, photo and skin twice (`tools/rooms.cjs`): no leak. Shaders stay at 57, page nodes and lamps do not move, memory ends at 136 MB (128 at the start). Shapes still grow by a few per trip: these are parts of the city that are drawn for the first time. Checked after six rounds of party games: every shape on the graphics chip is in the scene but two, and it is the same two every time. Never a new picture from a new figure or from leaving the city.
 - Text from friends never goes into the page as HTML.
 
 

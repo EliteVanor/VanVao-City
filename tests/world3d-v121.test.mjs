@@ -133,6 +133,8 @@ test('a packed queue behind an empty car clears up: nobody waits for whoever wai
   let st = null;
   for (let t = 0; t < 4; t += 0.1) st = stepPass(st, b, truck, cars, 0.1);
   assert.equal(st.phase, 'out', 'the first one goes around');
+  b.pass = st;
+  assert.equal(lineFree({ ...st, phase: 'wait' }, d, cars.filter((q) => q !== c)), false, 'the next one waits until it is past');
   assert.equal(lineFree(st, b, [truck, b, { ...c, speed: 6 }]), false, 'but not in front of somebody who comes from behind');
   assert.equal(lineFree(st, b, [truck, b, { ...c, x: b.x + 1 }]), false, 'nor into somebody beside it');
 });
