@@ -21,7 +21,7 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 
 | | Hard beats three easy ones or one | Slowest move, processor slowed 4 times |
 |---|---|---|
-| Ô ăn quan | 197 of 200, 3 draws | 15 to 70 ms |
+| Ô ăn quan | 197 of 200, 3 draws | 15 ms |
 | Caro | 199 of 200 | 86 ms |
 | Tiến lên, first of four (luck gives 50) | 162 of 200 | 25 ms a piece, spread over frames |
 
@@ -31,6 +31,8 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 - In co-op, a prize could be lost for the friend when the game stuttered: the claim went out before the spot that proves it, and the friend's game waits one second for that spot. The claim now follows the spot. The co-op run failed on it once, and a replay of 3 rounds on the old code lost at least one prize in two of them.
 - A game opened from the phone while driving did nothing (live for a few hours in V_118): the trip took the car along and nobody can sit down in a car. One `getOff()` now serves tables, home, party games, doors and respawn.
 - The English README was three rounds behind with its number of goals. A test compares both with the book.
+
+**Not solved:** one co-op run failed at the new table step: the host opened a table and the guest did not see it within 30 seconds. The same step then passed 102 times (17 whole runs, 85 quick repeats, also straight out of a house and from random places). Nobody was knocked off a stool at any of the 65 tables in 25 seconds each. The co-op test now prints who got up and why, on both sides, when that wait runs out.
 
 **Left out:** cards with friends (the host would see every hand).
 
