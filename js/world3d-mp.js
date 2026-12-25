@@ -5,7 +5,7 @@
 import { cleanPose } from './world3d-photo-logic.js?v=120';
 import {
   normalizeRoomCode, hostRoomCode, bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName,
-  remotePrizeAllowed, RATE_RULES, PVP_RATE, ALLOWED_ACCESSORIES, SYNC_BOX as BOX,
+  remotePrizeAllowed, RATE_RULES, PVP_RATE, ALLOWED_ACCESSORIES, SYNC_BOX as BOX, doorWaitS,
 } from './world3d-mp-logic.js?v=120';
 import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=120';
 import { cleanKitchenMsg, packShift } from './world3d-kitchen-logic.js?v=120';
@@ -104,6 +104,7 @@ export class WorldMultiplayer {
     this.npcTimer = 0;
     this._npcTick = 0;
     this._npcDmgBuckets = new Map();
+    this._doorTries = 0; // V_121: tries to reach the meeting server again
     this.connected = false;
   }
 
@@ -140,6 +141,9 @@ export class WorldMultiplayer {
       this.peer = peer;
 
       peer.on('open', (id) => {
+        if (this.peer !== peer) return;
+        this._doorTries = 0;
+        if (this.connected) return; // V_121: back at the meeting server, the room never closed
         this.myId = id;
         this.connected = true;
         this._setPvp(this.hostPvpPref, false);
@@ -149,6 +153,16 @@ export class WorldMultiplayer {
       });
 
       peer.on('connection', (conn) => this._attachHostConn(conn));
+
+      // V_121: friends in the room stay without the meeting server, but nobody new finds the room. A host who loses it
+      // (a locked phone, another Wi-Fi) goes back to it.
+      peer.on('disconnected', () => {
+        if (this.peer !== peer || !this.connected) return;
+        setTimeout(() => {
+          if (this.peer !== peer || !peer.disconnected || peer.destroyed) return;
+          try { peer.reconnect(); } catch { /* the next try may work */ }
+        }, doorWaitS(this._doorTries++) * 1000);
+      });
 
       peer.on('error', (err) => {
         if (!this.connected) {
@@ -446,7 +460,7 @@ export class WorldMultiplayer {
     if (msg.t === 'toy') {
       const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
       if (pid === this.myId || !this._allowPeerEvent(pid, 'toy')) return;
-      const rawToy = String(msg.toyId || 'confetti');
+      const rawToy = typeof msg.toyId === 'string' ? msg.toyId : 'confetti'; // V_121: String() throws on some objects
       const toyId = ALLOWED_TOYS.has(rawToy) ? rawToy : 'confetti';
       const packet = {
         t: 'toy',

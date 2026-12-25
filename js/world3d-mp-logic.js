@@ -233,3 +233,6 @@ export const ALLOWED_ACCESSORIES = new Set([
 export function cleanAccessory(id) {
   return typeof id === 'string' && ALLOWED_ACCESSORIES.has(id) ? id : 'none';
 }
+
+/** V_121: how long a host waits before the next try to reach the meeting server: 2 s, then twice as long, at most 30 s. */
+export const doorWaitS = (tries) => Math.min(30, 2 * 2 ** Math.min(tries, 5));
