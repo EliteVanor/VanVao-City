@@ -11,6 +11,43 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 - **Changed, round 19:** it opens with the unsolved co-op message, before the ten rough edges.
 - **Dropped:** nothing. "If time is left" is empty and stays empty: the last ten hours are for what is there.
 
+**The split**
+
+`js/world3d.js` went from 8,963 to 6,718 lines (target: under 7,000). Each system that moved has a file of its own:
+
+| File | What | Lines |
+|---|---|---|
+| `world3d-city-build.js` | builds the city at the start | 743 |
+| `world3d-map.js` | the small and the full map | 492 |
+| `world3d-friend-figures.js` | friends: body, name, place in a car | 303 |
+| `world3d-police.js` | who chases, from where, the helicopters | 210 |
+| `world3d-toys.js` | the toy wheel, confetti, fireworks | 293 |
+| `world3d-street-events.js` | food truck, golden cat, dance ring | 199 |
+| `world3d-football.js` | the ball in the park | 121 |
+| `world3d-body-pose.js` | arms and legs, for you and for friends | 44 |
+
+Nothing the player sees may change in a split, so a new tool checks that: `tools/same.cjs` plays one fixed script in the old and the new version (same dice, same clock) and compares the whole world and the picture at 60 moments. All 60 are the same.
+
+**Bugs found and fixed** (each has a test)
+
+1. **A friend could not join any more** after the host's phone was locked for a moment. The host lost the line to the meeting server and never went back to it. Now it does, after 2 seconds and then slower. Friends already in the room never notice.
+2. **A lost word about a board game** left a friend waiting for a table or a move for good. The host now says it again every 4 seconds. This is the best explanation for the co-op failure round 17 could not solve, not a proof: that failure never came back.
+3. Tables of a room you left were still there in the next room.
+4. **You could fish or ride the big wheel while something else held you:** from a buffalo, in the middle of a song, a talk or a round at the stove, while falling, knocked out.
+5. A song went on after a knock-out.
+6. A race that started in the air kept the parachute open in the car. A taxi shift could start in the middle of a race.
+7. **A small leak:** every new figure of a friend or of yourself left one or two shapes on the graphics chip until you closed the page. In the city since V_72.
+8. Two odd words from a changed game on the other side: a toy that is not a word threw an error, a skin named "constructor" was drawn without colours.
+
+**Checked and found fine**
+
+- **Every start from every state** (`tools/mixups.cjs`, new): 24 states, 27 starts, 648 pairs. 20 had trouble before, none that matters now. Then 2,800 starts in a row at random: no trouble.
+- **Damaged co-op messages:** 36,000, made from real ones, into a running host and a running guest. The world stays whole. Only the toy above threw an error.
+- **Damaged saves:** 168,000 into 21 readers, and 28 starts of the whole game with broken saves in every place. It always starts. Only a save edited by hand (`{"toString":null}`) can still stop a reader; the game never writes that, so it stays.
+- **Leaks:** out of the city and back 20 times, every festival, home, party, table, photo and skin twice (`tools/rooms.cjs`): @@LEAK
+- Text from friends never goes into the page as HTML.
+
+
 ## Round 17 (Dec 25 2026): V_118 board games, V_119 tiến lên, V_120 the city rests behind windows
 
 **Built**
@@ -44,6 +81,8 @@ One entry per round, newest first. Read it before a round, so nothing is researc
 **Not solved:** one co-op run failed at the new table step: the host opened a table and the guest did not see it within 30 seconds. The same step then passed 102 times (17 whole runs, 85 quick repeats, also straight out of a house and from random places). Nobody was knocked off a stool at any of the 65 tables in 25 seconds each. The co-op test now prints who got up and why, on both sides, when that wait runs out.
 
 **Left out:** cards with friends (the host would see every hand).
+
+**Speed, added in round 18** (V_117 against V_120, same machine): laptop frame 6.9 ms for both in the middle, 12.3 and 11.8 ms for the slowest in a hundred. Phone 5.9 for both, 10.8 and 10.1 ms. Draws on the laptop: 138 at the start, 135 in the street, 140 in the park, 159 at most in any direction.
 
 **Not checked:** a real phone, a real laptop.
 

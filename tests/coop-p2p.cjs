@@ -558,8 +558,8 @@ const init = () => {
     window.__bubbles = [];
     const real = w._showLocalBubble;
     w._showLocalBubble = function show(text, ...rest) { window.__bubbles.push(text); return real.call(this, text, ...rest); };
-    const land = w._executeToyEffect;
-    w._executeToyEffect = function throwIt(id, ...rest) { const r = land.call(this, id, ...rest); const b = this.activeBalloons.at(-1); if (id === 'balloon' && b) { window.__snow = { snow: b.snow, mine: b.mine }; b.vx = b.vz = 0; Object.assign(b.mesh.position, { x: w.player.x, z: w.player.z }); } return r; };
+    const land = w.toys.effect; // V_121: was w._executeToyEffect
+    w.toys.effect = function throwIt(id, ...rest) { const r = land.call(this, id, ...rest); const b = w.activeBalloons.at(-1); if (id === 'balloon' && b) { window.__snow = { snow: b.snow, mine: b.mine }; b.vx = b.vz = 0; Object.assign(b.mesh.position, { x: w.player.x, z: w.player.z }); } return r; };
   });
   await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.setAccessory('santa_hat', { force: true }); w.selectToy('balloon'); w.useActiveToy(); });
   await host.waitForFunction(() => window.__bubbles.some((t) => t.includes('Trúng')) && [...window.__punchFace.getWorld3D().remotePlayers.values()][0].accessory === 'santa_hat', null, { timeout: 30000 });

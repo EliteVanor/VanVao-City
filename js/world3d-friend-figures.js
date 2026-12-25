@@ -22,7 +22,7 @@ export class FriendFigures {
     const { w } = this;
     let rp = w.remotePlayers.get(id);
     if (!rp) {
-      const skinObj = SKINS[st.skin] || w.skin;
+      const skinObj = Object.hasOwn(SKINS, st.skin) ? SKINS[st.skin] : w.skin; // V_121: "constructor" is no skin
       const mesh = buildPlayer3D(skinObj, w.face, w.tone);
       setPlayerAccessory3D(mesh, st.accessory || 'none');
       const tag = badgeSprite(st.name || 'Bạn chơi', { bg: '#7ce8c8', size: 1.35, fontSize: 30 });

@@ -3470,7 +3470,6 @@ onePass(THREE.Material); // V_94
   selectToy(...a) { return this.toys.select(...a); }
   toyItem(...a) { return this.toys.item(...a); }
   useActiveToy() { return this.toys.use(); }
-  _executeToyEffect(...a) { return this.toys.effect(...a); }
 
   // === DYNAMIC RANDOM STREET EVENTS === V_121: js/world3d-street-events.js
   _clearStreetEventMesh() { return this.streetEvents.clear(); }
