@@ -70,10 +70,14 @@ Một hòn đảo ven biển: **16 quận**, **200 tòa nhà**, biển, núi, đ
 <table>
   <tr>
     <td width="50%"><img src="docs/img/parachute.jpg" width="100%" alt="Lượn dù bảy màu trên bãi biển"><br><sub><b>🪂 Dù lượn</b> trên Bãi Biển Mèo Vàng</sub></td>
-    <td width="50%"><img src="docs/img/v16-fire-station.jpg" width="100%" alt="Trạm cứu hỏa ban đêm với xe cứu hỏa trong gara"><br><sub><b>🚒 Trạm cứu hỏa</b> với xe lái được</sub></td>
+    <td width="50%"><img src="docs/img/r19-noel.jpg" width="100%" alt="Đêm Noel trước Nhà thờ Đức Bà với cây thông và ông già Noel"><br><sub><b>🎄 Noel</b> ở Nhà thờ Đức Bà</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/img/cozy-life.jpg" width="100%" alt="Dạo biển cùng vịt vàng dưới mưa hoa đào, mở điện thoại MeoOS"><br><sub><b>📱 MeoOS</b>: đài nhạc, thời tiết, dịch chuyển</sub></td>
+    <td width="50%"><img src="docs/img/r19-race.jpg" width="100%" alt="Đua xe qua phố, đồng hồ đếm từng cổng"><br><sub><b>🏁 Đua xe</b> một mình hoặc với bạn</sub></td>
+    <td width="50%"><img src="docs/img/r19-kitchen.jpg" width="100%" alt="Đứng bếp quán Phở Béo, bấm món đúng thứ tự"><br><sub><b>🍜 Đứng bếp</b> quán Phở Béo</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/img/r19-board.jpg" width="100%" alt="Đánh cờ caro với Cô Bảy ở quán cà phê"><br><sub><b>🎲 Cờ caro</b>, ô ăn quan, tiến lên ở quán cà phê</sub></td>
     <td width="50%"><img src="docs/img/vista-night.jpg" width="100%" alt="Đêm neon với vòng đu quay và pháo hoa trên biển"><br><sub><b>🎆 Đêm neon</b> và pháo hoa bờ vịnh</sub></td>
   </tr>
 </table>
@@ -207,7 +211,7 @@ node tools/readme-art.cjs   # vẽ lại ảnh trong README từ tools/readme/ar
 
 - Đổi video quà 1000 điểm: thay [`assets/prize-1000.mp4`](assets/prize-1000.mp4) (dưới 25 MiB).
 - Đổi mặt nhân vật: thay [`assets/friend.jpg`](assets/friend.jpg) rồi chạy `node tools/landmarks.cjs <model.task>`.
-- Quy tắc hình ảnh: [`docs/STYLE.md`](docs/STYLE.md) · ghi chú cho agent: [`CLAUDE.md`](CLAUDE.md) · quyết định về đánh nhau và hiệu năng: [`docs/COMBAT_PLAN.md`](docs/COMBAT_PLAN.md).
+- Quy tắc hình ảnh: [`docs/STYLE.md`](docs/STYLE.md) · ghi chú cho agent: [`CLAUDE.md`](CLAUDE.md), từng hệ thống: [`docs/systems.md`](docs/systems.md) · quyết định về đánh nhau và hiệu năng: [`docs/COMBAT_PLAN.md`](docs/COMBAT_PLAN.md).
 - Dùng [Matter.js](https://github.com/liabru/matter-js), [three.js](https://threejs.org), [PeerJS](https://peerjs.com) (MIT) và font [Pangolin](https://fonts.google.com/specimen/Pangolin) (SIL OFL 1.1). Ảnh README dùng font Anton và Be Vietnam Pro (SIL OFL 1.1). Dự án phát hành theo giấy phép [MIT](LICENSE).
 
 </details>

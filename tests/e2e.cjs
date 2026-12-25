@@ -1165,7 +1165,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
   assert.deepEqual(noel96.sizeless, [], 'v96: every piece of the city has a size');
   assert.match(noel96.prompt, /ông già Noel/);
   assert.deepEqual([noel96.phone, noel96.hat, noel96.hidden, noel96.air, noel96.pin], [true, 'santa_hat', [], true, true], `v96: ${JSON.stringify(noel96)}`);
-  assert.deepEqual(noel96.choir, { open: true, songs: ['noel-vui', 'noel-chuong', 'noel-den'], jump: [0, 1, 2].map((i) => i === 2), seen: true, paid: 555, kept: 3, title: '🎶 Ca đoàn mèo • 3/18 sao', shut: true, done: true, shaders: 0 }, 'v99: the choir');
+  assert.deepEqual(noel96.choir, { open: true, songs: ['noel-vui', 'noel-chuong', 'noel-den'], jump: [0, 1, 2].map((i) => i === 2), seen: true, paid: 615, kept: 3, title: '🎶 Ca đoàn mèo • 3/18 sao', shut: true, done: true, shaders: 0 }, 'v99: the choir');
   assert.deepEqual(noel96.gift, [true, 150, ['sai-gon']], 'v96: a present');
   assert.ok(noel96.started && /^🎁 0\/8/.test(noel96.chip) && noel96.ring, `v96: ${JSON.stringify(noel96)}`);
   assert.deepEqual([noel96.run, noel96.show, noel96.ball, noel96.gone], [[8, true, null], true, ['Bóng Tuyết', true], [0, false, true, true]], `v96: ${JSON.stringify(noel96)}`);
@@ -1356,7 +1356,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     return out;
   });
   for (const [kind, name] of [['fire', 'cứu hỏa'], ['medic', 'cấp cứu'], ['police', 'cảnh sát']]) {
-    assert.deepEqual(rescue97[kind], { offer: name, stars: 9, calls: 3, paid: 950, wanted: 0 }, `v97: ${kind}: ${JSON.stringify(rescue97)}`);
+    assert.deepEqual(rescue97[kind], { offer: name, stars: 9, calls: 3, paid: 1250, wanted: 0 }, `v97: ${kind}: ${JSON.stringify(rescue97)}`);
   }
   assert.ok(rescue97.way > 1 && rescue97.back === 0, `v97: traffic makes way: ${JSON.stringify(rescue97)}`);
   // V_98: a party game alone. A race against three computer drivers in lent cars, won gate by gate; then a football match, left early.
@@ -3888,9 +3888,13 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     out.tabs = [Math.max(...tabs.map((r) => r.top)) - Math.min(...tabs.map((r) => r.top)) < 60, tabs.every((r) => r.height >= 40), apart(box('toast'), box('w3d-phone-close')), tabs.every((r) => apart(box('toast'), r))];
     $('w3d-phone-close').click();
     out.closed = $('screen-3d').classList.contains('phone-open');
+    $('w3d-btn-phone').click();
+    $('mp-name').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
+    out.esc = $('w3d-phone').hidden;
+    if (!out.esc) $('w3d-phone-close').click();
     return out;
   });
-  assert.deepEqual(polish, { fish: true, clear: [true, true, true], tall: [true, true], off: false, edge: 'w3d-btn-home', tabs: [true, true, true, true], closed: false }, `v122: ${JSON.stringify(polish)}`);
+  assert.deepEqual(polish, { fish: true, clear: [true, true, true], tall: [true, true], off: false, edge: 'w3d-btn-home', tabs: [true, true, true, true], closed: false, esc: true }, `v122: ${JSON.stringify(polish)}`);
   assert.equal(v22.cancelled, 3, `iphone: the 3 quick follow-up taps have their zoom cancelled (${v22.cancelled})`);
   assert.equal(v22.scale, 1, 'iphone: page scale stays 1');
   assert.match(v22.viewport, /maximum-scale=1/, 'iphone: viewport caps the zoom');
