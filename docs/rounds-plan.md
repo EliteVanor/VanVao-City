@@ -53,7 +53,7 @@ An arrow means "the next round uses this part". The left column comes first: it 
 | 16 | Dec 24 20:10 | `home` | Your home, visits, quick phrases | cozy players, friends | done: V_116, with the cat, and V_117 (half the triangles). Nothing cut |
 | 17 | Dec 25 01:10 | `table-games` | Ô ăn quan, caro, cards on the sidewalk | 50+, puzzle players | done: V_118, V_119 (cards, not cut), V_120 (the city rests behind windows). Cards with friends left out |
 | 18 | Dec 25 06:10 | `code-health` | Review, split `world3d.js`. **Plan review 4** | the owner | done: V_121. `world3d.js` 8,963 to 6,718 lines, 9 bugs, 2 tools |
-| 19 | Dec 25 11:10 | `polish` | Full play-through, balance | all | planned |
+| 19 | Dec 25 11:10 | `polish` | Full play-through, balance | all | done: V_122. Ten rough edges, pay for skill, drivers keep their lane, `CLAUDE.md` 84 to 12 KB |
 | 20 | Dec 25 16:10 | `hand-over` | Short. Merge, summary, stop by 18:45 | the owner | planned |
 
 Branches are `V_<next free number>-<name>`. A round that finishes early ships an extra version, so numbers are not fixed here.

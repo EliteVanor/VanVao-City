@@ -47,7 +47,20 @@ The seconds behind these numbers are estimates, not measured play. Fishing still
 
 **2D game:** nothing changed there but the version string.
 
-@@MEASURED@@
+**Measured** (this server's CPU, V_121 against V_122, 1,800 and 1,200 frames)
+
+| | V_121 | V_122 |
+|---|---|---|
+| Laptop: frame, mean / p99 | 7.67 / 14.8 ms | 7.68 / 15.1 ms |
+| Laptop: our own code (`_step`), mean | 2.41 ms | 2.47 ms |
+| Phone size: frame, mean / p99 | 6.66 / 11.6 ms | 6.87 / 13.0 ms |
+| Phone with the CPU slowed 4x: `_step` walking / driving / chase | 8.3 / 8.9 / 9.6 ms | 9.5 / 8.5 / 10.6 ms |
+
+These are from before the two smoothness changes above. Two runs of one version differ by about 10%, so: no slower, and not measurably faster. The goal of 8 ms on the slowed phone is still missed by a little; the cost is spread over many small things.
+
+**Checked:** 648 pairs of "in this state, start that" without trouble; police cars leaving a jam: 2 of 24 starts take over 90 seconds, as before; the rows of the player check: keyboard only and pad only (walk, phone, photo, car in, drive, out), one thumb on the right half (walk), calm mode (no police, no endless animation), small Android and iPhone sizes in every state.
+
+**Not checked:** a real phone, real players, whether the new pay feels right.
 
 ## Round 18 (Dec 25 2026): V_121 code health
 
