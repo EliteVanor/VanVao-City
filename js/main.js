@@ -1,34 +1,35 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=117';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=117';
-import { loadJSON, saveJSON } from './storage.js?v=117';
-import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=117';
-import { loadFriendFace } from './face.js?v=117';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=117';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=117';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=117';
-import { Entrance } from './entrance.js?v=117';
-import { setBoil } from './crayon.js?v=117';
-import { loadRewards, RewardPopup } from './rewards.js?v=117';
-import { PrizeCinema } from './cinema.js?v=117';
-import { getBlob } from './storage.js?v=117';
-import * as audio from './audio.js?v=117';
-import { createComfortUi } from './comfort-ui.js?v=117';
-import { createKeysUi } from './keys-ui.js?v=117';
-import { isShortcut } from './keys-logic.js?v=117';
-import { createGarageUi } from './garage-ui.js?v=117';
-import { createHomeUi } from './home-ui.js?v=117';
-import { createSayUi } from './say-ui.js?v=117';
-import { padWords } from './gamepad-logic.js?v=117';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=117';
-import { createArmory } from './world3d-armory.js?v=117';
-import { createFestivalUi } from './festival-ui.js?v=117';
-import { createPartyUi } from './party-ui.js?v=117';
-import { createNeighboursUi } from './neighbours-ui.js?v=117';
-import { createStoriesUi } from './stories-ui.js?v=117';
-import { createPhotoUi } from './photo-ui.js?v=117';
-import { preloadWorld } from './preload.js?v=117';
+import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=118';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=118';
+import { loadJSON, saveJSON } from './storage.js?v=118';
+import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=118';
+import { loadFriendFace } from './face.js?v=118';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=118';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=118';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=118';
+import { Entrance } from './entrance.js?v=118';
+import { setBoil } from './crayon.js?v=118';
+import { loadRewards, RewardPopup } from './rewards.js?v=118';
+import { PrizeCinema } from './cinema.js?v=118';
+import { getBlob } from './storage.js?v=118';
+import * as audio from './audio.js?v=118';
+import { createComfortUi } from './comfort-ui.js?v=118';
+import { createKeysUi } from './keys-ui.js?v=118';
+import { isShortcut } from './keys-logic.js?v=118';
+import { createGarageUi } from './garage-ui.js?v=118';
+import { createHomeUi } from './home-ui.js?v=118';
+import { createSayUi } from './say-ui.js?v=118';
+import { createTableUi } from './table-ui.js?v=118'; // V_118
+import { padWords } from './gamepad-logic.js?v=118';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=118';
+import { createArmory } from './world3d-armory.js?v=118';
+import { createFestivalUi } from './festival-ui.js?v=118';
+import { createPartyUi } from './party-ui.js?v=118';
+import { createNeighboursUi } from './neighbours-ui.js?v=118';
+import { createStoriesUi } from './stories-ui.js?v=118';
+import { createPhotoUi } from './photo-ui.js?v=118';
+import { preloadWorld } from './preload.js?v=118';
 
 const $ = (id) => document.getElementById(id);
 /** V_93: the 3D HUD comes 8 times a second. The same words again would still make the browser lay out the page. */
@@ -242,20 +243,20 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod, bmod, amod] = await Promise.all([
       friend,
-      import('./world3d.js?v=117'),
-      import('./world3d-logic.js?v=117'),
-      import('./world3d-events.js?v=117'),
-      import('./world3d-touch.js?v=117'),
-      import('./world3d-progress-logic.js?v=117'),
-      import('./world3d-album-logic.js?v=117'),
+      import('./world3d.js?v=118'),
+      import('./world3d-logic.js?v=118'),
+      import('./world3d-events.js?v=118'),
+      import('./world3d-touch.js?v=118'),
+      import('./world3d-progress-logic.js?v=118'),
+      import('./world3d-album-logic.js?v=118'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
     book3dMod = bmod;
     album3dMod = amod;
-    import('./world3d-week-logic.js?v=117').then((m) => { week3dMod = m; }).catch(() => {});
-    import('./world3d-room-actions-logic.js?v=117').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-week-logic.js?v=118').then((m) => { week3dMod = m; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=118').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -273,6 +274,7 @@ async function launch3dWorld(autoRoom = '') {
         stickHeld: () => Boolean(touchCtrl?.stickHeld?.()),
         onOpenShop: (interaction) => openShopModal(interaction),
         onHomeDecor: () => homeUi.open('decor'), // V_116
+        onTable: (what) => tableUi.on(what), // V_118
         onCloseShop: () => { const d = $('w3d-shop'); if (d?.open) d.close(); },
         onTimingGame: (g) => renderTimingGame(g),
         onDoorFade: (on) => $('w3d-door-fade')?.classList.toggle('active', !!on),
@@ -373,14 +375,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=117')
+      import('./world3d-perf.js?v=118')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=117')
+      import('./world3d-touch-debug.js?v=118')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -588,6 +590,7 @@ $('w3d-btn-home').addEventListener('click', () => {
   if (shopDlg?.open) shopDlg.close();
   garageUi.close();
   homeUi.close();
+  tableUi.close();
   sayUi.close();
   world3d?.kitchen?.close();
   const inviteDlg = $('w3d-invite');
@@ -1428,8 +1431,9 @@ function update3dHud(h) {
       actBtn.setAttribute('aria-label', currentFishingPhase === 'bite' ? 'Giật cần câu ngay' : 'Kéo cần câu');
     } else if (currentRoomSeated) {
       showAct(() => world3d.roomAction());
-      setGlyph(actBtn, 'stand');
-      actBtn.setAttribute('aria-label', 'Đứng dậy');
+      const table = currentRoomSeated === 'table'; // V_118
+      setGlyph(actBtn, table ? 'dice' : 'stand');
+      actBtn.setAttribute('aria-label', table ? 'Chơi cờ' : 'Đứng dậy');
     } else if (inInteriorRoom && currentNearRoomSpot) {
       showAct(() => world3d.roomAction());
       setGlyph(actBtn, roomSpotGlyph(currentNearRoomSpot));
@@ -1554,7 +1558,8 @@ function update3dHud(h) {
     prompt.hidden = true;
   } else if (currentRoomSeated) {
     prompt.hidden = false;
-    setText(prompt, touchWords ? '🧍 Chạm 🧍 hoặc kéo cần để đứng dậy' : '🧍 Bấm F hoặc đi để đứng dậy');
+    if (currentRoomSeated === 'table') setText(prompt, touchWords ? '🎲 Chạm 🎲 để chơi cờ, kéo cần để đứng dậy' : '🎲 Bấm F để chơi cờ, đi để đứng dậy'); // V_118
+    else setText(prompt, touchWords ? '🧍 Chạm 🧍 hoặc kéo cần để đứng dậy' : '🧍 Bấm F hoặc đi để đứng dậy');
   } else if (currentNearRoomSpot) {
     const what = currentNearRoomSpot.verb;
     const face = roomSpotGlyph(currentNearRoomSpot) === 'hand' ? '✋' : currentNearRoomSpot.emoji; // V_116
@@ -1720,6 +1725,7 @@ function update3dHud(h) {
 let armory = null;
 const garageUi = createGarageUi({ $, getWorld: () => world3d, onCalled: () => setPhoneOpenFn(false) });
 const homeUi = createHomeUi({ $, getWorld: () => world3d, onGone: () => setPhoneOpenFn(false) }); // V_116
+const tableUi = createTableUi({ $, getWorld: () => world3d, toast: (t) => toast(t), onGone: () => setPhoneOpenFn(false) }); // V_118
 const sayUi = createSayUi({ $, getWorld: () => world3d, toast: (t) => toast(t) });
 function openShopModal(interaction) {
   if (!interaction || !world3d) return;
@@ -2456,6 +2462,7 @@ function wire3dPhone() {
   $('task-btn-kitchen')?.addEventListener('click', () => { if (world3d) { world3d.kitchen.phone(); setPhoneOpenFn(false); } });
   $('w3d-open-garage')?.addEventListener('click', () => { if (world3d) garageUi.open(false); });
   $('w3d-open-home').addEventListener('click', () => { if (world3d) homeUi.open('list'); });
+  $('w3d-open-table').addEventListener('click', () => { if (world3d) tableUi.open(); }); // V_118
   $('w3d-btn-say').addEventListener('click', () => { if (!photoUi.open) sayUi.open(); });
   $('w3d-call-car')?.addEventListener('click', () => {
     if (world3d?.callMyCar?.()) setPhoneOpenFn(false);

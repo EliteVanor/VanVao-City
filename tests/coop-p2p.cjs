@@ -77,7 +77,7 @@ const init = () => {
 
   // Guest walks into the sea, so the game itself switches to swimming.
   const sea = await guest.evaluate(async () => {
-    const L = await import('./js/world3d-logic.js?v=117');
+    const L = await import('./js/world3d-logic.js?v=118');
     const w = window.__punchFace.getWorld3D();
     let s = null;
     for (let x = 200; x < 260 && !s; x += 2) if (L.isWaterPoint(x, 40) && L.isWaterPoint(x + 8, 40)) s = { x: x + 4, z: 40 };
@@ -319,6 +319,32 @@ const init = () => {
     if (w.back116.book) { w.home.book = w.back116.book; localStorage.removeItem('punch-face:w3d-home'); }
   });
   assert.deepEqual(home116, { guest: [true, 4, false], meet: true, moved: true, broken: [false, false, 'pink-house'], said: true }, `v116: ${JSON.stringify(home116)}`);
+  // V_118: a table game over the network. The host opens a table, the guest sits down at it from the list, both play caro to the
+  // end, a wrong move changes nothing, and the one who stays hears that the other one left.
+  const v118 = {};
+  for (const pg of [host, guest]) await pg.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.back118 = { p: { x: w.player.x, y: w.player.y, z: w.player.z }, cash: w.cash, yaw: w.cameraYaw }; w.wanted.stars = 0; });
+  const t118 = (pg, fn, a) => pg.waitForFunction(fn, a, { timeout: 30000 }).then(() => true);
+  await host.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.tables.go(); w.tables.act(); document.querySelector('[data-key=friend-caro]').click(); });
+  await t118(guest, () => window.__punchFace.getWorld3D().tables.view().waiting.length === 1);
+  await guest.evaluate(() => { document.getElementById('w3d-open-table').click(); document.querySelector('[data-key^=join-]').click(); });
+  v118.met = [await t118(host, () => { const n = window.__punchFace.getWorld3D().tables.view().now; return n && !n.empty && n.me === 0; }), await t118(guest, () => window.__punchFace.getWorld3D().tables.view().now?.me === 1)];
+  v118.near = await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); const f = [...w.remotePlayers.values()][0]; return Boolean(w.tables.seat) && Math.hypot(f.x - w.player.x, f.z - w.player.z) < 6; });
+  v118.early = await guest.evaluate(() => window.__punchFace.getWorld3D().tables.move(0));
+  await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.mp.sendTable({ k: 'm', i: w.tables.at.i, n: 0, v: 0 }); }); // a guest that does not keep to the rules
+  for (let k = 0; k < 9; k++) {
+    const pg = k % 2 ? guest : host;
+    await t118(pg, (n) => { const v = window.__punchFace.getWorld3D().tables.view().now; return v.n === n && v.st.turn === v.me; }, k);
+    await pg.evaluate((v) => window.__punchFace.getWorld3D().tables.move(v), k % 2 ? 15 * 9 + k : 15 * 7 + 3 + k / 2);
+  }
+  const end118 = () => { const w = window.__punchFace.getWorld3D(); const n = w.tables.view().now; return n.end && [n.end.won, n.st.c[0], w.cash > w.back118.cash, document.querySelector('.table-say').textContent.length > 5]; };
+  await t118(guest, () => window.__punchFace.getWorld3D().tables.view().now.st.over);
+  v118.end = [await host.evaluate(end118), await guest.evaluate(end118)];
+  await guest.evaluate(() => document.querySelector('[data-key=again]').click());
+  v118.again = await t118(host, () => { const n = window.__punchFace.getWorld3D().tables.view().now; return n.n === 0 && n.me === 1; });
+  await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); document.getElementById('w3d-table').close(); w.standUp(); });
+  v118.left = await t118(host, () => { const n = window.__punchFace.getWorld3D().tables.view().now; return n.left && n.closed; });
+  for (const pg of [host, guest]) await pg.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.tables.leave(); document.getElementById('w3d-table').close(); if (w.roomSeat) w.standUp(); Object.assign(w.player, w.back118.p); w.cash = w.back118.cash; w.cameraYaw = w.back118.yaw; });
+  assert.deepEqual(v118, { met: [true, true], near: true, early: false, end: [[true, 0, true, true], [false, 0, true, true]], again: true, left: true }, `v118: ${JSON.stringify(v118)}`);
   const games98 = await party98(host, guest);
   // V_57: the host runs the NPCs. The guest draws them from rows, its hits go to the host, the
   // host's knock-out and crowd keeper reach the guest, and a host NPC can shoot the guest.
@@ -493,7 +519,7 @@ const init = () => {
   // V_43: a pin the guest drops reaches the host (and clears for both).
   // Pixels come from the game's own map frame: a copy of its numbers here went stale when V_64 grew the map.
   const tapMapAt = (at) => guest.evaluate(async (spot) => {
-    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=117');
+    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=118');
     const w = window.__punchFace.getWorld3D();
     const { x, z } = spot || w.pin;
     const px = worldToMap(x, z, 260);

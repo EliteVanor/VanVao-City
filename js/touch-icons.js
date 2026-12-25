@@ -17,6 +17,7 @@ export const GLYPHS = {
   seat: `<path ${S} d="M7 3.5V13h10M7 13l-1 7.5M17 13v7.5M7 8.5h7.5"/>`,
   hook: `<path ${S} d="M14.5 2.5v10.5a4.5 4.5 0 0 1-9 0V10.5M3.5 12.5l2-2 2 2"/>`,
   stand: `<circle ${F} cx="12" cy="4.6" r="2.4"/><path ${S} d="M12 8.5v6.8M7.5 11.2h9M12 15.3l-3.2 6M12 15.3l3.2 6"/>`,
+  dice: `<rect ${S} x="4" y="4" width="16" height="16" rx="3"/><circle ${F} cx="8.6" cy="8.6" r="1.7"/><circle ${F} cx="12" cy="12" r="1.7"/><circle ${F} cx="15.4" cy="15.4" r="1.7"/>`, // V_118
   bed: `<path ${S} d="M3 19V7.5M3 14.5h18V19M21 14.5V12a3 3 0 0 0-3-3h-7v5.5"/><circle ${F} cx="7" cy="11.4" r="1.9"/>`,
   stairsUp: `<path ${S} d="M3.5 20.5h4.5v-4.5h4.5v-4.5h4.5V7h3.5M15 3.5h5.5V9"/>`,
   stairsDown: `<path ${S} d="M3.5 20.5h4.5v-4.5h4.5v-4.5h4.5V7h3.5M3.5 3.5 9 9M9 4.5V9H4.5"/>`,
