@@ -8,32 +8,32 @@
 // Stunt Jump Detector, Dynamic Street Events, MeoGram Photo Mode, Day/Sunset/Night cycle, and Co-Op!
 
 import * as THREE from '../vendor/three.module.min.js';
-import { disposeTransientGroup, putToSleep, refreshMatrices, movedInSleep, wakeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=120';
-import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=120';
-import { buildStreetLife3D } from './world3d-streetlife.js?v=120';
-import { buildLuckyCats3D } from './world3d-luckycats.js?v=120';
-import { Combat } from './world3d-combat.js?v=120';
-import { CHAR_MAT, Wrecks } from './world3d-wreck.js?v=120';
-import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=120';
-import { vehicleDrivable } from './world3d-wreck-logic.js?v=120';
-import { readChip } from './world3d-gpu.js?v=120';
-import { onePass, patchShadows } from './world3d-shade.js?v=120';
-import { loadJSON, saveJSON } from './storage.js?v=120';
-import { cleanSettings, shakeMul, autoGas, BUZZ } from './settings-logic.js?v=120';
-import { padWords } from './gamepad-logic.js?v=120';
-import { makeBinds, rawKey, isShortcut, typingTool } from './keys-logic.js?v=120';
-import { lookSpeed, scopeLook, lockStart, lockMove, wheelStart, stepWheel, addKick, stepKick } from './world3d-look-logic.js?v=120';
-import { PadControls } from './world3d-pad.js?v=120';
-import { Storm } from './world3d-storm.js?v=120';
-import { SOUNDS, CAPTION, soundArrow } from './captions-logic.js?v=120';
-import { FirstGuide } from './world3d-guide.js?v=120';
-import { shoulderOffset } from './world3d-aim-logic.js?v=120';
-import { nextTask, runSliced } from './world3d-slices.js?v=120';
-import { HouseKits } from './world3d-houses.js?v=120';
-import { CityBatch } from './world3d-city-batch.js?v=120';
-import { ViewKeeper } from './world3d-view.js?v=120';
-import { inRange } from './world3d-view-logic.js?v=120';
-import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=120';
+import { disposeTransientGroup, putToSleep, refreshMatrices, movedInSleep, wakeStatic, frozenAudit, warmShaders, batchStaticMeshes, compactMaterialGroups, canBatchMesh, mergeMeshList, mergeShadowCasters, mergeArea, enableShadowLayer, snapshotSources, auditBatched } from './world3d-batch.js?v=121';
+import { SHADOW_LAYER, areaSkipReason, shadowSkipReason, groupByCell } from './world3d-batch-logic.js?v=121';
+import { buildStreetLife3D } from './world3d-streetlife.js?v=121';
+import { buildLuckyCats3D } from './world3d-luckycats.js?v=121';
+import { Combat } from './world3d-combat.js?v=121';
+import { CHAR_MAT, Wrecks } from './world3d-wreck.js?v=121';
+import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=121';
+import { vehicleDrivable } from './world3d-wreck-logic.js?v=121';
+import { readChip } from './world3d-gpu.js?v=121';
+import { onePass, patchShadows } from './world3d-shade.js?v=121';
+import { loadJSON, saveJSON } from './storage.js?v=121';
+import { cleanSettings, shakeMul, autoGas, BUZZ } from './settings-logic.js?v=121';
+import { padWords } from './gamepad-logic.js?v=121';
+import { makeBinds, rawKey, isShortcut, typingTool } from './keys-logic.js?v=121';
+import { lookSpeed, scopeLook, lockStart, lockMove, wheelStart, stepWheel, addKick, stepKick } from './world3d-look-logic.js?v=121';
+import { PadControls } from './world3d-pad.js?v=121';
+import { Storm } from './world3d-storm.js?v=121';
+import { SOUNDS, CAPTION, soundArrow } from './captions-logic.js?v=121';
+import { FirstGuide } from './world3d-guide.js?v=121';
+import { shoulderOffset } from './world3d-aim-logic.js?v=121';
+import { nextTask, runSliced } from './world3d-slices.js?v=121';
+import { HouseKits } from './world3d-houses.js?v=121';
+import { CityBatch } from './world3d-city-batch.js?v=121';
+import { ViewKeeper } from './world3d-view.js?v=121';
+import { inRange } from './world3d-view-logic.js?v=121';
+import { createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, isLookFinger, lookFingerCount, classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_PLAY_SURFACE } from './world3d-touch-logic.js?v=121';
 import {
   WORLD, BUILDINGS, PLATFORMS, VEHICLE_SPECS, PLAYER_RULES, INTERIOR_THEMES, STREET_NPC_NAMES, getDistrictAt,
   getGroundHeight, isWaterPoint, isOceanSwimPoint, resolveBuildingCollisions, stepPlayer, stepVehicle, moveVehicle,
@@ -48,89 +48,89 @@ import {
   parachuteRiserAnchors, DETAIL_CULL, restFrameMs, INDOOR_CAMERA, roomViewClear, buildPropGrid, resolvePropCollisions,
   viewBlockingProps, VEHICLE_PROP_RADIUS, stepFootCameraFollow, LANDING_FX, SKID_RULES, skidScale, pickGoal, swimPose,
   chutePose,
-} from './world3d-logic.js?v=120';
+} from './world3d-logic.js?v=121';
 import {
   INTERSECTIONS, exitPose, NPC_JOBS, pickNpcJob, blockPatrolRoute, stepPatrol, prizeOpensCinema, trafficLane,
   trafficLanes, nearestLaneEntry, carAhead, givesWay, crossingAhead, detailItemMoved, roadSegments,
-} from './world3d-city-logic.js?v=120';
+} from './world3d-city-logic.js?v=121';
 import {
   createTaskState, getTaskRank, getStreakMultiplier,
   generateRandomTask, stepActiveTask, applyTaskResult,
-} from './world3d-tasks.js?v=120';
-import { createToyState, stepToyState, createStuntState, stepStuntJump, createStreetEventState, createSoccerState } from './world3d-events.js?v=120';
+} from './world3d-tasks.js?v=121';
+import { createToyState, stepToyState, createStuntState, stepStuntJump, createStreetEventState, createSoccerState } from './world3d-events.js?v=121';
 import {
   crayonMat, badgeSprite, buildPlayer3D, setPlayerAccessory3D, applyFriendBillboardFace, repaintVehicle3D,
   buildVehicle3D, buildNpc3D, preloadNpcFaces, buildPrize3D, buildInteriorRoom3D, getSignMat, buildCheckpointRing3D,
   buildBriefcase3D, buildConfettiBurst3D, buildFoodTruck3D, buildGoldenCat3D, buildDanceRing3D, buildBoombox3D,
   buildWaterBalloon3D, buildSplashBurst3D, buildHoverSkate3D, paintCrayonLayer,
-} from './world3d-art.js?v=120';
-import { WorldMultiplayer } from './world3d-mp.js?v=120';
-import { BODY, bodyRests, bodyStart, chase, clearWay, ease, easeClear, followYaw, FOLLOW, hitWall, roundCorner, slipAround, steerClass, stepBody, turnTo } from './world3d-feel-logic.js?v=120';
-import { moodForTask, moodById, honkFare, createFare, stepFare, settleFare, fareChipText, logFare, cleanFareLog, FARE, VALET, canValet, valetSpot } from './world3d-ride-logic.js?v=120';
-import { setupCrayonArray } from './world3d-crayon-array.js?v=120';
-import { CityBook } from './world3d-progress.js?v=120';
-import { PhotoAlbum } from './world3d-album.js?v=120';
-import { PhotoStudio } from './world3d-photo.js?v=120';
-import { ToyBox } from './world3d-toys.js?v=120';
-import { Football } from './world3d-football.js?v=120';
-import { CityMap } from './world3d-map.js?v=120';
-import { PoliceCars } from './world3d-police.js?v=120';
-import { FriendFigures } from './world3d-friend-figures.js?v=120';
-import { StreetEvents } from './world3d-street-events.js?v=120';
-import { buildCity, isWorldSpotClear } from './world3d-city-build.js?v=120';
-import { applyLimbPose, applyRoomPose, bendKnees } from './world3d-body-pose.js?v=120';
-import { cleanDist } from './world3d-photo-logic.js?v=120';
-import { Angler } from './world3d-fishing.js?v=120';
-import { FISHMONGER } from './world3d-fishing-logic.js?v=120';
-import { StreetPeople } from './world3d-people.js?v=120';
-import { CityNight } from './world3d-night.js?v=120';
-import { StarCourses } from './world3d-challenges.js?v=120';
-import { RoadStars } from './world3d-roads.js?v=120';
-import { SmashBoards } from './world3d-boards.js?v=120';
-import { Garage } from './world3d-garage.js?v=120';
-import { PAINTS } from './world3d-garage-logic.js?v=120';
-import { Home } from './world3d-home.js?v=120'; // V_116
-import { Tables } from './world3d-tables.js?v=120'; // V_118
-import { Karaoke } from './world3d-karaoke.js?v=120';
-import { Kitchen } from './world3d-kitchen.js?v=120';
-import { Festival } from './world3d-festival.js?v=120';
-import { Tet } from './world3d-tet.js?v=120';
-import { Rescue } from './world3d-rescue.js?v=120';
-import { RESCUE } from './world3d-rescue-logic.js?v=120';
-import { FairRange } from './world3d-range.js?v=120';
-import { Neighbours } from './world3d-neighbours.js?v=120';
-import { Stories } from './world3d-stories.js?v=120';
-import { NEIGHBOURS, neighbourAt } from './world3d-neighbours-logic.js?v=120';
-import { Party } from './world3d-party.js?v=120';
-import { PlayerBatch } from './world3d-friends.js?v=120';
-import { MARKET } from './world3d-night-logic.js?v=120';
-import { rainPace, wrapBubble } from './world3d-talk-logic.js?v=120';
-import { pinReached, planRoute, needsReplan } from './world3d-gps-logic.js?v=120';
-import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES, cleanAccessory } from './world3d-mp-logic.js?v=120';
-import { passAim, passSpeed, stepPass } from './world3d-pass-logic.js?v=120';
-import { CROWD, buildSidewalkGraph, stepWalk, joinWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad, personInLane } from './world3d-crowd-logic.js?v=120';
-import { packWeather, packEvent, packBall, wantedTarget } from './world3d-worldsync-logic.js?v=120';
-import { theftStars, theftStarsToAdd, CHASE, stepStuck, pushApart, doorLocked, homeAim } from './world3d-police-logic.js?v=120';
-import { startBoarding, stepBoarding, boardingProgress, ejectDue, boardPose } from './world3d-board-logic.js?v=120';
-import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=120';
-import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, lightOffset, lightsAt, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=120';
-import * as audio from './audio.js?v=120';
-import { BUS } from './world3d-bus-logic.js?v=120';
-import { BusLine } from './world3d-bus.js?v=120';
-import { Countryside } from './world3d-animals.js?v=120';
-import { BUFFALO } from './world3d-animals-logic.js?v=120';
-import { buildOutsideVista3D } from './world3d-outside.js?v=120';
-import { VIETNAM_PRECINCT_NPCS } from './world3d-vietnam-logic.js?v=120';
+} from './world3d-art.js?v=121';
+import { WorldMultiplayer } from './world3d-mp.js?v=121';
+import { BODY, bodyRests, bodyStart, chase, clearWay, ease, easeClear, followYaw, FOLLOW, hitWall, roundCorner, slipAround, steerClass, stepBody, turnTo } from './world3d-feel-logic.js?v=121';
+import { moodForTask, moodById, honkFare, createFare, stepFare, settleFare, fareChipText, logFare, cleanFareLog, FARE, VALET, canValet, valetSpot } from './world3d-ride-logic.js?v=121';
+import { setupCrayonArray } from './world3d-crayon-array.js?v=121';
+import { CityBook } from './world3d-progress.js?v=121';
+import { PhotoAlbum } from './world3d-album.js?v=121';
+import { PhotoStudio } from './world3d-photo.js?v=121';
+import { ToyBox } from './world3d-toys.js?v=121';
+import { Football } from './world3d-football.js?v=121';
+import { CityMap } from './world3d-map.js?v=121';
+import { PoliceCars } from './world3d-police.js?v=121';
+import { FriendFigures } from './world3d-friend-figures.js?v=121';
+import { StreetEvents } from './world3d-street-events.js?v=121';
+import { buildCity, isWorldSpotClear } from './world3d-city-build.js?v=121';
+import { applyLimbPose, applyRoomPose, bendKnees } from './world3d-body-pose.js?v=121';
+import { cleanDist } from './world3d-photo-logic.js?v=121';
+import { Angler } from './world3d-fishing.js?v=121';
+import { FISHMONGER } from './world3d-fishing-logic.js?v=121';
+import { StreetPeople } from './world3d-people.js?v=121';
+import { CityNight } from './world3d-night.js?v=121';
+import { StarCourses } from './world3d-challenges.js?v=121';
+import { RoadStars } from './world3d-roads.js?v=121';
+import { SmashBoards } from './world3d-boards.js?v=121';
+import { Garage } from './world3d-garage.js?v=121';
+import { PAINTS } from './world3d-garage-logic.js?v=121';
+import { Home } from './world3d-home.js?v=121'; // V_116
+import { Tables } from './world3d-tables.js?v=121'; // V_118
+import { Karaoke } from './world3d-karaoke.js?v=121';
+import { Kitchen } from './world3d-kitchen.js?v=121';
+import { Festival } from './world3d-festival.js?v=121';
+import { Tet } from './world3d-tet.js?v=121';
+import { Rescue } from './world3d-rescue.js?v=121';
+import { RESCUE } from './world3d-rescue-logic.js?v=121';
+import { FairRange } from './world3d-range.js?v=121';
+import { Neighbours } from './world3d-neighbours.js?v=121';
+import { Stories } from './world3d-stories.js?v=121';
+import { NEIGHBOURS, neighbourAt } from './world3d-neighbours-logic.js?v=121';
+import { Party } from './world3d-party.js?v=121';
+import { PlayerBatch } from './world3d-friends.js?v=121';
+import { MARKET } from './world3d-night-logic.js?v=121';
+import { rainPace, wrapBubble } from './world3d-talk-logic.js?v=121';
+import { pinReached, planRoute, needsReplan } from './world3d-gps-logic.js?v=121';
+import { trackRemote, stepRemote, REMOTE_SMOOTH, warpSpotNear, WARP_RULES, cleanAccessory } from './world3d-mp-logic.js?v=121';
+import { passAim, passSpeed, stepPass } from './world3d-pass-logic.js?v=121';
+import { CROWD, buildSidewalkGraph, stepWalk, joinWalk, walkPoint, newWalk, nearestNode, sidewalkSpots, pickCrowdSpot, onRoad, personInLane } from './world3d-crowd-logic.js?v=121';
+import { packWeather, packEvent, packBall, wantedTarget } from './world3d-worldsync-logic.js?v=121';
+import { theftStars, theftStarsToAdd, CHASE, stepStuck, pushApart, doorLocked, homeAim } from './world3d-police-logic.js?v=121';
+import { startBoarding, stepBoarding, boardingProgress, ejectDue, boardPose } from './world3d-board-logic.js?v=121';
+import { NPC_SYNC, npcRowsForPeer, rowFresh, NPC_FLAG } from './world3d-npcsync-logic.js?v=121';
+import { CAR_SYNC, carOwner, rowsForPeer, staleDamaged, lightOffset, lightsAt, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=121';
+import * as audio from './audio.js?v=121';
+import { BUS } from './world3d-bus-logic.js?v=121';
+import { BusLine } from './world3d-bus.js?v=121';
+import { Countryside } from './world3d-animals.js?v=121';
+import { BUFFALO } from './world3d-animals-logic.js?v=121';
+import { buildOutsideVista3D } from './world3d-outside.js?v=121';
+import { VIETNAM_PRECINCT_NPCS } from './world3d-vietnam-logic.js?v=121';
 import {
   REGION_BEACONS, getRegionTheme, stepRegionMix, blendRegionAtmosphere,
   cleanUnlockedBeacons, activateRegionBeacon, findNearestBeacon, stepRegionBanner, beaconTravelSpot, beaconTravelList,
   lerpHexColor,
-} from './world3d-regions-logic.js?v=120';
+} from './world3d-regions-logic.js?v=121';
 import {
   WEATHER_MODES, WEATHER_META, createWeatherState, setWeatherMode,
   stepWeatherState, getWeatherAtmosphere,
-} from './world3d-weather-logic.js?v=120';
-import { buildWeatherSystem3D } from './world3d-weather.js?v=120';
+} from './world3d-weather-logic.js?v=121';
+import { buildWeatherSystem3D } from './world3d-weather.js?v=121';
 import {
   createFishingState, findNearestFishingSpot, castFishingLine,
   cancelFishing, spawnCritters, stepCritters, findNearestCritter, catchCritter,
@@ -139,21 +139,21 @@ import {
   FAST_TRAVEL_SPOTS, FIREWORK_STAND_POS, createCollectionState,
   recordFishCatch, recordCritterCatch, recordBalloonPop, recordLandmarkVisit,
   getCollectionSummary,
-} from './world3d-activities-logic.js?v=120';
-import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=120';
+} from './world3d-activities-logic.js?v=121';
+import { buildActivitiesSystem3D, buildPetCompanion3D } from './world3d-activities.js?v=121';
 import {
   ROOM, buildingFloorLayout, buildingFloorCount,
   floorRoomId, resolveInteriorMove, PLAYER_RADIUS,
-} from './world3d-interior-logic.js?v=120';
+} from './world3d-interior-logic.js?v=121';
 import {
   ROOM_ACTION_RULES, ROOM_FUN, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, spotHud, stepCatVisit, CAT_VISIT,
-} from './world3d-room-actions-logic.js?v=120';
+} from './world3d-room-actions-logic.js?v=121';
 import {
   streetCafeSeats, landmarkWorldSeats,
   createWorldSpotGrid, queryWorldSpotGrid,
-} from './world3d-seats-logic.js?v=120';
-import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=120';
+} from './world3d-seats-logic.js?v=121';
+import { buildInteriorLayout3D, animateInterior } from './world3d-interior.js?v=121';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -751,11 +751,6 @@ onePass(THREE.Material); // V_94
   /** V_29 test hook: merged pieces something changed after the merge (should stay empty). */
   areaBatchAudit() { return [...auditBatched(this._areaAudit || []), ...auditBatched(this._smallAudit || []), ...auditBatched(this._carAudit || []).map((b) => ({ ...b, car: true }))]; }
 
-  /**
-   * Gather small STATIC props for distance culling. Moving or animated things (vehicles, people,
-   * pets, rides, weather, collectibles) are skipped: their position at build time would go stale.
-   * Culling uses layers, not .visible, so it never fights code that shows or hides props.
-   */
   /** Things that move, animate or get toggled: never culled as static, never merged by area. */
   _moverSkip() {
     return new Set([
@@ -773,7 +768,12 @@ onePass(THREE.Material); // V_94
     ].filter(Boolean));
   }
 
-  /** `mid` (V_86): after the merge, the static pieces of middle size too: they go at a distance that fits their size. */
+  /**
+   * Gather small STATIC props for distance culling. Moving or animated things (vehicles, people,
+   * pets, rides, weather, collectibles) are skipped: their position at build time would go stale.
+   * Culling uses layers, not .visible, so it never fights code that shows or hides props.
+   * `mid` (V_86): after the merge, the static pieces of middle size too: they go at a distance that fits their size.
+   */
   _collectDetailCull(mid = false) {
     const skip = this._moverSkip();
     const skipNames = MOVER_GROUP_NAMES;
@@ -1578,7 +1578,6 @@ onePass(THREE.Material); // V_94
     this.scene.add(group);
   }
 
-  /** True for a moment after a mouse-look move, so driving does not snap the camera back behind the car. */
   /** True while the player is turning the view by hand (see cameraFollowPaused). */
   _followPaused() {
     return cameraFollowPaused({
@@ -1973,9 +1972,8 @@ onePass(THREE.Material); // V_94
   }
 
   startFishing(spot = null) {
-    if (this.activeDoorBuilding || this.photoMode || this.activeRide || this.inCar || this.ridingCar || this.ridingPeerId || this.player.swimming) {
-      return false;
-    }
+    if (this.activeDoorBuilding || this.activeRide || this.inCar || this.ridingCar || this.ridingPeerId || this.animals.mounted
+      || this.player.swimming || this.player.parachute || Math.abs(this.player.vy || 0) > 1 || !this._handsFree()) return false;
     if (this.fishingState.phase !== 'idle') {
       if (!spot) {
         this.cancelFishing();
@@ -1988,6 +1986,7 @@ onePass(THREE.Material); // V_94
       this.cb.onToast?.('🎣 Hãy lại gần biển, cầu gỗ hoặc hồ công viên để câu cá!');
       return false;
     }
+    if (this.roomSeat) this.standUp();
     this.player.yaw = Math.atan2(targetSpot.castX - this.player.x, targetSpot.castZ - this.player.z);
     const pal = getTimeOfDayPalette(this.timePhase);
     this.fishingState = castFishingLine(this.fishingState, targetSpot, pal.mode);
@@ -2075,11 +2074,11 @@ onePass(THREE.Material); // V_94
   }
 
   boardScenicRide(rideId = null) {
-    if (this.activeDoorBuilding || this.photoMode || this._deadLock()) return false;
+    if (this.activeDoorBuilding || !this._handsFree()) return false;
     if (this.roomSeat) this.standUp();
     this._nearRoomSpot = null;
     if (this.fishingState.phase !== 'idle') this.cancelFishing({ silent: true });
-    if (this.inCar || this.ridingCar || this.ridingPeerId) this.toggleVehicle();
+    this.getOff();
     const ride = (rideId ? SCENIC_RIDES.find((r) => r.id === rideId) : null)
       || findNearestScenicRide(this.player.x, this.player.z, this.player.y || 0);
     if (!ride) return false;
@@ -2172,13 +2171,13 @@ onePass(THREE.Material); // V_94
     return this.activeDoorBuilding && this.exteriorReturnPos ? this.exteriorReturnPos : this.player;
   }
 
-  /** V_48: what the GPS routes to: the pin, else the active task, else the nearest open prize. */
   /** The ring the game itself sets: a bowl to deliver (V_91), else the guide's (V_78). */
   get _ringPlace() { return this.party?.on ? null : this.kitchen?.ring || this.festival?.ring || this.neighbours?.ring || this.stories?.ring || (this.rescue?.shift ? null : this.guide.place); }
 
   /** Where a job at the wheel leads: a rescue shift (V_97), else the next bus stop (V_80). */
   _jobGoal() { return this.rescue.goal() || this.bus.goal(); }
 
+  /** V_48: what the GPS routes to: the pin, else the active task, else the nearest open prize. */
   _navGoal(ref) {
     const ring = this.party.nextGate() || this.roads.nextGate() || this.challenges.nextGate();
     if (ring) return { kind: 'trial', x: ring.x, z: ring.z };
@@ -2465,6 +2464,11 @@ onePass(THREE.Material); // V_94
     this.getOff();
     if (this.activeDoorBuilding) this._resetInteriorImmediate();
     this._endTransientActions();
+  }
+
+  /** V_121: nothing is open that holds the player: a stove, a song, a talk, the stall, a party game, photo mode, a knock-out. */
+  _handsFree() {
+    return !(this.kitchen.open || this.karaoke.open || this.stories.open || this.range.on || this.party.on || this.photoMode || this._deadLock());
   }
 
   /** V_120: off whatever carries you (a scenic ride, a car, an animal). Before every trip to a place where you stand or sit. */
@@ -3645,6 +3649,7 @@ onePass(THREE.Material); // V_94
     near.heliChase = false;
     if (near.npcDriver) this._ejectNpcDriver(near);
     this.player.swimming = false;
+    this.player.parachute = false; // V_121: a race can start in the air
     this.inCar = near;
     this.lastDrivenCar = near;
     this.garage.drove(near); // V_90
@@ -3809,6 +3814,7 @@ onePass(THREE.Material); // V_94
     car.seatsState = res.seatsState;
 
     this.stuntState = createStuntState();
+    this.player.swimming = this.player.parachute = false;
     this.ridingCar = car;
     this.ridingSeatIndex = res.seatIndex;
     this.ridingPeerId = car.remoteDriverId || null;
@@ -3966,6 +3972,7 @@ onePass(THREE.Material); // V_94
   /** V_70: start or end a taxi shift: one fare after another until the player stops. */
   setTaxiShift(on) {
     if (Boolean(on) === this.taxiShift) return this.taxiShift;
+    if (on && this.party.on) { this.cb.onToast?.('🎮 Đang chơi dở, xong rồi hẵng vào ca nhé!'); return false; }
     this.taxiShift = Boolean(on);
     if (this.taxiShift) {
       this.kitchen.stopDrops(); // V_91: one job in the car at a time
@@ -5834,9 +5841,10 @@ onePass(THREE.Material); // V_94
     }
   }
 
-  /** The players the host's world reacts to: me and every friend (V_58). */
   _policeChaseAim(car, chaseT, dt) { return this.policeCars.aim(car, chaseT, dt); }
   _dropNpcDriver(...a) { return this.policeCars.dropDriver(...a); }
+
+  /** The players the host's world reacts to: me and every friend (V_58). */
   _worldPlayers() {
     const me = this.inCar || this.player;
     const list = [{
@@ -6074,7 +6082,6 @@ onePass(THREE.Material); // V_94
     return true;
   }
 
-  /** V_47 (from _step) 9. Co-Op Network Tick (multi-seat, interiors, accessories, driven vehicle state + Nitro/Drift flags!) */
   /** V_56: connected as a guest (the host runs the shared world). */
   _isGuest() { return Boolean(this.mp?.connected && !this.mp.isHost); }
 
@@ -6130,6 +6137,7 @@ onePass(THREE.Material); // V_94
     this.cb.onToast?.('🚗 Bạn chơi đã lái xe này trước rồi.');
   }
 
+  /** V_47 (from _step) 9. Co-Op Network Tick (multi-seat, interiors, accessories, driven vehicle state + Nitro/Drift flags!) */
   _stepNetwork(dt) {
     if (!this.mp?.connected) return; // V_62: solo play builds no state packet (mp.tick drops it anyway)
     const activeVeh = this.inCar || this.ridingCar;
@@ -6172,7 +6180,6 @@ onePass(THREE.Material); // V_94
     });
   }
 
-  /** V_47 (from _step) 10. Mèowami Camera Follow (Normal / Wide / Scenic / First-Person / Lookback / Scenic Ride / Photo Orbit) + Outside Vista + Weather! */
   /**
    * V_62: hide café canopies that stand between the camera and the player (the camera only
    * slides in front of buildings). Restores every canopy that no longer blocks.
@@ -6205,6 +6212,7 @@ onePass(THREE.Material); // V_94
     }
   }
 
+  /** V_47 (from _step) 10. Mèowami Camera Follow (Normal / Wide / Scenic / First-Person / Lookback / Scenic Ride / Photo Orbit) + Outside Vista + Weather! */
   _stepCamera(dt) {
     this._syncScopeView();
     this._syncLocalPlayerVisibility();

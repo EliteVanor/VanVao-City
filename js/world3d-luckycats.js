@@ -1,13 +1,13 @@
 // Mèo Thần Tài scene: 16 golden waving lucky cats that bob, spin and sparkle until collected.
 // Progress (found ids) is saved in localStorage. Rules and placement: world3d-luckycat-logic.js.
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonMat, addInkOutline } from './world3d-art.js?v=120';
+import { crayonMat, addInkOutline } from './world3d-art.js?v=121';
 import {
   LUCKY_CAT_RULES, planLuckyCats, findLuckyCatPickup, nearestLuckyCat,
   radarChimeInterval, luckyCatReward, sanitizeFoundCats,
-} from './world3d-luckycat-logic.js?v=120';
-import { loadJSON, saveJSON } from './storage.js?v=120';
-import { batchStaticMeshes } from './world3d-batch.js?v=120';
+} from './world3d-luckycat-logic.js?v=121';
+import { loadJSON, saveJSON } from './storage.js?v=121';
+import { batchStaticMeshes } from './world3d-batch.js?v=121';
 
 const GOLD = '#ffcf33';
 

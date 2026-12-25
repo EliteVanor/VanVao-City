@@ -2,8 +2,8 @@
 // This is the shared shape for every star in the city: { id, kind, x, z, goals: [1★, 2★, 3★] }.
 // V_77 fills it with courses: rings in the sky and buoys on the water. V_82 adds the road: speed traps, long
 // jumps, drift zones and laps. A new kind adds a row to KINDS and its challenges to CHALLENGES.
-import { RANGE, STALL } from './world3d-range-logic.js?v=120';
-import { TRIAL_COURSES, formatLap } from './world3d-trial-logic.js?v=120';
+import { RANGE, STALL } from './world3d-range-logic.js?v=121';
+import { TRIAL_COURSES, formatLap } from './world3d-trial-logic.js?v=121';
 
 /** How a result is read. `low`: a smaller number is better (a time). `pay`: a try of a few seconds pays half. */
 export const KINDS = Object.assign(Object.create(null), {
