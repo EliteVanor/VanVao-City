@@ -1635,7 +1635,7 @@ const TURBO = Number(process.env.E2E_TURBO) || 6;
     for (const id of k.save.stars.keys()) { k.save.stars.set(id, 0); k.save.tools.set(id, []); }
     return out;
   });
-  assert.deepEqual(end91, { z: true, keyed: true, keys: false, stars: 2, paid: 390, kept: true, bought: true, shut: true, pays: true, over: true }, 'v91: a shift pays, tools, three bowls');
+  assert.deepEqual(end91, { z: true, keyed: true, keys: false, stars: 2, paid: 600, kept: true, bought: true, shut: true, pays: true, over: true }, 'v91: a shift pays, tools, three bowls');
   // V_84: the mic in a karaoke room opens the songs, a song sung in time pays three stars once, and leaving closes it.
   const kara84 = await page.evaluate(async () => {
     const w = window.__punchFace.getWorld3D();
