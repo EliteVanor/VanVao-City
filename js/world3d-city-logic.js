@@ -571,3 +571,11 @@ export function nearestLaneEntry(lanes, x, z) {
 export function detailItemMoved(item, x, z, tolerance = 0.5) {
   return Math.hypot(x - item.mx, z - item.mz) > tolerance;
 }
+
+/** The crossings with traffic lights. */
+export const INTERSECTIONS = [
+  [0, 0], [112, 0], [-112, 0], [0, -112], [0, 112],
+  [112, -112], [112, 112], [-112, -112], [168, 0], [-224, 0],
+  [168, -112], [168, 112], [0, 224], [112, 224],
+  [0, 336], [112, 336], [-112, 336], [0, 448], [112, 448],
+];

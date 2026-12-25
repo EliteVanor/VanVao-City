@@ -103,7 +103,7 @@ test('shadows: each kind of mesh keeps one depth material, so three never swaps 
 
 test('the traffic loop asks for the short step', () => {
   const src = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
-  const loop = src.slice(src.indexOf('  _stepTraffic(dt, ewLight, nsLight) {'), src.indexOf('  _separatePolice() {'));
+  const loop = src.slice(src.indexOf('  _stepTraffic(dt, ewLight, nsLight) {'), src.indexOf('\n  }\n', src.indexOf('  _stepTraffic(dt, ewLight, nsLight) {')));
   assert.ok(loop.includes('moveVehicle(car, COAST, dt)') && !loop.includes('stepVehicle('));
 });
 
@@ -121,6 +121,7 @@ test('what the city batch draws keeps its shape when the leftovers are compacted
 
 test('the burnt car has its paint warmed at start', () => {
   const src = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
-  const list = src.slice(src.indexOf('const WARM_STAND_INS = ['), src.indexOf('function disposeTransientGroup'));
+  const from = src.indexOf('const WARM_STAND_INS = [');
+  const list = src.slice(from, src.indexOf('\n];', from));
   assert.ok(list.includes('CHAR_MAT'));
 });

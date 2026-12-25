@@ -737,3 +737,20 @@ export function frozenAudit(roots, THREE) {
   }
   return bad;
 }
+
+/** Free what a thing put on the chip when it leaves for good. Shared shapes and materials stay. */
+export function disposeTransientGroup(obj) {
+  if (!obj) return;
+  obj.traverse((child) => {
+    if (child.isInstancedMesh) child.dispose(); // V_96: the places and colours of a burst's bits
+    if (child.geometry && !child.geometry.userData?.shared) {
+      child.geometry.dispose();
+    }
+    const mats = Array.isArray(child.material) ? child.material : child.material ? [child.material] : [];
+    for (const m of mats) {
+      if (!m || m.userData?.shared) continue;
+      if (m.map && !m.map.userData?.shared) m.map.dispose();
+      m.dispose();
+    }
+  });
+}

@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { worldSource } from './world-source.mjs';
 import {
   createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, lookOwner, isLookFinger, lookFingerCount,
   classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_RULES, TOUCH_PLAY_SURFACE,
@@ -194,7 +195,7 @@ test('V_40 e2e waits: UI waits get at most 20 s, anything longer is game progres
 
 test('V_40 every mesh the world builds mid-play has a hidden warm copy (no shader links on first sight)', () => {
   // e2e caught confetti (from a task finished during the map sweep) linking a new program mid-play.
-  const src = read('js/world3d.js');
+  const src = worldSource();
   const byMethod = {};
   let method = '(top)';
   for (const line of src.split('\n')) {
@@ -203,8 +204,9 @@ test('V_40 every mesh the world builds mid-play has a hidden warm copy (no shade
     for (const b of line.matchAll(/(build\w+3D)\(/g)) (byMethod[method] ||= new Set()).add(b[1]);
   }
   // Methods that build the world before prepare() warms the shaders (rooms build behind the door fade).
-  const SETUP = ['_initScene', '_buildSky', '_buildCity', '_buildTraffic', '_attachNpcDrivers', '_buildNpcs', 'setup', '_rebuildPlayerMesh', '_buildRoom'];
+  const SETUP = ['_initScene', '_buildSky', '_buildTraffic', '_attachNpcDrivers', '_buildNpcs', 'setup', '_rebuildPlayerMesh', '_buildRoom'];
   const atSetup = new Set(SETUP.flatMap((m) => [...(byMethod[m] || [])]));
+  for (const b of read('js/world3d-city-build.js').matchAll(/(build\w+3D)\(/g)) atSetup.add(b[1]); // V_121: was _buildCity
   const warmed = byMethod['(top)'] || new Set(); // WARM_STAND_INS sits at module level
   const missing = [];
   for (const [m, builders] of Object.entries(byMethod)) {

@@ -81,7 +81,7 @@ const play = async () => {
   step(900); shot('toys are over');
 
   put(56, 196); step(20);
-  for (let i = 0; i < 4; i++) { Object.assign(w.soccerState, { x: 56 + i, z: 180 + i * 5, vx: 3, vz: i % 2 ? 26 : -26 }); step(80); shot(`football ${i}`, i === 1); }
+  for (let i = 0; i < 4; i++) { Object.assign(w.soccerState, { x: i % 2 ? 70 : 42, z: 180 + (i > 1 ? 6 : 0), vx: i % 2 ? 20 : -20, vz: 1, celebrateTimer: 0 }); step(80); shot(`football ${i}`, i === 1); }
   w.keys.add('w'); step(150); w.keys.clear(); shot('kicked');
 
   for (const [x, z] of [[0, 14], [-220, 215], [230, 0], [140, 460], [-196, -240]]) { put(x, z); w.setPin({ x: x + 60, z: z - 90 }); step(12); shot(`map ${x},${z}`, x === 140); }
@@ -109,8 +109,15 @@ const play = async () => {
   const friend = (id, more) => H.onRemoteState(id, { id, name: id, skin: id === 'b' ? 'meo' : 'bale', accessory: 'crown', x: 3, y: 0, z: 9, yaw: 1, moving: true, ...more });
   friend('a', {}); friend('b', { x: -3, stars: 3 }); friend('c', { y: 30, parachute: true }); step(20); shot('friends', true);
   friend('a', { x: 9, z: 2, swimming: true }); friend('b', { inCarId: car.id, seatIndex: 1 }); friend('c', { y: 0, z: 14 }); H.onEmote('a', '👋 Hi'); step(60); shot('friends move', true);
+  const taxi = w.cars.find((c) => c.ai && !c.police && c.npcDriver && c !== car);
+  friend('a', { inCarId: taxi.id, seatIndex: 0, carX: 20, carY: 0, carZ: 0, carYaw: 1, carSpeed: 9, carColor: '#ff0000', name: 'Mới', accessory: 'none' }); step(30); shot('a friend drives');
+  friend('a', { x: 22, z: 2, name: 'Mới' }); step(30); shot('and gets out');
+  Object.assign(w.mp, { connected: true, isHost: true }); { const tick = w.mp.tick; w.mp.tick = () => {}; // the host runs the ball for a friend at the pitch
+    for (let i = 0; i < 3; i++) { Object.assign(w.soccerState, { x: 56, z: 178, vx: 0, vz: 0, celebrateTimer: 0 }); friend('a', { x: 54 + i, z: 180 - i }); step(20); }
+    Object.assign(w.soccerState, { x: 70, z: 180, vx: 20, vz: 0 }); step(60); shot('a goal of a friend'); w.mp.tick = tick; }
+  Object.assign(w.mp, { connected: false, isHost: false });
   friend('b', { x: 9, interiorId: 'cafe-1' }); H.onEmote('b', 'x'); H.onConfetti({ x: 1, y: 1, z: 9 }); step(200); shot('friends, one indoors');
-  H.onPeerLeft('b'); H.onPeerLeft('c'); step(10); shot('two left');
+  friend('c', { inCarId: taxi.id, seatIndex: 0, carX: 30, carZ: 0 }); step(5); H.onPeerLeft('b'); H.onPeerLeft('c'); step(10); shot('two left');
 
   Object.assign(w.mp, { connected: true, isHost: false }); // a guest: the host's ball, event and weather
   const tick = w.mp.tick; w.mp.tick = () => {};
@@ -123,6 +130,7 @@ const play = async () => {
   put(0, 14); w.enterDoorBuilding('pink-house'); await wait(500); window.__seed(5); step(30); shot('a room', true);
   for (const id of ['balloon', 'boombox', 'confetti']) { w.selectToy(id); w.toyState = { ...w.toyState, cooldowns: {} }; w.useActiveToy(); step(40); }
   shot('toys in a room', true);
+  friend('d', { x: w.player.x + 1, z: w.player.z, y: w.player.y + 0.5, moving: false, interiorId: w._roomId(), pose: 'sit', roomPose: 'sit', sit: true }); step(20); shot('a friend in the room', true); H.onPeerLeft('d');
   w.exitDoorBuilding(); await wait(500); window.__seed(5); step(300); shot('outside again', true);
   return out;
 };

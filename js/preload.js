@@ -54,6 +54,8 @@ export const WORLD_MODULES = [
   'world3d-pass-logic.js',
   'world3d-photo-logic.js',
   'world3d-photo.js',
+  // V_121: out of world3d.js
+  'world3d-toys.js', 'world3d-football.js', 'world3d-map.js', 'world3d-police.js', 'world3d-friend-figures.js', 'world3d-street-events.js', 'world3d-city-build.js', 'world3d-body-pose.js',
   'world3d-clip.js',
   'photo-frames.js',
   'world3d-crayon-array.js',
