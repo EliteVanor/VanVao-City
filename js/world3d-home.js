@@ -1,21 +1,21 @@
 // V_116: the player's homes at work: the room behind the door, moving furniture about, visits in co-op, the cat that moved
 // in. Rules: world3d-home-logic.js. The page side: home-ui.js.
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=119';
-import { getBlob, loadJSON, saveJSON } from './storage.js?v=119';
-import { BUILDINGS, spendCash } from './world3d-logic.js?v=119';
-import { ALBUM, albumPrintKey } from './world3d-album-logic.js?v=119';
-import { getCollectionSummary } from './world3d-activities-logic.js?v=119';
-import { starTotal } from './world3d-challenge-logic.js?v=119';
-import { ENDINGS, hasEnding } from './world3d-story-logic.js?v=119';
-import { buildPetCompanion3D } from './world3d-activities.js?v=119';
-import { exitPose } from './world3d-city-logic.js?v=119';
-import { doorLocked } from './world3d-police-logic.js?v=119';
-import { ROOM } from './world3d-interior-logic.js?v=119';
+import * as audio from './audio.js?v=120';
+import { getBlob, loadJSON, saveJSON } from './storage.js?v=120';
+import { BUILDINGS, spendCash } from './world3d-logic.js?v=120';
+import { ALBUM, albumPrintKey } from './world3d-album-logic.js?v=120';
+import { getCollectionSummary } from './world3d-activities-logic.js?v=120';
+import { starTotal } from './world3d-challenge-logic.js?v=120';
+import { ENDINGS, hasEnding } from './world3d-story-logic.js?v=120';
+import { buildPetCompanion3D } from './world3d-activities.js?v=120';
+import { exitPose } from './world3d-city-logic.js?v=120';
+import { doorLocked } from './world3d-police-logic.js?v=120';
+import { ROOM } from './world3d-interior-logic.js?v=120';
 import {
   HOME, HOMES, PIECES, STYLES, cellAt, cleanHomeBook, homeById, homeDo, homeLayout, homeOwner, homeSpotHud, homeSpots, homeTag, newHomeCat,
   packHomeBook, packHomeMsg, pieceById, stepHomeCat,
-} from './world3d-home-logic.js?v=119';
+} from './world3d-home-logic.js?v=120';
 
 const KEY = 'w3d-home';
 const SEND_GAP_S = 2.2; // a friend's rate limit lets one through every 2 s
