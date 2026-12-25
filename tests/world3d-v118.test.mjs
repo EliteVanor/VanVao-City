@@ -1,9 +1,9 @@
 // V_118: the sidewalk tables: the rules of ô ăn quan and caro, the computer players, saves, undo and two friends at one table.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TOTAL, YOUNG, newOaq, oaqMove, oaqMoves, oaqPlay, oaqWinner, onBoard } from '../js/world3d-oanquan-logic.js?v=121';
-import { CARO_LOOK, SIDE, caroPlay, caroThink, caroWinner, newCaro } from '../js/world3d-caro-logic.js?v=121';
-import { GAMES, LEVELS, TABLE, TableHost, cleanTableMsg, cleanTables, newSolo, packTables, replay, seatOf, tablePay, undoSolo } from '../js/world3d-tables-logic.js?v=121';
+import { TOTAL, YOUNG, newOaq, oaqMove, oaqMoves, oaqPlay, oaqWinner, onBoard } from '../js/world3d-oanquan-logic.js?v=122';
+import { CARO_LOOK, SIDE, caroPlay, caroThink, caroWinner, newCaro } from '../js/world3d-caro-logic.js?v=122';
+import { GAMES, LEVELS, TABLE, TableHost, cleanTableMsg, cleanTables, newSolo, packTables, replay, seatOf, tablePay, undoSolo } from '../js/world3d-tables-logic.js?v=122';
 
 /** The same luck every run. */
 const dice = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -177,7 +177,7 @@ test('V_118: words that are not in order are dropped', () => {
 test('V_118: what a game pays: more for a harder one, nothing for one given away', () => {
   assert.equal(tablePay({ won: true, level: 0, plies: 3 }), 0);
   const [a, b, c] = LEVELS.map((_, level) => tablePay({ won: true, level, plies: 30 }));
-  assert.ok(a < b && b < c && c <= 100);
+  assert.ok(a < b && b < c && c <= 200);
   assert.equal(tablePay({ won: null, level: 2, plies: 30 }), TABLE.playedCash);
   assert.ok(tablePay({ won: false, plies: 30 }) > 0);
 });

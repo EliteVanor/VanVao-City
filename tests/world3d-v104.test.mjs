@@ -1,16 +1,16 @@
 // V_104: the stories: every path of every story from an empty save, saves, and the places the endings leave.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as T from '../js/world3d-story-logic.js?v=121';
-import { STORY_PROPS } from '../js/world3d-story-props.js?v=121';
-import * as N from '../js/world3d-neighbours-logic.js?v=121';
-import * as L from '../js/world3d-logic.js?v=121';
-import { albumEntry } from '../js/world3d-album-logic.js?v=121';
-import { doorPoint } from '../js/world3d-city-logic.js?v=121';
-import { nearestRoadPoint } from '../js/world3d-gps-logic.js?v=121';
-import { PLACES, menuOf } from '../js/world3d-kitchen-logic.js?v=121';
-import { SONGS } from '../js/world3d-karaoke-logic.js?v=121';
-import { GOALS } from '../js/world3d-progress-logic.js?v=121';
+import * as T from '../js/world3d-story-logic.js?v=122';
+import { STORY_PROPS } from '../js/world3d-story-props.js?v=122';
+import * as N from '../js/world3d-neighbours-logic.js?v=122';
+import * as L from '../js/world3d-logic.js?v=122';
+import { albumEntry } from '../js/world3d-album-logic.js?v=122';
+import { doorPoint } from '../js/world3d-city-logic.js?v=122';
+import { nearestRoadPoint } from '../js/world3d-gps-logic.js?v=122';
+import { PLACES, menuOf } from '../js/world3d-kitchen-logic.js?v=122';
+import { SONGS } from '../js/world3d-karaoke-logic.js?v=122';
+import { GOALS } from '../js/world3d-progress-logic.js?v=122';
 
 const { STORIES, STORY, ENDINGS } = T;
 const whatOf = (step) => (step.do === 'photo' ? ['landmark', step.place] : step.do === 'cook' ? step.place : null);

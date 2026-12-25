@@ -88,7 +88,7 @@ export const SHIFT = {
   sweepS: 1.1, zone: 0.24, zoneLadle: 0.4, middle: 0.62, // the pour: how fast the mark runs, how wide the green is, and where
   points: { dish: 10, fast: 5, pour: 4, streak: 1, streakMax: 4, wrong: 3, least: 4 },
   stars: [70, 250, 460],
-  cash: 0.5, starCash: 120,
+  cash: 1.2, mostCash: 1800, starCash: 120, // V_122: a shift pays like a taxi ride (tools/income.mjs)
 };
 
 const MAX_POINTS = 4000; // a script that never misses gets about 1900
@@ -205,7 +205,7 @@ export function settleShift(points, best = 0, placeId = null) {
   const p = Number.isFinite(points) ? Math.max(0, Math.min(MAX_POINTS, points)) : 0;
   const stars = shiftStars(p, placeId);
   const gained = Math.max(0, stars - best);
-  return { stars, gained, cash: Math.round(p * SHIFT.cash) + gained * SHIFT.starCash };
+  return { stars, gained, cash: Math.min(SHIFT.mostCash, Math.round(p * SHIFT.cash)) + gained * SHIFT.starCash };
 }
 
 // ---------- the save ----------

@@ -1,13 +1,13 @@
 // V_121 (out of world3d.js): the small map and the big one. `_base` draws the streets once and keeps the picture,
 // `draw` adds what moves. Distances and shapes: world3d-gps-logic.js.
-import * as audio from './audio.js?v=121';
-import { STOPS as BUS_STOPS_AT } from './world3d-bus-logic.js?v=121';
-import { CHALLENGES, starsFor } from './world3d-challenge-logic.js?v=121';
-import { roadSegments } from './world3d-city-logic.js?v=121';
-import { MAP_FRAME, NAV_COLORS, RADAR, clampBlip, mapToWorld, mapView, pinTap } from './world3d-gps-logic.js?v=121';
-import { BUILDINGS, DISTRICTS, WORLD, goalBearingDeg, isPrizeUnlocked, pickGoal } from './world3d-logic.js?v=121';
-import { REGION_BEACONS, getRegionTheme } from './world3d-regions-logic.js?v=121';
-import { VIETNAM_KARSTS } from './world3d-vietnam-logic.js?v=121';
+import * as audio from './audio.js?v=122';
+import { STOPS as BUS_STOPS_AT } from './world3d-bus-logic.js?v=122';
+import { CHALLENGES, starsFor } from './world3d-challenge-logic.js?v=122';
+import { roadSegments } from './world3d-city-logic.js?v=122';
+import { MAP_FRAME, NAV_COLORS, RADAR, clampBlip, mapToWorld, mapView, pinTap } from './world3d-gps-logic.js?v=122';
+import { BUILDINGS, DISTRICTS, WORLD, goalBearingDeg, isPrizeUnlocked, pickGoal } from './world3d-logic.js?v=122';
+import { REGION_BEACONS, getRegionTheme } from './world3d-regions-logic.js?v=122';
+import { VIETNAM_KARSTS } from './world3d-vietnam-logic.js?v=122';
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 

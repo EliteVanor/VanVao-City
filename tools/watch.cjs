@@ -58,7 +58,9 @@ const PLACES = [[0, 14], [56, -112], [56, 44], [-146, 420], [230, 400], [180, 0]
           if (wall > 1) tell('car in a wall', c.id, c, wall, c.kind);
           for (const o of cars) {
             if (o.id <= c.id || Math.abs(o.x - c.x) > 2 || Math.abs(o.z - c.z) > 2) continue;
-            const two = lasts(`t${c.id}|${o.id}`, Math.hypot(o.x - c.x, o.z - c.z) < 1.7, d);
+            const fx = Math.sin(c.yaw); const fz = Math.cos(c.yaw); const dx = o.x - c.x; const dz = o.z - c.z;
+            const wide = (q) => (q.kind === 'bike' ? 0.4 : 1); // side by side at a red light is fine, one inside the other is not
+            const two = lasts(`t${c.id}|${o.id}`, Math.abs(dx * fx + dz * fz) < 1.7 && Math.abs(dx * fz - dz * fx) < wide(c) + wide(o), d);
             if (two > 1) tell('two cars in one place', `${c.id}+${o.id}`, c, two, `${c.kind} ${o.kind}`);
           }
         }

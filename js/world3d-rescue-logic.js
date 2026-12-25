@@ -13,7 +13,7 @@ export const RESCUE = {
   dutyS: 12,                // a police car just taken: the siren in this time means "on duty", and the theft is forgiven
   leaveS: 15,               // out of the car this long and the shift is over
   sirenS: 8, clearM: 42, clearSideM: 7, pullM: 2.4,
-  pay: [0, 60, 100, 150], shiftBonus: 200, bestBonus: 300,
+  pay: [0, 100, 170, 250], shiftBonus: 200, bestBonus: 300,
 };
 
 export const KINDS = new Map([

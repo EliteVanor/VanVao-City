@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from '../vendor/three.module.min.js';
-import { CityBatch } from '../js/world3d-city-batch.js?v=121';
-import { runNow } from '../js/world3d-slices.js?v=121';
-import { mergePieces } from '../js/world3d-kit.js?v=121';
+import { CityBatch } from '../js/world3d-city-batch.js?v=122';
+import { runNow } from '../js/world3d-slices.js?v=122';
+import { mergePieces } from '../js/world3d-kit.js?v=122';
 
 test('V_88 house details: the quick way gives the same corners, directions and colours', () => {
   const pieces = [['b', 1, 2, 3, 2, 1, 0.5, '#ff8040', 0.7], ['cx', -4, 1, 0, 3, 0.4, 0.4, '#20c0ff', 0], ['co', 0, 5, 2, 1, 1, 0.2, '#fff', Math.PI / 2]];

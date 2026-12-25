@@ -4,7 +4,7 @@
 // a job the game already has. `steps[0]` is how the neighbour asks. The last talk ends the story one of two ways,
 // and each ending leaves something in the city for good (`ENDINGS`).
 
-import { neighbourById } from './world3d-neighbours-logic.js?v=121';
+import { neighbourById } from './world3d-neighbours-logic.js?v=122';
 
 export const STORY = {
   maxLines: 3, // before the player does something

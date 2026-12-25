@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { COMFORT, cleanSettings, shakeMul, autoGas, wantsAwake, BUZZ } from '../js/settings-logic.js?v=121';
-import { stick, readPad, pickPad, padInput, nextFocus } from '../js/gamepad-logic.js?v=121';
-import { GUIDE_STEPS, GUIDE, guideWanted, createGuide, stepGuide, guidePlaces } from '../js/world3d-guide-logic.js?v=121';
-import { inStickArea } from '../js/world3d-touch-logic.js?v=121';
+import { COMFORT, cleanSettings, shakeMul, autoGas, wantsAwake, BUZZ } from '../js/settings-logic.js?v=122';
+import { stick, readPad, pickPad, padInput, nextFocus } from '../js/gamepad-logic.js?v=122';
+import { GUIDE_STEPS, GUIDE, guideWanted, createGuide, stepGuide, guidePlaces } from '../js/world3d-guide-logic.js?v=122';
+import { inStickArea } from '../js/world3d-touch-logic.js?v=122';
 
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 

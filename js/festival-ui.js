@@ -1,6 +1,6 @@
 // V_96: the festival's block in the phone's task tab. State and rules live in world.festival (js/world3d-festival.js) and
 // world.tet (js/world3d-tet.js, V_112).
-import * as audio from './audio.js?v=121';
+import * as audio from './audio.js?v=122';
 
 export function createFestivalUi({ $, getWorld, closePhone }) {
   const panel = $('festival-panel');

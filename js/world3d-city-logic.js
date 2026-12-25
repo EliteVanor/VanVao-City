@@ -1,4 +1,4 @@
-import { rewardOpensCinema } from './game-logic.js?v=121';
+import { rewardOpensCinema } from './game-logic.js?v=122';
 // Mèowami city layout rules (V_16): which way each building faces, where its door is,
 // its collision walls, civic stations and NPC jobs. Pure data and math: no DOM, no THREE.
 //
@@ -473,6 +473,20 @@ export function trafficLane(loopName, kind = 'car') {
     LANE_CACHE[side].set(loopName, lane);
   }
   return lane;
+}
+
+/** How far ahead on its own lane line a driver aims (m). */
+export const LANE_LOOK = 14;
+/**
+ * V_122: where to steer on the way from corner `a` to corner `b`: a point on the lane line a little ahead, written into
+ * `out`. Aiming at the far corner itself left a car 1.5 m off its line for a whole street, against the scooters beside it.
+ */
+export function laneAim(out, x, z, a, b, look = LANE_LOOK) {
+  const lx = b[0] - a[0]; const lz = b[1] - a[1];
+  const len = Math.hypot(lx, lz) || 1;
+  const at = Math.min(len, Math.max(0, ((x - a[0]) * lx + (z - a[1]) * lz) / len) + look);
+  out.x = a[0] + (lx / len) * at; out.z = a[1] + (lz / len) * at;
+  return out;
 }
 
 /** V_92 (out of _stepTraffic): the vehicle this one must brake for, in its lane within 9.5 m, or null. Runs for every pair of cars, so it leaves early and makes nothing. */

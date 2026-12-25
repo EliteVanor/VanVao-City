@@ -1,12 +1,12 @@
 // V_72: runs the city book (rules: world3d-progress-logic.js). Systems call `world.note(stat, value)`;
 // notes wait in a buffer and reach the book twice a second, so a busy frame costs one Map write.
 // The book is personal: in co-op nothing of it is sent, each screen counts what its own player does.
-import { saveJSON, loadJSON } from './storage.js?v=121';
-import { earnCash } from './world3d-logic.js?v=121';
-import * as audio from './audio.js?v=121';
-import { STATS, PROGRESS, cleanProgress, noteStat, wonText, travelStat, wearTitle } from './world3d-progress-logic.js?v=121';
+import { saveJSON, loadJSON } from './storage.js?v=122';
+import { earnCash } from './world3d-logic.js?v=122';
+import * as audio from './audio.js?v=122';
+import { STATS, PROGRESS, cleanProgress, noteStat, wonText, travelStat, wearTitle } from './world3d-progress-logic.js?v=122';
 
-import { POOL, WEEK, cleanWeek, noteWeek, weekNumber } from './world3d-week-logic.js?v=121';
+import { POOL, WEEK, cleanWeek, noteWeek, weekNumber } from './world3d-week-logic.js?v=122';
 
 const KEY = 'w3d-progress';
 const WEEK_KEY = 'w3d-week';
