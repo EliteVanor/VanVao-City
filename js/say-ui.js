@@ -1,5 +1,5 @@
 // V_116: the ring of quick phrases (T, 💬, up on a pad). Phrases: say-logic.js.
-import { SAY, sayText } from './say-logic.js?v=122';
+import { SAY, sayText } from './say-logic.js?v=124';
 
 export function createSayUi({ $, getWorld, toast }) {
   const box = document.createElement('dialog');

@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { laneAim, LANE_LOOK } from '../js/world3d-city-logic.js?v=122';
-import { BADGE, badgeShrink } from '../js/world3d-talk-logic.js?v=122';
+import { laneAim, LANE_LOOK } from '../js/world3d-city-logic.js?v=124';
+import { BADGE, badgeShrink } from '../js/world3d-talk-logic.js?v=124';
 
 test('a bubble in front of the camera never fills the view, one down the street keeps its size', () => {
   const p5 = 1 / Math.tan((60 * Math.PI) / 360);

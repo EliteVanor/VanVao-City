@@ -1,6 +1,6 @@
 // V_107: the camera studio's buttons (photo mode in the 3D city), the picture card, the clip card and the REC chip.
 // What they do lives in world.photo (js/world3d-photo.js), so this page file loads nothing of the world.
-import * as audio from './audio.js?v=122';
+import * as audio from './audio.js?v=124';
 
 const SAFE = /^data:image\/(?:png|jpeg|webp);base64,/i;
 const el = (tag, cls, text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
@@ -10,7 +10,8 @@ export function createPhotoUi({ $, getWorld, toast, onPost, onAlbum, beforeOpen,
   let filter = 'none';
   let panel = 'pose';
   let shot = null; // { file: Promise<File|null>, name }
-  let clip = null; // { file, url }
+  let clip = null; // { file, url, sound }
+  let hushed = false; // the music rests while a clip plays with sound
   const ui = $('w3d-photo-ui');
   const studio = () => getWorld()?.photo;
   const press = (b, on) => { b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); };
@@ -195,6 +196,7 @@ export function createPhotoUi({ $, getWorld, toast, onPost, onAlbum, beforeOpen,
   function showClip() {
     $('w3d-clip-chip').hidden = true;
     $('w3d-clip-card').hidden = false;
+    $('w3d-clip-video').muted = !clip?.sound || !audio.isSoundEnabled();
     $('w3d-clip-video').play().catch(() => {});
   }
 
@@ -227,11 +229,12 @@ export function createPhotoUi({ $, getWorld, toast, onPost, onAlbum, beforeOpen,
       press($('w3d-photo-clip'), Boolean(state));
       if (!done) return;
       const file = new File([done.blob], done.name, { type: done.blob.type });
-      clip = { file, url: URL.createObjectURL(done.blob) };
+      clip = { file, url: URL.createObjectURL(done.blob), sound: done.sound };
       const v = $('w3d-clip-video');
       v.classList.toggle('tall', done.tall);
+      v.loop = !done.sound; // V_124: with sound it plays once
       v.src = clip.url;
-      $('w3d-clip-meta').textContent = `${done.seconds} giây • ${(done.blob.size / 1e6).toFixed(1)} MB • ${done.name.split('.').pop()}, không có tiếng`;
+      $('w3d-clip-meta').textContent = `${done.seconds} giây • ${(done.blob.size / 1e6).toFixed(1)} MB • ${done.name.split('.').pop()}, ${done.sound ? 'có' : 'không có'} tiếng`;
       $('w3d-clip-share').hidden = !canShare(file);
       audio.play('taskDone');
       if (open) showClip(); else offerClip();
@@ -284,6 +287,9 @@ export function createPhotoUi({ $, getWorld, toast, onPost, onAlbum, beforeOpen,
   $('w3d-polaroid-share').addEventListener('click', () => share(shot?.file));
   $('w3d-polaroid-feed').addEventListener('click', () => { exit(); openFeed(); });
   $('w3d-clip-close').addEventListener('click', closeClip);
+  const hush = (on) => { if (on !== hushed) { hushed = on; audio.setBgmDucked(on); } };
+  $('w3d-clip-video').addEventListener('play', (e) => hush(!e.target.muted));
+  for (const type of ['pause', 'emptied']) $('w3d-clip-video').addEventListener(type, () => hush(false));
   $('w3d-clip-save').addEventListener('click', () => save(clip?.file));
   $('w3d-clip-share').addEventListener('click', () => share(clip?.file));
   addEventListener('resize', () => requestAnimationFrame(place));

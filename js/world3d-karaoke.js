@@ -1,10 +1,10 @@
 // V_84: the karaoke panel in every karaoke room. V_99: the choir at Notre-Dame sings from it too (`show('choir', …)`). Rules: world3d-karaoke-logic.js. Sound: audio.startKaraoke.
 import {
   KARAOKE, LEVELS, SETS, accuracy, cleanKaraoke, nextOffset, passNotes, settleSong, sing, songKey, songLength, starsIn, starsMax, starsOf, startRun, wordsAt,
-} from './world3d-karaoke-logic.js?v=122';
-import { earnCash } from './world3d-logic.js?v=122';
-import { loadJSON, saveJSON } from './storage.js?v=122';
-import * as audio from './audio.js?v=122';
+} from './world3d-karaoke-logic.js?v=124';
+import { earnCash } from './world3d-logic.js?v=124';
+import { loadJSON, saveJSON } from './storage.js?v=124';
+import * as audio from './audio.js?v=124';
 
 /** What the city book counts for each set: a finished song, the stars. */
 const BOOK = { karaoke: ['songs', 'songStars'], choir: ['carols', 'carolStars'], lan: ['tetDances', 'tetStars'] };

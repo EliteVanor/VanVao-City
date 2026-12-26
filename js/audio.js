@@ -9,12 +9,13 @@ import {
   formatNowPlaying,
   createAcBgmEngine,
   createAmbientSoundscape,
-} from './bgm-ac.js?v=122';
-import { loadJSON, saveJSON } from './storage.js?v=122';
-import { BGM_STEP_SEC, RADIO_STATIONS } from './songs.js?v=122';
+} from './bgm-ac.js?v=124';
+import { loadJSON, saveJSON } from './storage.js?v=124';
+import { BGM_STEP_SEC, RADIO_STATIONS } from './songs.js?v=124';
 
 let ctx = null;
 let master = null;
+let lastNode = null; // what the speakers get
 let bgmGain = null;
 let noiseBuf = null;
 let acEngine = null;
@@ -55,6 +56,7 @@ function ac() {
     const comp = ctx.createDynamicsCompressor();
     master.connect(comp);
     comp.connect(ctx.destination);
+    lastNode = comp;
     ctx.addEventListener('statechange', syncBgm);
   }
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
@@ -63,6 +65,23 @@ function ac() {
 
 /** Call from a user gesture so mobile browsers allow audio. */
 export function unlockAudio() { ac(); syncBgm(); }
+
+/**
+ * V_124: what the player hears, as a stream for a clip of the 3D city: { stream, stop }. A second way out beside the
+ * speakers, there only while it records. null when there is nothing to hear (sound off, not started, old browser).
+ */
+export function tapSound() {
+  if (!enabled || !lastNode || ctx.state !== 'running' || !ctx.createMediaStreamDestination) return null;
+  const tap = ctx.createMediaStreamDestination();
+  lastNode.connect(tap);
+  return {
+    stream: tap.stream,
+    stop() {
+      lastNode.disconnect(tap); // only this way out: the speakers stay
+      tap.stream.getTracks().forEach((t) => t.stop());
+    },
+  };
+}
 
 function noise() {
   if (!noiseBuf) {
