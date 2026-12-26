@@ -6,7 +6,7 @@ import { worldSource } from './world-source.mjs';
 import {
   createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, lookOwner, isLookFinger, lookFingerCount,
   classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_RULES, TOUCH_PLAY_SURFACE,
-} from '../js/world3d-touch-logic.js?v=124';
+} from '../js/world3d-touch-logic.js?v=125';
 
 const ROOT = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');

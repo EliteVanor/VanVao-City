@@ -1,5 +1,5 @@
 // V_121 (out of world3d.js): body poses that you and your friends share: arms and legs from a pose table, a seat, a bed, the knees.
-import { LIE_FIT, SEAT_FIT, kneeBend, lyingRoot, seatedRootY } from './world3d-logic.js?v=124';
+import { LIE_FIT, SEAT_FIT, kneeBend, lyingRoot, seatedRootY } from './world3d-logic.js?v=125';
 
 /** Set arm and leg swing from a pose table (swimPose, chutePose) and keep the body centred. */
 export function applyLimbPose(m, pose) {

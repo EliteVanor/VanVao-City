@@ -2,6 +2,15 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## After the rounds (Dec 26 2026): V_125 no more lag with the phone open
+
+The owner, on a laptop: the frame rate was fine, dropped a lot when the in-game phone opened, and came back when it closed.
+
+- **Cause:** the game did it on purpose. V_72 drew at most 33 pictures a second while a window was open, to keep phones cool. It did not ask whether it ran on a phone. V_120 spread the same rule to the shop, garage, wardrobe, armory, game tables and invite window.
+- **Fix:** on a computer no open window slows the game. On a touch device it still rests, but only while you stand still.
+- **Measured** (no real graphics chip, picture left out): phone open 30 before, 60 now, the same as closed. The six tabs themselves add 0 to 1 ms a frame, the map tab most.
+- **Lesson:** a saving that lowers the frame rate must check the device and whether the player sees it. The automatic tests had this one down as wanted, so they could not find it. Only a player did.
+
 ## After the rounds (Dec 26 2026): V_124 clips with sound
 
 The owner said yes to changing `js/audio.js`, which the 2D game shares, on one condition: the 2D game keeps its own behaviour and sound.

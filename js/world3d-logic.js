@@ -3,15 +3,15 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { BOOST } from './world3d-drift-logic.js?v=124';
-import { HANDBRAKE, STEPS, WALL, ease, hitWall as touchWall, stepJump } from './world3d-feel-logic.js?v=124';
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=124';
+import { BOOST } from './world3d-drift-logic.js?v=125';
+import { HANDBRAKE, STEPS, WALL, ease, hitWall as touchWall, stepJump } from './world3d-feel-logic.js?v=125';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=125';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=124';
+} from './world3d-city-logic.js?v=125';
 import {
   VIETNAM_WORLD_BOXES, VIETNAM_DISTRICTS, VIETNAM_PLATFORMS, VIETNAM_BUILDING_SPECS, resolveVietnamCollisions,
-} from './world3d-vietnam-logic.js?v=124';
+} from './world3d-vietnam-logic.js?v=125';
 
 export const WORLD = {
   minX: -320,
@@ -1884,15 +1884,17 @@ export function stepAdaptiveRes(state, frameMs, rules = ADAPTIVE_RES) {
 }
 
 /**
- * V_72: draw half as often while nobody plays: a window covers the game (V_120: any of them, or the prize film), or no key, finger or
- * mouse did anything for a while and nothing the player steers moves. Saves battery and heat, and a
- * cool phone keeps its speed. Returns the least time between two frames in ms (0: every frame).
+ * V_72: draw half as often while nobody plays: the prize film runs, or no key, finger or mouse did anything for a while
+ * and nothing the player steers moves. Saves battery and heat, and a cool phone keeps its speed.
+ * V_125: an open window (the in-game phone, a shop, a game table) does it only on a touch device, and only while you
+ * stand still. On a computer you see the city beside it, and the drop looked like a broken game.
+ * Returns the least time between two frames in ms (0: every frame).
  */
 export const FRAME_REST = { idleS: 60, frameMs: 30 };
 
-export function restFrameMs({ menuOpen = false, idleS = 0, moving = false, measuring = false } = {}, rules = FRAME_REST) {
+export function restFrameMs({ film = false, windowOpen = false, touch = false, idleS = 0, moving = false, measuring = false } = {}, rules = FRAME_REST) {
   if (measuring) return 0;
-  return menuOpen || (idleS >= rules.idleS && !moving) ? rules.frameMs : 0;
+  return film || (!moving && (idleS >= rules.idleS || (windowOpen && touch))) ? rules.frameMs : 0;
 }
 
 /**
@@ -3088,7 +3090,7 @@ export function clampDt(dt, max = 0.05) {
 }
 
 // V_32: room codes live with the other co-op trust rules (one source of truth).
-export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=124';
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=125';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [
