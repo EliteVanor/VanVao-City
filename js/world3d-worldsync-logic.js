@@ -5,9 +5,9 @@
 // rewards stay personal: a guest who stands in a finished event's ring (or by the pitch for a goal)
 // gets the reward on their own screen.
 
-import { WEATHER_MODES } from './world3d-weather-logic.js?v=124';
-import { STREET_EVENT_TYPES, EVENT_CONFIG } from './world3d-events.js?v=124';
-import { SYNC_BOX as BOX } from './world3d-mp-logic.js?v=124';
+import { WEATHER_MODES } from './world3d-weather-logic.js?v=125';
+import { STREET_EVENT_TYPES, EVENT_CONFIG } from './world3d-events.js?v=125';
+import { SYNC_BOX as BOX } from './world3d-mp-logic.js?v=125';
 
 export const WORLD_SYNC = {
   rewardPadM: 4, // a guest this close to a finished event's ring shares the reward

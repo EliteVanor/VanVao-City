@@ -1,17 +1,17 @@
 import test from 'node:test';
-import { roundCorner } from '../js/world3d-feel-logic.js?v=124';
+import { roundCorner } from '../js/world3d-feel-logic.js?v=125';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   CAT_HOME, HOME, HOMES, PIECES, STYLES, cellAt, cleanHomeBook, cleanHomeMsg, homeDo, homeLayout, homeOwner, homeSpots, homeTag, newHomeCat,
   packHomeBook, packHomeMsg, pieceById, pieceParts, restRot, stepHomeCat,
-} from '../js/world3d-home-logic.js?v=124';
-import { AISLE_HALF, PLAYER_RADIUS, ROOM, buildingFloorCount, resolveInteriorMove } from '../js/world3d-interior-logic.js?v=124';
-import { BUILDINGS } from '../js/world3d-logic.js?v=124';
-import { ROOM_ACTION_RULES, nearestRoomSpot } from '../js/world3d-room-actions-logic.js?v=124';
-import { SAY, sayText } from '../js/say-logic.js?v=124';
-import { GOALS, STATS } from '../js/world3d-progress-logic.js?v=124';
-import { WorldMultiplayer } from '../js/world3d-mp.js?v=124';
+} from '../js/world3d-home-logic.js?v=125';
+import { AISLE_HALF, PLAYER_RADIUS, ROOM, buildingFloorCount, resolveInteriorMove } from '../js/world3d-interior-logic.js?v=125';
+import { BUILDINGS } from '../js/world3d-logic.js?v=125';
+import { ROOM_ACTION_RULES, nearestRoomSpot } from '../js/world3d-room-actions-logic.js?v=125';
+import { SAY, sayText } from '../js/say-logic.js?v=125';
+import { GOALS, STATS } from '../js/world3d-progress-logic.js?v=125';
+import { WorldMultiplayer } from '../js/world3d-mp.js?v=125';
 
 const B = new Map(HOMES.map((h) => [h.id, BUILDINGS.find((b) => b.id === h.id)]));
 const spotsOf = homeSpots;

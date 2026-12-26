@@ -2,15 +2,15 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes } from './world3d-batch.js?v=124';
-import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=124';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=124';
-import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=124';
-import { facadePieces, shade } from './world3d-facade-logic.js?v=124';
-import { mergeWork } from './world3d-kit.js?v=124';
-import { ROOM } from './world3d-interior-logic.js?v=124';
-import { badgeShrink } from './world3d-talk-logic.js?v=124';
-import { walkInInteriorPlan } from './world3d-seats-logic.js?v=124';
+import { batchStaticMeshes } from './world3d-batch.js?v=125';
+import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=125';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=125';
+import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=125';
+import { facadePieces, shade } from './world3d-facade-logic.js?v=125';
+import { mergeWork } from './world3d-kit.js?v=125';
+import { ROOM } from './world3d-interior-logic.js?v=125';
+import { badgeShrink } from './world3d-talk-logic.js?v=125';
+import { walkInInteriorPlan } from './world3d-seats-logic.js?v=125';
 
 export const INK_HEX = 0x26221f;
 const INK_STR = '#26221f';

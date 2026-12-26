@@ -1,9 +1,9 @@
 // V_110: one photo theme a week, the same for everyone, from the date alone. Pure rules: no DOM, no storage.
 // A theme is a list of parts (a place, a pose, a frame, the hour ...), and every part is something a player can do at
 // once: no luck, no waiting. (People and cars in the picture were tried: at these places there is one of them, or none.) The words come from the parts, so they cannot say anything else than the rule.
-import { albumEntry } from './world3d-album-logic.js?v=124';
-import { festivalOn } from './world3d-festival-logic.js?v=124';
-import { FRAMES, poseOf } from './world3d-photo-logic.js?v=124';
+import { albumEntry } from './world3d-album-logic.js?v=125';
+import { festivalOn } from './world3d-festival-logic.js?v=125';
+import { FRAMES, poseOf } from './world3d-photo-logic.js?v=125';
 
 export const THEME = { cash: 500, stepA: 5 };
 

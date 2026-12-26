@@ -3,14 +3,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import * as T from '../js/world3d-tet-logic.js?v=124';
-import * as K from '../js/world3d-karaoke-logic.js?v=124';
-import * as C from '../js/world3d-kitchen-logic.js?v=124';
-import { festivalOn } from '../js/world3d-festival-logic.js?v=124';
-import { NEIGHBOURS } from '../js/world3d-neighbours-logic.js?v=124';
-import { TET_BOX, TET_POOLS, envelopePieces, leafPieces, lionCloth, lionHead, lionTail, peachPieces, tetPieces } from '../js/world3d-tet-build.js?v=124';
-import { GOALS, STATS } from '../js/world3d-progress-logic.js?v=124';
-import { RADIO_STATIONS } from '../js/songs.js?v=124';
+import * as T from '../js/world3d-tet-logic.js?v=125';
+import * as K from '../js/world3d-karaoke-logic.js?v=125';
+import * as C from '../js/world3d-kitchen-logic.js?v=125';
+import { festivalOn } from '../js/world3d-festival-logic.js?v=125';
+import { NEIGHBOURS } from '../js/world3d-neighbours-logic.js?v=125';
+import { TET_BOX, TET_POOLS, envelopePieces, leafPieces, lionCloth, lionHead, lionTail, peachPieces, tetPieces } from '../js/world3d-tet-build.js?v=125';
+import { GOALS, STATS } from '../js/world3d-progress-logic.js?v=125';
+import { RADIO_STATIONS } from '../js/songs.js?v=125';
 
 const day = (y, m, d) => new Date(y, m - 1, d, 12);
 
