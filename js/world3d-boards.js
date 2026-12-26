@@ -1,11 +1,11 @@
 // V_83: the smash boards in the world. Rules and places: world3d-boards-logic.js. One draw for all of them.
 import * as THREE from '../vendor/three.module.min.js';
-import { NearInstances } from './world3d-near.js?v=122';
-import { BOARDS, boardCash, cleanBoards, placeBoards, smashed } from './world3d-boards-logic.js?v=122';
-import { DISTRICTS, PLATFORMS, ROOF_PLATFORMS, earnCash, getGroundHeight } from './world3d-logic.js?v=122';
-import { mergeParts } from './world3d-challenges.js?v=122';
-import { loadJSON, saveJSON } from './storage.js?v=122';
-import * as audio from './audio.js?v=122';
+import { NearInstances } from './world3d-near.js?v=124';
+import { BOARDS, boardCash, cleanBoards, placeBoards, smashed } from './world3d-boards-logic.js?v=124';
+import { DISTRICTS, PLATFORMS, ROOF_PLATFORMS, earnCash, getGroundHeight } from './world3d-logic.js?v=124';
+import { mergeParts } from './world3d-challenges.js?v=124';
+import { loadJSON, saveJSON } from './storage.js?v=124';
+import * as audio from './audio.js?v=124';
 
 const SEE_M = 170;
 const WOOD = ['#e8a04c', '#fff3c4', '#ff5d73', '#26221f'];

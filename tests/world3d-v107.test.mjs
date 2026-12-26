@@ -1,10 +1,10 @@
 // V_107: the camera studio (js/world3d-photo-logic.js) and the pose a friend sees.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as S from '../js/world3d-photo-logic.js?v=122';
+import * as S from '../js/world3d-photo-logic.js?v=124';
 import { readFileSync } from 'node:fs';
-import { GOALS } from '../js/world3d-progress-logic.js?v=122';
-import { inPicture, ALBUM_RULES } from '../js/world3d-album-logic.js?v=122';
+import { GOALS } from '../js/world3d-progress-logic.js?v=124';
+import { inPicture, ALBUM_RULES } from '../js/world3d-album-logic.js?v=124';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
@@ -84,6 +84,9 @@ test('V_107: a clip: mp4 where the browser can, 30 pictures a second, half on a 
   assert.equal(S.pickClipType(() => false), '');
   assert.equal(S.pickClipType(() => { throw new Error('no'); }), '');
   assert.equal(S.pickClipType(undefined), '');
+  assert.equal(S.pickClipType(() => true, true), 'video/mp4;codecs=avc1.4D401F,mp4a.40.2', 'V_124: with sound: AAC, every phone plays it');
+  assert.equal(S.pickClipType((t) => !t.includes('mp4a'), true), 'video/mp4');
+  assert.match(S.pickClipType((t) => t.startsWith('video/webm'), true), /opus/);
   assert.equal(S.clipExt('video/mp4;codecs=avc1'), 'mp4');
   assert.equal(S.clipExt('video/webm;codecs=vp9'), 'webm');
   const count = (hz, ms) => { let last = 0; let n = 0; for (let i = 1; i <= hz; i++) { const now = (i * 1000) / hz; if (S.clipDue(last, now, ms)) { last = now; n++; } } return n; };

@@ -1,6 +1,6 @@
 // V_79: the storm. Pure rules: when lightning strikes and where, how loud and late the thunder is, the wind.
 // Drawing and sound: world3d-storm.js. When a storm comes at all: world3d-weather-logic.js.
-import { ALBUM } from './world3d-album-logic.js?v=122';
+import { ALBUM } from './world3d-album-logic.js?v=124';
 
 export const STORM = {
   strikeS: [7, 15],   // game seconds between two strikes: never a flicker

@@ -1,9 +1,9 @@
 // V_118: the sidewalk tables: the rules of ô ăn quan and caro, the computer players, saves, undo and two friends at one table.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TOTAL, YOUNG, newOaq, oaqMove, oaqMoves, oaqPlay, oaqWinner, onBoard } from '../js/world3d-oanquan-logic.js?v=122';
-import { CARO_LOOK, SIDE, caroPlay, caroThink, caroWinner, newCaro } from '../js/world3d-caro-logic.js?v=122';
-import { GAMES, LEVELS, TABLE, TableHost, cleanTableMsg, cleanTables, newSolo, packTables, replay, seatOf, tablePay, undoSolo } from '../js/world3d-tables-logic.js?v=122';
+import { TOTAL, YOUNG, newOaq, oaqMove, oaqMoves, oaqPlay, oaqWinner, onBoard } from '../js/world3d-oanquan-logic.js?v=124';
+import { CARO_LOOK, SIDE, caroPlay, caroThink, caroWinner, newCaro } from '../js/world3d-caro-logic.js?v=124';
+import { GAMES, LEVELS, TABLE, TableHost, cleanTableMsg, cleanTables, newSolo, packTables, replay, seatOf, tablePay, undoSolo } from '../js/world3d-tables-logic.js?v=124';
 
 /** The same luck every run. */
 const dice = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };

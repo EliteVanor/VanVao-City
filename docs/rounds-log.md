@@ -2,6 +2,15 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## After the rounds (Dec 26 2026): V_124 clips with sound
+
+The owner said yes to changing `js/audio.js`, which the 2D game shares, on one condition: the 2D game keeps its own behaviour and sound.
+
+- **Built:** a clip carries what the player hears, music and effects. `tapSound()` adds a second way out beside the speakers while it records and takes it away after. mp4 with AAC where the browser has it. The clip card plays it once with sound, and the city's music rests meanwhile.
+- **Without sound** when the game's sound is off, or when the device's recorder refuses it. The card says which one it is.
+- **Checked:** four real recordings, decoded: sound on (loud from start to end), sound off, a recorder that refuses sound, and muted halfway (quiet from there). On a made-up audio device all 61 effects and all five radio settings make exactly the same calls as before.
+- **Not checked:** a real phone, above all an iPhone (which kind of file Safari picks, and whether the game's sound goes on after watching a clip). How exactly sound and picture line up.
+
 ## All 20 rounds (Dec 21 to 25 2026): V_70 to V_123
 
 49 pull requests (#76 to #124), all merged with green tests. Nothing is open. Unit tests went from 571 to 984.
@@ -45,7 +54,7 @@ Part of it is a choice: on a laptop with a sharp screen the city is painted with
 
 **Open**
 
-- Clips have no sound. It needs one new function in `js/audio.js`, which the 2D game shares: the owner decides.
+- ~~Clips have no sound.~~ They do since V_124, after the owner said yes to the change in `js/audio.js`.
 - On a phone four times slower than this server our own code takes 9 to 11 ms a frame. The goal was 8.
 - Things small and far away on the street may pop in at 80 to 130 m on a fast drive.
 - One co-op run in round 17 failed when a friend opened a table. The likely cause is fixed, but it never came back to prove it.

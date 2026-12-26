@@ -1,21 +1,21 @@
 // Income: what each thing pays per minute, and how long the shop lasts. Run: node tools/income.mjs
 // Payouts and prices are read from the game. The seconds a round takes are a guess (marked ~) for a normal player:
 // change them here when somebody has timed them. Compare the jobs with each other, not with a clock.
-import { FISHING_SPOTS, reelFishing } from '../js/world3d-activities-logic.js?v=122';
-import { RODS, FIGHT_STRENGTH, FISHMONGER } from '../js/world3d-fishing-logic.js?v=122';
-import { SHIFT, settleShift } from '../js/world3d-kitchen-logic.js?v=122';
-import { PARTY } from '../js/world3d-party-logic.js?v=122';
-import { RESCUE } from '../js/world3d-rescue-logic.js?v=122';
-import { BUS } from '../js/world3d-bus-logic.js?v=122';
-import { LEVELS as TABLE_LEVELS } from '../js/world3d-tables-logic.js?v=122';
-import { LEVELS as SONG_LEVELS, KARAOKE } from '../js/world3d-karaoke-logic.js?v=122';
-import { TIP_BY_STARS } from '../js/world3d-ride-logic.js?v=122';
-import { getStreakMultiplier } from '../js/world3d-tasks.js?v=122';
-import { GOALS } from '../js/world3d-progress-logic.js?v=122';
-import { SALE, TUNE_PRICE } from '../js/world3d-garage-logic.js?v=122';
-import { ARSENAL } from '../js/world3d-arsenal-logic.js?v=122';
-import { ARMOR_PIECES } from '../js/world3d-gear-logic.js?v=122';
-import { HOMES, PIECES } from '../js/world3d-home-logic.js?v=122';
+import { FISHING_SPOTS, reelFishing } from '../js/world3d-activities-logic.js?v=124';
+import { RODS, FIGHT_STRENGTH, FISHMONGER } from '../js/world3d-fishing-logic.js?v=124';
+import { SHIFT, settleShift } from '../js/world3d-kitchen-logic.js?v=124';
+import { PARTY } from '../js/world3d-party-logic.js?v=124';
+import { RESCUE } from '../js/world3d-rescue-logic.js?v=124';
+import { BUS } from '../js/world3d-bus-logic.js?v=124';
+import { LEVELS as TABLE_LEVELS } from '../js/world3d-tables-logic.js?v=124';
+import { LEVELS as SONG_LEVELS, KARAOKE } from '../js/world3d-karaoke-logic.js?v=124';
+import { TIP_BY_STARS } from '../js/world3d-ride-logic.js?v=124';
+import { getStreakMultiplier } from '../js/world3d-tasks.js?v=124';
+import { GOALS } from '../js/world3d-progress-logic.js?v=124';
+import { SALE, TUNE_PRICE } from '../js/world3d-garage-logic.js?v=124';
+import { ARSENAL } from '../js/world3d-arsenal-logic.js?v=124';
+import { ARMOR_PIECES } from '../js/world3d-gear-logic.js?v=124';
+import { HOMES, PIECES } from '../js/world3d-home-logic.js?v=124';
 
 let seed = 1;
 const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };

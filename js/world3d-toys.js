@@ -1,13 +1,13 @@
 // V_121 (out of world3d.js): the toy wheel at work: confetti, water balloons, boomboxes, the hover skate, fireworks,
 // and everything small that flies and fades. Rules: createToyState in world3d-events.js. The lists stay on the world,
 // because photos, neighbours and street events read them.
-import * as audio from './audio.js?v=122';
-import { recordFirework } from './world3d-activities-logic.js?v=122';
+import * as audio from './audio.js?v=124';
+import { recordFirework } from './world3d-activities-logic.js?v=124';
 import {
   buildBoombox3D, buildConfettiBurst3D, buildHoverSkate3D, buildSplashBurst3D, buildWaterBalloon3D,
-} from './world3d-art.js?v=122';
-import { disposeTransientGroup } from './world3d-batch.js?v=122';
-import { getToyItem, selectToy, triggerToy } from './world3d-events.js?v=122';
+} from './world3d-art.js?v=124';
+import { disposeTransientGroup } from './world3d-batch.js?v=124';
+import { getToyItem, selectToy, triggerToy } from './world3d-events.js?v=124';
 
 export class ToyBox {
   constructor(world) {

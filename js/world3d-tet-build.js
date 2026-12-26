@@ -1,8 +1,8 @@
 // V_112: what Tết looks like: the flower street, the animal of the year, the lion in three parts, a red envelope,
 // leaves to sweep, peach trees by the lake. Lists of kit pieces ([shape, x, y, z, sx, sy, sz, colour, turn], see
 // world3d-kit.js) in world coordinates. No lamps: light is only a bright colour.
-import { around } from './world3d-kit.js?v=122';
-import { LION, PEACH, TET, postAt } from './world3d-tet-logic.js?v=122';
+import { around } from './world3d-kit.js?v=124';
+import { LION, PEACH, TET, postAt } from './world3d-tet-logic.js?v=124';
 
 const RED = '#d8323c';
 const DEEP = '#a81f2b';

@@ -1,9 +1,9 @@
 // V_110: this week's photo theme at work: what the viewfinder says, the prize, and what the card shows.
 // Rules and the list: world3d-theme-logic.js. The album (world3d-album.js) hands over every shot.
-import { THEME, cleanTheme, partsOf, themeLook, themeOf, themeText } from './world3d-theme-logic.js?v=122';
-import { albumEntry } from './world3d-album-logic.js?v=122';
-import { daysLeft, weekNumber } from './world3d-week-logic.js?v=122';
-import { loadJSON, saveJSON } from './storage.js?v=122';
+import { THEME, cleanTheme, partsOf, themeLook, themeOf, themeText } from './world3d-theme-logic.js?v=124';
+import { albumEntry } from './world3d-album-logic.js?v=124';
+import { daysLeft, weekNumber } from './world3d-week-logic.js?v=124';
+import { loadJSON, saveJSON } from './storage.js?v=124';
 
 const KEY = 'w3d-theme';
 export const THEME_PRINT = 'tuan'; // its small print, next to the album's

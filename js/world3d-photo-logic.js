@@ -15,6 +15,7 @@ export const STUDIO = Object.freeze({
   clipSlowMs: 6, clipSlowFps: 15, // a device that copies slowly records half as often, so the game stays smooth
   clipLong: 1280,
   clipBps: 5_000_000, // 10 s stay under 7 MB
+  clipSoundBps: 128_000,
 });
 
 const wave = (t, rate, by) => Math.sin(t * rate) * by;
@@ -87,10 +88,15 @@ export function stepTimer(left, dt) {
 export const CLIP_TYPES = Object.freeze([
   'video/mp4;codecs=avc1.4D401F', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm',
 ]);
+/** V_124: with sound. AAC first: every phone and chat app plays it. Safari has it under the bare 'video/mp4'. */
+export const CLIP_SOUND_TYPES = Object.freeze([
+  'video/mp4;codecs=avc1.4D401F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4',
+  'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm',
+]);
 /** The first kind this browser can record. mp4 first: Zalo, Messenger and TikTok take it. '' when it cannot record. */
-export function pickClipType(isSupported) {
+export function pickClipType(isSupported, sound = false) {
   if (typeof isSupported !== 'function') return '';
-  return CLIP_TYPES.find((t) => { try { return isSupported(t); } catch { return false; } }) || '';
+  return (sound ? CLIP_SOUND_TYPES : CLIP_TYPES).find((t) => { try { return isSupported(t); } catch { return false; } }) || '';
 }
 export const clipExt = (type) => (/^video\/mp4/.test(type) ? 'mp4' : 'webm');
 /** The time since the last copied frame is enough for the next one (a hair early is fine: 60 Hz has no exact 30). */
