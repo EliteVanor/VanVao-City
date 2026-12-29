@@ -1,6 +1,8 @@
 // V_107: the camera studio. Pure rules: poses, the picture's shape, the sliders, the self timer and clips.
 // The runtime is world3d-photo.js (poses, pictures) and world3d-clip.js (clips).
 
+import { num } from './world3d-clean-logic.js?v=134';
+
 export const STUDIO = Object.freeze({
   minDist: 2.6, maxDist: 34, // camera to you
   minHigh: -1.4, maxHigh: 5, // the point it looks at, above or below your chest
@@ -58,11 +60,10 @@ export function pickCrowd(npcs, me, max = STUDIO.callMax, within = STUDIO.callM)
     .map((o) => o.n);
 }
 
-const clamp = (v, lo, hi, d) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
-export const cleanDist = (v, d = 8.8) => clamp(v, STUDIO.minDist, STUDIO.maxDist, d);
-export const cleanHigh = (v) => clamp(v, STUDIO.minHigh, STUDIO.maxHigh, 0);
+export const cleanDist = (v, d = 8.8) => num(v, STUDIO.minDist, STUDIO.maxDist, d);
+export const cleanHigh = (v) => num(v, STUDIO.minHigh, STUDIO.maxHigh, 0);
 /** Sliders run 0 to 100. Far away one step is more metres, so the near end is easy to set. */
-export const distOfSlider = (s) => STUDIO.minDist * (STUDIO.maxDist / STUDIO.minDist) ** (clamp(s, 0, 100, 40) / 100);
+export const distOfSlider = (s) => STUDIO.minDist * (STUDIO.maxDist / STUDIO.minDist) ** (num(s, 0, 100, 40) / 100);
 export const sliderOfDist = (d) => Math.round((100 * Math.log(cleanDist(d) / STUDIO.minDist)) / Math.log(STUDIO.maxDist / STUDIO.minDist));
 
 /** The picture's size: wide 16:9, or tall 9:16 for stories. */

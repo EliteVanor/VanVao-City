@@ -1,14 +1,14 @@
 // V_74: fishing with a fight, rods and the fish buyer's stall. Rules: world3d-fishing-logic.js.
 import * as THREE from '../vendor/three.module.min.js';
-import { FISH_SPECIES, reelFishing, stepFishing } from './world3d-activities-logic.js?v=132';
+import { FISH_SPECIES, reelFishing, stepFishing } from './world3d-activities-logic.js?v=134';
 import {
   FISHMONGER, RODS, buyRod, cleanAngler, createFight, dailyOrder, deliver, fishHint, pullFight, rodOf, stepFight,
-} from './world3d-fishing-logic.js?v=132';
-import { getTimeOfDayPalette, localDayKey, spendCash } from './world3d-logic.js?v=132';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=132';
-import { loadJSON, saveJSON } from './storage.js?v=132';
-import { STORM } from './world3d-storm-logic.js?v=132';
-import * as audio from './audio.js?v=132';
+} from './world3d-fishing-logic.js?v=134';
+import { getTimeOfDayPalette, localDayKey, spendCash } from './world3d-logic.js?v=134';
+import { buildNpc3D, stallBox } from './world3d-art.js?v=134';
+import { loadJSON, saveJSON } from './storage.js?v=134';
+import { STORM } from './world3d-storm-logic.js?v=134';
+import * as audio from './audio.js?v=134';
 
 const KEY = 'w3d-angler';
 const FISH = new Map(FISH_SPECIES.map((f) => [f.id, f]));
@@ -145,13 +145,7 @@ export class Angler {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
     g.rotation.y = yaw;
-    const box = (sx, sy, sz, color, px, py, pz) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), crayonMat(color, 7));
-      m.position.set(px, py, pz);
-      m.castShadow = true;
-      g.add(m);
-      return m;
-    };
+    const box = stallBox(g);
     box(2.8, 0.9, 0.9, '#4da6ff', 0, 0.45, 0.95);
     box(2.9, 0.1, 1.0, '#fbf7ec', 0, 0.94, 0.95);
     for (const sx of [-1.35, 1.35]) box(0.12, 2.7, 0.12, '#8f5d38', sx, 1.35, 1.3);

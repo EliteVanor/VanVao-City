@@ -1,8 +1,9 @@
 // V_26: vehicle damage and wrecks, smashable props, police cars that shoot, co-op combat effects.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as W from '../js/world3d-wreck-logic.js?v=132';
-import { VEHICLE_SPECS, PROP_COLLIDERS } from '../js/world3d-logic.js?v=132';
+import * as W from '../js/world3d-wreck-logic.js?v=134';
+import { VEHICLE_SPECS, PROP_COLLIDERS } from '../js/world3d-logic.js?v=134';
+import { bucketAllow } from '../js/world3d-mp-logic.js?v=134';
 
 const R = W.WRECK_RULES;
 
@@ -135,8 +136,8 @@ test('co-op fx: only known kinds, numbers clamped, tracers capped, rate limited'
   assert.equal(W.cleanFx({ k: 'carboom', car: 'x'.repeat(99) }).car.length, 32);
   let b = null;
   let ok = 0;
-  for (let i = 0; i < 100; i++) { const r = W.fxAllow(b, 0); b = r.bucket; if (r.ok) ok++; }
+  for (let i = 0; i < 100; i++) { const r = bucketAllow(b, 0, W.FX_RATE); b = r.bucket; if (r.ok) ok++; }
   assert.equal(ok, W.FX_RATE.burst, 'a burst at one instant is capped');
-  const later = W.fxAllow(b, 1);
+  const later = bucketAllow(b, 1, W.FX_RATE);
   assert.equal(later.ok, true, 'tokens come back over time');
 });

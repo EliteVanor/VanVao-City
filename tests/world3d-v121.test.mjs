@@ -2,13 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes } from '../js/world3d-batch.js?v=132';
-import { Tables } from '../js/world3d-tables.js?v=132';
-import { TABLE } from '../js/world3d-tables-logic.js?v=132';
-import { lineFree, stepPass } from '../js/world3d-pass-logic.js?v=132';
-import { WorldMultiplayer } from '../js/world3d-mp.js?v=132';
-import { doorWaitS } from '../js/world3d-mp-logic.js?v=132';
-import { crayonBase, crayonLayerOf, setupCrayonArray } from '../js/world3d-crayon-array.js?v=132';
+import { batchStaticMeshes } from '../js/world3d-batch.js?v=134';
+import { Tables } from '../js/world3d-tables.js?v=134';
+import { TABLE } from '../js/world3d-tables-logic.js?v=134';
+import { lineFree, stepPass } from '../js/world3d-pass-logic.js?v=134';
+import { WorldMultiplayer } from '../js/world3d-mp.js?v=134';
+import { doorWaitS } from '../js/world3d-mp-logic.js?v=134';
+import { crayonBase, crayonLayerOf, setupCrayonArray } from '../js/world3d-crayon-array.js?v=134';
 
 const fill = (color, seed, { border = true, repeat = 1 } = {}) => {
   const map = new THREE.Texture();

@@ -2,11 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import * as G from '../js/world3d-garage-logic.js?v=132';
-import { VEHICLE_SPECS, WORLD, isPointInsideBuilding, isWaterPoint, SHOPS, stepVehicle } from '../js/world3d-logic.js?v=132';
-import { canValet, valetSpot } from '../js/world3d-ride-logic.js?v=132';
-import { BOARDS } from '../js/world3d-boards-logic.js?v=132';
-import { collectSave, decodeSaveCode, encodeSaveCode } from '../js/save-logic.js?v=132';
+import * as G from '../js/world3d-garage-logic.js?v=134';
+import { VEHICLE_SPECS, WORLD, isPointInsideBuilding, isWaterPoint, SHOPS, stepVehicle } from '../js/world3d-logic.js?v=134';
+import { canValet, valetSpot } from '../js/world3d-ride-logic.js?v=134';
+import { BOARDS } from '../js/world3d-boards-logic.js?v=134';
+import { collectSave, decodeSaveCode, encodeSaveCode } from '../js/save-logic.js?v=134';
 
 const own = (...ids) => G.cleanGarage({ cars: ids.map((id) => ({ id })) });
 
@@ -92,7 +92,7 @@ test('cars bought out of the traffic find a place by the curb at the garage, sid
 
 test('the page does not load the rules, and one function paints a car', () => {
   const read = (f) => readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8');
-  assert.doesNotMatch(read('garage-ui.js'), /^import /m);
+  assert.doesNotMatch(read('garage-ui.js'), /^import .*world3d/m); // js/dom.js is no rules (V_134)
   assert.equal(read('world3d.js').match(/repaintVehicle3D\(/g).length, 1);
 });
 
@@ -114,5 +114,15 @@ test('every name a module imports from another one is exported there', () => {
       }
     }
   }
-  assert.ok(seen > 500, `${seen} names`);
+  // V_134: also through `import * as X`: `X.gone` is no error before that line runs (a knock-out in co-op would have been it).
+  let through = 0;
+  for (const [f, src] of text) {
+    for (const [, as, from] of src.matchAll(/^import\s*\*\s*as\s+([\w$]+)\s+from\s*'\.\/([\w-]+\.js)/gm)) {
+      for (const [, n] of src.replace(/^import .*$|\/\/.*$/gm, '').matchAll(new RegExp(`(?<![\\w$.'])${as.replace(/\$/g, '\\$')}\\.([\\w$]+)`, 'g'))) {
+        through++;
+        assert.ok(exported.get(from)?.has(n), `${f} uses ${as}.${n} of ${from}`);
+      }
+    }
+  }
+  assert.ok(seen > 500 && through > 300, `${seen} names, ${through} through a namespace`);
 });

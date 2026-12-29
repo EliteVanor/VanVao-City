@@ -5,9 +5,9 @@ import { readFileSync } from 'node:fs';
 import {
   ROOM_RULES, RATE_RULES, ROOM_CHARS, normalizeRoomCode, generateRoomCode, hostRoomCode,
   bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName, remotePrizeAllowed,
-} from '../js/world3d-mp-logic.js?v=132';
-import { WorldMultiplayer } from '../js/world3d-mp.js?v=132';
-import { PRIZE_SPOTS } from '../js/world3d-logic.js?v=132';
+} from '../js/world3d-mp-logic.js?v=134';
+import { WorldMultiplayer } from '../js/world3d-mp.js?v=134';
+import { PRIZE_SPOTS } from '../js/world3d-logic.js?v=134';
 
 const bytes = (vals) => (n) => Uint8Array.from({ length: n }, (_, i) => vals[i % vals.length]);
 
@@ -193,7 +193,7 @@ test('mp: a guest draws at most 5 others; a silent one makes room; leaving forge
   assert.ok(!mp.peers.has('p0'));
   assert.deepEqual(left, ['p0']);
   mp._handleMessage('host', { t: 'left', id: 'p7' });
-  assert.ok(!mp._stateBuckets.has('p7') && !mp._names.has('p7') && !mp._seen.has('p7'));
+  assert.ok(!mp._buckets.has('p7') && !mp._names.has('p7') && !mp._seen.has('p7'));
 });
 
 test('mp: a full room tells the guest, who leaves with a message', () => {
@@ -268,8 +268,8 @@ test('V_120: a prize is told after the spot that proves it, so a slow frame cann
 import {
   PERF_BAR, perfBar, createFrameStats, pushFrame, summarize, perfVerdict, quantile, benchPose,
   BENCH_ROUTE, BENCH_SECONDS, benchReportText,
-} from '../js/perf-logic.js?v=132';
-import { getGroundHeight, PLATFORMS, resolveBuildingCollisions, isWaterPoint } from '../js/world3d-logic.js?v=132';
+} from '../js/perf-logic.js?v=134';
+import { getGroundHeight, PLATFORMS, resolveBuildingCollisions, isWaterPoint } from '../js/world3d-logic.js?v=134';
 
 test('perf: quantiles, fps from the median, and the steady-30 bar', () => {
   assert.equal(quantile([1, 2, 3, 4], 0.5), 2);
@@ -342,9 +342,9 @@ test('the lucky-cat radar makes no sound (owner: no "ting ting" near a cat)', ()
 });
 
 // === V_33: every video prize plays full screen, in 2D and 3D ===
-import { rewardOpensCinema } from '../js/game-logic.js?v=132';
-import { prizeOpensCinema } from '../js/world3d-city-logic.js?v=132';
-import { DEFAULT_REWARDS } from '../js/defaults.js?v=132';
+import { rewardOpensCinema } from '../js/game-logic.js?v=134';
+import { prizeOpensCinema } from '../js/world3d-city-logic.js?v=134';
+import { DEFAULT_REWARDS } from '../js/defaults.js?v=134';
 
 test('a prize with a video opens the full-screen player, a picture prize keeps the card', () => {
   assert.deepEqual(DEFAULT_REWARDS.map(rewardOpensCinema), [false, false, true]); // the 1000-point prize
@@ -363,7 +363,7 @@ test('the 2D arena routes video milestones to the cinema', () => {
 });
 
 test('V_38: the bench card says portrait or landscape from the canvas size', async () => {
-  const { orientationLabel } = await import('../js/world3d-perf.js?v=132');
+  const { orientationLabel } = await import('../js/world3d-perf.js?v=134');
   assert.equal(orientationLabel('645×1102'), 'dọc');
   assert.equal(orientationLabel('1652×759'), 'ngang');
   assert.equal(orientationLabel(''), '');

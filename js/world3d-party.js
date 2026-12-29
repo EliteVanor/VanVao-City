@@ -2,17 +2,17 @@
 // Rules: world3d-party-logic.js. The host steps the game and sends it; every screen (the host's too) reads `st` and
 // does its own part: moves its own player, plays the sounds, pays itself. Nothing is built before the first game.
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=132';
-import { saveJSON } from './storage.js?v=132';
-import { earnCash, isPointInsideBuilding, resolvePropCollisions } from './world3d-logic.js?v=132';
-import { SOCCER_PITCH } from './world3d-events.js?v=132';
-import { buildNpc3D } from './world3d-art.js?v=132';
-import { mergePieces } from './world3d-kit.js?v=132';
-import { mergeParts } from './world3d-challenges.js?v=132';
+import * as audio from './audio.js?v=134';
+import { saveJSON } from './storage.js?v=134';
+import { earnCash, isPointInsideBuilding, resolvePropCollisions } from './world3d-logic.js?v=134';
+import { SOCCER_PITCH } from './world3d-events.js?v=134';
+import { buildNpc3D } from './world3d-art.js?v=134';
+import { mergePieces } from './world3d-kit.js?v=134';
+import { mergeParts } from './world3d-challenges.js?v=134';
 import {
   ARENAS, GAMES, PARTY, RACES, RACE_CARS, active, answer, cashFor, cleanParty, clock, decoys, goalFor, leftS, makesRoom, nearLine, newDriver, newKicker,
   onLine, openParty, packParty, partyAllow, placesOf, playerOf, quit, raceLine, standing, startSpot, stepDriver, stepKicker, stepParty, strayed,
-} from './world3d-party-logic.js?v=132';
+} from './world3d-party-logic.js?v=134';
 
 const M = new THREE.Matrix4();
 const Q = new THREE.Quaternion();
@@ -106,7 +106,7 @@ export class Party {
   /** The host (or someone alone) picks a game. */
   open(game) {
     const { w } = this;
-    const no = (msg) => { w.cb.onToast?.(msg); audio.play('bonk'); return false; };
+    const no = (msg) => w.refuse(msg);
     const g = GAMES.get(game);
     if (!g) return false;
     if (w._isGuest()) return no('👑 Chủ phòng chọn trò nha!');

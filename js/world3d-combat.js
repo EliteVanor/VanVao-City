@@ -3,24 +3,24 @@
 // and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadJSON, saveJSON } from './storage.js?v=132';
-import * as audio from './audio.js?v=132';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=132';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=132';
-import { buildingColliders } from './world3d-city-logic.js?v=132';
-import * as A from './world3d-aim-logic.js?v=132';
-import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=132';
-import * as C from './world3d-combat-logic.js?v=132';
-import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=132';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=132';
-import * as G from './world3d-gear-logic.js?v=132';
-import * as C_FX from './world3d-wreck-logic.js?v=132';
-import { CROWD } from './world3d-crowd-logic.js?v=132';
-import { VIETNAM_COLLIDERS, VIETNAM_WALL_COLLIDERS } from './world3d-vietnam-logic.js?v=132';
-import { npcFoe } from './world3d-npcsync-logic.js?v=132';
-import { wantedTarget } from './world3d-worldsync-logic.js?v=132';
-import { kickOpen } from './world3d-look-logic.js?v=132';
-import { policeMayFire, POLICE_RESPONSE } from './world3d-police-logic.js?v=132';
+import { loadJSON, saveJSON } from './storage.js?v=134';
+import * as audio from './audio.js?v=134';
+import { buildNpc3D, crayonMat, stallBox } from './world3d-art.js?v=134';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=134';
+import { buildingColliders } from './world3d-city-logic.js?v=134';
+import * as A from './world3d-aim-logic.js?v=134';
+import { bucketAllow, pvpHit, pvpKiller } from './world3d-mp-logic.js?v=134';
+import * as C from './world3d-combat-logic.js?v=134';
+import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=134';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=134';
+import * as G from './world3d-gear-logic.js?v=134';
+import * as C_FX from './world3d-wreck-logic.js?v=134';
+import { CROWD } from './world3d-crowd-logic.js?v=134';
+import { VIETNAM_COLLIDERS, VIETNAM_WALL_COLLIDERS } from './world3d-vietnam-logic.js?v=134';
+import { npcFoe } from './world3d-npcsync-logic.js?v=134';
+import { wantedTarget } from './world3d-worldsync-logic.js?v=134';
+import { kickOpen } from './world3d-look-logic.js?v=134';
+import { policeMayFire, POLICE_RESPONSE } from './world3d-police-logic.js?v=134';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
@@ -180,13 +180,7 @@ export class Combat {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
     g.rotation.y = yaw;
-    const box = (sx, sy, sz, c, px, py, pz) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), crayonMat(c, 7));
-      m.position.set(px, py, pz);
-      m.castShadow = true;
-      g.add(m);
-      return m;
-    };
+    const box = stallBox(g);
     box(2.4, 1.0, 0.8, '#3b2f4a', 0, 0.5, 0.9);        // counter
     box(2.6, 0.12, 1.9, '#2a2233', 0, 2.75, 0.3);      // roof
     for (const sx of [-1.15, 1.15]) box(0.12, 2.7, 0.12, '#1f1a26', sx, 1.35, 1.15);
@@ -218,13 +212,7 @@ export class Combat {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
     g.rotation.y = yaw;
-    const box = (sx, sy, sz, c, px, py, pz) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), crayonMat(c, 7));
-      m.position.set(px, py, pz);
-      m.castShadow = true;
-      g.add(m);
-      return m;
-    };
+    const box = stallBox(g);
     box(2.6, 1.0, 0.8, '#5a1f3a', 0, 0.5, 0.95);
     box(2.2, 0.16, 0.5, '#ffc93d', 0, 1.08, 0.95);
     for (let i = 0; i < 8; i++) {   // striped cone roof: eight wedges in red and cream
@@ -996,7 +984,7 @@ export class Combat {
     const mp = this.w.mp;
     if (!mp?.connected || !mp.sendFx) return;
     const now = (this.w.elapsed || 0);
-    const r = C_FX.fxAllow(this._fxBucket, now);
+    const r = bucketAllow(this._fxBucket, now, C_FX.FX_RATE);
     this._fxBucket = r.bucket;
     if (r.ok) mp.sendFx(fx);
   }

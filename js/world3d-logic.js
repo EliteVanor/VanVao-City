@@ -3,15 +3,16 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { BOOST } from './world3d-drift-logic.js?v=132';
-import { HANDBRAKE, STEPS, WALL, ease, hitWall as touchWall, stepJump } from './world3d-feel-logic.js?v=132';
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=132';
+import { BOOST } from './world3d-drift-logic.js?v=134';
+import { HANDBRAKE, STEPS, WALL, ease, hitWall as touchWall, stepJump } from './world3d-feel-logic.js?v=134';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=134';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=132';
+} from './world3d-city-logic.js?v=134';
 import {
   VIETNAM_WORLD_BOXES, VIETNAM_DISTRICTS, VIETNAM_PLATFORMS, VIETNAM_BUILDING_SPECS, resolveVietnamCollisions,
-} from './world3d-vietnam-logic.js?v=132';
+} from './world3d-vietnam-logic.js?v=134';
+import { MISS, pushCircleOutBox } from './world3d-box-logic.js?v=134';
 
 export const WORLD = {
   minX: -320,
@@ -533,6 +534,7 @@ export const CIVIC_BUILDINGS = {
 // V_16: mỗi tòa quay mặt ra con đường gần nhất (`facing`: S/N/E/W) như phố thật.
 // Khách Sạn Meo giữ hướng Nam vì cầu thang lên Quà 3 dựa vào hướng đó.
 export const BUILDINGS = [...CORE_BUILDINGS, ...EXPANSION_BUILDINGS];
+export const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 for (const b of BUILDINGS) {
   const civic = CIVIC_BUILDINGS[b.id];
   if (civic) {
@@ -2277,33 +2279,6 @@ export function getGroundHeight(x, y, z, platforms = PLATFORMS) {
   return best;
 }
 
-/** V_92: nearly every box is a miss, thousands a frame. One shared answer, so a miss makes no garbage. Callers read x and z only on a hit. */
-const MISS = Object.freeze({ hit: false });
-
-/** Đẩy hình tròn ra khỏi một hộp AABB đặc. */
-function pushCircleOutBox(rx, rz, radius, minX, maxX, minZ, maxZ) {
-  const cx = Math.max(minX, Math.min(rx, maxX));
-  const cz = Math.max(minZ, Math.min(rz, maxZ));
-  const dx = rx - cx;
-  const dz = rz - cz;
-  const distSq = dx * dx + dz * dz;
-  if (distSq >= radius * radius) return MISS;
-  if (distSq > 1e-6) {
-    const dist = Math.sqrt(distSq);
-    const push = radius - dist;
-    return { x: rx + (dx / dist) * push, z: rz + (dz / dist) * push, hit: true };
-  }
-  const penL = Math.abs(rx - minX);
-  const penR = Math.abs(maxX - rx);
-  const penT = Math.abs(rz - minZ);
-  const penB = Math.abs(maxZ - rz);
-  const m = Math.min(penL, penR, penT, penB);
-  if (m === penL) return { x: minX - radius, z: rz, hit: true };
-  if (m === penR) return { x: maxX + radius, z: rz, hit: true };
-  if (m === penT) return { x: rx, z: minZ - radius, hit: true };
-  return { x: rx, z: maxZ + radius, hit: true };
-}
-
 // Collider and door caches keyed by building object (custom arrays in tests get their own entries).
 const COLLIDER_CACHE = new WeakMap();
 const DOOR_CACHE = new WeakMap();
@@ -3094,7 +3069,7 @@ export function clampDt(dt, max = 0.05) {
 }
 
 // V_32: room codes live with the other co-op trust rules (one source of truth).
-export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=132';
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=134';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [

@@ -1,8 +1,9 @@
 // The police chase and the wrecks, as a player sees them. V_128: what nothing noticed when it broke (tools/mutate.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as P from '../js/world3d-police-logic.js?v=132';
-import * as W from '../js/world3d-wreck-logic.js?v=132';
+import * as P from '../js/world3d-police-logic.js?v=134';
+import * as W from '../js/world3d-wreck-logic.js?v=134';
+import { bucketAllow } from '../js/world3d-mp-logic.js?v=134';
 
 const near = (a, b, d = 1e-6) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`);
 const nearXZ = (p, x, z, d = 1e-6) => { near(p.x, x, d); near(p.z, z, d); };
@@ -151,6 +152,6 @@ test('an effect from a friend: only its own fields, numbers in range, a tracer n
 });
 
 test('a friend who floods effects is slowed down, and gets room again with time', () => {
-  let b = null; let ok = 0; for (let i = 0; i < 100; i++) { const r = W.fxAllow(b, 50); b = r.bucket; ok += r.ok; } assert.equal(ok, W.FX_RATE.burst);
-  ok = 0; for (let i = 0; i < 100; i++) { const r = W.fxAllow(b, 51); b = r.bucket; ok += r.ok; } assert.equal(ok, W.FX_RATE.perS);
+  let b = null; let ok = 0; for (let i = 0; i < 100; i++) { const r = bucketAllow(b, 50, W.FX_RATE); b = r.bucket; ok += r.ok; } assert.equal(ok, W.FX_RATE.burst);
+  ok = 0; for (let i = 0; i < 100; i++) { const r = bucketAllow(b, 51, W.FX_RATE); b = r.bucket; ok += r.ok; } assert.equal(ok, W.FX_RATE.perS);
 });

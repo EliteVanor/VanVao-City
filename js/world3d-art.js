@@ -2,19 +2,19 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes } from './world3d-batch.js?v=132';
-import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=132';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=132';
-import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=132';
-import { facadePieces, shade } from './world3d-facade-logic.js?v=132';
-import { mergeWork } from './world3d-kit.js?v=132';
-import { ROOM } from './world3d-interior-logic.js?v=132';
-import { badgeShrink } from './world3d-talk-logic.js?v=132';
-import { walkInInteriorPlan } from './world3d-seats-logic.js?v=132';
+import { batchStaticMeshes } from './world3d-batch.js?v=134';
+import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=134';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=134';
+import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=134';
+import { facadePieces, shade } from './world3d-facade-logic.js?v=134';
+import { mergeWork } from './world3d-kit.js?v=134';
+import { ROOM } from './world3d-interior-logic.js?v=134';
+import { badgeShrink } from './world3d-talk-logic.js?v=134';
+import { walkInInteriorPlan } from './world3d-seats-logic.js?v=134';
 
 export const INK_HEX = 0x26221f;
-const INK_STR = '#26221f';
-const PAPER_STR = '#fbf7ec';
+export const INK_STR = '#26221f';
+export const PAPER_STR = '#fbf7ec';
 
 const texCache = new Map();
 
@@ -47,7 +47,8 @@ const badgeCacheOrder = [];
 export const INK_LINE_MAT = new THREE.LineBasicMaterial({ color: INK_HEX });
 INK_LINE_MAT.userData.shared = true;
 
-function seededRand(seed) {
+/** The same dice every time: a picture looks the same after a reload. */
+export function seededRand(seed) {
   let s = (seed >>> 0) || 1;
   return () => {
     s = (s * 1664525 + 1013904223) >>> 0;
@@ -1010,6 +1011,38 @@ export function addInkOutline(mesh, threshold = 24) {
   const line = new THREE.LineSegments(edges, INK_LINE_MAT);
   line.userData.ink = true;
   mesh.add(line);
+  return mesh;
+}
+
+/** A maker of plain boxes for a stall: no ink lines, merged later. */
+export const stallBox = (parent) => (sx, sy, sz, color, px, py, pz) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), crayonMat(color, 7));
+  m.position.set(px, py, pz);
+  m.castShadow = true;
+  parent.add(m);
+  return m;
+};
+
+/** A solid box or cylinder with its ink lines and shadow, put into `parent`. */
+export function addBox(parent, w, h, d, mat, x, y, z, { rx = 0, ry = 0, rz = 0, outline = true, shadow = true } = {}) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  mesh.position.set(x, y, z);
+  if (rx || ry || rz) mesh.rotation.set(rx, ry, rz);
+  mesh.castShadow = shadow;
+  mesh.receiveShadow = true;
+  if (outline) addInkOutline(mesh, 28);
+  parent.add(mesh);
+  return mesh;
+}
+
+export function addCyl(parent, rt, rb, h, segs, mat, x, y, z, { rx = 0, ry = 0, rz = 0, outline = true, shadow = true } = {}) {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, segs), mat);
+  mesh.position.set(x, y, z);
+  if (rx || ry || rz) mesh.rotation.set(rx, ry, rz);
+  mesh.castShadow = shadow;
+  mesh.receiveShadow = true;
+  if (outline) addInkOutline(mesh, 32);
+  parent.add(mesh);
   return mesh;
 }
 

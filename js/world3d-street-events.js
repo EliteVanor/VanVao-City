@@ -1,12 +1,12 @@
 // V_121 (out of world3d.js): the food truck, the golden cat and the street dance: when they come, who gets paid, and
 // what a guest sees of the one the host runs. The rules: stepStreetEvent in world3d-events.js.
-import * as audio from './audio.js?v=132';
-import { saveJSON } from './storage.js?v=132';
-import { buildDanceRing3D, buildFoodTruck3D, buildGoldenCat3D } from './world3d-art.js?v=132';
-import { disposeTransientGroup } from './world3d-batch.js?v=132';
-import { EVENT_CONFIG, STREET_EVENT_TYPES, spawnStreetEvent, stepStreetEvent } from './world3d-events.js?v=132';
-import { earnCash } from './world3d-logic.js?v=132';
-import { nearestPlayer, sharesEventReward } from './world3d-worldsync-logic.js?v=132';
+import * as audio from './audio.js?v=134';
+import { saveJSON } from './storage.js?v=134';
+import { buildDanceRing3D, buildFoodTruck3D, buildGoldenCat3D } from './world3d-art.js?v=134';
+import { disposeTransientGroup } from './world3d-batch.js?v=134';
+import { EVENT_CONFIG, STREET_EVENT_TYPES, spawnStreetEvent, stepStreetEvent } from './world3d-events.js?v=134';
+import { earnCash } from './world3d-logic.js?v=134';
+import { nearestPlayer, sharesEventReward } from './world3d-worldsync-logic.js?v=134';
 
 export class StreetEvents {
   constructor(world) {

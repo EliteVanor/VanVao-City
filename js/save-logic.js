@@ -54,6 +54,16 @@ export function encodeSaveCode(entries, savedAt = 0) {
 }
 
 /**
+ * V_134: whether an entry holds only plain data. A made-up code with a field called `toString` or `valueOf` stops the
+ * first `Number()` or text made from it, and then the city never opens again. The game writes no such names.
+ */
+function plain(raw) {
+  let ok = true;
+  try { JSON.parse(raw, (k, v) => { if (k in Object.prototype) ok = false; return v; }); } catch { /* not JSON: loadJSON takes its fallback */ }
+  return ok;
+}
+
+/**
  * Read a pasted code. Spaces and line breaks (from chat apps and notes) are ignored.
  * Returns { ok: true, entries, savedAt, count } or { ok: false, reason } with reason
  * 'empty' | 'size' | 'format' | 'checksum'.
@@ -72,20 +82,33 @@ export function decodeSaveCode(raw) {
   if (!data || data.v !== 1 || !data.d || typeof data.d !== 'object' || Array.isArray(data.d)) return { ok: false, reason: 'format' };
   const entries = Object.create(null);
   for (const [k, v] of Object.entries(data.d)) {
-    if (!KEY_RE.test(k) || typeof v !== 'string') return { ok: false, reason: 'format' };
+    if (!KEY_RE.test(k) || typeof v !== 'string' || !plain(v)) return { ok: false, reason: 'format' };
     entries[k] = v;
   }
   return { ok: true, entries, savedAt: Number(data.t) || 0, count: Object.keys(entries).length };
 }
 
-/** Replace every saved entry with `entries`. Returns how many were written. */
+/**
+ * Replace every saved entry with `entries`. Returns how many were written, or null when they do not fit on this device:
+ * then the old save is back, whole (V_134: half of it was gone).
+ */
 export function applySave(store, entries, prefix = SAVE_PREFIX) {
-  const old = [];
-  for (let i = 0; i < store.length; i++) { const k = store.key(i); if (k && k.startsWith(prefix)) old.push(k); }
-  for (const k of old) store.removeItem(k);
-  let n = 0;
-  for (const [k, v] of Object.entries(entries)) { store.setItem(prefix + k, v); n++; }
-  return n;
+  const old = collectSave(store, prefix);
+  const clear = () => {
+    const keys = [];
+    for (let i = 0; i < store.length; i++) { const k = store.key(i); if (k && k.startsWith(prefix)) keys.push(k); }
+    for (const k of keys) store.removeItem(k);
+  };
+  const write = (list) => { for (const [k, v] of Object.entries(list)) store.setItem(prefix + k, v); };
+  clear();
+  try {
+    write(entries);
+  } catch {
+    clear();
+    write(old); // it lay here a moment ago, so it fits
+    return null;
+  }
+  return Object.keys(entries).length;
 }
 
 /** Vietnamese line for a failed paste. */

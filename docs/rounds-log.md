@@ -2,6 +2,31 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Check round 8 (Dec 29 2026): V_134 one home for every helper
+
+Question: what is written twice, what do strangers' words do to the game, and which notes no longer fit the code?
+
+**Bugs found and fixed, each with a test that fails on V_133**
+
+- **"Dùng mã này" on a full device lost half the progress.** The old save was deleted first, then the new one written. When it did not fit, the city stopped, nobody was told, and some of the old save was gone. Now the old save comes back whole, a message says so and the city goes on. Tried in a real browser with a full store.
+- **A made-up save code could keep the city shut for good.** A field called `toString` or `valueOf` in it stopped the first sum made from the save, at every start. Such codes are refused. No friend's message can do this.
+- **A friend who left and came back still had the old limit on knocked-over props.** Every limit now lies in one list per friend, so nothing can be forgotten.
+
+**Written twice, now once:** the checks on numbers from saves and messages (10 files), "send if the line is open" (8 places), six lists of limits in co-op, pushing a round thing out of a box, boxes and cylinders with ink lines, stall boxes, the ink lines in a merge, page elements (8 files), the list of buildings by id (3), emptying a room, the camera's place on a ride. The game's code is about 90 lines shorter. `tests/world3d-v134.test.mjs` fails when a one-line helper stands in two files.
+
+**How it was checked that nothing else changed**
+
+- `tools/same.cjs`, V_133 against V_134: all 60 moments the same.
+- About 171,000 lines of what the co-op part sends and reports, from the same odd messages in both versions: the same.
+- `tools/strangers.cjs` (new) sends spoiled co-op messages into the running city. 26,000 messages into the finished version, as host and as guest: nothing threw, no broken number, no list that grew. Before that it found a mistake of this round that the unit tests and `same.cjs` had missed: `combat` still called a function that had moved, only when a player is knocked out in co-op. The test of imports now also reads `X.name`.
+
+**Notes that no longer fitted the code:** four names in `docs/systems.md` that were gone, and the paragraph about V_133 below, which said more than was proven.
+
+**Left, on purpose**
+
+- The builders are very long (`buildBuilding3D` 795 lines, `buildActivitiesSystem3D` 765, `buildCity` 658). They run once, top to bottom, with no logic to get wrong: splitting them brings nothing.
+- Found in files of the 2D game, not touched: `getRegionMusicTheme` (bgm-ac.js) is a copy of `getRegionTheme` (regions-logic), `tick` stands in entrance.js and game.js. When the device is full, `saveJSON` (storage.js) only writes to the console, so the player does not know that nothing is saved any more.
+
 ## Check round 7 (Dec 29 2026): V_132 every activity played to the end
 
 Question: can every activity be played from start to end and left halfway, where does a player get stuck, and what does each thing pay for the time it takes?
@@ -29,7 +54,7 @@ How: a robot that only presses keys and follows the line on the map (`tools/jobs
 | Fire engine | 570 (robot 590 to 980) | its calls are over much sooner than the ambulance's | 100 less for the shift, or longer ways |
 | Board games | 6 to 36 | the only thing that takes thought pays the least | three times as much |
 
-**A red run on main after the merge, and its cause (V_133):** "police cars are back on their lanes" failed in CI, as on Dec 14 and 24. The test itself steals three moving cars earlier and left them in their lanes. If one stood on the street of the chase, all traffic and the police had to pass it one by one: 380 chases on a clean street all ended in 25 s, with one car left there 14 of 30 took 30 to 90 s (the check allows 45), on traffic code that V_132 did not touch. No car stayed stuck. The test now sends them home first.
+**A red run on main after the merge (V_133):** "police cars are back on their lanes" failed in CI twice after the merge, and before that on Dec 14 and 24. The test itself steals three moving cars earlier and left them in their lanes. **Proven** for the second red run: its log names the test's own ice cream van, parked in the lane at 15,108, with police car 2 stuck behind it. For the first red run and Dec 24 it is only **probable**. In a simulation 380 chases on a clean street all ended in 25 s, and with one car left there 14 of 30 took 30 to 90 s (the check allows 45). In the full browser test itself it could not be forced: without the fix it passed twice. The test now sends the cars home first. If it goes red again, there is a second cause.
 
 **Left:** a parked car on 64,-116 stays pressed into a police car for over a minute at 4 stars (the same in V_131). The place name covers the bubble "Dính rồi!" while fishing (round 9). In December about a third of the present runs end at the first door when the start is bad; trying again costs nothing. The last piece of the line, from the road to the door, may cross a house corner.
 

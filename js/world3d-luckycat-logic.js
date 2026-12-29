@@ -1,7 +1,8 @@
 // Mèo Thần Tài: 16 hidden golden lucky cats (like GTA's hidden packages), one or two per district,
 // plus a few on rooftops, ramps and piers. Pure and deterministic: no DOM, no Three.js.
-import { DISTRICTS, getGroundHeight } from './world3d-logic.js?v=132';
-import { makeRng } from './world3d-streetlife-logic.js?v=132';
+import { DISTRICTS, getGroundHeight } from './world3d-logic.js?v=134';
+import { makeRng } from './world3d-streetlife-logic.js?v=134';
+import { r2 } from './world3d-clean-logic.js?v=134';
 
 export const LUCKY_CAT_RULES = {
   total: 16,
@@ -42,7 +43,7 @@ export function planLuckyCats({ isClear = () => true, seed = 811 } = {}) {
         const z = d.minZ + 6 + rng() * (d.maxZ - d.minZ - 12);
         if (!farEnough(x, z) || !isClear(x, z)) continue;
         cats.push({
-          id: `cat-${d.id}-${round}`, x: round2(x), y: 0, z: round2(z), district: d.id, hint: d.name,
+          id: `cat-${d.id}-${round}`, x: r2(x), y: 0, z: r2(z), district: d.id, hint: d.name,
         });
         break;
       }
@@ -52,7 +53,6 @@ export function planLuckyCats({ isClear = () => true, seed = 811 } = {}) {
   return cats;
 }
 
-function round2(v) { return Math.round(v * 100) / 100; }
 
 function districtIdAt(x, z) {
   const d = DISTRICTS.find((q) => x >= q.minX && x <= q.maxX && z >= q.minZ && z <= q.maxZ);

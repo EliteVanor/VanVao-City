@@ -12,8 +12,8 @@ import {
   formatNowPlaying,
   createAcBgmEngine,
   createAmbientSoundscape,
-} from '../js/bgm-ac.js?v=132';
-import * as audio from '../js/audio.js?v=132';
+} from '../js/bgm-ac.js?v=134';
+import * as audio from '../js/audio.js?v=134';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');

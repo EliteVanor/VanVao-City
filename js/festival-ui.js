@@ -1,18 +1,18 @@
 // V_96: the festival's block in the phone's task tab. State and rules live in world.festival (js/world3d-festival.js) and
 // world.tet (js/world3d-tet.js, V_112).
-import * as audio from './audio.js?v=132';
+import { setText } from './dom.js?v=134';
+import * as audio from './audio.js?v=134';
 
 export function createFestivalUi({ $, getWorld, closePhone }) {
   const panel = $('festival-panel');
   let drawn = '';
-  const set = (el, words) => { if (el.textContent !== words) el.textContent = words; };
 
   /** V_112: each custom with how to do it, and once done what it is for. */
   function drawTet() {
     const t = getWorld()?.tet?.phone();
     $('tet-panel').hidden = !t;
     if (!t) return;
-    set($('tet-title'), `🧧 ${t.title}`);
+    setText($('tet-title'), `🧧 ${t.title}`);
     const key = JSON.stringify(t.customs);
     if (key !== drawn) {
       drawn = key;
@@ -29,7 +29,7 @@ export function createFestivalUi({ $, getWorld, closePhone }) {
         return li;
       }));
     }
-    set($('tet-hint'), t.hint ? `🧧 Lì xì giấu trong phố ${t.found}/${t.total}. Bao gần nhất: ${t.hint}` : `🧧 Bạn đã tìm đủ ${t.total} bao lì xì!`);
+    setText($('tet-hint'), t.hint ? `🧧 Lì xì giấu trong phố ${t.found}/${t.total}. Bao gần nhất: ${t.hint}` : `🧧 Bạn đã tìm đủ ${t.total} bao lì xì!`);
   }
 
   function draw() {
@@ -38,14 +38,14 @@ export function createFestivalUi({ $, getWorld, closePhone }) {
     panel.hidden = !f;
     if (!f) return;
     const all = f.found >= f.total;
-    set($('festival-title'), `${f.icon} ${f.name} • 🎁 ${f.found}/${f.total}`);
-    set($('festival-drop'), all ? '🎁 Đủ quà trên mái' : '🪂 Thả dù lấy quà');
+    setText($('festival-title'), `${f.icon} ${f.name} • 🎁 ${f.found}/${f.total}`);
+    setText($('festival-drop'), all ? '🎁 Đủ quà trên mái' : '🪂 Thả dù lấy quà');
     $('festival-drop').disabled = all;
-    set($('festival-run'), f.run ? `🏁 Bỏ giao quà ${f.run}` : '🛵 Giao 8 món quà');
+    setText($('festival-run'), f.run ? `🏁 Bỏ giao quà ${f.run}` : '🛵 Giao 8 món quà');
     $('festival-hat').disabled = !f.hat;
     $('festival-hat').setAttribute('aria-pressed', String(f.wears));
-    set($('festival-hat'), f.wears ? '🎅 Cất nón Noel' : '🎅 Đội nón Noel');
-    set($('festival-note'), `${f.next ? `Món gần nhất: ${f.next}. ` : ''}${f.hat ? '' : 'Gặp ông già Noel ở quảng trường để nhận nón. '}Ca đoàn mèo trước nhà thờ đợi bạn chỉ huy. Chọi tuyết: chọn ☃️ ở nút đồ chơi 🎉. Nửa đêm có pháo hoa.`);
+    setText($('festival-hat'), f.wears ? '🎅 Cất nón Noel' : '🎅 Đội nón Noel');
+    setText($('festival-note'), `${f.next ? `Món gần nhất: ${f.next}. ` : ''}${f.hat ? '' : 'Gặp ông già Noel ở quảng trường để nhận nón. '}Ca đoàn mèo trước nhà thờ đợi bạn chỉ huy. Chọi tuyết: chọn ☃️ ở nút đồ chơi 🎉. Nửa đêm có pháo hoa.`);
   }
 
   const on = (id, act) => $(id).addEventListener('click', () => {

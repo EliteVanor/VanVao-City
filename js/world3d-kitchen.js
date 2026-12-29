@@ -1,15 +1,16 @@
 // V_91: the kitchen in the world: the panel of a shift, the bowls to deliver, and a friend as second cook.
 // Rules: world3d-kitchen-logic.js. The panel is plain page elements over the 3D room, so it draws nothing in the scene.
-import * as audio from './audio.js?v=132';
-import { loadJSON, saveJSON } from './storage.js?v=132';
-import { BUILDINGS, earnCash, spendCash } from './world3d-logic.js?v=132';
-import { BOWL_MOOD, TIP_BY_STARS, createFare, fareChipText, fareStars, stepFare } from './world3d-ride-logic.js?v=132';
-import { nextFocus } from './gamepad-logic.js?v=132';
-import { partPicture } from './kitchen-icons.js?v=132';
+import { el } from './dom.js?v=134';
+import * as audio from './audio.js?v=134';
+import { loadJSON, saveJSON } from './storage.js?v=134';
+import { BUILDINGS, earnCash, spendCash } from './world3d-logic.js?v=134';
+import { BOWL_MOOD, TIP_BY_STARS, createFare, fareChipText, fareStars, stepFare } from './world3d-ride-logic.js?v=134';
+import { nextFocus } from './gamepad-logic.js?v=134';
+import { partPicture } from './kitchen-icons.js?v=134';
 import {
   DROP, KITCHEN_STARS, PARTS, PLACES, POUR, SHIFT, TOOLS, cleanKitchen, kitchenStars, menuOf, orderFor, packKitchen, packShift,
   placeById, placeOf, planDrops, pourMark, pourZone, settleDrop, settleShift, shiftStars, starsAt, startShift, stepOrder, stepShift, wishText,
-} from './world3d-kitchen-logic.js?v=132';
+} from './world3d-kitchen-logic.js?v=134';
 
 const KEY = 'w3d-kitchen';
 // Real seconds, not the game's: on a slow machine the game's clock runs late, and a friend would think the kitchen is shut.
@@ -21,7 +22,6 @@ const CLICK_MS = 700;    // the click that follows a press, and a last tap that 
 const now = () => performance.now() / 1000;
 const $ = (id) => document.getElementById(id);
 const starText = (n) => '⭐'.repeat(n) + '☆'.repeat(Math.max(0, 3 - n));
-const el = (tag, cls = '', text = null) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const picture = (id) => { const p = PARTS.get(id); const s = el('span', 'kit-pic'); s.setAttribute('aria-hidden', 'true'); if (p.svg) s.innerHTML = partPicture(p.svg); else s.textContent = p.emoji; return s; };
 
 export class Kitchen {

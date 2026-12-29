@@ -17,7 +17,7 @@ class Peer extends Wire {
   destroy() { this.destroyed = true; doors.delete(this.id); }
 }
 globalThis.window = { Peer, location: { href: 'https://example.com/' } };
-const { WorldMultiplayer } = await import('../js/world3d-mp.js?v=132');
+const { WorldMultiplayer } = await import('../js/world3d-mp.js?v=134');
 
 const HOOKS = ['Status', 'Roster', 'RemoteState', 'PeerLeft', 'PrizeUnlock', 'Emote', 'WorldSync', 'Confetti', 'Toy', 'RemoteTask', 'Pin', 'Party', 'Fx', 'Cars', 'Npcs', 'Ball', 'NpcDmg', 'EventDone', 'PropKnock', 'NpcAtk', 'CarDmg', 'SeatDeny', 'WeatherSync', 'EventSync', 'Pvp', 'Kitchen', 'Tet', 'Table', 'Home'];
 const clock = { t: 100 };
@@ -38,7 +38,7 @@ test('a room that is not there, an empty code, a name in use: a clear word, and 
 });
 
 test('somebody leaves: gone from every screen; the host leaves: everybody is out and may come back', async () => {
-  const { host, guests: [a, b], quiet } = await room(); quiet(); const id = a.mp.myId; a.mp.leave(); assert.deepEqual(host.take('PeerLeft'), [[id]]); assert.deepEqual(b.take('PeerLeft'), [[id]]); assert.equal(host.mp.conns.size, 1); assert.equal(b.mp.getPlayerList().length, 2); assert.equal(a.take('PeerLeft').length, 2); assert.match(a.take('Status').at(-1)[0], /một mình/); assert.deepEqual([a.mp.connected, a.mp.peers.size, a.mp.conns.size, a.mp.hostId, a.mp.roomCode], [false, 0, 0, null, '']); host.mp.leave(); assert.equal(b.mp.connected, false); assert.match(b.take('Status').at(-1)[0], /rời đi/); assert.equal(b.mp.peers.size, 0); for (const k of ['_fxBuckets', '_pvpBuckets', '_stateBuckets', '_carDmgBuckets', '_npcDmgBuckets', '_seen', '_names', '_prizeAt']) assert.equal(b.mp[k].size, 0, k);
+  const { host, guests: [a, b], quiet } = await room(); quiet(); const id = a.mp.myId; a.mp.leave(); assert.deepEqual(host.take('PeerLeft'), [[id]]); assert.deepEqual(b.take('PeerLeft'), [[id]]); assert.equal(host.mp.conns.size, 1); assert.equal(b.mp.getPlayerList().length, 2); assert.equal(a.take('PeerLeft').length, 2); assert.match(a.take('Status').at(-1)[0], /một mình/); assert.deepEqual([a.mp.connected, a.mp.peers.size, a.mp.conns.size, a.mp.hostId, a.mp.roomCode], [false, 0, 0, null, '']); host.mp.leave(); assert.equal(b.mp.connected, false); assert.match(b.take('Status').at(-1)[0], /rời đi/); assert.equal(b.mp.peers.size, 0); for (const k of ['_buckets', '_seen', '_names', '_prizeAt']) assert.equal(b.mp[k].size, 0, k);
 });
 
 test('where you are reaches everybody, cleaned: nonsense from a changed game never gets through', async () => {

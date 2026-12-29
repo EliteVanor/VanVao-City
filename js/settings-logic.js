@@ -3,6 +3,9 @@
 
 const pct = [100, 115, 130];
 
+/** How a thumb steers a car, in the order of the button that changes it. */
+export const STEER_MODES = ['arrows', 'wheel', 'stick'];
+
 /** Every setting: the values it may take, the first one is the default. */
 export const COMFORT = new Map(Object.entries({
   text: pct,                       // size of all words in the 3D game, %

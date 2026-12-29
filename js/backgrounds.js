@@ -1,6 +1,6 @@
 // Arena backdrops, drawn like a kid's crayon picture. Each one is painted once per resize.
 
-import { crayon, hatchFill, blob, starPath, scribbleLine, PAPER, INK } from './crayon.js?v=132';
+import { crayon, hatchFill, blob, starPath, scribbleLine, PAPER, INK } from './crayon.js?v=134';
 
 export const BACKGROUNDS = {
   day: { id: 'day', name: 'Ban ngày', emoji: '☀️' },

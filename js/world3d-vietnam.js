@@ -5,10 +5,10 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 import {
-  crayonMat, crayonTexture, canvasTexture, addInkOutline, badgeSprite, signTexture,
-} from './world3d-art.js?v=132';
-import { VIETNAM_WORLD_BOXES, VIETNAM_KARSTS, VIETNAM_JUNK_BOATS } from './world3d-vietnam-logic.js?v=132';
-import { batchStaticMeshes } from './world3d-batch.js?v=132';
+  crayonMat, crayonTexture, canvasTexture, addInkOutline, addBox, addCyl, badgeSprite, signTexture,
+} from './world3d-art.js?v=134';
+import { VIETNAM_WORLD_BOXES, VIETNAM_KARSTS, VIETNAM_JUNK_BOATS } from './world3d-vietnam-logic.js?v=134';
+import { batchStaticMeshes } from './world3d-batch.js?v=134';
 
 function makeGlowMat(color, nightGlowList, minOp = 0.28, maxOp = 0.96) {
   const mat = new THREE.MeshBasicMaterial({
@@ -20,28 +20,6 @@ function makeGlowMat(color, nightGlowList, minOp = 0.28, maxOp = 0.96) {
   mat.userData.maxOpacity = maxOp;
   if (nightGlowList) nightGlowList.push(mat);
   return mat;
-}
-
-function addBox(parent, w, h, d, mat, x, y, z, { rx = 0, ry = 0, rz = 0, outline = true, shadow = true } = {}) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-  mesh.position.set(x, y, z);
-  if (rx || ry || rz) mesh.rotation.set(rx, ry, rz);
-  mesh.castShadow = shadow;
-  mesh.receiveShadow = true;
-  if (outline) addInkOutline(mesh, 28);
-  parent.add(mesh);
-  return mesh;
-}
-
-function addCyl(parent, rt, rb, h, segs, mat, x, y, z, { rx = 0, ry = 0, rz = 0, outline = true, shadow = true } = {}) {
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, segs), mat);
-  mesh.position.set(x, y, z);
-  if (rx || ry || rz) mesh.rotation.set(rx, ry, rz);
-  mesh.castShadow = shadow;
-  mesh.receiveShadow = true;
-  if (outline) addInkOutline(mesh, 32);
-  parent.add(mesh);
-  return mesh;
 }
 
 function addRamp(parent, x0, x1, z0, z1, y0, y1, axis, mat, outline = true, thick = 0.4) {

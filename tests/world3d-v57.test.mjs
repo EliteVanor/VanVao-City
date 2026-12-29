@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {
   CROWD, roadJunctions, buildSidewalkGraph, redLeft, mayCross, crossTime, onRoad, nearestNode,
   newWalk, stepWalk, walkPoint, sidewalkSpots, pickCrowdSpot,
-} from '../js/world3d-crowd-logic.js?v=132';
-import { roadSegments } from '../js/world3d-city-logic.js?v=132';
-import { WORLD } from '../js/world3d-logic.js?v=132';
-import { lightsAt, LIGHT_CYCLE_S } from '../js/world3d-carsync-logic.js?v=132';
+} from '../js/world3d-crowd-logic.js?v=134';
+import { roadSegments } from '../js/world3d-city-logic.js?v=134';
+import { WORLD } from '../js/world3d-logic.js?v=134';
+import { lightsAt, LIGHT_CYCLE_S } from '../js/world3d-carsync-logic.js?v=134';
 import { readFileSync } from 'node:fs';
 
 const SEGS = roadSegments(WORLD);
@@ -164,8 +164,8 @@ test('V_57: a wanderer knows the road; nearestNode finds a corner', () => {
 });
 
 // ---- co-op NPC sync ----
-import * as N from '../js/world3d-npcsync-logic.js?v=132';
-import { INTERSECTIONS } from '../js/world3d-city-logic.js?v=132';
+import * as N from '../js/world3d-npcsync-logic.js?v=134';
+import { INTERSECTIONS } from '../js/world3d-city-logic.js?v=134';
 
 const npc = (i, x, z, extra = {}) => ({ index: i, x, z, yaw: 0.5, dead: false, cs: { f: { hp: 60, maxHp: 60 } }, ...extra });
 
@@ -220,7 +220,7 @@ test('V_57: an NPC fights the friend who hit it only while that friend is a fair
 test('V_57: the host sends NPC rows and takes guests’ hits; guests never run the crowd keeper', () => {
   const mp = readFileSync(new URL('../js/world3d-mp.js', import.meta.url), 'utf8');
   for (const t of ['npcs', 'npcdmg', 'npcatk']) assert.match(mp, new RegExp(`msg\\.t === '${t}'`));
-  assert.match(mp, /bucketAllow\(this\._npcDmgBuckets\.get\(pid\)/, 'guest hits are rate-limited');
+  assert.match(mp, /_allow\(pid, 'npcdmg', NPCDMG_RATE\)/, 'guest hits are rate-limited');
   const combat = readFileSync(new URL('../js/world3d-combat.js', import.meta.url), 'utf8');
   assert.match(combat, /if \(this\.w\._isGuest\?\.\(\)\) return; \/\/ V_57: the host's keeper/);
   assert.match(combat, /sendNpcDmg/);
