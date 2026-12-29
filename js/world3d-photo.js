@@ -3,14 +3,14 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {
   FRAMES, POSES, STUDIO, cleanDist, cleanFrame, cleanHigh, cleanPose, cropOf, crowdPose, distOfSlider, fileName, pickCrowd, poseOf, shotSize, sliderOfDist, stepTimer,
-} from './world3d-photo-logic.js?v=126';
-import { overlayOf, paintShot } from './photo-frames.js?v=126';
-import { ClipRecorder } from './world3d-clip.js?v=126';
-import { PHOTO_FILTERS, createPhotoPost } from './world3d-events.js?v=126';
-import { cameraPitchLimits, getDistrictAt, getTimeOfDayPalette } from './world3d-logic.js?v=126';
-import { ALBUM_RULES, inPicture } from './world3d-album-logic.js?v=126';
-import { siteName } from './site-logic.js?v=126';
-import * as audio from './audio.js?v=126';
+} from './world3d-photo-logic.js?v=127';
+import { overlayOf, paintShot } from './photo-frames.js?v=127';
+import { ClipRecorder } from './world3d-clip.js?v=127';
+import { PHOTO_FILTERS, createPhotoPost } from './world3d-events.js?v=127';
+import { cameraPitchLimits, getDistrictAt, getTimeOfDayPalette } from './world3d-logic.js?v=127';
+import { ALBUM_RULES, inPicture } from './world3d-album-logic.js?v=127';
+import { siteName } from './site-logic.js?v=127';
+import * as audio from './audio.js?v=127';
 
 const AT = new THREE.Vector3();
 const BONES = ['armL', 'armR', 'legL', 'legR', 'head'];

@@ -15,7 +15,7 @@ import {
   badgeSprite,
   signTexture,
   buildSeagull3D,
-} from './world3d-art.js?v=126';
+} from './world3d-art.js?v=127';
 
 const INK_STR = '#26221f';
 const PAPER_STR = '#fbf7ec';
@@ -1967,20 +1967,14 @@ function buildLivingWonders(targetGroup, nightGlowList, isMobile) {
   rainbowGroup.position.set(275, -14, -220);
   rainbowGroup.rotation.y = -0.55;
   const rainbowColors = ['#ff8aa8', '#ffb878', '#fff07c', '#8ee898', '#7fd8ff', '#c59cff'];
-  const rainbowArcs = rainbowColors.map((col, idx) => {
-    const r = 248 + idx * 7.2;
-    const mat = new THREE.MeshBasicMaterial({
-      color: col,
-      transparent: true,
-      opacity: 0,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      fog: false,
-    });
-    const arc = new THREE.Mesh(new THREE.TorusGeometry(r, 3.6, 8, 48, Math.PI), mat);
-    rainbowGroup.add(arc);
-    return { mesh: arc, mat };
-  });
+  const rainbowGeo = mergeBufferGeos(rainbowColors.map((_, i) => new THREE.TorusGeometry(248 + i * 7.2, 3.6, 8, 48, Math.PI)));
+  const bandVerts = rainbowGeo.attributes.position.count / rainbowColors.length;
+  const bandPaint = new Float32Array(rainbowGeo.attributes.position.count * 3);
+  rainbowColors.forEach((col, i) => { const c = new THREE.Color(col); for (let v = i * bandVerts; v < (i + 1) * bandVerts; v++) c.toArray(bandPaint, v * 3); });
+  rainbowGeo.setAttribute('color', new THREE.BufferAttribute(bandPaint, 3));
+  // V_127: one mesh with painted bands, not six: the rainbow was six draws in most pictures.
+  const rainbowMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, fog: false });
+  rainbowGroup.add(new THREE.Mesh(rainbowGeo, rainbowMat));
   rainbowGroup.visible = false;
   targetGroup.add(rainbowGroup);
 
@@ -2154,7 +2148,8 @@ function buildLivingWonders(targetGroup, nightGlowList, isMobile) {
     paintBlimpCanvas,
     balloons,
     rainbowGroup,
-    rainbowArcs,
+    rainbowMat,
+    rainbowBands: rainbowColors.length,
     jetGroup,
     monorailTrain,
     monorailCars,
@@ -2271,11 +2266,7 @@ export function buildOutsideVista3D({
     currentRainbowAlpha = a;
     const vis = a > 0.005;
     wonders.rainbowGroup.visible = vis;
-    if (vis) {
-      for (let i = 0; i < wonders.rainbowArcs.length; i++) {
-        wonders.rainbowArcs[i].mat.opacity = a * 0.62;
-      }
-    }
+    if (vis) wonders.rainbowMat.opacity = a * 0.62;
   };
 
   const applyFriendFace = (faceCanvas) => {
@@ -2672,7 +2663,7 @@ export function buildOutsideVista3D({
     seagulls: wonders.seagulls.length,
     airships: 1,
     hotAirBalloons: wonders.balloons.length,
-    rainbowArcs: wonders.rainbowArcs.length,
+    rainbowArcs: wonders.rainbowBands,
     rainbowAlpha: currentRainbowAlpha,
     skyJets: 1,
     monorailPortals: wonders.monorailPortalCount,

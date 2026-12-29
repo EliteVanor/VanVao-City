@@ -5,11 +5,11 @@ The owner, Dec 29: "Split the work to rounds until this time tmr, 2.5 hours per 
 | Round | Starts (UTC) | Area |
 |---|---|---|
 | 1 | Dec 29 03:56 | Links, test speed, redundant code, joining a friend. Done: V_126 |
-| 2 | 06:26 | Our own code per frame on a slow phone: 9 to 11 ms, goal 8 |
+| 2 | 06:26 | Our own code per frame on a slow phone. Done: V_127 |
 | 3 | 08:56 | Do the tests catch mistakes, and why is the phone part slow in CI |
 | 4 | 11:26 | Co-op: messages said once, leaving and coming back, a full room |
 | 5 | 13:56 | Opening time, and memory over a long session |
-| 6 | 16:26 | What the graphics chip draws, everywhere, with the same picture |
+| 6 | 16:26 | What the graphics chip draws, everywhere, with the same picture. Fewer draws also help slow phones most (round 2) |
 | 7 | 18:56 | Play every activity to the end and quit it halfway |
 | 8 | 21:26 | Code review: logic written twice, untrusted input, stale docs |
 | 9 | 23:56 | Screens, browsers, keyboard, touch and controller |

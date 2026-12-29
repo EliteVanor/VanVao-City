@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from '../vendor/three.module.min.js';
-import { CityBatch } from '../js/world3d-city-batch.js?v=126';
-import { runNow } from '../js/world3d-slices.js?v=126';
-import { mergePieces } from '../js/world3d-kit.js?v=126';
+import { CityBatch } from '../js/world3d-city-batch.js?v=127';
+import { runNow } from '../js/world3d-slices.js?v=127';
+import { mergePieces } from '../js/world3d-kit.js?v=127';
 
 test('V_88 house details: the quick way gives the same corners, directions and colours', () => {
   const pieces = [['b', 1, 2, 3, 2, 1, 0.5, '#ff8040', 0.7], ['cx', -4, 1, 0, 3, 0.4, 0.4, '#20c0ff', 0], ['co', 0, 5, 2, 1, 1, 0.2, '#fff', Math.PI / 2]];
@@ -29,7 +29,7 @@ test('V_88 house details: the quick way gives the same corners, directions and c
 
 test('V_88 the distance check does one part a frame', () => {
   const src = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
-  assert.match(src, /if \(part === 1\) this\._updateBuildingLod\(false\);\n\s*else if \(part === 2\) this\._updateDetailCull\(\);\n\s*else if \(part === 3\) this\._updateInkCull\(\);/);
+  assert.match(src, /if \(part === 1\) this\._updateBuildingLod\(false\);\n\s*else if \(part === 2\) this\._updateDetailCull\(\);\n\s*else if \(part < 6\) this\._updateInkCull\(part - 3\);/);
 });
 
 test('V_88 a house whose details just came is brought up to date at once', () => {
