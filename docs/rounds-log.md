@@ -8,10 +8,10 @@ Question: what happens in a room when something goes wrong, and what does a full
 
 **Bugs found and fixed, each with a test that fails on V_128**
 
-1. A friend who closed the tab stood in the city for about a minute (64 s measured), and guests of a host who closed the tab waited as long in a dead room. The browser sends nothing by itself. Now it takes 3 to 5 ms (12 of 12 tries).
+1. A friend who closed the tab stood in the city for about a minute (64 s measured), and guests of a host who closed the tab were still in the dead room after two minutes. The browser sends nothing by itself. Now it takes 3 to 5 ms (12 of 12 tries). After a crash or a lost network, a cut line is given up after about 36 s.
 2. Join with a wrong code, then with the right one within 9 seconds: the first try ran out and closed the room you were in.
 3. Two quick taps on "join" left a second connection open that nobody closed.
-4. In a full room a friend whose line broke could not come back: their own ghost had the seat for that minute.
+4. In a full room a friend whose line broke could not come back: their own ghost had the seat.
 5. A friend on a slow line got every old place in order, so they saw the room further and further in the past. Now they skip to the present.
 6. A third player never saw the fire of a car that another guest drives.
 7. After the host left, "Copy link" stayed and copied a link without a room.
@@ -30,6 +30,8 @@ With one friend: 30 to 19 KB/s. Our own code takes about 2 ms a step alone and 2
 **Every message that is said once** is listed in docs/systems.md (Co-op). None is lost in play. Two things a late friend is not told: a pin set before they came, and which street props lie down. Not changed, both are small.
 
 **For round 6:** a friend close by is 47 draws (207 without friends, 442 with five in view).
+
+A V_128 game and a V_129 game understand each other in one room, as host and as guest (tried over a real link).
 
 ## Check round 3 (Dec 29 2026): V_128 tests that catch mistakes
 

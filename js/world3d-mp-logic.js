@@ -9,6 +9,7 @@ export const SYNC_BOX = { minX: -500, maxX: 500, minZ: -500, maxZ: 640 };
 export const ROOM_RULES = {
   codeLen: 6,          // generated codes: 32^6 ≈ 1.07 billion, too many to guess by trying
   maxPlayers: 6,       // host included (matches the most car seats)
+  lostS: 30,           // V_129: a cut line is given up after this long
   staleS: 6,           // a remote peer silent this long can make room for a new one
 };
 

@@ -6,7 +6,7 @@ import { cleanPose } from './world3d-photo-logic.js?v=129';
 import { inviteUrl } from './site-logic.js?v=129';
 import {
   normalizeRoomCode, hostRoomCode, bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName,
-  remotePrizeAllowed, slimState, worthSaying, newRows, LIVE_MAX_BYTES, ALL_ROWS_EVERY, RATE_RULES, PVP_RATE, ALLOWED_ACCESSORIES, SYNC_BOX as BOX, doorWaitS,
+  remotePrizeAllowed, ROOM_RULES, slimState, worthSaying, newRows, LIVE_MAX_BYTES, ALL_ROWS_EVERY, RATE_RULES, PVP_RATE, ALLOWED_ACCESSORIES, SYNC_BOX as BOX, doorWaitS,
 } from './world3d-mp-logic.js?v=129';
 import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=129';
 import { cleanKitchenMsg, packShift } from './world3d-kitchen-logic.js?v=129';
@@ -60,6 +60,9 @@ function loadPeerJS() {
   }
   return peerJsPromise;
 }
+
+/** V_129: the browser says that nothing comes through to the other side (it needs about 6 s to see it). */
+const lineCut = (conn) => ['disconnected', 'failed', 'closed'].includes(conn.peerConnection?.iceConnectionState);
 
 /** V_129: the answer to a try that a newer one (or a goodbye) replaced: nobody is told about it. */
 const NEVER = new Promise(() => {});
@@ -285,13 +288,19 @@ export class WorldMultiplayer {
   }
 
   /**
-   * V_129 (host): a full room lets go of a friend whose line is cut. The browser takes about a minute to give such a line
-   * up, and all that time the friend could not come back: their own ghost had the seat. A friend in another tab is
-   * silent too, but their line stands.
+   * V_129 (host): a full room lets go of a friend whose line is cut, or they could not come back: their own ghost had the
+   * seat. A friend in another tab is silent too, but their line stands.
    */
-  _dropLost() {
+  _dropLost() { [...this.conns.values()].find(lineCut)?.close(); }
+
+  /**
+   * V_129: a crash or a lost network says no goodbye, and the browser may never give the line up: guests were still in a
+   * dead room after two minutes. A line that is back within `lostS` goes on as before.
+   */
+  _watchLines(dt) {
     for (const conn of [...this.conns.values()]) {
-      if (['disconnected', 'failed', 'closed'].includes(conn.peerConnection?.iceConnectionState)) { conn.close(); return; }
+      conn.cutS = lineCut(conn) ? (conn.cutS || 0) + dt : 0;
+      if (conn.cutS > ROOM_RULES.lostS) conn.close();
     }
   }
 
@@ -740,6 +749,8 @@ export class WorldMultiplayer {
   /** Broadcast local player state at ~18 Hz (and host world sync at ~4 Hz). */
   tick(dt, localState = {}, hostWorld = null) {
     if (!this.connected) return;
+    this._watchLines(dt);
+    if (!this.connected) return; // the host's line was given up just now
     if (!this.isHost) this._hello(dt);
     this.sendTimer += dt;
     if (this.sendTimer >= 0.055) {

@@ -68,6 +68,15 @@ test('a full room: a friend whose line is cut makes room for whoever knocks, a f
   } finally { mock.timers.reset(); }
 });
 
+test('a line that stays cut for half a minute is given up on both sides; a short break is not', async () => {
+  const left = []; const { mp, peer } = await hosting({ onPeerLeft: (id) => left.push(id) }); const [a, b] = ['a', 'b'].map((id) => comes(peer, id));
+  const g = player(); const mine = await enter(g.mp, 'AAAAAA'); arrive(mine); const go = (s) => { for (let i = 0; i < s; i++) { mp.tick(1, {}); g.mp.tick(1, {}); } };
+  go(60); assert.deepEqual([left, g.mp.connected], [[], true]);
+  for (const l of [a, mine.line]) l.peerConnection.iceConnectionState = 'disconnected'; go(25); for (const l of [a, mine.line]) l.peerConnection.iceConnectionState = 'connected'; go(2);
+  for (const l of [a, mine.line]) l.peerConnection.iceConnectionState = 'disconnected'; go(25); assert.deepEqual([left, g.mp.connected], [[], true], 'counted from the last break');
+  go(10); assert.deepEqual(left, ['a']); assert.equal(mp.conns.has('b'), true); assert.equal(b.of('left').length, 1); assert.equal(g.mp.connected, false); assert.match(g.heard.at(-1), /rời đi/);
+});
+
 test('a friend on a slow line misses places, never words, and sees the present when the line is free again', async () => {
   const rows = { getCarRows: () => [['van', 1]], getNpcRows: () => ({ r: [[1, 2]], dead: null }) };
   const { mp, peer } = await hosting(rows); const slow = comes(peer, 'slow'); const fast = comes(peer, 'fast');
