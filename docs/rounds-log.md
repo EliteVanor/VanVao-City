@@ -2,6 +2,19 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Check round 2 (Dec 29 2026): V_127 what a frame costs on a slow phone
+
+Question: can our own code get from 9 to 11 ms a frame down to 8 on a phone four times slower than this server? Answer: the world step already is at 4 to 5 ms. The whole frame, drawing included, is at 13.5 to 15 ms here, and there is no big waste left in it.
+
+- **Where the time goes** (phone size, drive): three.js drawing about 100 pieces 35%, the city batch 14%, traffic 12%, camera and distance checks 9%, the rest in slices under 3%.
+- **What each part could save at most.** Switched off one at a time, in turn on one page: hidden pieces of the batch 0.02 of 2.75 ms, paints 0.09, walkers 0.02, the shadow pass 0.05, half the far cars 0.13, all traffic 0.42.
+- **Tried and thrown away:** skipping hidden pieces, one frustum for all batch meshes, a flat list of calm paints, a shorter walk over the roots. The profiler pointed at them, but the frame did not get faster. The time is the processor waiting for memory, and it moves to whoever comes first.
+- **Kept:** meshes with room for many and none in them are not drawn (3 to 4 draws a frame for nothing). The rainbow is one draw, not six. Lights, drivers and sirens of cars that do not show are left alone. The check of the outlines is spread over three frames.
+- **Measured:** 2 to 5 fewer draws a frame in all six places, at most 140 instead of 145 in one look. In time it cannot be told apart: 3,600 frames each, in turn on two pages, gave 4% faster in two runs and 2% slower or 4% faster in the next two, and one version against itself differs by 5%.
+- **Same picture:** `tools/same.cjs`, 60 moments: same state, same words, every compared picture the same to the pixel. Only drivers in hidden cars and the five rainbow meshes differ.
+- **Tests:** the co-op test opened the spare copy through 200 slow requests and ran out of its 90 s on a CI machine. It reads the files from disk now.
+- **Next for phones:** fewer draws (round 6). Each one costs about 0.007 ms here, four times that on a slow phone.
+
 ## Check round (Dec 29 2026): V_126 one address, joins that hold, faster tests
 
 The owner: a co-op link led to GitHub while the game's main home is elsewhere. Check every link, tailor the tests, run them all, find what is slow or redundant.

@@ -39,7 +39,7 @@ export function toWalk(children, out) {
     const list = root.drawers;
     if (!list) { out[n++] = root; root.drawnItself = 1; continue; }
     let k = 0;
-    if (root.visible) for (const o of list) if (shows(o, root)) { out[n++] = o; k++; }
+    if (root.visible) for (const o of list) if (o.count !== 0 && shows(o, root)) { out[n++] = o; k++; } // V_127: a mesh with room for many and none in it cost a whole draw
     root.drawnItself = k;
   }
   out.length = n;
