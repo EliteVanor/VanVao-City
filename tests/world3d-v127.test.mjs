@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.min.js';
-import { listDrawers, toWalk } from '../js/world3d-walk.js?v=128';
+import { listDrawers, toWalk } from '../js/world3d-walk.js?v=129';
 import { worldSource } from './world-source.mjs';
 
 test('V_127 a mesh with room for many and none in it is not drawn, and is there again with its first copy', () => {

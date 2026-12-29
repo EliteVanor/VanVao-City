@@ -6,7 +6,7 @@ import {
   vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, EJECT_TIMELINE,
   stepCameraZoom, CAMERA_ZOOM, computeCameraRig,
   INDOOR_CAMERA,
-} from '../js/world3d-logic.js?v=128';
+} from '../js/world3d-logic.js?v=129';
 
 const walkEast = (player, n, input = {}) => {
   let p = player;
@@ -95,7 +95,7 @@ test('camera rig: zoom scales third person only; first person and photo ignore i
 });
 
 test('a point is inside a building below its roof only', async () => {
-  const { isPointInsideBuilding, BUILDINGS } = await import('../js/world3d-logic.js?v=128');
+  const { isPointInsideBuilding, BUILDINGS } = await import('../js/world3d-logic.js?v=129');
   const b = BUILDINGS.find((q) => !q.enterable) || BUILDINGS[0];
   assert.equal(isPointInsideBuilding(b.x, 1, b.z), true);
   assert.equal(isPointInsideBuilding(b.x, (b.h || 10) + 30, b.z), false, 'above the roof is open sky');

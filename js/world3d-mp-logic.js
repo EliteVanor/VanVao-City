@@ -1,7 +1,7 @@
 // V_32: co-op trust rules, pure (no DOM, no PeerJS). js/world3d-mp.js runs them.
 // A peer is a stranger with a code: everything it sends is checked against these limits.
 
-import { HEADSHOT_MUL } from './world3d-aim-logic.js?v=128';
+import { HEADSHOT_MUL } from './world3d-aim-logic.js?v=129';
 
 /** V_98: how far out a co-op position may lie. One box for every message (the city grew north past the old 420 m). */
 export const SYNC_BOX = { minX: -500, maxX: 500, minZ: -500, maxZ: 640 };
@@ -65,6 +65,47 @@ export function bucketAllow(bucket, nowS, rule) {
 export function hostHasRoom(guests) {
   return guests < ROOM_RULES.maxPlayers - 1;
 }
+
+/**
+ * V_129: what to leave out of a `state` message: the receiver fills in no, nothing and 'none' by itself. A room of six
+ * passes on hundreds a second, and three quarters of each was that. A zero stays: x 0 is a place.
+ */
+export function slimState(state) {
+  const out = {};
+  for (const k in state) { const v = state[k]; if (v !== false && v != null && v !== 'none') out[k] = v; }
+  return out;
+}
+
+/**
+ * V_129: whether a `state` is worth sending. The same one goes out five times (the others stop your figure with those), then
+ * every fourth: 4 a second. `last` is { state, n } and this keeps it.
+ */
+export function worthSaying(last, state) {
+  const was = last.state;
+  let same = Boolean(was);
+  for (const k in state) if (same && was[k] !== state[k]) same = false;
+  if (same) for (const k in was) if (!(k in state)) same = false;
+  last.n = same ? last.n + 1 : 0;
+  last.state = state;
+  return last.n < 5 || last.n % 4 === 0;
+}
+
+/** V_129: a friend on a slow link hears no more places until this many bytes have left, or they would see the past. */
+export const LIVE_MAX_BYTES = 48 * 1024;
+
+/**
+ * V_129: the rows of cars or people a guest does not know yet. Half of them stand still: such a row goes out three times,
+ * then only with `all` (twice a second, well inside `staleS`). `told` is a Map this fills: row[0] -> { row, n }.
+ */
+export function newRows(rows, told, all = false) {
+  return rows.filter((row) => {
+    const was = told.get(row[0]);
+    if (!was || was.row.length !== row.length || row.some((v, i) => v !== was.row[i])) { told.set(row[0], { row, n: 1 }); return true; }
+    was.n++;
+    return all || was.n <= 3;
+  });
+}
+export const ALL_ROWS_EVERY = 5; // packets, ten a second
 
 /**
  * A guest keeps at most maxPlayers - 1 remote players. When a new one shows up at the cap,
