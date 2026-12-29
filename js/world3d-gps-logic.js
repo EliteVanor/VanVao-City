@@ -1,6 +1,6 @@
 // V_43: map pin (waypoint) and GPS route along the roads. Pure: no DOM, no three.js.
-import { WORLD } from './world3d-logic.js?v=131';
-import { roadSegments } from './world3d-city-logic.js?v=131';
+import { WORLD, isOceanSwimPoint } from './world3d-logic.js?v=132';
+import { roadSegments } from './world3d-city-logic.js?v=132';
 
 /** The minimap and the full map draw the world at (x + ox) * W / span, (z + oz) * W / span. */
 export const MAP_FRAME = { ox: 410, oz: 325, span: 900 };
@@ -103,10 +103,33 @@ export function buildRoadGraph(segs = roadSegments(WORLD)) {
   return { nodes, edges, segs, segStops };
 }
 
+/**
+ * V_132: the way over the piers and islands in the east. No traffic drives there, so they are no roads, but without them every
+ * line from an island went straight across the sea. Each one is free of houses for its whole length.
+ */
+export const EAST_PATHS = [
+  { axis: 'z', at: -112, min: 168, max: 286 }, // the fun fair pier
+  { axis: 'z', at: 0, min: 168, max: 342 }, // the wooden pier and the north island
+  { axis: 'x', at: 284, min: -52, max: 0 },
+  { axis: 'x', at: 300, min: 0, max: 112 }, // the bridge to the south island
+  { axis: 'z', at: 100, min: 262, max: 344 },
+  { axis: 'z', at: 214, min: 168, max: 288 }, // the port
+  { axis: 'x', at: 246, min: 154, max: 214 },
+  { axis: 'z', at: 400, min: 168, max: 348 }, // the golden bridge and Ha Long
+  { axis: 'x', at: 304, min: 370, max: 454 },
+];
+
 let cachedGraph = null;
 function defaultGraph() {
-  cachedGraph ||= buildRoadGraph();
+  cachedGraph ||= buildRoadGraph([...roadSegments(WORLD), ...EAST_PATHS]);
   return cachedGraph;
+}
+
+/** Is there sea on the straight line between two places? A look every 4 m. */
+export function overSea(ax, az, bx, bz) {
+  const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 4);
+  for (let i = 1; i < n; i++) if (isOceanSwimPoint(ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n)) return true;
+  return false;
 }
 
 /** Dijkstra over a tiny graph (about 30 nodes): plain arrays are fast enough. */
@@ -142,7 +165,7 @@ export function planRoute(fx, fz, tx, tz, { direct = false, graph = defaultGraph
   const a = nearestRoadPoint(fx, fz, graph.segs);
   const b = nearestRoadPoint(tx, tz, graph.segs);
   if (!a || !b) return line;
-  if (straight <= a.dist + b.dist + GPS_RULES.directSlackM) return line;
+  if (straight <= a.dist + b.dist + GPS_RULES.directSlackM && !overSea(fx, fz, tx, tz)) return line;
 
   // Add the two snap points as extra nodes that split their roads.
   const nodes = graph.nodes.slice();

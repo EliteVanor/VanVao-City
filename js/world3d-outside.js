@@ -6,8 +6,8 @@
 // and living sky/ocean wonders (sailboats, dolphins, whale, clouds, seagulls, blimp, balloons, rainbow, sky-jet, monorail).
 
 import * as THREE from '../vendor/three.module.min.js';
-import { PAINT_ORDER } from './world3d-paint-logic.js?v=131';
-import { behindAll } from './world3d-shade.js?v=131';
+import { PAINT_ORDER } from './world3d-paint-logic.js?v=132';
+import { behindAll } from './world3d-shade.js?v=132';
 import {
   canvasTexture,
   INK_HEX,
@@ -17,7 +17,7 @@ import {
   badgeSprite,
   signTexture,
   buildSeagull3D,
-} from './world3d-art.js?v=131';
+} from './world3d-art.js?v=132';
 
 const INK_STR = '#26221f';
 const PAPER_STR = '#fbf7ec';

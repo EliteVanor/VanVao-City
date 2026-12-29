@@ -8,19 +8,19 @@ import {
   buildPortCrane3D, buildRollerCoaster3D, buildShopWorker3D, buildSoccerBall3D, buildStadium3D, buildStreetBench3D,
   buildStreetLamp3D, buildStuntRamp3D, buildSuspensionBridge3D, buildTrafficLight3D, buildUmbrella, crayonMat,
   crayonTexture,
-} from './world3d-art.js?v=131';
-import { batchStaticMeshes, compactMaterialGroups, freezeStatic } from './world3d-batch.js?v=131';
-import { INTERSECTIONS, doorPoint, roadSegments } from './world3d-city-logic.js?v=131';
-import { CROWD } from './world3d-crowd-logic.js?v=131';
-import { SOCCER_PITCH } from './world3d-events.js?v=131';
+} from './world3d-art.js?v=132';
+import { batchStaticMeshes, compactMaterialGroups, freezeStatic } from './world3d-batch.js?v=132';
+import { INTERSECTIONS, doorPoint, roadSegments } from './world3d-city-logic.js?v=132';
+import { CROWD } from './world3d-crowd-logic.js?v=132';
+import { SOCCER_PITCH } from './world3d-events.js?v=132';
 import {
   BUILDINGS, HOTEL_PLATFORMS, PLATFORMS, SHOPS, STUNT_RAMPS, WORLD, getGroundHeight, isWaterPoint,
   resolveBuildingCollisions,
-} from './world3d-logic.js?v=131';
-import { buildRegionWorld3D } from './world3d-regions.js?v=131';
-import { buildingExteriorSeats, landmarkWorldSeats, propSeatsFor } from './world3d-seats-logic.js?v=131';
-import { isInVietnamLandmark, resolveVietnamCollisions } from './world3d-vietnam-logic.js?v=131';
-import { buildVietnamWorld3D } from './world3d-vietnam.js?v=131';
+} from './world3d-logic.js?v=132';
+import { buildRegionWorld3D } from './world3d-regions.js?v=132';
+import { buildingExteriorSeats, landmarkWorldSeats, propSeatsFor } from './world3d-seats-logic.js?v=132';
+import { isInVietnamLandmark, resolveVietnamCollisions } from './world3d-vietnam-logic.js?v=132';
+import { buildVietnamWorld3D } from './world3d-vietnam.js?v=132';
 
 /** Check whether a world (x, z) point is free of roads, water, all 200 buildings, doorways, and landmarks. */
 export function isWorldSpotClear(x, z, {

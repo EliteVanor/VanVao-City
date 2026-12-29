@@ -2,6 +2,35 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Check round 7 (Dec 29 2026): V_132 every activity played to the end
+
+Question: can every activity be played from start to end and left halfway, where does a player get stuck, and what does each thing pay for the time it takes?
+
+How: a robot that only presses keys and follows the line on the map (`tools/jobs.cjs`, new) did every job at the wheel, many times. `tools/mixups.cjs` left every state in every way, now with 11 more keys (Escape, Enter, M, P ...) and by closing the page.
+
+**Bugs found and fixed, each with a test that fails on V_131**
+
+- **The way from an island went straight over the sea.** The piers and islands were not on the map of roads, so the line and the arrow led into the water, and a taxi fare from the south island could not be done in time by following them. Now there are ways over all of them: the fare that ran out at 165 s takes 66 s.
+- **A lap took over the arrow.** Driving over a start line starts a lap by itself, and then the line led to its gates in place of the customer, for minutes. Now no lap starts during a job, and with a pin or a story it leads only after its first gate.
+- **Police rams gave the player stars.** The police car backs off while it still touches you, and that counted as your crash. And one crash into a police car counted as 3 stars, the rule says 2. In 36 chases each, the stars went up to 3 or more in 4, before in 20.
+- **A car pushed against the shore showed 75 km/h standing still**, and shot off when it turned. Now it stands or slides along, without a dent.
+- **From the sea to the big wheel or a table by phone: you swam in the seat.** The tool had missed it: its "swimming" stood on dry land.
+- **Knocked out at a table while taking a photo, you kept the chair** until you woke up.
+
+**Checked and fine:** 912 pairs of states and starts, 1,000 starts in a row, 24 states left by closing the page; a save from an old version and 14 kinds of broken saves; 10 km on foot, 6.6 km by car and 188 doors without a place to get stuck; 35 minutes of street life. From a key press to the first picture that moved: 11.5 ms on foot, 13 ms in a car (worst 17; the game and the browser only, without screen and keyboard).
+
+**What things pay, timed** (`node tools/income.mjs`; the seconds were guesses before). No price was changed. What looks wrong, for Khoi to decide:
+
+| | A minute | Why it looks wrong | Proposal |
+|---|---|---|---|
+| Bank counter, two buttons | 552 | as much as the best fishing, by pressing two buttons | each button once a minute: 170 |
+| Any shop counter, one button | 200 to 300 | as much as a bus or police shift | once a minute: 50 to 75 |
+| Fishing | 390 to 550 | twice a normal job, standing still | 40 % less a fish: 230 to 330 |
+| Fire engine | 570 (robot 590 to 980) | its calls are over much sooner than the ambulance's | 100 less for the shift, or longer ways |
+| Board games | 6 to 36 | the only thing that takes thought pays the least | three times as much |
+
+**Left:** a parked car on 64,-116 stays pressed into a police car for over a minute at 4 stars (the same in V_131). The place name covers the bubble "Dính rồi!" while fishing (round 9). In December about a third of the present runs end at the first door when the start is bad; trying again costs nothing. The last piece of the line, from the road to the door, may cross a house corner.
+
 ## Check round 6 (Dec 29 2026): V_131 nothing hidden is painted
 
 Question: what does the graphics chip draw, everywhere, day, night, rain and festivals, and what of it is waste?

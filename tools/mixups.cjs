@@ -5,6 +5,7 @@
 // already shows is not blamed on the start.
 // node tools/mixups.cjs http://localhost:8080/ --chain 400 7   does 400 of these in a row with dice 7 and cleans up only
 // after trouble: what does a child with a phone in hand get to?
+// node tools/mixups.cjs http://localhost:8080/ --reload        closes the page in every state and opens it again
 const { chromium } = require('playwright');
 
 (async () => {
@@ -20,10 +21,13 @@ const { chromium } = require('playwright');
   });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('page error:', e.stack.split('\n').slice(0, 3).join(' | ')));
-  await page.goto(url);
-  await page.click('#enter-3d-btn', { force: true });
-  await page.waitForFunction(() => window.__punchFace?.getWorld3D?.()?.elapsed > 0.5, null, { timeout: 180000 });
-  const out = await page.evaluate(async ([onlyState, onlyStart, chain, dice]) => {
+  const open = async () => {
+    await page.goto(url);
+    await page.click('#enter-3d-btn', { force: true });
+    await page.waitForFunction(() => window.__punchFace?.getWorld3D?.()?.elapsed > 0.5, null, { timeout: 180000 });
+  };
+  await open();
+  const run = (...args) => page.evaluate(async ([onlyState, onlyStart, chain, dice, step]) => {
     const w = window.__punchFace.getWorld3D();
     cancelAnimationFrame(w.raf);
     const wait = (ms) => new Promise((q) => setTimeout(q, ms));
@@ -70,7 +74,7 @@ const { chromium } = require('playwright');
       'on a buffalo': () => { const b = w.animals.herd[0]; put({ x: b.x, z: b.z, y: b.y || 0 }); play(2); put({ x: b.x, z: b.z, y: b.y || 0 }); w.animals.act(); return w.animals.mounted; },
       'fishing': () => { const s = w.startFishing(FISHING_SPOTS[0]); return s; },
       'high in the air': () => { put({ x: 0, z: 14, y: 60 }); play(5); return w.player.y > 20; },
-      'swimming': () => { put({ x: -30, z: 150 }); play(20); return true; },
+      'swimming': () => { put({ x: 230, z: 60 }); play(20); return w.player.swimming; },
       'photo mode': () => { photoKey(); return w.photoMode; },
       'at a stove': async () => { await enter('pho-beo'); return w.kitchen.show('pho-beo'); },
       'singing': () => w.karaoke.show('karaoke'),
@@ -107,6 +111,7 @@ const { chromium } = require('playwright');
       'E': () => press('e'),
       'C': () => press('c'),
       'space': () => press(' '),
+      ...Object.fromEntries(['Escape', 'Enter', 'h', 'k', 'l', 'm', 'p', 'q', 'r', 't', 'v'].map((key) => [`key ${key}`, () => press(key)])),
       'knocked out': () => { w.combat.hurtPlayer(500); play(10); },
       'knocked out and back': () => { w.combat.hurtPlayer(500); play(260); },
       '4 stars': () => { w.wanted = { stars: 4, timer: 60 }; },
@@ -156,6 +161,13 @@ const { chromium } = require('playwright');
     const rows = [];
     let tried = 0;
     const missed = [];
+    if (step === 'names') return Object.keys(states);
+    if (step === 'into') { await clean(); const ok = await states[onlyState](); play(20); return { ok: Boolean(ok) || ['on foot', 'in a room'].includes(onlyState), cash: w.cash }; }
+    if (step === 'after') {
+      play(10);
+      const chips = [...document.querySelectorAll('[id$="chip"], #w3d-kitchen, #w3d-karaoke, #w3d-story')].filter((e) => !e.hidden && e.getClientRects().length).map((e) => `${e.id} "${e.textContent.trim().slice(0, 30)}"`);
+      return { bad: [...troubles(), ...walk()], chips, cash: w.cash };
+    }
     if (chain) {
       let seed = dice;
       const roll = (n) => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return Math.floor((seed / 0x7fffffff) * n) % n; };
@@ -196,7 +208,25 @@ const { chromium } = require('playwright');
       }
     }
     return { rows, tried, missed };
-  }, [onlyState, onlyStart, chain, Number(dice)]);
+  }, args);
+  if (onlyState === '--reload') {
+    let bad = 0;
+    const names = await run('', '', 0, 1, 'names');
+    const plain = await run('', '', 0, 1, 'after');
+    for (const name of names) {
+      const was = await run(name, '', 0, 1, 'into');
+      await open();
+      const now = await run(name, '', 0, 1, 'after');
+      const wrong = [...now.bad, ...now.chips.filter((c) => !plain.chips.some((q) => q.split(' ')[0] === c.split(' ')[0])).map((c) => `still shown: ${c}`)];
+      if (!was.ok) wrong.push('could not get into it');
+      if (now.cash < was.cash) wrong.push(`cash ${was.cash} became ${now.cash}`);
+      if (wrong.length) { bad += 1; console.log(`${name.padEnd(28)} ${wrong.join('; ')}`); }
+    }
+    console.log(`${names.length} states left by closing the page, ${bad} with trouble`);
+    await browser.close();
+    return;
+  }
+  const out = await run(onlyState, onlyStart, chain, Number(dice), '');
   for (const [state, start, bad] of out.rows) console.log(`${state.padEnd(28)} then ${start.padEnd(30)} ${bad}`);
   for (const m of out.missed) console.log(`could not get into the state "${m}"`);
   console.log(`${out.tried} ${chain ? 'in a row' : 'pairs tried'}, ${out.rows.length} with trouble`);

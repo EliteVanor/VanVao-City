@@ -1,21 +1,23 @@
 // Income: what each thing pays per minute, and how long the shop lasts. Run: node tools/income.mjs
-// Payouts and prices are read from the game. The seconds a round takes are a guess (marked ~) for a normal player:
-// change them here when somebody has timed them. Compare the jobs with each other, not with a clock.
-import { FISHING_SPOTS, reelFishing } from '../js/world3d-activities-logic.js?v=131';
-import { RODS, FIGHT_STRENGTH, FISHMONGER } from '../js/world3d-fishing-logic.js?v=131';
-import { SHIFT, settleShift } from '../js/world3d-kitchen-logic.js?v=131';
-import { PARTY } from '../js/world3d-party-logic.js?v=131';
-import { RESCUE } from '../js/world3d-rescue-logic.js?v=131';
-import { BUS } from '../js/world3d-bus-logic.js?v=131';
-import { LEVELS as TABLE_LEVELS } from '../js/world3d-tables-logic.js?v=131';
-import { LEVELS as SONG_LEVELS, KARAOKE } from '../js/world3d-karaoke-logic.js?v=131';
-import { TIP_BY_STARS } from '../js/world3d-ride-logic.js?v=131';
-import { getStreakMultiplier } from '../js/world3d-tasks.js?v=131';
-import { GOALS } from '../js/world3d-progress-logic.js?v=131';
-import { SALE, TUNE_PRICE } from '../js/world3d-garage-logic.js?v=131';
-import { ARSENAL } from '../js/world3d-arsenal-logic.js?v=131';
-import { ARMOR_PIECES } from '../js/world3d-gear-logic.js?v=131';
-import { HOMES, PIECES } from '../js/world3d-home-logic.js?v=131';
+// Payouts and prices are read from the game. The seconds were timed in V_132 by robots: at the wheel with tools/jobs.cjs, with
+// hands of 0.4 to 0.85 s a tap for the rest. A child is slower, so compare the jobs with each other. "guess": nobody timed it.
+import { FISHING_SPOTS, reelFishing } from '../js/world3d-activities-logic.js?v=132';
+import { RODS, FIGHT_STRENGTH, FISHMONGER } from '../js/world3d-fishing-logic.js?v=132';
+import { SHIFT, settleShift } from '../js/world3d-kitchen-logic.js?v=132';
+import { PARTY } from '../js/world3d-party-logic.js?v=132';
+import { RESCUE } from '../js/world3d-rescue-logic.js?v=132';
+import { BUS } from '../js/world3d-bus-logic.js?v=132';
+import { LEVELS as TABLE_LEVELS } from '../js/world3d-tables-logic.js?v=132';
+import { LEVELS as SONG_LEVELS, KARAOKE } from '../js/world3d-karaoke-logic.js?v=132';
+import { TIP_BY_STARS } from '../js/world3d-ride-logic.js?v=132';
+import { getStreakMultiplier } from '../js/world3d-tasks.js?v=132';
+import { RUN } from '../js/world3d-festival-logic.js?v=132';
+import { SHOPS, getBuildingInteraction } from '../js/world3d-logic.js?v=132';
+import { GOALS } from '../js/world3d-progress-logic.js?v=132';
+import { SALE, TUNE_PRICE } from '../js/world3d-garage-logic.js?v=132';
+import { ARSENAL } from '../js/world3d-arsenal-logic.js?v=132';
+import { ARMOR_PIECES } from '../js/world3d-gear-logic.js?v=132';
+import { HOMES, PIECES } from '../js/world3d-home-logic.js?v=132';
 
 let seed = 1;
 const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
@@ -39,16 +41,24 @@ function fishing(rod) {
 const jobs = [];
 const job = (name, cash, secs, note = '') => jobs.push({ name, perMin: cash / secs * 60, cash, secs, note });
 const fare = 200;
-job('taxi, first fare, 4 stars', fare * (1 + TIP_BY_STARS[4]), 75);
-job('taxi, fifth fare in a row, 5 stars', fare * (getStreakMultiplier(5) + TIP_BY_STARS[5]), 75);
-job('kitchen, two stars', settleShift(SHIFT.stars[1], 3).cash, SHIFT.lengthS + 10);
-job('kitchen, three stars and more', settleShift(SHIFT.stars[2] + 150, 3).cash, SHIFT.lengthS + 10);
-job('party game, first place', PARTY.cash[0], 170);
-job('party game, last place', PARTY.cash.at(-1), 170);
-job('rescue call, two stars', RESCUE.pay[2], 70);
-job('bus, 3 people a stop', 3 * BUS.fare, 35, `+${BUS.loopBonus} a loop`);
-job('karaoke, known song, hard', 3 * KARAOKE.doneCash, 75, `${SONG_LEVELS.hard.cash} a new star`);
-for (const l of TABLE_LEVELS) job(`board game won, ${l.who}`, l.cash, 300);
+job('taxi, first fare, 4 stars', fare * (1 + TIP_BY_STARS[4]), 50);
+job('taxi, fifth fare in a row, 5 stars', fare * (getStreakMultiplier(5) + TIP_BY_STARS[5]), 50);
+job('missions, the four kinds', 300, 60, '0 to 580 each');
+job('kitchen, two stars', settleShift(SHIFT.stars[1], 3).cash, 175);
+for (const [name, points, tap] of [['kitchen, three stars and more', 800, 0.6], ['kitchen, slow hands', 510, 0.85], ['kitchen, very quick hands', 1540, 0.42]]) job(name, settleShift(points, 3).cash, 175, `${points} points at ${tap} s a tap`);
+job('kitchen, three bowls to deliver', 420, 77);
+job('small job in a room', 138, 60, 'the timing game');
+job('party game, first place', PARTY.cash[0], 95, 'a race, a football match takes up to 143 s');
+job('party game, last place', PARTY.cash.at(-1), 115);
+for (const [who, secs] of [['ambulance', 130], ['fire engine', 75], ['police car', 140]]) job(`${who}, 3 calls, two stars`, 3 * RESCUE.pay[2] + RESCUE.shiftBonus, secs);
+job('bus, 3 people a stop', 3 * BUS.fare, 15, `+${BUS.loopBonus} a loop`);
+job('presents, all of them', RUN.stops * RUN.cash + RUN.allCash, 117, 'December, a third of the runs end early');
+job('karaoke, known song, hard', 3 * KARAOKE.doneCash, 75, `guess, ${SONG_LEVELS.hard.cash} a new star`);
+for (const l of TABLE_LEVELS) job(`board game won, ${l.who}`, l.cash, 300, 'guess');
+const [most, least] = [Math.max, Math.min].map((f) => f(...SHOPS.filter((q) => q.id !== 'bank-meo').map((q) => q.helpReward)));
+job('any shop counter, press "help"', most, 15, `${least} at the worst one, one press every 15 s`);
+const vip = getBuildingInteraction('bank-meo');
+job('bank counter, both buttons', vip.helpReward * 5 + 80 * 3, 75, 'one press every 15 s and one every 25 s');
 for (const rod of RODS) { const [lo, hi] = fishing(rod); jobs.push({ name: `fishing, ${rod.name}`, perMin: hi, note: `${Math.round(lo)} at the worst spot, an ordered fish pays ${FISHMONGER.pay}x more` }); }
 
 const shop = {
@@ -57,8 +67,8 @@ const shop = {
   guns: sum(ARSENAL.map((w) => w.price)), armor: sum(ARMOR_PIECES.map((a) => a.price)), rods: sum(RODS.map((r) => r.price)),
 };
 
-console.log('Cash per minute (~ guessed seconds)');
-for (const j of jobs.sort((a, b) => b.perMin - a.perMin)) console.log(`  ${j.name.padEnd(38)} ${String(Math.round(j.perMin)).padStart(4)}${j.secs ? `   ${Math.round(j.cash)} in ~${j.secs} s` : ''}${j.note ? `   ${j.note}` : ''}`);
+console.log('Cash per minute');
+for (const j of jobs.sort((a, b) => b.perMin - a.perMin)) console.log(`  ${j.name.padEnd(38)} ${String(Math.round(j.perMin)).padStart(4)}${j.secs ? `   ${Math.round(j.cash)} in ${j.secs} s` : ''}${j.note ? `   ${j.note}` : ''}`);
 console.log('\nWhat there is to buy');
 for (const [k, v] of Object.entries(shop)) console.log(`  ${k.padEnd(26)} ${String(v).padStart(7)}`);
 const all = sum(Object.values(shop)); const goals = sum(GOALS.flatMap((g) => g.cash));

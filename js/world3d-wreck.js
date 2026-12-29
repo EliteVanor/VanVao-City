@@ -3,12 +3,12 @@
 // The rules are pure in world3d-wreck-logic.js; world3d.js and world3d-combat.js call the hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=131';
-import * as W from './world3d-wreck-logic.js?v=131';
-import { wakeStatic } from './world3d-batch.js?v=131';
-import * as PL from './world3d-police-logic.js?v=131';
-import { wreckChange, carBoomAllowed } from './world3d-carsync-logic.js?v=131';
-import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=131';
+import * as audio from './audio.js?v=132';
+import * as W from './world3d-wreck-logic.js?v=132';
+import { wakeStatic } from './world3d-batch.js?v=132';
+import * as PL from './world3d-police-logic.js?v=132';
+import { wreckChange, carBoomAllowed } from './world3d-carsync-logic.js?v=132';
+import { PROP_COLLIDERS, VEHICLE_PROP_RADIUS, vehicleGetsNpcDriver, blastShake } from './world3d-logic.js?v=132';
 
 const WR = W.WRECK_RULES;
 export const CHAR_MAT = new THREE.MeshLambertMaterial({ color: '#2d2926' });
@@ -150,13 +150,13 @@ export class Wrecks {
     }
   }
 
-  /** A crash: speed before and after this frame's hit. */
-  crash(car, before, after, other = null) {
+  /** A crash: speed before and after this frame's hit. `mine`: the player drove into `other` (false: it drove into the player). */
+  crash(car, before, after, other = null, mine = true) {
     const dmg = W.crashDamage(before, after);
     if (dmg <= 0) return 0;
     if ((this._crashCd || 0) <= 0) { audio.play('crash'); this._crashCd = 0.35; }
     this.damageCar(car, dmg, { quiet: true });
-    if (other) this.damageCar(other, dmg * 0.8, { byPlayer: car === this.w.inCar, quiet: true });
+    if (other) this.damageCar(other, dmg * 0.8, { byPlayer: mine && car === this.w.inCar, quiet: true });
     return dmg;
   }
 

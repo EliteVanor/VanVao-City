@@ -1,18 +1,18 @@
 // V_82: stars on the road, and the drift boost, in the world. Rules: world3d-road-logic.js, world3d-drift-logic.js,
 // world3d-trial-logic.js (laps, V_50) and the table in world3d-challenge-logic.js. Saved with the star courses.
 import * as THREE from '../vendor/three.module.min.js';
-import { CHALLENGES, CHALLENGE_BY_ID, KINDS, formatResult, isBetter, starsFor } from './world3d-challenge-logic.js?v=131';
-import { ROAD, TRAPS, JUMP_BY_RAMP, ZONES, isRoadVehicle, stepTraps, stepZone, zoneStart } from './world3d-road-logic.js?v=131';
-import { SPEED_LINES, boostMul, boostStart, landRoll, settleRoll, speedLineCount, stepBoost } from './world3d-drift-logic.js?v=131';
+import { CHALLENGES, CHALLENGE_BY_ID, KINDS, formatResult, isBetter, starsFor } from './world3d-challenge-logic.js?v=132';
+import { ROAD, TRAPS, JUMP_BY_RAMP, ZONES, isRoadVehicle, stepTraps, stepZone, zoneStart } from './world3d-road-logic.js?v=132';
+import { SPEED_LINES, boostMul, boostStart, landRoll, settleRoll, speedLineCount, stepBoost } from './world3d-drift-logic.js?v=132';
 import {
   TRIAL_COURSES, TRIAL_RULES, cleanTrialSave, formatLap, ghostAt, stepTrial, trialLegs, trialPoint, trialResult, trialStart,
-} from './world3d-trial-logic.js?v=131';
-import { mergeParts } from './world3d-challenges.js?v=131';
-import { badgeSprite, buildVehicle3D } from './world3d-art.js?v=131';
-import { PLATFORMS, VEHICLE_SPECS, getGroundHeight } from './world3d-logic.js?v=131';
-import { shakeMul } from './settings-logic.js?v=131';
-import { loadJSON, saveJSON } from './storage.js?v=131';
-import * as audio from './audio.js?v=131';
+} from './world3d-trial-logic.js?v=132';
+import { mergeParts } from './world3d-challenges.js?v=132';
+import { badgeSprite, buildVehicle3D } from './world3d-art.js?v=132';
+import { PLATFORMS, VEHICLE_SPECS, getGroundHeight } from './world3d-logic.js?v=132';
+import { shakeMul } from './settings-logic.js?v=132';
+import { loadJSON, saveJSON } from './storage.js?v=132';
+import * as audio from './audio.js?v=132';
 
 const M = new THREE.Matrix4();
 const Q = new THREE.Quaternion();
@@ -131,7 +131,7 @@ export class RoadStars {
   get boosting() { return this.push > 1.04; }
 
   /** Where the arrow and the GPS lead during a lap. */
-  nextGate() { return this.lap.running ? trialPoint(this.lap.next, this.course) : null; }
+  nextGate() { return this.lap.running && this.w.challenges.leads(this.course.id, this.lap.next) ? trialPoint(this.lap.next, this.course) : null; }
 
   // ---------- per frame ----------
 
@@ -178,7 +178,7 @@ export class RoadStars {
     const trap = stepTraps(this.traps, car);
     this.traps = trap.st;
     if (trap.hit) this._trap(trap.hit);
-    this._lap(car, dt);
+    this._lap(w.carJob(this.lap.running) ? null : car, dt);
     this._chip();
     const p = w.player;
     const busy = this.lap.running || Boolean(this.zone.id) || w.party.on;
@@ -262,7 +262,10 @@ export class RoadStars {
         w.cb.onToast?.(`🏁 ${course.name}: qua ${course.gates.length} cổng rồi về vạch!`);
       } else if (out.event === 'gate') audio.play('ding');
       else if (out.event === 'abort') w.cb.onToast?.('🏁 Đã hủy vòng đua');
-      else this._finish(out);
+      else {
+        this._finish(out);
+        if (w.carJob()) this.lap = trialStart(); // V_132: no flying lap with goods on board
+      }
       this.paint();
     }
     const best = this.laps.get(course.id);
