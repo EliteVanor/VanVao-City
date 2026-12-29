@@ -1,8 +1,8 @@
 // Fishing, butterflies, balloons, rides, the pet and the collection book. V_128: what nothing noticed when it broke (tools/mutate.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as A from '../js/world3d-activities-logic.js?v=128';
-import { HOBBIES } from '../js/world3d-hobbies-logic.js?v=128';
+import * as A from '../js/world3d-activities-logic.js?v=129';
+import { HOBBIES } from '../js/world3d-hobbies-logic.js?v=129';
 
 const near = (a, b, d = 1e-6, why = '') => assert.ok(Math.abs(a - b) <= d, `${why} ${a} is not ${b}`);
 const spread = (n) => Array.from({ length: n }, (_, i) => (i + 0.5) / n);

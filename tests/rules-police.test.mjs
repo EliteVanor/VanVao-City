@@ -1,8 +1,8 @@
 // The police chase and the wrecks, as a player sees them. V_128: what nothing noticed when it broke (tools/mutate.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as P from '../js/world3d-police-logic.js?v=128';
-import * as W from '../js/world3d-wreck-logic.js?v=128';
+import * as P from '../js/world3d-police-logic.js?v=129';
+import * as W from '../js/world3d-wreck-logic.js?v=129';
 
 const near = (a, b, d = 1e-6) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`);
 const nearXZ = (p, x, z, d = 1e-6) => { near(p.x, x, d); near(p.z, z, d); };

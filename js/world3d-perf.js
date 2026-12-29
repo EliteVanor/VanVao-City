@@ -4,11 +4,11 @@
 import {
   createFrameStats, pushFrame, summarize, perfVerdict, benchPose, benchReportText,
   BENCH_ROUTE, BENCH_SECONDS, perfBar,
-} from './perf-logic.js?v=128';
-import { hitchLine } from './hitch-logic.js?v=128';
-import { watchHitches } from './world3d-hitch.js?v=128';
-import { slowHalf } from './gpu-logic.js?v=128';
-import { watchChip } from './world3d-gpu.js?v=128';
+} from './perf-logic.js?v=129';
+import { hitchLine } from './hitch-logic.js?v=129';
+import { watchHitches } from './world3d-hitch.js?v=129';
+import { slowHalf } from './gpu-logic.js?v=129';
+import { watchChip } from './world3d-gpu.js?v=129';
 
 const VERSION = (() => {
   try { return `v${new URL(import.meta.url).searchParams.get('v') || '?'}`; } catch { return 'v?'; }

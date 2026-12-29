@@ -82,7 +82,7 @@ const init = () => {
 
   // Guest walks into the sea, so the game itself switches to swimming.
   const sea = await guest.evaluate(async () => {
-    const L = await import('./js/world3d-logic.js?v=128');
+    const L = await import('./js/world3d-logic.js?v=129');
     const w = window.__punchFace.getWorld3D();
     let s = null;
     for (let x = 200; x < 260 && !s; x += 2) if (L.isWaterPoint(x, 40) && L.isWaterPoint(x + 8, 40)) s = { x: x + 4, z: 40 };
@@ -534,7 +534,7 @@ const init = () => {
   // V_43: a pin the guest drops reaches the host (and clears for both).
   // Pixels come from the game's own map frame: a copy of its numbers here went stale when V_64 grew the map.
   const tapMapAt = (at) => guest.evaluate(async (spot) => {
-    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=128');
+    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=129');
     const w = window.__punchFace.getWorld3D();
     const { x, z } = spot || w.pin;
     const px = worldToMap(x, z, 260);
@@ -664,7 +664,24 @@ const init = () => {
     told: await invited.evaluate(() => [document.getElementById('w3d-save-copy-site').hidden, document.getElementById('w3d-main-site').href]),
     hostTold: await host.evaluate(() => !document.getElementById('w3d-save-copy-site').hidden),
   };
+  // V_129: a friend who closes the tab is gone at once (it took a minute), one who left comes back, and when the host closes
+  // the tab the guest is out, with no "copy link" of a room that is gone.
+  const gone = (pg, n) => pg.waitForFunction((k) => window.__punchFace.getWorld3D().remotePlayers.size === k, n, { timeout: 30000 });
+  const shut = async (pg, left, n) => { const t = Date.now(); await pg.close({ runBeforeUnload: true }); await gone(left, n); return (Date.now() - t) / 1000; };
+  const v129 = { friendS: await shut(invited, host, 0) };
+  for (const pg of [host, guest]) await pg.evaluate(() => window.__punchFace.getWorld3D().stop());
+  v129.back = await guest.evaluate((c) => window.__punchFace.getWorld3D().mp.joinRoom(c), code);
+  for (const pg of [host, guest]) await pg.evaluate(() => window.__punchFace.getWorld3D().start());
+  await gone(host, 1); await gone(guest, 1);
+  await guest.waitForFunction(() => { const w = window.__punchFace.getWorld3D(); return w.cars.some((c) => c.net && w.elapsed - c.net.at < 1.2); }, null, { timeout: 30000 });
+  const keys = () => guest.evaluate(() => ['mp-copy', 'mp-leave'].map((id) => document.getElementById(id).hidden));
+  v129.keysIn = await keys();
+  v129.hostS = await shut(host, guest, 0);
+  v129.keysOut = await keys();
+  v129.said = await guest.evaluate(() => document.getElementById('mp-status').textContent);
   await ctx3.close();
+  assert.ok(v129.friendS < 15 && v129.hostS < 15 && v129.back === code && v129.said.includes('rời đi'), `V_129: ${JSON.stringify(v129)}`);
+  assert.deepEqual([v129.keysIn, v129.keysOut], [[false, false], [true, true]], 'V_129: the buttons of a room go with it');
   assert.equal(joined, code, 'guest joined the host room');
   assert.deepEqual(snow96, { snow: true, mine: false }, 'v96: the guest\'s snowball is a snowball for the host');
   assert.equal(glide.pose, 'chute');

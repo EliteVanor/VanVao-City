@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { remotePose, swimPose, chutePose, PLAYER_RULES } from '../js/world3d-logic.js?v=128';
-import { WorldMultiplayer } from '../js/world3d-mp.js?v=128';
+import { remotePose, swimPose, chutePose, PLAYER_RULES } from '../js/world3d-logic.js?v=129';
+import { WorldMultiplayer } from '../js/world3d-mp.js?v=129';
 import { worldSource } from './world-source.mjs';
 
 // ---------- which pose a friend shows ----------
@@ -75,7 +75,7 @@ test('host relays the pose flags to the other friends', () => {
   mp._handleMessage('a', { t: 'state', parachute: true });
   assert.equal(sent.length, 1);
   assert.equal(sent[0].parachute, true);
-  assert.equal(sent[0].swimming, false);
+  assert.ok(!sent[0].swimming); // V_129: what is not so is left out
 });
 
 test('tick sends parachute and swimming, false by default', () => {
@@ -85,8 +85,7 @@ test('tick sends parachute and swimming, false by default', () => {
   mp.myId = 'me';
   mp.conns.set('host', { open: true, send: (p) => sent.push(p) });
   mp.tick(0.1, { x: 1 });
-  assert.equal(sent[0].parachute, false);
-  assert.equal(sent[0].swimming, false);
+  assert.ok(!sent[0].parachute && !sent[0].swimming);
   mp.tick(0.1, { x: 1, swimming: true });
   assert.equal(sent[1].swimming, true);
 });
