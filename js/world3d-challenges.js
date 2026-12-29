@@ -1,13 +1,13 @@
 // V_77: the star courses in the world: rings in the sky, buoys on the water. Rules: world3d-challenge-logic.js.
 import * as THREE from '../vendor/three.module.min.js';
 import {
-  CHALLENGES, CHALLENGE_BY_ID, KINDS, RUN, STAR_MAX, cleanStars, formatResult, gateYaw, newRun, settle, starTotal, starsFor, stepRun,
-} from './world3d-challenge-logic.js?v=131';
-import { badgeSprite } from './world3d-art.js?v=131';
-import { formatLap } from './world3d-trial-logic.js?v=131';
-import { earnCash } from './world3d-logic.js?v=131';
-import { loadJSON, saveJSON } from './storage.js?v=131';
-import * as audio from './audio.js?v=131';
+  CHALLENGES, CHALLENGE_BY_ID, KINDS, RUN, STAR_MAX, cleanStars, formatResult, gateLeads, gateYaw, newRun, settle, starTotal, starsFor, stepRun,
+} from './world3d-challenge-logic.js?v=132';
+import { badgeSprite } from './world3d-art.js?v=132';
+import { formatLap } from './world3d-trial-logic.js?v=132';
+import { earnCash } from './world3d-logic.js?v=132';
+import { loadJSON, saveJSON } from './storage.js?v=132';
+import * as audio from './audio.js?v=132';
 
 const COURSES = CHALLENGES.filter((c) => c.gates); // V_82: the road's challenges live in world3d-roads.js
 const GATES_MAX = Math.max(...COURSES.map((c) => c.gates.length));
@@ -57,6 +57,7 @@ export class StarCourses {
     this.run = newRun();
     this.best = cleanStars(loadJSON('w3d-stars', null));
     this.shown = '';
+    this.picked = null; // V_132: the challenge chosen on the map screen, until another place is pinned
     this.root = new THREE.Group();
     this.root.name = 'star-courses';
     const geo = { ring: new THREE.TorusGeometry(7.4, 0.55, 8, 28), buoy: buoyGeometry() };
@@ -100,7 +101,12 @@ export class StarCourses {
   get active() { return this.run.id ? CHALLENGE_BY_ID.get(this.run.id) : null; }
 
   /** Where the arrow and the GPS lead while a course runs. */
-  nextGate() { return this.active?.gates[this.run.next] || null; }
+  nextGate() {
+    const { active: c, run } = this;
+    return c && this.leads(c.id, run.next - 1) ? c.gates[run.next] || null : null;
+  }
+
+  leads(id, passed) { return gateLeads({ passed, picked: this.picked === id, other: Boolean(this.w.pin || this.w._ringPlace) }); }
 
   /** The rows for the map screen. */
   list() {
@@ -119,6 +125,7 @@ export class StarCourses {
     const c = CHALLENGE_BY_ID.get(id);
     if (!c) return false;
     this.w.pinPlace({ x: c.x, z: c.z });
+    this.picked = id;
     this.w.cb.onToast?.(`${KINDS[c.kind].emoji} ${c.name}: ${KINDS[c.kind].need}${c.gates || c.kind === 'course' ? ' qua vạch đầu tiên' : ''}`);
     return true;
   }
@@ -127,7 +134,7 @@ export class StarCourses {
 
   step(dt) {
     const w = this.w;
-    const v = w.inCar && !w.activeDoorBuilding && !w.photoMode && !w.party.on ? w.inCar : null;
+    const v = w.inCar && !w.activeDoorBuilding && !w.photoMode && !w.party.on && !w.carJob(Boolean(this.run.id)) ? w.inCar : null;
     const out = stepRun(this.run, v, dt);
     this.run = out.st;
     if (out.event) this._tell(out);

@@ -136,6 +136,7 @@ export const CHASE = {
   reverseSpeed: -7,
   maxRammers: 2, // only the nearest chasers ram; the rest close the ring
   ramBackS: 1.6, bodyM: 3.4, // after a ram hit, pull back to the slot this long, then ram again
+  bumpMps: 2, // V_132: slower than this, touching a police car is no crash
   slotR: 10, // the ring of slots around the target
   // slot angles from the target's nose, in degrees: behind first, then its sides, then ahead
   slotDeg: [180, 135, -135, 90, -90, 45, -45, 0],
@@ -234,6 +235,19 @@ export function chaseAim(car, target, slot, clear, route, { canRam = true } = {}
     return { x: p.x, z: p.z, mode: 'route', speed: CHASE.speed };
   }
   return { x: target.x, z: target.z, mode: 'route', speed: CHASE.speed };
+}
+
+/**
+ * V_132: did `me` drive into `other`, or was I hit? Each car's speed toward the other counts. A ram gives no star (V_60), but
+ * the police car backs off while it still touches you, and that counted as a crash of yours: 1 star became 5 in seconds.
+ */
+export function droveInto(me, other, min = CHASE.bumpMps) {
+  const dx = other.x - me.x;
+  const dz = other.z - me.z;
+  const d = Math.hypot(dx, dz) || 1;
+  const toward = (c, way) => (way * (c.speed || 0) * (Math.sin(c.yaw) * dx + Math.cos(c.yaw) * dz)) / d;
+  const mine = toward(me, 1);
+  return mine >= min && mine > toward(other, -1);
 }
 
 /** Ram only while one of the nearest few (`rank` by distance), and not while pulling back after a hit. */

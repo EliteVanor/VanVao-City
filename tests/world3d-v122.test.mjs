@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { laneAim, LANE_LOOK } from '../js/world3d-city-logic.js?v=131';
-import { BADGE, badgeShrink } from '../js/world3d-talk-logic.js?v=131';
+import { laneAim, LANE_LOOK } from '../js/world3d-city-logic.js?v=132';
+import { BADGE, badgeShrink } from '../js/world3d-talk-logic.js?v=132';
 
 test('a bubble in front of the camera never fills the view, one down the street keeps its size', () => {
   const p5 = 1 / Math.tan((60 * Math.PI) / 360);
@@ -44,7 +44,7 @@ test('what needs skill pays: a good shift, a won party game and a hard board gam
   const of = (name) => Number(text.match(new RegExp(`${name}\\s+(\\d+)`))[1]);
   const taxi = of('taxi, first fare, 4 stars');
   assert.ok(of('kitchen, three stars and more') >= taxi * 0.8);
-  assert.ok(of('rescue call, two stars') >= taxi * 0.5);
+  for (const who of ['ambulance', 'fire engine', 'police car']) assert.ok(of(`${who}, 3 calls, two stars`) >= taxi * 0.5, who); // V_132: timed one by one
   assert.ok(of('party game, first place') >= taxi * 0.4);
   assert.ok(of('party game, first place') > of('party game, last place') * 2);
   assert.ok(of('board game won, Cụ Phước') > of('board game won, Bé Tí') * 3, 'a hard game pays more than a quick easy one');

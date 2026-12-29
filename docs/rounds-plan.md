@@ -10,7 +10,7 @@ The owner, Dec 29: "Split the work to rounds until this time tmr, 2.5 hours per 
 | 4 | 11:26 | Co-op: messages said once, leaving and coming back, a full room. Done: V_129 |
 | 5 | 13:56 | Opening time, and memory over a long session. Done: V_130 |
 | 6 | 16:26 | What the graphics chip draws, everywhere, with the same picture. Done: V_131 |
-| 7 | 18:56 | Play every activity to the end and quit it halfway |
+| 7 | 18:56 | Play every activity to the end and quit it halfway. Done: V_132 |
 | 8 | 21:26 | Code review: logic written twice, untrusted input, stale docs |
 | 9 | 23:56 | Screens, browsers, keyboard, touch and controller |
 | 10 | Dec 30 02:26 to 03:56 | Everything once more against V_125, and the report |

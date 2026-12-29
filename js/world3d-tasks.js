@@ -1,7 +1,7 @@
 // Hệ thống Nhiệm Vụ Bút Sáp thuần túy cho Thành Phố Mèowami 3D.
 // Không phụ thuộc DOM hay Three.js; dùng chung dữ liệu địa danh từ world3d-logic.js.
 
-import { BUILDINGS, DISTRICTS, BUILDING_INTERACTIONS } from './world3d-logic.js?v=131';
+import { BUILDINGS, DISTRICTS, BUILDING_INTERACTIONS } from './world3d-logic.js?v=132';
 
 export const TASK_TYPES = ['delivery', 'taxi', 'checkpoint', 'treasure', 'secret_drop'];
 
@@ -326,6 +326,9 @@ function hasVehicleWithSeatCapacity(inCar) {
   }
   return true;
 }
+
+/** V_132: goods or a passenger on board, or the first checkpoint behind: something the player is really doing. */
+export const taskBegun = (task) => Boolean(task && (task.stage === 'dropoff' || task.currentCheckpoint > 0));
 
 export function stepActiveTask(task, ctx = {}, dt = 0) {
   if (!task) return { task: null, event: null, rewardCash: 0 };

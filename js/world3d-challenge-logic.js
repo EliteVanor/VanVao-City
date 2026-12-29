@@ -2,8 +2,8 @@
 // This is the shared shape for every star in the city: { id, kind, x, z, goals: [1★, 2★, 3★] }.
 // V_77 fills it with courses: rings in the sky and buoys on the water. V_82 adds the road: speed traps, long
 // jumps, drift zones and laps. A new kind adds a row to KINDS and its challenges to CHALLENGES.
-import { RANGE, STALL } from './world3d-range-logic.js?v=131';
-import { TRIAL_COURSES, formatLap } from './world3d-trial-logic.js?v=131';
+import { RANGE, STALL } from './world3d-range-logic.js?v=132';
+import { TRIAL_COURSES, formatLap } from './world3d-trial-logic.js?v=132';
 
 /** How a result is read. `low`: a smaller number is better (a time). `pay`: a try of a few seconds pays half. */
 export const KINDS = Object.assign(Object.create(null), {
@@ -141,6 +141,12 @@ export function stepRun(st, v, dt, list = CHALLENGES) {
   if (s.next < c.gates.length) return { st: s, event: 'gate', id: c.id };
   return { st: newRun(RUN.rearmS), event: 'finish', id: c.id, time: Math.round(s.t * 100) / 100 };
 }
+
+/**
+ * V_132: may a lap or a course move the arrow to its next gate? A lap starts by itself on the start line, and used to take the
+ * arrow from your pin or your story. Now it takes it when nothing `other` leads, when you `picked` it, or once you `passed` a gate.
+ */
+export const gateLeads = ({ passed = 0, picked = false, other = false }) => passed > 0 || picked || !other;
 
 /** Settle a result: { best, stars, gained, record, cash }. Each star pays once, on top of `again`. */
 export function settle(challenge, result, old, again = RUN.againCash) {

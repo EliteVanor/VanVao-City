@@ -3,15 +3,15 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { BOOST } from './world3d-drift-logic.js?v=131';
-import { HANDBRAKE, STEPS, WALL, ease, hitWall as touchWall, stepJump } from './world3d-feel-logic.js?v=131';
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=131';
+import { BOOST } from './world3d-drift-logic.js?v=132';
+import { HANDBRAKE, STEPS, WALL, ease, hitWall as touchWall, stepJump } from './world3d-feel-logic.js?v=132';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=132';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=131';
+} from './world3d-city-logic.js?v=132';
 import {
   VIETNAM_WORLD_BOXES, VIETNAM_DISTRICTS, VIETNAM_PLATFORMS, VIETNAM_BUILDING_SPECS, resolveVietnamCollisions,
-} from './world3d-vietnam-logic.js?v=131';
+} from './world3d-vietnam-logic.js?v=132';
 
 export const WORLD = {
   minX: -320,
@@ -2734,6 +2734,9 @@ export function moveVehicle(car, input = {}, dt = 0.016, buildings = BUILDINGS) 
     const w = touchWall({ speed, yaw, touch }, fx - nx, fz - nz, step);
     ({ speed, yaw, touch, scrape } = w);
     hitWall = w.crash;
+  } else if (!allowWater && !input.hardWalls && Math.hypot(fx - nx, fz - nz) > 1e-4) {
+    // V_132: the shore and the end of the world hold a car too. It kept its full speed there, standing still. No dent: nothing to see.
+    ({ speed, yaw, touch } = touchWall({ speed, yaw, touch }, fx - nx, fz - nz, step));
   }
 
   return {
@@ -3091,7 +3094,7 @@ export function clampDt(dt, max = 0.05) {
 }
 
 // V_32: room codes live with the other co-op trust rules (one source of truth).
-export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=131';
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=132';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [

@@ -1,15 +1,15 @@
 // V_82: drift boost, and stars on the road: speed traps, long jumps, drift zones, laps.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as D from '../js/world3d-drift-logic.js?v=131';
-import * as C from '../js/world3d-challenge-logic.js?v=131';
-import * as R from '../js/world3d-road-logic.js?v=131';
-import * as T from '../js/world3d-trial-logic.js?v=131';
+import * as D from '../js/world3d-drift-logic.js?v=132';
+import * as C from '../js/world3d-challenge-logic.js?v=132';
+import * as R from '../js/world3d-road-logic.js?v=132';
+import * as T from '../js/world3d-trial-logic.js?v=132';
 import {
   BUILDINGS, DISTRICTS, PLATFORMS, STUNT_RAMPS, VEHICLE_SPECS, driftComboStart, getGroundHeight, isWaterPoint,
   resolveBuildingCollisions, smoothSteer, stepCarHeight, stepDriftCombo, stepVehicle,
-} from '../js/world3d-logic.js?v=131';
-import { createStuntState, stepStuntJump } from '../js/world3d-events.js?v=131';
+} from '../js/world3d-logic.js?v=132';
+import { createStuntState, stepStuntJump } from '../js/world3d-events.js?v=132';
 
 const HZ = 1 / 60;
 const FASTEST = ['stunt-racer', 'neon-bike'];
@@ -158,8 +158,9 @@ test('the boost goes as far at 30 fps as at 60 fps', () => {
 
 test('boost and nitro do not add up, and a boat gets no push', () => {
   const top = (input, id = 'pink-sports') => {
-    let v = { ...VEHICLE_SPECS.find((s) => s.id === id), x: 300, z: 700, y: 0, yaw: 0, speed: 20, nitro: 100 };
-    for (let i = 0; i < 90; i++) v = stepVehicle({ ...v, nitro: 100, x: 300, z: 700 }, { throttle: 1, ...input }, HZ, []);
+    const at = id === 'ocean-boat' ? { x: 300, z: -220 } : { x: 0, z: -20 }; // V_132: inside the world, its edge holds a car
+    let v = { ...VEHICLE_SPECS.find((s) => s.id === id), ...at, y: 0, yaw: 0, speed: 20, nitro: 100 };
+    for (let i = 0; i < 90; i++) v = stepVehicle({ ...v, nitro: 100, ...at }, { throttle: 1, ...input }, HZ, []);
     return v.speed;
   };
   assert.ok(Math.abs(top({ nitro: false, push: 1.3 }) - 32 * 1.3) < 0.01);
