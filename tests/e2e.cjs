@@ -3185,7 +3185,9 @@ const quick = (dev) => ({ ...dev, deviceScaleFactor: process.env.SHOT_DIR ? dev.
     if (w.inCar) w.toggleVehicle();
     // V_61: the chase starts from a known police layout: every police car back home (earlier sections left them
     // wherever traffic took them; before V_61 stuck cars sat near here and counted as arrivals).
-    for (const c of w.cars) if (c.police && !c.policeHeli && c !== w.inCar) w.wrecks._respawn(c);
+    // V_133: the cars stolen above too. They stood in their lane wherever the theft had stopped them; now and then that was
+    // the street of this chase, and then everybody had to go around it one by one (up to 90 s, three red runs in CI).
+    for (const c of w.cars) if ((c.police || !c.ai) && c.wkHome && ['car', 'bike'].includes(c.kind) && !c.policeHeli && c !== w.inCar) w.wrecks._respawn(c);
     const car = w.cars.find((c) => c.kind === 'car' && !c.ai && !c.police && !c.station && c.wk?.state === 'ok' && !c.seatsState.some((x) => x != null));
     car.x = 30; car.z = 108; car.y = 0; car.yaw = Math.PI / 2; car.speed = 0;
     w.player.x = car.x; w.player.z = car.z; w.player.y = 0;

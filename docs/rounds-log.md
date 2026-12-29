@@ -29,6 +29,8 @@ How: a robot that only presses keys and follows the line on the map (`tools/jobs
 | Fire engine | 570 (robot 590 to 980) | its calls are over much sooner than the ambulance's | 100 less for the shift, or longer ways |
 | Board games | 6 to 36 | the only thing that takes thought pays the least | three times as much |
 
+**A red run on main after the merge, and its cause (V_133):** "police cars are back on their lanes" failed in CI, as on Dec 14 and 24. The test itself steals three moving cars earlier and left them in their lanes. If one stood on the street of the chase, all traffic and the police had to pass it one by one: 480 chases on a clean street all ended in 25 s, with one car left there 14 of 30 took 30 to 90 s (the check allows 45), on traffic code that V_132 did not touch. No car stayed stuck. The test now sends them home first.
+
 **Left:** a parked car on 64,-116 stays pressed into a police car for over a minute at 4 stars (the same in V_131). The place name covers the bubble "Dính rồi!" while fishing (round 9). In December about a third of the present runs end at the first door when the start is bad; trying again costs nothing. The last piece of the line, from the road to the door, may cross a house corner.
 
 ## Check round 6 (Dec 29 2026): V_131 nothing hidden is painted
