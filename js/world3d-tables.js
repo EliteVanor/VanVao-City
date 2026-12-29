@@ -1,13 +1,13 @@
 // V_118: the sidewalk tables at work: you sit on a plastic stool, open the board, play the computer or a friend in the room.
 // Rules: world3d-tables-logic.js. The page side: table-ui.js, which draws `view()`.
-import * as audio from './audio.js?v=127';
-import { loadJSON, saveJSON } from './storage.js?v=127';
-import { earnCash } from './world3d-logic.js?v=127';
-import { doorLocked } from './world3d-police-logic.js?v=127';
-import { cardsMove, moveCards } from './world3d-cards-logic.js?v=127';
+import * as audio from './audio.js?v=128';
+import { loadJSON, saveJSON } from './storage.js?v=128';
+import { earnCash } from './world3d-logic.js?v=128';
+import { doorLocked } from './world3d-police-logic.js?v=128';
+import { cardsMove, moveCards } from './world3d-cards-logic.js?v=128';
 import {
   GAMES, LEVELS, TABLE, TableHost, cleanTables, newSolo, packTables, replay, seatOf, tablePay, undoSolo,
-} from './world3d-tables-logic.js?v=127';
+} from './world3d-tables-logic.js?v=128';
 
 const KEY = 'w3d-tables';
 

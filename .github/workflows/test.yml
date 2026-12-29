@@ -21,11 +21,12 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     # V_72: parts side by side. They need nothing from each other (E2E_PART in tests/e2e.cjs).
+    # V_128: `city` was twice as long as the others, so its second half is a part of its own, `jobs`.
     # V_126: `coop` is its own file: two tabs over a real WebRTC link, the invite link included.
     strategy:
       fail-fast: false
       matrix:
-        part: [city, combat, phone, coop]
+        part: [city, jobs, combat, phone, coop]
     timeout-minutes: 90 # swiftshader in CI took about 22 min (V_39), 36 min on main (V_40); a slow runner passed 43 min (V_41), main 52 min (V_59); V_60 hit 60 on a slow runner (owner chose 90)
     steps:
       - uses: actions/checkout@v4
