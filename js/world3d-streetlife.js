@@ -1,12 +1,13 @@
 // Phố Mèo street life scene: instanced scooters, plastic-stool cafés, power lines with perched birds,
 // plaza pigeons that scatter, ocean sun glints and beach footprints. About 20 draw calls in total.
 import * as THREE from '../vendor/three.module.min.js';
-import { NearInstances, NearSet } from './world3d-near.js?v=130';
-import { crayonMat, INK_HEX } from './world3d-art.js?v=130';
+import { NearInstances, NearSet } from './world3d-near.js?v=131';
+import { PAINT_ORDER } from './world3d-paint-logic.js?v=131';
+import { crayonMat, INK_HEX } from './world3d-art.js?v=131';
 import {
   planStreetLife, planPigeons, stepPigeon, lively, wireHeight,
   createFootprintTrail, stepFootprints, footprintAlpha, FOOTPRINT_RULES,
-} from './world3d-streetlife-logic.js?v=130';
+} from './world3d-streetlife-logic.js?v=131';
 
 const _m = new THREE.Matrix4();
 const _local = new THREE.Matrix4();
@@ -245,6 +246,7 @@ export function buildStreetLife3D(parent, { isClear, isPlazaClear, nightGlowList
   const fpGeo = own(new THREE.CircleGeometry(0.16, 10));
   const fpMat = own(new THREE.MeshBasicMaterial({ color: 0xffffff, depthWrite: false }));
   const footprints = instanced(fpGeo, fpMat, FOOTPRINT_RULES.pool);
+  footprints.renderOrder = PAINT_ORDER.onGround; // V_131: they leave no depth, the sand would cover them
   footprints.count = 0;
   group.add(footprints);
   let trail = createFootprintTrail();

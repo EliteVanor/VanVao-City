@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonTexture, paintedLater } from '../js/world3d-art.js?v=130';
-import { shaderCases, toRootSpace, warmShaders } from '../js/world3d-batch.js?v=130';
-import { CityBatch } from '../js/world3d-city-batch.js?v=130';
-import { runNow } from '../js/world3d-slices.js?v=130';
+import { crayonTexture, paintedLater } from '../js/world3d-art.js?v=131';
+import { shaderCases, toRootSpace, warmShaders } from '../js/world3d-batch.js?v=131';
+import { CityBatch } from '../js/world3d-city-batch.js?v=131';
+import { runNow } from '../js/world3d-slices.js?v=131';
 
 test('V_130 a crayon fill is painted when somebody asks for its picture, once, not when it is made', () => {
   const real = globalThis.document;

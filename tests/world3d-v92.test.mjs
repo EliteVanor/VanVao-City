@@ -3,11 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from '../vendor/three.module.min.js';
-import { compactMaterialGroups } from '../js/world3d-batch.js?v=130';
-import { carAhead, crossingAhead, trafficLane } from '../js/world3d-city-logic.js?v=130';
-import { getSeatWorldPos, getVehicleSeats, moveVehicle, resolveBuildingCollisions, stepVehicle } from '../js/world3d-logic.js?v=130';
-import { resolveVietnamCollisions, VIETNAM_COLLIDERS, VIETNAM_WALL_COLLIDERS } from '../js/world3d-vietnam-logic.js?v=130';
-import { LIVELY_M, lively } from '../js/world3d-streetlife-logic.js?v=130';
+import { compactMaterialGroups } from '../js/world3d-batch.js?v=131';
+import { carAhead, crossingAhead, trafficLane } from '../js/world3d-city-logic.js?v=131';
+import { getSeatWorldPos, getVehicleSeats, moveVehicle, resolveBuildingCollisions, stepVehicle } from '../js/world3d-logic.js?v=131';
+import { resolveVietnamCollisions, VIETNAM_COLLIDERS, VIETNAM_WALL_COLLIDERS } from '../js/world3d-vietnam-logic.js?v=131';
+import { LIVELY_M, lively } from '../js/world3d-streetlife-logic.js?v=131';
 
 const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 

@@ -2,6 +2,43 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Check round 6 (Dec 29 2026): V_131 nothing hidden is painted
+
+Question: what does the graphics chip draw, everywhere, day, night, rain and festivals, and what of it is waste?
+
+**The count of draws is fine.** 236 looks over the whole map, laptop view, middle / 95 % / most:
+
+| | Draws | Shadow draws | Triangles | See-through draws |
+|---|---|---|---|---|
+| Day | 114 / 162 / 172 | 23 / 39 / 48 | 107k / 159k / 188k | 35 / 66 / 73 |
+| Night | 114 / 162 / 176 | 23 / 39 / 49 | 106k / 159k / 181k | 35 / 67 / 74 |
+| Rain | 116 / 183 / 202 | 23 / 41 / 43 | 107k / 158k / 182k | 36 / 81 / 89 |
+| Rain at night | 117 / 185 / 200 | 23 / 41 / 44 | 109k / 161k / 185k | 36 / 85 / 92 |
+| Christmas | 115 / 186 / 209 | 23 / 42 / 47 | 106k / 160k / 184k | 35 / 84 / 110 |
+| Tet | 114 / 182 / 198 | 23 / 41 / 49 | 106k / 159k / 180k | 35 / 84 / 90 |
+
+**The pixels were not.** Every pixel was painted more than three times: the sky first and under everything, then the ground in up to three layers, then what stands on it. Now the ground goes after what stands on it, its top layer first, and the sky last.
+
+| | V_130 | V_131 |
+|---|---|---|
+| Times a pixel is painted, laptop (`tools/overpaint.cjs`, new) | 3.22 | 1.59 |
+| The same, phone | 3.06 | 1.47 |
+| One picture on the software chip here, five places | 340 to 576 ms | 216 to 403 ms (30 to 46 % less) |
+| The time of our own code per frame | 3.8 ms | 3.9 ms (no difference beyond luck) |
+
+**Bugs found and fixed, each with a test**
+
+- **A 4K or very wide screen never got fewer pixels.** A slow laptop steps down in sharpness, but its floor was a ratio, not a number of pixels: 4K at 100 % stayed at 2.5 million, a wide screen at 2.6. Now every screen can go down to about 1.2 million, and "light" keeps its budget of 1.5. A screen that keeps up sees no difference.
+- **The far beach blinked with the waves:** the sea goes up to 0.01, the sand lay at -0.01. It is at 0.02 now.
+- **One or two friends were 10 draws more each than they had to be** (a kind of paint with fewer than four pieces was left out of the batch). Now 1 and 2 more in all.
+- **House details at 30 frames a second:** on a slow processor in a fast car 28 houses came into view before their details, the nearest at 74 m. A slice is now up to twice as long when frames are late: 2 houses, at 87 and 89 of the 90 m. At 60 frames a second there was no pop-in, up to 45 m/s and with the processor four times slower.
+
+**Same picture, same play:** `tools/same.cjs` with the beach put back: every place, word and map of the 60 moments the same. In 18 pictures at most 0.26 % of the pixels differ, nearly all by less than anybody can see. 108 pictures over the map, from the ground, 60 m and 180 m, day and night: no difference beyond what one version shows against itself, but for the beach.
+
+**Looked at and left:** the details of the nearest nine houses are 27 draws, and up to 14 car shadows are a draw each: about 0.2 ms by estimate, not worth a second kind of batch. Far scenery is drawn with parts outside the view (50,000 triangles, nothing for any chip). Two lights and one shadow for a pixel is as little as the look allows.
+
+**Not checked:** a real graphics chip. Chips in iPhones already skip most hidden pixels by themselves, so they gain least; laptops and most Android phones should gain most.
+
 ## Check round 5 (Dec 29 2026): V_130 opens faster, gives everything back
 
 Question: where does the time go when the city opens, and does anything grow in a long session?

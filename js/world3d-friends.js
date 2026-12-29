@@ -1,8 +1,9 @@
 // V_98: players in a few draws. A player is about 31 draws (body, arms, knees, ink lines, shadows), so five friends next to you
 // cost as much as the whole street. They go into a batch of their own, made with the city's (world3d-city-batch.js),
 // because they come and go while the city's is built once. Name tags, hats put on later and what a player holds draw themselves.
-import { CityBatch } from './world3d-city-batch.js?v=130';
+import { CityBatch } from './world3d-city-batch.js?v=131';
 
+// V_131: two of a kind already share a draw here (`minParts`): one friend was ten draws more than it had to be.
 const CALM = 12; // frames without a change before it is built again: a room fills up at once
 
 export class PlayerBatch {
@@ -33,7 +34,7 @@ export class PlayerBatch {
   _build() {
     this.clear();
     this.roots = [...this.want];
-    const batch = new CityBatch(this.w.scene, { movers: this.roots, renderer: this.w.renderer, like: this.w.cityBatch });
+    const batch = new CityBatch(this.w.scene, { movers: this.roots, renderer: this.w.renderer, like: this.w.cityBatch, minParts: 2 });
     const steps = batch.build();
     while (!steps.next().done);
     this.batch = batch;

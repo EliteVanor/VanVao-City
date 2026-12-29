@@ -1,7 +1,7 @@
 // V_93: the small details of the houses near you (windows, balconies, pipes). A house used to be built in one go when
 // you came near, 2 to 5 ms in the middle of a drive. Now it is built in slices, starting before you arrive.
-import { freezeStatic } from './world3d-batch.js?v=130';
-import { runNow } from './world3d-slices.js?v=130';
+import { freezeStatic } from './world3d-batch.js?v=131';
+import { runNow } from './world3d-slices.js?v=131';
 
 export const HOUSES = { aheadM: 25 }; // details are made this far before they show
 
@@ -63,8 +63,8 @@ export class HouseKits {
     if (!quiet) this.w.cityBatch?.refresh(it.root);
   }
 
-  /** Once a frame: a slice of `kitMs` on the house in hand. */
-  step() {
+  /** Once a frame: a slice of `kitMs` on the house in hand. V_131: at 30 frames a second a slice is twice as long, or a fast car arrives first. */
+  step(dt = 1 / 60) {
     const { w } = this;
     if (w.activeDoorBuilding || !(this.job || this.wait)) return;
     const { v } = w.view;
@@ -75,7 +75,7 @@ export class HouseKits {
       this.job = { it, work: it.kitWork(v.lite) };
     }
     const { it, work } = this.job;
-    const until = this.now() + v.kitMs;
+    const until = this.now() + v.kitMs * Math.max(1, Math.min(2, dt * 60));
     let r;
     do r = work.next(); while (!r.done && this.now() < until);
     if (!r.done) return;
