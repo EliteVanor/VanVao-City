@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs';
 import {
   WANTED_MAX, POLICE_RESPONSE, HELI_CHASE, theftStars, stationCarsFor, shootersFor, helisFor,
   policeMayFire, pickStationCars, stepHeliChase,
-} from '../js/world3d-police-logic.js?v=129';
-import { shotLineTarget, norm3 } from '../js/world3d-aim-logic.js?v=129';
-import { AIM_GLOW, glowLevel } from '../js/world3d-combat-logic.js?v=129';
-import { policeCarCanFire, POLICE_FIRE } from '../js/world3d-wreck-logic.js?v=129';
-import { addWantedStar, VEHICLE_SPECS, getGroundHeight, PLATFORMS } from '../js/world3d-logic.js?v=129';
+} from '../js/world3d-police-logic.js?v=130';
+import { shotLineTarget, norm3 } from '../js/world3d-aim-logic.js?v=130';
+import { AIM_GLOW, glowLevel } from '../js/world3d-combat-logic.js?v=130';
+import { policeCarCanFire, POLICE_FIRE } from '../js/world3d-wreck-logic.js?v=130';
+import { addWantedStar, VEHICLE_SPECS, getGroundHeight, PLATFORMS } from '../js/world3d-logic.js?v=130';
 import { worldSource } from './world-source.mjs';
 
 const combat = readFileSync(new URL('../js/world3d-combat.js', import.meta.url), 'utf8');

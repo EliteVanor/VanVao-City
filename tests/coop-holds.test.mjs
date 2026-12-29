@@ -1,7 +1,7 @@
 // V_129: a co-op room when something goes wrong: a try given up, a cut line, a slow line, a lost word. And how much is sent.
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
-import * as logic from '../js/world3d-mp-logic.js?v=129';
+import * as logic from '../js/world3d-mp-logic.js?v=130';
 
 class Wire { constructor() { this.on_ = {}; } on(k, f) { (this.on_[k] ||= []).push(f); } emit(k, v) { for (const f of this.on_[k] || []) f(v); } }
 class Line extends Wire {
@@ -13,7 +13,7 @@ class Line extends Wire {
 const peers = [];
 class Peer extends Wire { constructor(id) { super(); this.id = id; peers.push(this); } connect(to) { this.line = new Line(to); return this.line; } destroy() { this.gone = true; } }
 globalThis.window = { Peer, location: { href: 'https://example.com/' } };
-const { WorldMultiplayer } = await import('../js/world3d-mp.js?v=129');
+const { WorldMultiplayer } = await import('../js/world3d-mp.js?v=130');
 
 const soon = async () => { for (let i = 0; i < 5; i++) await null; };
 const player = (hooks = {}) => { const heard = []; const mp = new WorldMultiplayer({ onStatus: (s) => heard.push(s), getLocalSnapshot: () => ({ collectedPrizes: [], timePhase: 0 }), ...hooks }, { now: () => clock.t }); return { mp, heard }; };

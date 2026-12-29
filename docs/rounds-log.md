@@ -2,6 +2,36 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Check round 5 (Dec 29 2026): V_130 opens faster, gives everything back
+
+Question: where does the time go when the city opens, and does anything grow in a long session?
+
+**Opening** (`tools/opening.cjs`, new; three runs of each version in turn, first and second visit)
+
+| | V_129 | V_130 |
+|---|---|---|
+| Wait, this machine | 2.7 s | 2.2 s |
+| Wait, processor four times slower | 11.7 s | 9.2 s |
+| Longest freeze, four times slower | 1.2 s | 0.6 s |
+| Memory of the page in the city | 550 MB | 473 MB |
+
+- The code is not the wait: it is fetched ahead, and takes about 20 ms on a press (0.2 s on a slow processor). The second visit opens like the first, because the city is built anew each time. That building is three quarters of the wait.
+- **Pictures nobody saw.** Each crayon colour painted a picture of its own, about 890 of them. The city batch uses the colour and a shared pattern instead, so 112 are needed. The rest are not painted any more.
+- **Shaders.** three.js looked up the shader of 15,200 objects one by one; 1,750 cases are enough, in slices. Six shaders (shadows and guns) were linked at the first picture while everything stood still. Now all 56 are linked before it, and none during 27 moments of play.
+- **Copying shapes** without an object for each corner, equal to the last bit.
+
+**Memory**
+
+- **A leak, since V_98:** every time a player figure changed (a friend comes or goes, a skin, back to the city) one or more small tables stayed on the graphics chip. A room that filled and emptied five times left 25. Now none.
+- Two hours of play in ten places: 146 MB after ten minutes, 147 MB after two hours. 50 rooms, all events, festivals, homes, parties, 20 times out of the city and back: level. No listener is added twice. What still counts up are name and price tags, kept for reuse and never more than 96.
+- `tools/rooms.cjs` has two more trips (friends, ten minutes of play), takes one kind of trip by name, and no longer counts the tables of the live figure as left behind.
+
+**Same picture, same play:** `tools/same.cjs`, 60 moments the same, but for one hidden gun that is there to link its shader. Eight places pixel by pixel: no difference beyond what one version shows against itself.
+
+**Looked at and left:** the pictures of signs and walls stay in memory after they are sent (63 MB), because a lost graphics chip needs them again. They could be painted again instead; more risk than it is worth now. The first picture itself is the longest stop that is left.
+
+**Not checked:** a real phone.
+
 ## Check round 4 (Dec 29 2026): V_129 co-op that holds
 
 Question: what happens in a room when something goes wrong, and what does a full room cost?

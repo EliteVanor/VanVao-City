@@ -4,7 +4,7 @@
 // material contrast, glowing Protocol Anchor beacons).
 // Pure data and math only: zero DOM or Three.js dependencies.
 
-import { DISTRICTS } from './world3d-logic.js?v=129';
+import { DISTRICTS } from './world3d-logic.js?v=130';
 
 export const REGION_TRANSITION_S = 1.6;
 export const BEACON_REWARD = 120;

@@ -2,15 +2,15 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes } from './world3d-batch.js?v=129';
-import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=129';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=129';
-import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=129';
-import { facadePieces, shade } from './world3d-facade-logic.js?v=129';
-import { mergeWork } from './world3d-kit.js?v=129';
-import { ROOM } from './world3d-interior-logic.js?v=129';
-import { badgeShrink } from './world3d-talk-logic.js?v=129';
-import { walkInInteriorPlan } from './world3d-seats-logic.js?v=129';
+import { batchStaticMeshes } from './world3d-batch.js?v=130';
+import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=130';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=130';
+import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=130';
+import { facadePieces, shade } from './world3d-facade-logic.js?v=130';
+import { mergeWork } from './world3d-kit.js?v=130';
+import { ROOM } from './world3d-interior-logic.js?v=130';
+import { badgeShrink } from './world3d-talk-logic.js?v=130';
+import { walkInInteriorPlan } from './world3d-seats-logic.js?v=130';
 
 export const INK_HEX = 0x26221f;
 const INK_STR = '#26221f';
@@ -25,6 +25,16 @@ const texCache = new Map();
 export function canvasTexture(canvas) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.anisotropy = 4;
+  return tex;
+}
+
+/**
+ * V_130: `paint()` gives the picture of `tex`, and runs when somebody first asks for it: three when it sends the texture
+ * to the graphics chip, or the city batch. Most crayon fills never are: a merged mesh needs only their `userData.crayon`.
+ */
+export function paintedLater(tex, paint) {
+  let image = null;
+  Object.defineProperty(tex.source, 'data', { configurable: true, enumerable: true, get: () => (image ||= paint()), set: (v) => { image = v; } });
   return tex;
 }
 const matCache = new Map();
@@ -215,10 +225,12 @@ function paintScribbles(g, w, h, rand, { border = true, stripes = 90 } = {}) {
 export function crayonTexture(color, seed = 1, opts = {}) {
   const key = `${color}|${seed}|${opts.border !== false}|${opts.repeat || 1}`;
   if (texCache.has(key)) return texCache.get(key);
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  paintCrayonFill(c.getContext('2d'), 128, 128, color, seed, opts);
-  const tex = canvasTexture(c);
+  const tex = paintedLater(canvasTexture(null), () => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    paintCrayonFill(c.getContext('2d'), 128, 128, color, seed, opts);
+    return c;
+  });
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   if (opts.repeat) tex.repeat.set(opts.repeat, opts.repeat);
