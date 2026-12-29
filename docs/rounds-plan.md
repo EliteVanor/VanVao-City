@@ -1,3 +1,20 @@
+# Check rounds (Dec 29 to 30 2026)
+
+The owner, Dec 29: "Split the work to rounds until this time tmr, 2.5 hours per round", and "The ultimate goal for this round is as said: do a review, inspection, optimize the test and performance". So: no new features. A round that finds its area clean says so and ends early.
+
+| Round | Starts (UTC) | Area |
+|---|---|---|
+| 1 | Dec 29 03:56 | Links, test speed, redundant code, joining a friend. Done: V_126 |
+| 2 | 06:26 | Our own code per frame on a slow phone: 9 to 11 ms, goal 8 |
+| 3 | 08:56 | Do the tests catch mistakes, and why is the phone part slow in CI |
+| 4 | 11:26 | Co-op: messages said once, leaving and coming back, a full room |
+| 5 | 13:56 | Opening time, and memory over a long session |
+| 6 | 16:26 | What the graphics chip draws, everywhere, with the same picture |
+| 7 | 18:56 | Play every activity to the end and quit it halfway |
+| 8 | 21:26 | Code review: logic written twice, untrusted input, stale docs |
+| 9 | 23:56 | Screens, browsers, keyboard, touch and controller |
+| 10 | Dec 30 02:26 to 03:56 | Everything once more against V_125, and the report |
+
 # Plan for rounds 2 to 20
 
 One plan for every round from Dec 21 2026 to **Dec 25 2026, 19:00 UTC (11 AM in Vancouver)**. A round starts every 5 hours. Each round builds on the ones before it.
