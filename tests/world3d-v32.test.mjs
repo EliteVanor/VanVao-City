@@ -5,9 +5,9 @@ import { readFileSync } from 'node:fs';
 import {
   ROOM_RULES, RATE_RULES, ROOM_CHARS, normalizeRoomCode, generateRoomCode, hostRoomCode,
   bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName, remotePrizeAllowed,
-} from '../js/world3d-mp-logic.js?v=125';
-import { WorldMultiplayer } from '../js/world3d-mp.js?v=125';
-import { PRIZE_SPOTS } from '../js/world3d-logic.js?v=125';
+} from '../js/world3d-mp-logic.js?v=126';
+import { WorldMultiplayer } from '../js/world3d-mp.js?v=126';
+import { PRIZE_SPOTS } from '../js/world3d-logic.js?v=126';
 
 const bytes = (vals) => (n) => Uint8Array.from({ length: n }, (_, i) => vals[i % vals.length]);
 
@@ -266,10 +266,10 @@ test('V_120: a prize is told after the spot that proves it, so a slow frame cann
 
 // === B: the ?perf=1 numbers ===
 import {
-  PERF_BAR, createFrameStats, pushFrame, summarize, perfVerdict, quantile, benchPose,
+  PERF_BAR, perfBar, createFrameStats, pushFrame, summarize, perfVerdict, quantile, benchPose,
   BENCH_ROUTE, BENCH_SECONDS, benchReportText,
-} from '../js/perf-logic.js?v=125';
-import { getGroundHeight, PLATFORMS, resolveBuildingCollisions, isWaterPoint } from '../js/world3d-logic.js?v=125';
+} from '../js/perf-logic.js?v=126';
+import { getGroundHeight, PLATFORMS, resolveBuildingCollisions, isWaterPoint } from '../js/world3d-logic.js?v=126';
 
 test('perf: quantiles, fps from the median, and the steady-30 bar', () => {
   assert.equal(quantile([1, 2, 3, 4], 0.5), 2);
@@ -342,9 +342,9 @@ test('the lucky-cat radar makes no sound (owner: no "ting ting" near a cat)', ()
 });
 
 // === V_33: every video prize plays full screen, in 2D and 3D ===
-import { rewardOpensCinema } from '../js/game-logic.js?v=125';
-import { prizeOpensCinema } from '../js/world3d-city-logic.js?v=125';
-import { DEFAULT_REWARDS } from '../js/defaults.js?v=125';
+import { rewardOpensCinema } from '../js/game-logic.js?v=126';
+import { prizeOpensCinema } from '../js/world3d-city-logic.js?v=126';
+import { DEFAULT_REWARDS } from '../js/defaults.js?v=126';
 
 test('a prize with a video opens the full-screen player, a picture prize keeps the card', () => {
   assert.deepEqual(DEFAULT_REWARDS.map(rewardOpensCinema), [false, false, true]); // the 1000-point prize
@@ -363,10 +363,18 @@ test('the 2D arena routes video milestones to the cinema', () => {
 });
 
 test('V_38: the bench card says portrait or landscape from the canvas size', async () => {
-  const { orientationLabel } = await import('../js/world3d-perf.js?v=125');
+  const { orientationLabel } = await import('../js/world3d-perf.js?v=126');
   assert.equal(orientationLabel('645×1102'), 'dọc');
   assert.equal(orientationLabel('1652×759'), 'ngang');
   assert.equal(orientationLabel(''), '');
   const src = readFileSync(new URL('../js/world3d-perf.js', import.meta.url), 'utf8');
   assert.match(src, /\$\{b\.canvas\} · \$\{orientationLabel\(b\.canvas\)\}/, 'the card device line carries the label');
+});
+
+test('V_126: a computer is measured against 60 fps, a phone against 30: 40 fps passes on a phone only', () => {
+  const at = (ms) => { const st = createFrameStats(200); for (let i = 0; i < 200; i++) pushFrame(st, ms); return summarize(st); };
+  assert.equal(perfVerdict(at(25), perfBar(true)), 'pass');
+  assert.equal(perfVerdict(at(25), perfBar(false)), 'fail');
+  assert.equal(perfVerdict(at(17), perfBar(false)), 'pass');
+  assert.match(benchReportText({ sum: at(25), segs: [], device: 'PC', version: 'v1', bar: perfBar(false) }), /CHƯA ĐẠT \(mốc 60 fps: 95% khung ≤ 20\.0 ms\)/);
 });

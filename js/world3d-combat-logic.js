@@ -2,10 +2,10 @@
 // Weapons follow Pixel Gun 3D's mechanics (categories, fire modes, magazines, attributes) with our own
 // names, models and sounds.
 
-import { ARSENAL, vendorFor, RARITIES } from './world3d-arsenal-logic.js?v=125';
-import { lineOfSight, chestOf, BODY_H, AIM_RULES } from './world3d-aim-logic.js?v=125';
+import { ARSENAL, vendorFor, RARITIES } from './world3d-arsenal-logic.js?v=126';
+import { lineOfSight, chestOf, BODY_H, AIM_RULES } from './world3d-aim-logic.js?v=126';
 
-export { RARITIES, RARITY_NAMES, RARITY_COLORS, ATTRIBUTES, ATTRIBUTE_NAMES, vendorFor } from './world3d-arsenal-logic.js?v=125';
+export { RARITIES, RARITY_NAMES, RARITY_COLORS, ATTRIBUTES, ATTRIBUTE_NAMES, vendorFor } from './world3d-arsenal-logic.js?v=126';
 
 export const CATEGORIES = ['primary', 'backup', 'melee', 'special', 'sniper', 'heavy'];
 export const CATEGORY_NAMES = {
@@ -392,26 +392,6 @@ export function pelletOffsets(w) {
   return Array.from({ length: n }, (_, i) => (i / (n - 1) - 0.5) * 2 * (w.spread || 0.15));
 }
 
-/** Targets a pellet / bullet ray hits in order, up to `pierce` of them. */
-export function rayHits(origin, yaw, targets, range, { pierce = 1, width = 0.75 } = {}) {
-  const sx = Math.sin(yaw);
-  const sz = Math.cos(yaw);
-  const hits = [];
-  for (const t of targets) {
-    if (!t || t.dead) continue;
-    const dx = t.x - origin.x;
-    const dz = t.z - origin.z;
-    const along = dx * sx + dz * sz;
-    if (along < 0 || along > range) continue;
-    const side = Math.abs(dx * sz - dz * sx);
-    if (side > width + (t.r || 0)) continue;
-    if (Math.abs((t.y || 0) - (origin.y || 0)) > 3) continue;
-    hits.push({ t, along });
-  }
-  hits.sort((a, b) => a.along - b.along);
-  return hits.slice(0, pierce).map((h) => h.t);
-}
-
 /** Vertical gap from a height to a body's band (0 inside it). */
 function bodyGap(y, t) {
   const lo = t.y || 0;
@@ -561,11 +541,6 @@ export function scopeFromSlider(v, range) {
   return Math.round(lo + t * (hi - lo));
 }
 
-export function sliderFromScope(zoom, range) {
-  const [lo, hi] = range;
-  return hi > lo ? (Math.max(lo, Math.min(hi, zoom)) - lo) / (hi - lo) : 0;
-}
-
 /** Melee swing: the aimed target, or everyone in the cone within reach for area weapons. */
 export function meleeHits(origin, yaw, targets, w, aimed) {
   const reach = reachOf(w);
@@ -589,16 +564,6 @@ export function ricochetTarget(from, targets, exclude = [], hop = COMBAT_RULES.r
     if (d < bestD) { bestD = d; best = t; }
   }
   return best;
-}
-
-/** Homing rockets turn toward their target by at most turnRate radians per second. */
-export function homingYaw(yaw, from, target, dt, turnRate = 3) {
-  if (!target || target.dead) return yaw;
-  const want = Math.atan2(target.x - from.x, target.z - from.z);
-  const d = angleDiff(want, yaw);
-  const t = Number.isFinite(dt) && dt > 0 ? turnRate * dt : 0; // V_62: a negative dt turned it away
-  const step = Math.max(-t, Math.min(t, d));
-  return yaw + step;
 }
 
 /** HP healed by lifesteal for damage dealt. */

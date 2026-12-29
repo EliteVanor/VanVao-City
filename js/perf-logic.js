@@ -3,6 +3,9 @@
 
 /** "Steady 30": 95% of frames take 33.3 ms or less (30 fps or faster). The 1% low is shown too. */
 export const PERF_BAR = { fps: 30, p95Ms: 1000 / 30 };
+/** V_126: a computer aims at 60. 20 ms, not 16.7: a 60 Hz screen's own frames wobble by a millisecond or two. */
+export const PERF_BAR_COMPUTER = { fps: 60, p95Ms: 20 };
+export const perfBar = (touch) => (touch ? PERF_BAR : PERF_BAR_COMPUTER);
 
 /** Frames kept for the live readout (about 10 s at 60 fps). */
 export const LIVE_FRAMES = 600;
@@ -122,11 +125,11 @@ export function benchPose(t) {
 }
 
 /** Text a person can paste into a chat: one line per number, no layout. */
-export function benchReportText({ sum, segs, device, version }) {
+export function benchReportText({ sum, segs, device, version, bar = PERF_BAR }) {
   const f = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : '-');
   const lines = [
     `VanVao bench ${version} · ${device}`,
-    `kết quả: ${perfVerdict(sum) === 'pass' ? 'ĐẠT' : 'CHƯA ĐẠT'} (mốc: 95% khung ≤ ${f(PERF_BAR.p95Ms)} ms)`,
+    `kết quả: ${perfVerdict(sum, bar) === 'pass' ? 'ĐẠT' : 'CHƯA ĐẠT'} (mốc ${bar.fps} fps: 95% khung ≤ ${f(bar.p95Ms)} ms)`,
     `fps ${f(sum.fps)} · p50 ${f(sum.p50)} ms · p95 ${f(sum.p95)} ms · 1% thấp ${f(sum.low1Fps)} fps`,
     `CPU p50 ${f(sum.cpuP50)} ms · p95 ${f(sum.cpuP95)} ms · draw calls ${f(sum.callsAvg, 0)} (max ${f(sum.callsMax, 0)}) · tam giác ${f(sum.trisAvg / 1000, 0)}k`,
   ];

@@ -78,6 +78,13 @@ export function rayBodyHit(o, d, t, width = 0) {
   return Math.max(0, s0);
 }
 
+/** A homing rocket: `dir` turned toward `target`, at `rate` a second. A bad or negative dt turns nothing. */
+export function homeToward(dir, from, target, dt, rate = 3) {
+  const want = norm3({ x: target.x - from.x, y: target.y - from.y, z: target.z - from.z });
+  const k = dt > 0 ? Math.min(1, rate * dt) : 0;
+  return norm3({ x: dir.x + (want.x - dir.x) * k, y: dir.y + (want.y - dir.y) * k, z: dir.z + (want.z - dir.z) * k });
+}
+
 /** Targets a 3D ray passes through, nearest first, up to `pierce`, no further than `range`. */
 export function rayHits3(o, d, targets, range, { pierce = 1, width = 0.4 } = {}) {
   const hits = [];

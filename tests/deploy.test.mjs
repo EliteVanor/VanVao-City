@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { MAIN as LIVE, inviteUrl, isCopy, siteName } from '../js/site-logic.js?v=126';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -63,7 +64,6 @@ test('V_35: wrangler.jsonc serves dist/ as static assets for the vanvaocity Work
 });
 
 test('V_36/V_38: play links point at Cloudflare; GitHub Pages appears only as the labelled fallback', () => {
-  const LIVE = 'https://vanvaocity.elitevanor.workers.dev/';
   assert.doesNotMatch(readFileSync(join(ROOT, 'index.html'), 'utf8'), /elitevanor\.github\.io/);
   for (const [f, word] of [['README.md', 'dự phòng'], ['docs/README.en.md', 'fallback']]) {
     const lines = readFileSync(join(ROOT, f), 'utf8').split('\n').filter((l) => /elitevanor\.github\.io/.test(l));
@@ -72,4 +72,29 @@ test('V_36/V_38: play links point at Cloudflare; GitHub Pages appears only as th
   }
   assert.match(readFileSync(join(ROOT, 'index.html'), 'utf8'), new RegExp(`og:image" content="${LIVE.replace(/\./g, '\\.')}assets/social\\.png"`));
   assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), new RegExp(LIVE.replace(/\./g, '\\.')));
+});
+
+test('V_126: a link a player sends leads to the main game, with the room code and nothing else', () => {
+  const copy = 'https://elitevanor.github.io/VanVao-City/';
+  assert.equal(inviteUrl(copy, 'MEO4K2'), `${LIVE}?room=MEO4K2`);
+  assert.equal(inviteUrl(`${copy}index.html?perf=bench&room=OLD111#x`, 'MEO4K2'), `${LIVE}?room=MEO4K2`);
+  assert.equal(inviteUrl(`${LIVE}?perf=1&room=OLD111#x`, 'MEO4K2'), `${LIVE}?room=MEO4K2`);
+  // A preview or a test server stays itself: a friend must get the same version.
+  assert.equal(inviteUrl('http://localhost:8080/?perf=1', 'MEO4K2'), 'http://localhost:8080/?room=MEO4K2');
+  assert.equal(inviteUrl('https://abc123-vanvaocity.elitevanor.workers.dev/', 'MEO4K2'), 'https://abc123-vanvaocity.elitevanor.workers.dev/?room=MEO4K2');
+  assert.equal(inviteUrl(copy, ''), '', 'no room, no link');
+  assert.deepEqual([copy, LIVE, 'http://localhost:8080/'].map(isCopy), [true, false, false]);
+  assert.equal(siteName(copy), new URL(LIVE).host, 'a photo taken on the copy names the main game');
+});
+
+test('V_126: only site-logic.js knows the address, and the game loads nothing from anywhere else', () => {
+  const js = walk(join(ROOT, 'js')).map((f) => [f.slice(ROOT.length), readFileSync(f, 'utf8').replace(/^\s*(\/\/|\/?\*).*$/gm, '')]);
+  for (const [f, src] of [...js, ['css/style.css', readFileSync(join(ROOT, 'css/style.css'), 'utf8')]]) {
+    if (f === 'js/site-logic.js') continue;
+    const urls = (src.match(/(?:https?|wss?):\/\/[^\s'"`)]+/g) || []).filter((u) => !u.startsWith('http://www.w3.org/'));
+    assert.deepEqual(urls, [], `${f}: an outside address`);
+  }
+  for (const [f, src] of js) assert.doesNotMatch(src, /location\.(host|origin)\b/, `${f}: names the address you happen to be on, use site-logic.js`);
+  const links = readFileSync(join(ROOT, 'index.html'), 'utf8').match(/https?:\/\/[^\s"']+/g).filter((u) => !u.startsWith(LIVE));
+  assert.deepEqual(links, [], 'index.html');
 });

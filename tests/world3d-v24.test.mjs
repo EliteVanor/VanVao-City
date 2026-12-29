@@ -1,10 +1,11 @@
 // V_24: the arsenal (60 guns), their pixel sprites and the new combat helpers.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as A from '../js/world3d-arsenal-logic.js?v=125';
-import * as S from '../js/world3d-gun-sprite.js?v=125';
-import * as C from '../js/world3d-combat-logic.js?v=125';
-import { getCoasterTrackPoint, isSpotWalkableOnLand } from '../js/world3d-activities-logic.js?v=125';
+import * as A from '../js/world3d-arsenal-logic.js?v=126';
+import * as S from '../js/world3d-gun-sprite.js?v=126';
+import * as C from '../js/world3d-combat-logic.js?v=126';
+import { getCoasterTrackPoint } from '../js/world3d-activities-logic.js?v=126';
+import { clampToWorld, isWaterPoint } from '../js/world3d-logic.js?v=126';
 
 test('arsenal: unique ids and names, valid rarity, every attribute used, prices by rarity', () => {
   const ids = new Set(A.ARSENAL.map((w) => w.id));
@@ -83,13 +84,10 @@ test('melee: single target in reach, area weapons hit the whole cone but not beh
   assert.ok(hits.includes(front) && hits.includes(side) && !hits.includes(behind) && !hits.includes(far));
 });
 
-test('ricochet, homing, lifesteal and poison', () => {
+test('ricochet, lifesteal and poison', () => {
   const a = { x: 0, z: 0 }; const b = { x: 3, z: 0 }; const c = { x: 20, z: 0 }; const dead = { x: 1, z: 0, dead: true };
   assert.equal(C.ricochetTarget(a, [a, b, c, dead]), b);
   assert.equal(C.ricochetTarget(a, [a, c]), null, 'too far to hop');
-  const y = C.homingYaw(0, { x: 0, z: 0 }, { x: 10, z: 0 }, 0.1, 3);
-  assert.ok(Math.abs(y - 0.3) < 1e-9, 'turns at most turnRate*dt');
-  assert.equal(C.homingYaw(0.5, a, null, 0.1), 0.5);
   const thief = C.WEAPONS.find((w) => w.attrs.includes('lifesteal'));
   assert.equal(C.lifestealHeal(thief, 50), 50 * C.COMBAT_RULES.lifesteal);
   assert.equal(C.lifestealHeal(C.WEAPON_BY_ID.punch, 50), 0);
@@ -108,7 +106,8 @@ test('pier vendor: pure name, spots on the pier', () => {
   const track = Array.from({ length: 2000 }, (_, i) => getCoasterTrackPoint(i / 2000));
   for (const [x, z] of C.PIER_VENDOR_SPOTS) {
     assert.ok(x > 200 && z < -100, `${x},${z}`);
-    assert.ok(isSpotWalkableOnLand(x, z), `${x},${z} on land`);
+    const at = clampToWorld(x, z, 0.72, { allowWater: false });
+    assert.ok(!isWaterPoint(x, z) && Math.hypot(at.x - x, at.z - z) < 0.01, `${x},${z} on land`);
     const d = Math.min(...track.map((p) => Math.hypot(p.x - x, p.z - z)));
     assert.ok(d >= 6, `${x},${z} is ${d.toFixed(1)} m from the coaster track`);
   }

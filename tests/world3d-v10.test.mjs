@@ -6,7 +6,7 @@ import {
   vehicleGetsNpcDriver, createEjectedDriver, stepEjectedDriver, EJECT_TIMELINE,
   stepCameraZoom, CAMERA_ZOOM, computeCameraRig,
   INDOOR_CAMERA,
-} from '../js/world3d-logic.js?v=125';
+} from '../js/world3d-logic.js?v=126';
 
 const walkEast = (player, n, input = {}) => {
   let p = player;
@@ -94,12 +94,8 @@ test('camera rig: zoom scales third person only; first person and photo ignore i
   assert.ok(computeCameraRig({ swimming: true }).targetY < computeCameraRig({}).targetY);
 });
 
-test('camera wall pull-in: stops in front of the first blocked sample, untouched when clear', async () => {
-  const { cameraClearFraction, isPointInsideBuilding, BUILDINGS } = await import('../js/world3d-logic.js?v=125');
-  assert.equal(cameraClearFraction(0, 2, 0, 10, 4, 0, () => false), 1);
-  const f = cameraClearFraction(0, 2, 0, 10, 4, 0, (x) => x > 5);
-  assert.ok(f > 0.3 && f < 0.5, `fraction ${f}`);
-  assert.equal(cameraClearFraction(0, 2, 0, 10, 4, 0, () => true), 0.12);
+test('a point is inside a building below its roof only', async () => {
+  const { isPointInsideBuilding, BUILDINGS } = await import('../js/world3d-logic.js?v=126');
   const b = BUILDINGS.find((q) => !q.enterable) || BUILDINGS[0];
   assert.equal(isPointInsideBuilding(b.x, 1, b.z), true);
   assert.equal(isPointInsideBuilding(b.x, (b.h || 10) + 30, b.z), false, 'above the roof is open sky');

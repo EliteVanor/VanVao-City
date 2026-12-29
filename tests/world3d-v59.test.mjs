@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  WANTED_MAX, POLICE_RESPONSE, HELI_CHASE, theftStars, stationCarsFor, shootersFor, heliWanted,
+  WANTED_MAX, POLICE_RESPONSE, HELI_CHASE, theftStars, stationCarsFor, shootersFor, helisFor,
   policeMayFire, pickStationCars, stepHeliChase,
-} from '../js/world3d-police-logic.js?v=125';
-import { shotLineTarget, norm3 } from '../js/world3d-aim-logic.js?v=125';
-import { AIM_GLOW, glowLevel } from '../js/world3d-combat-logic.js?v=125';
-import { policeCarCanFire, POLICE_FIRE } from '../js/world3d-wreck-logic.js?v=125';
-import { addWantedStar, VEHICLE_SPECS, getGroundHeight, PLATFORMS } from '../js/world3d-logic.js?v=125';
+} from '../js/world3d-police-logic.js?v=126';
+import { shotLineTarget, norm3 } from '../js/world3d-aim-logic.js?v=126';
+import { AIM_GLOW, glowLevel } from '../js/world3d-combat-logic.js?v=126';
+import { policeCarCanFire, POLICE_FIRE } from '../js/world3d-wreck-logic.js?v=126';
+import { addWantedStar, VEHICLE_SPECS, getGroundHeight, PLATFORMS } from '../js/world3d-logic.js?v=126';
 import { worldSource } from './world-source.mjs';
 
 const combat = readFileSync(new URL('../js/world3d-combat.js', import.meta.url), 'utf8');
@@ -53,7 +53,7 @@ test('V_59 stars go to 5 and the police grow with them', () => {
   assert.equal(w.stars, 5);
   assert.match(world, /addWantedStar\(this\.wanted, WANTED_MAX\)/);
   assert.deepEqual([0, 1, 2, 3, 4, 5].map(stationCarsFor), [0, 0, 0, 2, 4, 4]);
-  assert.deepEqual([0, 1, 2, 3, 4, 5].map(heliWanted), [false, false, false, false, true, true]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(helisFor), [0, 0, 0, 0, 1, 2]);
   for (let s = 1; s < 5; s++) assert.ok(shootersFor(s + 1) >= shootersFor(s));
   assert.ok(HELI_CHASE.fireRate[5] > HELI_CHASE.fireRate[4] && HELI_CHASE.fireRate[3] === 0);
   assert.equal(stationCarsFor(9), 4, 'clamped');

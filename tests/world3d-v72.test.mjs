@@ -2,20 +2,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import * as B from '../js/world3d-progress-logic.js?v=125';
-import { REGION_BEACONS } from '../js/world3d-regions-logic.js?v=125';
-import { FISH_SPECIES, CRITTER_SPECIES, FAST_TRAVEL_SPOTS } from '../js/world3d-activities-logic.js?v=125';
-import { LUCKY_CAT_RULES } from '../js/world3d-luckycat-logic.js?v=125';
+import * as B from '../js/world3d-progress-logic.js?v=126';
+import { REGION_BEACONS } from '../js/world3d-regions-logic.js?v=126';
+import { FISH_SPECIES, CRITTER_SPECIES, FAST_TRAVEL_SPOTS } from '../js/world3d-activities-logic.js?v=126';
+import { LUCKY_CAT_RULES } from '../js/world3d-luckycat-logic.js?v=126';
 import {
   DISTRICTS, BUILDINGS, VEHICLE_SPECS, WORLD, createAdaptiveRes, stepAdaptiveRes, restFrameMs, FRAME_REST,
-} from '../js/world3d-logic.js?v=125';
-import { WEATHER_MODES } from '../js/world3d-weather-logic.js?v=125';
-import { ROOM_RULES } from '../js/world3d-mp-logic.js?v=125';
+} from '../js/world3d-logic.js?v=126';
+import { WEATHER_MODES } from '../js/world3d-weather-logic.js?v=126';
+import { ROOM_RULES } from '../js/world3d-mp-logic.js?v=126';
 
-import { ghostFingers } from '../js/world3d-touch-logic.js?v=125';
+import { ghostFingers } from '../js/world3d-touch-logic.js?v=126';
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonLayerOf, crayonBase, crayonBytes, crayonArrayMaterial, toArrayUv, setupCrayonArray, CRAYON_LAYERS } from '../js/world3d-crayon-array.js?v=125';
-import { batchStaticMeshes } from '../js/world3d-batch.js?v=125';
+import { crayonLayerOf, crayonBase, crayonBytes, crayonArrayMaterial, toArrayUv, setupCrayonArray, CRAYON_LAYERS } from '../js/world3d-crayon-array.js?v=126';
+import { batchStaticMeshes } from '../js/world3d-batch.js?v=126';
 
 const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
@@ -158,7 +158,9 @@ test('rest: half the frames in the menu or when nobody plays, never while playin
   assert.equal(restFrameMs({ windowOpen: true, touch: true }), FRAME_REST.frameMs, 'a touch device rests while you stand and read');
   assert.equal(restFrameMs({ windowOpen: true, touch: true, moving: true }), 0, 'not while you move');
   assert.equal(restFrameMs({ film: true }), FRAME_REST.frameMs);
-  assert.equal(restFrameMs({ idleS: FRAME_REST.idleS }), FRAME_REST.frameMs);
+  assert.equal(restFrameMs({ idleS: FRAME_REST.idleS, touch: true }), FRAME_REST.frameMs);
+  assert.equal(restFrameMs({ idleS: FRAME_REST.idleS }), 0, 'V_126: on a computer you may just sit and watch');
+  assert.equal(restFrameMs({ idleS: FRAME_REST.computerIdleS }), FRAME_REST.frameMs, 'five minutes: nobody is there');
   assert.equal(restFrameMs({ idleS: 999, moving: true }), 0);
   assert.equal(restFrameMs({ idleS: 999, film: true, windowOpen: true, touch: true, measuring: true }), 0);
 });

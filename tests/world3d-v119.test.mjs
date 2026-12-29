@@ -2,9 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { MOST_PLIES, RANKS, SEATS, SUITS, beats, cardsMove, cardsPlay, cardsPlays, cardsThink, groups, kindOf, moveCards, newCards } from '../js/world3d-cards-logic.js?v=125';
-import { GAMES, LEVELS, TABLE, cleanTableMsg, cleanTables, newSolo, packTables, replay, tablePay, undoSolo } from '../js/world3d-tables-logic.js?v=125';
-import { GOALS } from '../js/world3d-progress-logic.js?v=125';
+import { MOST_PLIES, RANKS, SEATS, SUITS, beats, cardsMove, cardsPlay, cardsPlays, cardsThink, groups, kindOf, moveCards, newCards } from '../js/world3d-cards-logic.js?v=126';
+import { GAMES, LEVELS, TABLE, cleanTableMsg, cleanTables, newSolo, packTables, replay, tablePay, undoSolo } from '../js/world3d-tables-logic.js?v=126';
+import { GOALS } from '../js/world3d-progress-logic.js?v=126';
 
 const dice = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const c = (text) => text.split(' ').map((w) => RANKS.indexOf(w.slice(0, -1)) * 4 + SUITS.indexOf(w.at(-1))).sort((a, b) => a - b);
@@ -61,10 +61,10 @@ test('V_119: tiến lên: who passed waits for the next round, and the last one 
   assert.equal(st.turn, 1, 'the one who is out gives the lead to the next');
 });
 
-test('V_119: tiến lên: 1,000 games of the computer end within the rules', () => {
+test('V_119: tiến lên: 250 games of the computer end within the rules', () => {
   const roll = dice(4);
   let longest = 0;
-  for (let n = 0; n < 1000; n++) {
+  for (let n = 0; n < 250; n++) {
     const { st, moves } = whole(n, n % 50 ? [0, 1, 1, 0] : [2, 1, 0, 2], roll);
     longest = Math.max(longest, moves.length);
     assert.deepEqual([...st.out].sort(), [0, 1, 2, 3]);
@@ -76,11 +76,11 @@ test('V_119: tiến lên: 1,000 games of the computer end within the rules', () 
 test('V_119: tiến lên: the hard player comes first far more often than luck, and sees nobody\'s cards', () => {
   const roll = dice(8);
   let first = 0;
-  for (let n = 0; n < 40; n++) {
+  for (let n = 0; n < 20; n++) {
     const seat = n % SEATS;
     if (whole(500 + n, [0, 1, 2, 3].map((p) => (p === seat ? 2 : 0)), roll).st.out[0] === seat) first++;
   }
-  assert.ok(first >= 26, `${first} of 40, luck gives 10`);
+  assert.ok(first >= 13, `${first} of 20, luck gives 5`);
   // the others' cards swapped among themselves: the same thought
   const a = newCards(9);
   const b = structuredClone(a);

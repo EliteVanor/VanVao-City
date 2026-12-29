@@ -11,7 +11,7 @@ import {
   clampToWorld,
   resolveBuildingCollisions,
   getDistrictAt,
-} from '../js/world3d-logic.js?v=125';
+} from '../js/world3d-logic.js?v=126';
 import {
   FISHING_SPOTS,
   FISH_SPECIES,
@@ -34,7 +34,6 @@ import {
   findNearestScenicRide,
   computeRidePose,
   PET_CATALOG,
-  getPetSpec,
   stepPetFollow,
   FAST_TRAVEL_SPOTS,
   FIREWORK_STAND_POS,
@@ -46,7 +45,7 @@ import {
   recordFirework,
   recordLandmarkVisit,
   getCollectionSummary,
-} from '../js/world3d-activities-logic.js?v=125';
+} from '../js/world3d-activities-logic.js?v=126';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -370,8 +369,6 @@ test('PET_CATALOG and stepPetFollow support all 5 crayon pets with smooth traili
       ['pig', '🐷 Heo Hồng'],
     ],
   );
-  assert.equal(getPetSpec('duck').id, 'duck');
-  assert.equal(getPetSpec('unknown').id, 'none');
 
   let pet = { x: 0, y: 0, z: 0, yaw: 0, hopPhase: 0 };
   pet = stepPetFollow(pet, { x: 0, y: 0, z: 10 }, 0, 0.05, false);

@@ -1,8 +1,8 @@
 // V_26: vehicle damage, smashable street props, police cars that shoot, and the co-op combat
 // effects packet. Pure: no DOM, no three.js. The runtime lives in world3d-combat.js.
 
-import { policeMayFire } from './world3d-police-logic.js?v=125';
-import { SYNC_BOX as BOX } from './world3d-mp-logic.js?v=125';
+import { policeMayFire } from './world3d-police-logic.js?v=126';
+import { SYNC_BOX as BOX } from './world3d-mp-logic.js?v=126';
 // ---------- Vehicles ----------
 
 export const WRECK_RULES = {
@@ -101,17 +101,6 @@ export function crashDamage(speedBefore, speedAfter) {
 export function blastFalloff(d, r = WRECK_RULES.blastR) {
   if (!(d >= 0) || d > r) return 0;
   return 1 - 0.7 * (d / r);
-}
-
-/** Who gets hurt by a blast at `c`: items are { x, z }. Returns [{ t, falloff }]. */
-export function blastHits(c, items, r = WRECK_RULES.blastR) {
-  const out = [];
-  for (const t of items) {
-    if (!t) continue;
-    const f = blastFalloff(Math.hypot(t.x - c.x, t.z - c.z), r);
-    if (f > 0) out.push({ t, falloff: f });
-  }
-  return out;
 }
 
 /** Can someone drive this vehicle? Wrecks and burning cars cannot be driven. */

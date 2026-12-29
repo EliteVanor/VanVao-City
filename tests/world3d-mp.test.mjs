@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { WorldMultiplayer } from '../js/world3d-mp.js?v=125';
+import { WorldMultiplayer } from '../js/world3d-mp.js?v=126';
 
 test('WorldMultiplayer._handleMessage clamps state coordinates and filters invalid accessory/color', () => {
   const states = [];
@@ -120,4 +120,30 @@ test('WorldMultiplayer host ignores guest welcome/world packets and rate-limits 
   mp._handleMessage('guest-1', { t: 'toy', toyId: 'skate', x: 5, y: 0, z: 5 });
   mp._handleMessage('guest-1', { t: 'toy', toyId: 'boombox', x: 5, y: 0, z: 5 });
   assert.equal(toyCalls, 1);
+});
+
+test('V_126: a guest whose welcome got lost asks again, and the host answers with everything it says at the door', () => {
+  const link = (to) => ({ open: true, sent: [], send(m) { this.sent.push(m); to?.(m); } });
+  const host = new WorldMultiplayer({ getLocalSnapshot: () => ({ collectedPrizes: [2], timePhase: 0.4 }) });
+  Object.assign(host, { isHost: true, connected: true, myId: 'host-1' });
+  const found = [];
+  const guest = new WorldMultiplayer({ onPrizeUnlock: (i) => found.push(i) });
+  Object.assign(guest, { connected: true, myId: 'g', hostId: 'host-1' });
+  const toHost = link();
+  const toGuest = link();
+  guest.conns.set('host', toHost);
+  host.conns.set('g', toGuest);
+  const asked = () => toHost.sent.filter((m) => m.t === 'hello').length;
+  for (let t = 0; t < 2.5; t += 0.1) guest.tick(0.1);
+  assert.equal(asked(), 2, 'once a second, not every frame');
+  host._handleMessage('g', { t: 'hello' });
+  host._handleMessage('g', { t: 'hello' });
+  assert.equal(toGuest.sent.length, 1, 'a flood of hellos gets one answer');
+  guest._handleMessage('host', toGuest.sent[0]);
+  guest._handleMessage('host', toGuest.sent[0]);
+  assert.deepEqual(found, [2], 'a second welcome changes nothing');
+  for (let t = 0; t < 3; t += 0.1) guest.tick(0.1);
+  assert.equal(asked(), 2, 'it stops asking');
+  guest._handleMessage('host', { t: 'hello' });
+  assert.equal(toHost.sent.some((m) => m.t === 'welcome'), false, 'only a host welcomes');
 });

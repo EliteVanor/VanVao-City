@@ -22,7 +22,6 @@ export const onBoard = (st) => st.b.reduce((a, v) => a + v, 0) + (st.q[0] + st.q
 
 /** A move is a number: the square times two, plus one to go up the numbers. */
 export const oaqMove = (i, up) => i * 2 + (up ? 1 : 0);
-export const oaqSquare = (m) => ({ i: m >> 1, up: Boolean(m & 1) });
 
 export function oaqMoves(st) {
   const out = [];

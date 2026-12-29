@@ -3,15 +3,15 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { BOOST } from './world3d-drift-logic.js?v=125';
-import { HANDBRAKE, STEPS, WALL, ease, hitWall as touchWall, stepJump } from './world3d-feel-logic.js?v=125';
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=125';
+import { BOOST } from './world3d-drift-logic.js?v=126';
+import { HANDBRAKE, STEPS, WALL, ease, hitWall as touchWall, stepJump } from './world3d-feel-logic.js?v=126';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=126';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=125';
+} from './world3d-city-logic.js?v=126';
 import {
   VIETNAM_WORLD_BOXES, VIETNAM_DISTRICTS, VIETNAM_PLATFORMS, VIETNAM_BUILDING_SPECS, resolveVietnamCollisions,
-} from './world3d-vietnam-logic.js?v=125';
+} from './world3d-vietnam-logic.js?v=126';
 
 export const WORLD = {
   minX: -320,
@@ -1888,13 +1888,14 @@ export function stepAdaptiveRes(state, frameMs, rules = ADAPTIVE_RES) {
  * and nothing the player steers moves. Saves battery and heat, and a cool phone keeps its speed.
  * V_125: an open window (the in-game phone, a shop, a game table) does it only on a touch device, and only while you
  * stand still. On a computer you see the city beside it, and the drop looked like a broken game.
+ * V_126: a computer waits five minutes, not one: someone who sits and watches the city is still looking.
  * Returns the least time between two frames in ms (0: every frame).
  */
-export const FRAME_REST = { idleS: 60, frameMs: 30 };
+export const FRAME_REST = { idleS: 60, computerIdleS: 300, frameMs: 30 };
 
 export function restFrameMs({ film = false, windowOpen = false, touch = false, idleS = 0, moving = false, measuring = false } = {}, rules = FRAME_REST) {
   if (measuring) return 0;
-  return film || (!moving && (idleS >= rules.idleS || (windowOpen && touch))) ? rules.frameMs : 0;
+  return film || (!moving && (idleS >= (touch ? rules.idleS : rules.computerIdleS) || (windowOpen && touch))) ? rules.frameMs : 0;
 }
 
 /**
@@ -3090,7 +3091,7 @@ export function clampDt(dt, max = 0.05) {
 }
 
 // V_32: room codes live with the other co-op trust rules (one source of truth).
-export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=125';
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=126';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [
@@ -3165,23 +3166,6 @@ export function stepAbandonedCar(idleS, car, dt, playerDist, rules = ABANDONED_C
   if (!canNpcTakeCar(car, playerDist, rules)) return { idle: 0, takeOver: false };
   const idle = (idleS || 0) + Math.max(0, dt);
   return { idle, takeOver: idle >= rules.idleS };
-}
-
-/**
- * Route for a car an NPC just took: drive to the nearest traffic waypoint, then follow that loop
- * forward. `loops` = { name: [[x, z], ...] }.
- */
-export function pickTakeoverRoute(x, z, loops) {
-  let best = null;
-  for (const [loop, pts] of Object.entries(loops || {})) {
-    pts.forEach(([px, pz], idx) => {
-      const d = Math.hypot(px - x, pz - z);
-      if (!best || d < best.d) best = { loop, idx, d, pt: [px, pz] };
-    });
-  }
-  if (!best) return null;
-  const n = loops[best.loop].length;
-  return { loop: best.loop, waypointIdx: (best.idx + 1) % n, entryPt: best.pt, dist: best.d };
 }
 
 export const EJECT_TIMELINE = { tumble: 0.75, getUp: 1.35, angry: 3.1, walk: 9.2, fade: 10.2 };
@@ -3419,21 +3403,6 @@ export function computeCameraRig({
           ? Math.min(0.88, pitch + 0.08)
           : pitch;
   return { dist, targetY, pitch: outPitch };
-}
-
-/**
- * Pull a third-person camera in front of the first wall between the focus and the camera.
- * `isBlocked(x, y, z)` says whether a point is inside a solid building. Returns the fraction
- * (0.12..1) of the original distance that keeps the camera in the open.
- */
-export function cameraClearFraction(fx, fy, fz, cx, cy, cz, isBlocked, samples = 8) {
-  for (let i = 1; i <= samples; i++) {
-    const t = i / samples;
-    if (isBlocked(fx + (cx - fx) * t, fy + (cy - fy) * t, fz + (cz - fz) * t)) {
-      return Math.max(0.12, (i - 1) / samples - 0.04);
-    }
-  }
-  return 1;
 }
 
 /** True when (x, y, z) sits inside a solid building's footprint and below its roof. */

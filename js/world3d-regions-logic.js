@@ -4,7 +4,7 @@
 // material contrast, glowing Protocol Anchor beacons).
 // Pure data and math only: zero DOM or Three.js dependencies.
 
-import { DISTRICTS, isWaterPoint } from './world3d-logic.js?v=125';
+import { DISTRICTS } from './world3d-logic.js?v=126';
 
 export const REGION_TRANSITION_S = 1.6;
 export const BEACON_REWARD = 120;
@@ -607,10 +607,6 @@ export function stepRegionBanner(bannerState, districtId, elapsed, { indoors = f
       badgeFg: theme.badgeFg,
     },
   };
-}
-
-export function isBeaconGroundValid(b) {
-  return Boolean(b && !isWaterPoint(b.x, b.z));
 }
 
 // V_69: an unlocked beacon is a fast-travel point (the toast and prompt always promised it).

@@ -1,4 +1,4 @@
-import { rewardOpensCinema } from './game-logic.js?v=125';
+import { rewardOpensCinema } from './game-logic.js?v=126';
 // Mèowami city layout rules (V_16): which way each building faces, where its door is,
 // its collision walls, civic stations and NPC jobs. Pure data and math: no DOM, no THREE.
 //
@@ -544,14 +544,6 @@ export function trafficLanes(kind = 'car') {
   const out = {};
   for (const name of Object.keys(TRAFFIC_LOOP_CENTERS)) out[name] = trafficLane(name, kind);
   return out;
-}
-
-/** Signed side of a lane segment against its road centre: + means right of travel. */
-export function laneSideOffset(a, b, roadsX, roadsZ) {
-  const near = (v, list) => list.reduce((best, c) => (Math.abs(c - v) < Math.abs(best - v) ? c : best));
-  const r = rightOf(a, b);
-  const vertical = Math.abs(b[0] - a[0]) < 1e-6;
-  return vertical ? (a[0] - near(a[0], roadsX)) * r[0] : (a[1] - near(a[1], roadsZ)) * r[1];
 }
 
 /**

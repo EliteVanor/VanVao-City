@@ -1,35 +1,36 @@
 // App wiring: entrance, game, HUD, wardrobe, settings.
 
-import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=125';
-import { cleanSettings, fromV2Settings } from './defaults.js?v=125';
-import { loadJSON, saveJSON } from './storage.js?v=125';
-import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=125';
-import { loadFriendFace } from './face.js?v=125';
-import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=125';
-import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=125';
-import { Game, drawCharacter, drawToolIcon } from './game.js?v=125';
-import { Entrance } from './entrance.js?v=125';
-import { setBoil } from './crayon.js?v=125';
-import { loadRewards, RewardPopup } from './rewards.js?v=125';
-import { PrizeCinema } from './cinema.js?v=125';
-import { getBlob } from './storage.js?v=125';
-import * as audio from './audio.js?v=125';
-import { createComfortUi } from './comfort-ui.js?v=125';
-import { createKeysUi } from './keys-ui.js?v=125';
-import { isShortcut } from './keys-logic.js?v=125';
-import { createGarageUi } from './garage-ui.js?v=125';
-import { createHomeUi } from './home-ui.js?v=125';
-import { createSayUi } from './say-ui.js?v=125';
-import { createTableUi } from './table-ui.js?v=125'; // V_118
-import { padWords } from './gamepad-logic.js?v=125';
-import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=125';
-import { createArmory } from './world3d-armory.js?v=125';
-import { createFestivalUi } from './festival-ui.js?v=125';
-import { createPartyUi } from './party-ui.js?v=125';
-import { createNeighboursUi } from './neighbours-ui.js?v=125';
-import { createStoriesUi } from './stories-ui.js?v=125';
-import { createPhotoUi } from './photo-ui.js?v=125';
-import { preloadWorld } from './preload.js?v=125';
+import { TOOLS, cleanBest, rewardOpensCinema, updateBest } from './game-logic.js?v=126';
+import { cleanSettings, fromV2Settings } from './defaults.js?v=126';
+import { MAIN, isCopy } from './site-logic.js?v=126';
+import { loadJSON, saveJSON } from './storage.js?v=126';
+import { collectSave, encodeSaveCode, decodeSaveCode, applySave, saveCodeError, requestPersist, persistLine } from './save-logic.js?v=126';
+import { loadFriendFace } from './face.js?v=126';
+import { SKINS, SKIN_ORDER, layout } from './bodies.js?v=126';
+import { BACKGROUNDS, BG_ORDER } from './backgrounds.js?v=126';
+import { Game, drawCharacter, drawToolIcon } from './game.js?v=126';
+import { Entrance } from './entrance.js?v=126';
+import { setBoil } from './crayon.js?v=126';
+import { loadRewards, RewardPopup } from './rewards.js?v=126';
+import { PrizeCinema } from './cinema.js?v=126';
+import { getBlob } from './storage.js?v=126';
+import * as audio from './audio.js?v=126';
+import { createComfortUi } from './comfort-ui.js?v=126';
+import { createKeysUi } from './keys-ui.js?v=126';
+import { isShortcut } from './keys-logic.js?v=126';
+import { createGarageUi } from './garage-ui.js?v=126';
+import { createHomeUi } from './home-ui.js?v=126';
+import { createSayUi } from './say-ui.js?v=126';
+import { createTableUi } from './table-ui.js?v=126'; // V_118
+import { padWords } from './gamepad-logic.js?v=126';
+import { applyGlyphs, setGlyph, roomSpotGlyph } from './touch-icons.js?v=126';
+import { createArmory } from './world3d-armory.js?v=126';
+import { createFestivalUi } from './festival-ui.js?v=126';
+import { createPartyUi } from './party-ui.js?v=126';
+import { createNeighboursUi } from './neighbours-ui.js?v=126';
+import { createStoriesUi } from './stories-ui.js?v=126';
+import { createPhotoUi } from './photo-ui.js?v=126';
+import { preloadWorld } from './preload.js?v=126';
 
 const $ = (id) => document.getElementById(id);
 /** V_93: the 3D HUD comes 8 times a second. The same words again would still make the browser lay out the page. */
@@ -243,20 +244,20 @@ async function launch3dWorld(autoRoom = '') {
   try {
     const [f, mod, lmod, emod, tmod, bmod, amod] = await Promise.all([
       friend,
-      import('./world3d.js?v=125'),
-      import('./world3d-logic.js?v=125'),
-      import('./world3d-events.js?v=125'),
-      import('./world3d-touch.js?v=125'),
-      import('./world3d-progress-logic.js?v=125'),
-      import('./world3d-album-logic.js?v=125'),
+      import('./world3d.js?v=126'),
+      import('./world3d-logic.js?v=126'),
+      import('./world3d-events.js?v=126'),
+      import('./world3d-touch.js?v=126'),
+      import('./world3d-progress-logic.js?v=126'),
+      import('./world3d-album-logic.js?v=126'),
       fontsReady,
     ]);
     logic3dMod = lmod;
     events3dMod = emod;
     book3dMod = bmod;
     album3dMod = amod;
-    import('./world3d-week-logic.js?v=125').then((m) => { week3dMod = m; }).catch(() => {});
-    import('./world3d-room-actions-logic.js?v=125').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
+    import('./world3d-week-logic.js?v=126').then((m) => { week3dMod = m; }).catch(() => {});
+    import('./world3d-room-actions-logic.js?v=126').then((m) => { logic3dRoomGames = m.ROOM_GAMES; }).catch(() => {});
     if (!f) { toast('Không tải được ảnh 😵 Thử tải lại trang nhé.'); return; }
     show('3d');
     if (!started3d) {
@@ -376,14 +377,14 @@ async function launch3dWorld(autoRoom = '') {
     // V_32: ?perf=1 adds the frame-rate overlay and the 60 s bench (for reading a real phone).
     const perfParam = new URLSearchParams(window.location.search).get('perf');
     if (perfParam && !world3d.perfHud) {
-      import('./world3d-perf.js?v=125')
+      import('./world3d-perf.js?v=126')
         .then((m) => m.createPerfHud(world3d, { autoBench: perfParam === 'bench' }))
         .catch((e) => console.error('perf overlay', e));
     }
     // V_40: ?touch=1 draws every tracked finger and its role (to read a missed drag on a real phone).
     if (new URLSearchParams(window.location.search).get('touch') === '1' && !world3d.touchDebug) {
       world3d.touchDebug = true;
-      import('./world3d-touch-debug.js?v=125')
+      import('./world3d-touch-debug.js?v=126')
         .then((m) => m.startTouchDebug(world3d))
         .catch((e) => console.error('touch overlay', e));
     }
@@ -475,6 +476,8 @@ function setupSaveCode() {
   const applyBtn = $('w3d-save-apply');
   if (!copyBtn || !pasteBtn || !box || !area || !applyBtn || copyBtn.dataset.wired) return;
   copyBtn.dataset.wired = '1';
+  $('w3d-save-copy-site').hidden = !isCopy(window.location.href); // V_126
+  $('w3d-main-site').href = MAIN;
   let armed = 0;
   const applyLabel = '♻️ Dùng mã này (thay tiến trình hiện tại)';
   const disarm = () => { armed = 0; applyBtn.textContent = applyLabel; };
@@ -2425,8 +2428,8 @@ function wire3dPhone() {
     try {
       await navigator.clipboard.writeText(url);
       toast('📋 Đã copy link mời! Gửi cho bạn để chơi Co-Op!');
-    } catch {
-      toast(`Mã phòng: ${world3d.mp.roomCode}`);
+    } catch { // V_126: a browser inside a chat app may refuse the clipboard: then its own share sheet, else the code to read out
+      try { await navigator.share({ url }); } catch { toast(`Mã phòng: ${world3d.mp.roomCode}`); }
     }
   });
   $('mp-leave').addEventListener('click', () => {

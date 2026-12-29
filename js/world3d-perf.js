@@ -3,12 +3,12 @@
 // exempt from the crayon rule. Off unless the URL asks for it, so players never pay for it.
 import {
   createFrameStats, pushFrame, summarize, perfVerdict, benchPose, benchReportText,
-  BENCH_ROUTE, BENCH_SECONDS, PERF_BAR,
-} from './perf-logic.js?v=125';
-import { hitchLine } from './hitch-logic.js?v=125';
-import { watchHitches } from './world3d-hitch.js?v=125';
-import { slowHalf } from './gpu-logic.js?v=125';
-import { watchChip } from './world3d-gpu.js?v=125';
+  BENCH_ROUTE, BENCH_SECONDS, perfBar,
+} from './perf-logic.js?v=126';
+import { hitchLine } from './hitch-logic.js?v=126';
+import { watchHitches } from './world3d-hitch.js?v=126';
+import { slowHalf } from './gpu-logic.js?v=126';
+import { watchChip } from './world3d-gpu.js?v=126';
 
 const VERSION = (() => {
   try { return `v${new URL(import.meta.url).searchParams.get('v') || '?'}`; } catch { return 'v?'; }
@@ -80,6 +80,7 @@ export function createPerfHud(world, opts = {}) {
   hud.append(text, btn);
   doc.body.appendChild(hud);
 
+  const bar = perfBar(world._isMobile);
   const live = createFrameStats();
   let bench = null; // { t0, seg, all, segs: [stats], lockPrev }
   let lastPaint = 0;
@@ -158,7 +159,7 @@ export function createPerfHud(world, opts = {}) {
     if (now - lastPaint < 250) return;
     lastPaint = now;
     const s = summarize(live);
-    const v = perfVerdict(s);
+    const v = perfVerdict(s, bar);
     const heap = performance.memory ? `${(performance.memory.usedJSHeapSize / 1048576).toFixed(0)}MB` : 'n/a';
     const ratio = world.renderer.getPixelRatio();
     text.innerHTML = '';
@@ -183,7 +184,7 @@ export function createPerfHud(world, opts = {}) {
     const sum = summarize(b.all);
     const segs = BENCH_ROUTE.map((seg, i) => ({ id: seg.id, label: seg.label, sum: summarize(b.segs[i]) }));
     const device = `${deviceLine()} · ×${b.ratio} ${b.canvas} · ${orientationLabel(b.canvas)}`;
-    const report = { sum, segs, device, version: VERSION, verdict: perfVerdict(sum), frames: Array.from(b.all.ms.subarray(0, Math.min(b.all.n, b.all.cap))) };
+    const report = { sum, segs, device, version: VERSION, bar, verdict: perfVerdict(sum, bar), frames: Array.from(b.all.ms.subarray(0, Math.min(b.all.n, b.all.cap))) };
     const gpuMs = gpu.ms();
     const slow = slowHalf({ gapMs: sum.p50, cpuMs: sum.cpuP50, gpuMs, software: gpu.chip.software });
     report.chip = `${gpu.chip.name || 'chip không rõ'} · chip vẽ ${gpuText(gpuMs)} ms một khung · ${slow}`;
@@ -202,15 +203,15 @@ export function createPerfHud(world, opts = {}) {
     const rows = r.segs.map((s) => `<tr><td>${s.label}</td><td>${f(s.sum.fps)}</td><td>${f(s.sum.p95)}</td><td>${f(s.sum.low1Fps)}</td><td>${f(s.sum.cpuP50)}</td><td>${f(s.sum.callsAvg, 0)}</td></tr>`).join('');
     card.innerHTML = `<div class="box">
       <div class="top"><h2>📏 Kết quả đo ${BENCH_SECONDS} giây</h2>
-        <span class="verdict ${r.verdict}">${r.verdict === 'pass' ? '✅ ĐẠT' : '⚠️ CHƯA ĐẠT'} mốc 30 fps ổn định</span></div>
-      <div class="meta">Mốc: 95% khung hình ≤ ${f(PERF_BAR.p95Ms)} ms. p95 lần này: <b>${f(r.sum.p95)} ms</b></div>
+        <span class="verdict ${r.verdict}">${r.verdict === 'pass' ? '✅ ĐẠT' : '⚠️ CHƯA ĐẠT'} mốc ${r.bar.fps} fps ổn định</span></div>
+      <div class="meta">Mốc: 95% khung hình ≤ ${f(r.bar.p95Ms)} ms. p95 lần này: <b>${f(r.sum.p95)} ms</b></div>
       <div class="meta" data-chip></div>
       <table>
         <tr><th>Đoạn</th><th>fps</th><th>p95 ms</th><th>1% thấp</th><th>CPU ms</th><th>draw calls</th></tr>
         ${rows}
         <tr><th>Cả bài</th><th>${f(r.sum.fps)}</th><th>${f(r.sum.p95)}</th><th>${f(r.sum.low1Fps)}</th><th>${f(r.sum.cpuP50)}</th><th>${f(r.sum.callsAvg, 0)}</th></tr>
       </table>
-      <div class="meta">Thời gian từng khung hình (ms) trong 60 giây · vạch đứt = 33 ms (30 fps)</div>
+      <div class="meta">Thời gian từng khung hình (ms) trong 60 giây · vạch đứt = ${f(r.bar.p95Ms, 0)} ms (mốc)</div>
       <canvas width="1200" height="112" aria-label="Biểu đồ thời gian khung hình"></canvas>
       ${r.worst.length ? `<div class="meta">Khung tệ nhất: <b>${r.worst[0]}</b> (bấm Copy để lấy đủ ${r.worst.length} khung)</div>` : ''}
       <div class="row"><span class="meta">${r.device} · ${r.version} · ${r.sum.n} khung</span>
@@ -218,7 +219,7 @@ export function createPerfHud(world, opts = {}) {
     </div>`;
     card.querySelector('[data-chip]').textContent = r.chip; // the browser's words: text, never markup
     doc.body.appendChild(card);
-    drawFrames(card.querySelector('canvas'), r.frames);
+    drawFrames(card.querySelector('canvas'), r.frames, r.bar.p95Ms);
     card.querySelector('[data-act="close"]').onclick = () => card.remove();
     card.querySelector('[data-act="copy"]').onclick = async (e) => {
       try { await navigator.clipboard.writeText(r.text); e.target.textContent = '✅ Đã copy'; } catch { e.target.textContent = '⚠️ Không copy được'; }
@@ -244,8 +245,8 @@ export function createPerfHud(world, opts = {}) {
 
 const gpuText = (ms) => (ms == null ? '?' : ms.toFixed(1));
 
-/** One line of frame times over the run, with the 33 ms bar dashed. Spikes stand out above it. */
-function drawFrames(cv, frames) {
+/** One line of frame times over the run, with the device's bar dashed. Spikes stand out above it. */
+function drawFrames(cv, frames, barMs) {
   const g = cv.getContext('2d');
   if (!g || !frames.length) return;
   const W = cv.width; const H = cv.height; const pad = 6;
@@ -256,7 +257,7 @@ function drawFrames(cv, frames) {
   g.strokeStyle = '#d8cfbd'; g.lineWidth = 2;
   g.beginPath(); g.moveTo(0, H - pad); g.lineTo(W, H - pad); g.stroke();
   g.setLineDash([10, 8]); g.strokeStyle = '#b3471d';
-  g.beginPath(); g.moveTo(0, y(PERF_BAR.p95Ms)); g.lineTo(W, y(PERF_BAR.p95Ms)); g.stroke();
+  g.beginPath(); g.moveTo(0, y(barMs)); g.lineTo(W, y(barMs)); g.stroke();
   g.setLineDash([]);
   g.strokeStyle = '#26221f'; g.lineWidth = 2; g.lineJoin = 'round';
   g.beginPath();

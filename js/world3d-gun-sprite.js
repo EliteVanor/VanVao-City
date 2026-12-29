@@ -383,7 +383,6 @@ const DECOS = {
   cone(c, f) { for (let x = f.bx0; x <= f.bx0 + 4; x++) for (let y = f.by0; y <= f.by1; y++) if ((x + y) % 2 && c.filled(x, y)) c.px(x, y, 'o'); },
   lava(c, f) { for (let x = f.bx0 + 2; x < f.bx1; x += 3) { c.px(x, f.by0 + 2, 'g'); c.px(x + 1, f.by0 + 3, 'g'); } },
   rainbow(c, f) { const bands = ['r', 'o', 'y', 'g', 'a']; for (let i = 0; i < bands.length; i++) { const y = f.by0 + i; if (y > f.by1) break; for (let x = f.bx0 + 2; x <= f.bx0 + 6; x++) if (c.filled(x, y)) c.px(x, y, bands[i]); } },
-  flowerDeco() {},
 };
 
 /**

@@ -2,13 +2,13 @@
 // friends (host switch, the victim checks the hit), and double player HP.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as A from '../js/world3d-aim-logic.js?v=125';
-import * as C from '../js/world3d-combat-logic.js?v=125';
-import { pvpHit, pvpKiller, pvpMaxHit, PVP_RULES } from '../js/world3d-mp-logic.js?v=125';
-import { cleanFx } from '../js/world3d-wreck-logic.js?v=125';
-import { BUILDINGS } from '../js/world3d-logic.js?v=125';
-import { buildingColliders } from '../js/world3d-city-logic.js?v=125';
-import { WorldMultiplayer } from '../js/world3d-mp.js?v=125';
+import * as A from '../js/world3d-aim-logic.js?v=126';
+import * as C from '../js/world3d-combat-logic.js?v=126';
+import { pvpHit, pvpKiller, pvpMaxHit, PVP_RULES } from '../js/world3d-mp-logic.js?v=126';
+import { cleanFx } from '../js/world3d-wreck-logic.js?v=126';
+import { BUILDINGS } from '../js/world3d-logic.js?v=126';
+import { buildingColliders } from '../js/world3d-city-logic.js?v=126';
+import { WorldMultiplayer } from '../js/world3d-mp.js?v=126';
 
 // One 12 m tall block from x -10..10, z -10..10; the shooter stands on its roof.
 const BLOCK = { minX: -10, maxX: 10, minY: 0, maxY: 12, minZ: -10, maxZ: 10 };
@@ -22,10 +22,33 @@ test('a ray from a roof down to a body on the street hits it (the old 3 m height
   const hits = A.rayHits3(roofGun, d, [npc], 60);
   assert.equal(hits.length, 1);
   assert.equal(hits[0].t, npc);
-  // the flat 2D ray of V_23 skipped it for the height gap
-  assert.deepEqual(C.rayHits(roofGun, 0, [npc], 60), []);
   // a ray that passes over the head misses
   assert.equal(A.rayHits3(roofGun, A.dirFromYawPitch(0, 0), [npc], 60).length, 0);
+});
+
+test('a ray hits the nearest first, goes through as many as the weapon can, and skips the dead', () => {
+  const o = { x: 0, y: 1, z: 0 };
+  const [a, b, c] = [[0, 5], [0.1, 9], [6, 9]].map(([x, z]) => ({ x, y: 0, z, r: 0.35 }));
+  const hit = (list, opt) => A.rayHits3(o, { x: 0, y: 0, z: 1 }, list, 30, opt).map((h) => h.t);
+  assert.deepEqual(hit([b, a, c]), [a]);
+  assert.deepEqual(hit([b, a, c], { pierce: 3 }), [a, b]);
+  assert.deepEqual(hit([b, { ...a, dead: true }, c]), [b]);
+});
+
+test('a homing rocket turns to its target, up or down too, and reaches it', () => {
+  const target = { x: 20, y: 9, z: 20 };
+  let dir = { x: 0, y: 0, z: 1 };
+  const p = { x: 0, y: 1, z: 0 };
+  let near = Infinity;
+  for (let i = 0; i < 240 && near > 1; i++) {
+    const next = A.homeToward(dir, p, target, 1 / 60);
+    assert.ok(Math.abs(Math.hypot(next.x, next.y, next.z) - 1) < 1e-9);
+    assert.ok(Math.acos(Math.min(1, dir.x * next.x + dir.y * next.y + dir.z * next.z)) < 0.12, 'no sudden turn');
+    dir = next;
+    for (const k of ['x', 'y', 'z']) p[k] += dir[k] * 22 / 60;
+    near = Math.min(near, Math.hypot(target.x - p.x, target.y - p.y, target.z - p.z));
+  }
+  assert.ok(near <= 1, `came within ${near.toFixed(1)} m`);
 });
 
 test('lock-on reaches down from a roof, up to a steep limit, and only to targets in sight', () => {
