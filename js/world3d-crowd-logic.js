@@ -5,7 +5,7 @@
 // while the cars on that road have a red light with time left to get across. The crowd keeper
 // brings knocked-out people back out of sight, so the city stays full up to CROWD.target.
 
-import { lightsAt, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=125';
+import { lightsAt, LIGHT_CYCLE_S } from './world3d-carsync-logic.js?v=126';
 
 export const CROWD = {
   target: 160, // people on the street (one constant: tune it from the phone bench)
@@ -271,11 +271,6 @@ export function pickCrowdSpot(graph, players, cam = null, rand = Math.random) {
   graph.nodes.forEach((n, i) => { if (n.edges.length && outOfSight(n.x, n.z, players, cam)) ok.push(i); });
   if (!ok.length) return -1;
   return ok[Math.min(ok.length - 1, Math.floor(rand() * ok.length))];
-}
-
-/** How many more walkers the city needs to reach the target (the keeper never goes past it). */
-export function crowdShortfall(alive, target = CROWD.target) {
-  return Math.max(0, target - Math.max(0, alive | 0));
 }
 
 /**

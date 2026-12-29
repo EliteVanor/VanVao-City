@@ -2,15 +2,15 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes } from './world3d-batch.js?v=125';
-import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=125';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=125';
-import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=125';
-import { facadePieces, shade } from './world3d-facade-logic.js?v=125';
-import { mergeWork } from './world3d-kit.js?v=125';
-import { ROOM } from './world3d-interior-logic.js?v=125';
-import { badgeShrink } from './world3d-talk-logic.js?v=125';
-import { walkInInteriorPlan } from './world3d-seats-logic.js?v=125';
+import { batchStaticMeshes } from './world3d-batch.js?v=126';
+import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=126';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=126';
+import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=126';
+import { facadePieces, shade } from './world3d-facade-logic.js?v=126';
+import { mergeWork } from './world3d-kit.js?v=126';
+import { ROOM } from './world3d-interior-logic.js?v=126';
+import { badgeShrink } from './world3d-talk-logic.js?v=126';
+import { walkInInteriorPlan } from './world3d-seats-logic.js?v=126';
 
 export const INK_HEX = 0x26221f;
 const INK_STR = '#26221f';
@@ -4258,49 +4258,6 @@ export function buildHelipad3D() {
   hMid.position.set(0, 0.268, 0);
   g.add(pad, hBarL, hBarR, hMid);
   return g;
-}
-
-/**
- * Dynamic painted sky gradient dome + starry night sky!
- */
-export function buildSkyDome3D() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 16;
-  canvas.height = 128;
-  const ctx = canvas.getContext('2d');
-  const tex = canvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-
-  const updateGradient = (topHex, horizonHex) => {
-    const grad = ctx.createLinearGradient(0, 0, 0, 128);
-    grad.addColorStop(0, topHex);
-    grad.addColorStop(0.55, horizonHex);
-    grad.addColorStop(1, horizonHex);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 16, 128);
-    tex.needsUpdate = true;
-  };
-  updateGradient('#6bb8f5', '#c9ecff');
-
-  const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(260, 20, 14),
-    new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }),
-  );
-
-  const starPos = [];
-  const rand = seededRand(777);
-  for (let i = 0; i < 240; i++) {
-    const theta = rand() * Math.PI * 2;
-    const phi = rand() * Math.PI * 0.42;
-    const r = 235;
-    starPos.push(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi) + 12, r * Math.sin(phi) * Math.sin(theta));
-  }
-  const starGeo = new THREE.BufferGeometry();
-  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-  const starMat = new THREE.PointsMaterial({ color: '#fff8c8', size: 2.6, transparent: true, opacity: 0, fog: false });
-  const stars = new THREE.Points(starGeo, starMat);
-
-  return { dome, stars, starMat, updateGradient };
 }
 
 /** Massive Multi-Deck Crayon Cruise Ship ("DU THUYỀN MEO") docked at Cảng Mèowami! */

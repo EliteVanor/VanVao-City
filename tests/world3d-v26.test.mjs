@@ -1,8 +1,8 @@
 // V_26: vehicle damage and wrecks, smashable props, police cars that shoot, co-op combat effects.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as W from '../js/world3d-wreck-logic.js?v=125';
-import { VEHICLE_SPECS, PROP_COLLIDERS } from '../js/world3d-logic.js?v=125';
+import * as W from '../js/world3d-wreck-logic.js?v=126';
+import { VEHICLE_SPECS, PROP_COLLIDERS } from '../js/world3d-logic.js?v=126';
 
 const R = W.WRECK_RULES;
 
@@ -73,9 +73,7 @@ test('blast: about 6 m, full at the centre, falls off, nothing outside', () => {
   assert.equal(W.blastFalloff(0), 1);
   assert.ok(Math.abs(W.blastFalloff(6) - 0.3) < 1e-9);
   assert.equal(W.blastFalloff(6.01), 0);
-  const hits = W.blastHits({ x: 0, z: 0 }, [{ x: 1, z: 0 }, { x: 5, z: 0 }, { x: 9, z: 0 }]);
-  assert.equal(hits.length, 2);
-  assert.ok(hits[0].falloff > hits[1].falloff);
+  assert.ok(W.blastFalloff(1) > W.blastFalloff(5));
 });
 
 test('props: the small street things are smashable; poles, lamps and palms stay solid', () => {

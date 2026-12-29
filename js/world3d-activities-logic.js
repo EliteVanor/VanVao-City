@@ -3,7 +3,7 @@
 // thú cưng sáp màu đi theo, dịch chuyển nhanh 8 khu vực, và Sổ Tay Sinh Vật (Critterpedia).
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { WORLD, clampToWorld, isWaterPoint } from './world3d-logic.js?v=125';
+import { WORLD, clampToWorld } from './world3d-logic.js?v=126';
 
 function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
@@ -1157,11 +1157,6 @@ export const PET_CATALOG = [
   { id: 'pig', name: '🐷 Heo Hồng', emoji: '🐷', color: '#ff9ebb' },
 ];
 
-const PET_BY_ID = new Map(PET_CATALOG.map((p) => [p.id, p]));
-
-export function getPetSpec(petId) {
-  return PET_BY_ID.get(petId) || PET_CATALOG[0];
-}
 
 /** Where a carried pet sits on the player: on the back while gliding, on the head while swimming. */
 export const PET_CARRY_OFFSET = {
@@ -1596,9 +1591,4 @@ export function getCollectionSummary(state) {
     fishEntries,
     critterEntries,
   };
-}
-
-export function isSpotWalkableOnLand(x, z) {
-  const c = clampToWorld(x, z, 0.72, { allowWater: false });
-  return !isWaterPoint(x, z) && Math.abs(c.x - x) < 0.01 && Math.abs(c.z - z) < 0.01;
 }

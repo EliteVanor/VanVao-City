@@ -1991,13 +1991,6 @@ export function buildingFloorsFor(b) {
   return out;
 }
 
-export function upperFloorFor(buildingOrId) {
-  if (!buildingOrId) return null;
-  if (typeof buildingOrId === 'string') return UPPER_FLOORS[buildingOrId] || null;
-  const floors = buildingFloorsFor(buildingOrId);
-  return floors.length >= 2 ? floors[1] : null;
-}
-
 /** Room id for co-op and cooldowns: the building id on floor 1, `${id}#${floor}` upstairs. */
 export function floorRoomId(id, floor = 1) {
   return id ? (floor >= 2 ? `${id}#${floor}` : id) : null;

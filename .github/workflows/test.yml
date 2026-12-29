@@ -20,23 +20,24 @@ jobs:
   # breaks the real game fails here and not on the owner's phone. Headless Chromium on swiftshader.
   e2e:
     runs-on: ubuntu-latest
-    # V_72: three parts side by side. They need nothing from each other (E2E_PART in tests/e2e.cjs).
+    # V_72: parts side by side. They need nothing from each other (E2E_PART in tests/e2e.cjs).
+    # V_126: `coop` is its own file: two tabs over a real WebRTC link, the invite link included.
     strategy:
       fail-fast: false
       matrix:
-        part: [city, combat, phone]
+        part: [city, combat, phone, coop]
     timeout-minutes: 90 # swiftshader in CI took about 22 min (V_39), 36 min on main (V_40); a slow runner passed 43 min (V_41), main 52 min (V_59); V_60 hit 60 on a slow runner (owner chose 90)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm i --no-save playwright@1.63.0
+      - run: npm i --no-save playwright@1.63.0 ${{ matrix.part == 'coop' && 'peer@1' || '' }}
       - run: npx playwright install --with-deps chromium
       - name: Serve the game
         run: |
           python3 -m http.server 8080 > /tmp/server.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:8080/ > /dev/null && break; sleep 1; done
-      - run: node tests/e2e.cjs
+      - run: node tests/${{ matrix.part == 'coop' && 'coop-p2p' || 'e2e' }}.cjs
         env:
           E2E_PART: ${{ matrix.part }}

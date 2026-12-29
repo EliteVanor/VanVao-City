@@ -2,20 +2,21 @@
 // Star topology: Host opens peer ID `vanngu-3d-<CODE>`, friends join via code or ?room=<CODE> link.
 // Syncs players, outfits, accessories, interiors, multi-seat vehicles, nitro/drift states, parachute and swim poses, toys, confetti, tasks, emotes, time-of-day, and shared 3-prize unlocks!
 
-import { cleanPose } from './world3d-photo-logic.js?v=125';
+import { cleanPose } from './world3d-photo-logic.js?v=126';
+import { inviteUrl } from './site-logic.js?v=126';
 import {
   normalizeRoomCode, hostRoomCode, bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName,
   remotePrizeAllowed, RATE_RULES, PVP_RATE, ALLOWED_ACCESSORIES, SYNC_BOX as BOX, doorWaitS,
-} from './world3d-mp-logic.js?v=125';
-import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=125';
-import { cleanKitchenMsg, packShift } from './world3d-kitchen-logic.js?v=125';
-import { cleanTetMsg } from './world3d-tet-logic.js?v=125';
-import { cleanHomeMsg, packHomeMsg } from './world3d-home-logic.js?v=125';
-import { cleanTableMsg } from './world3d-tables-logic.js?v=125';
-import { cleanPin } from './world3d-gps-logic.js?v=125';
-import { cleanStars, cleanWeather, cleanEvent, cleanEventDone, cleanBall, cleanPropKnock } from './world3d-worldsync-logic.js?v=125';
-import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=125';
-import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=125';
+} from './world3d-mp-logic.js?v=126';
+import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=126';
+import { cleanKitchenMsg, packShift } from './world3d-kitchen-logic.js?v=126';
+import { cleanTetMsg } from './world3d-tet-logic.js?v=126';
+import { cleanHomeMsg, packHomeMsg } from './world3d-home-logic.js?v=126';
+import { cleanTableMsg } from './world3d-tables-logic.js?v=126';
+import { cleanPin } from './world3d-gps-logic.js?v=126';
+import { cleanStars, cleanWeather, cleanEvent, cleanEventDone, cleanBall, cleanPropKnock } from './world3d-worldsync-logic.js?v=126';
+import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=126';
+import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=126';
 
 const PEER_PREFIX = 'vanngu-3d-';
 const ALLOWED_TOYS = new Set(['confetti', 'balloon', 'boombox', 'skate']);
@@ -105,6 +106,8 @@ export class WorldMultiplayer {
     this._npcTick = 0;
     this._npcDmgBuckets = new Map();
     this._doorTries = 0; // V_121: tries to reach the meeting server again
+    this._welcomed = false; // V_126 (guest): the host's first word arrived
+    this._helloT = 1;
     this.connected = false;
   }
 
@@ -114,10 +117,7 @@ export class WorldMultiplayer {
   }
 
   getShareUrl() {
-    if (!this.roomCode) return '';
-    const url = new URL(window.location.href);
-    url.searchParams.set('room', this.roomCode);
-    return url.toString();
+    return inviteUrl(window.location.href, this.roomCode); // V_126: always to the main address
   }
 
   getPlayerList() {
@@ -204,7 +204,8 @@ export class WorldMultiplayer {
       peer.on('open', (id) => {
         if (settled || this.peer !== peer) return;
         this.myId = id;
-        const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+        this.hostId = PEER_PREFIX + code; // V_126: known from the start, not from a word that can get lost
+        const conn = peer.connect(this.hostId, { reliable: true });
 
         conn.on('open', () => {
           if (settled || this.peer !== peer) return;
@@ -212,6 +213,7 @@ export class WorldMultiplayer {
           clearTimeout(timeout);
           this.connected = true;
           this.conns.set('host', conn);
+          this._hello(1);
           this._status(`🟢 Đã vào phòng ${code}!`);
           this.hooks.onRoster?.(this.getPlayerList());
           resolve(code);
@@ -247,17 +249,7 @@ export class WorldMultiplayer {
         return;
       }
       this.conns.set(conn.peer, conn);
-      // Gửi gói chào mừng kèm tiến độ quà & thời gian hiện tại!
-      const snap = this.hooks.getLocalSnapshot?.();
-      if (snap) {
-        conn.send({
-          t: 'welcome',
-          hostId: this.myId,
-          prizes: Array.isArray(snap.collectedPrizes) ? snap.collectedPrizes : [],
-          timePhase: clampNum(snap.timePhase, 0, 1, 0.15),
-          pvp: this.pvp,
-        });
-      }
+      this._welcome(conn);
       this.hooks.onRoster?.(this.getPlayerList());
     });
 
@@ -275,6 +267,33 @@ export class WorldMultiplayer {
     };
     conn.on('close', cleanupConn);
     conn.on('error', cleanupConn);
+  }
+
+  /** The host's first word to a guest: the prizes found so far, the time and the PvP setting. */
+  _welcome(conn) {
+    const snap = this.hooks.getLocalSnapshot?.();
+    if (!snap || !conn?.open) return;
+    try {
+      conn.send({
+        t: 'welcome',
+        hostId: this.myId,
+        prizes: Array.isArray(snap.collectedPrizes) ? snap.collectedPrizes : [],
+        timePhase: clampNum(snap.timePhase, 0, 1, 0.15),
+        pvp: this.pvp,
+      });
+    } catch { /* the guest asks again */ }
+  }
+
+  /**
+   * V_126 (guest): what is sent in the moment a link opens can get lost (2 of 40 joins). The host said its welcome once,
+   * and that guest saw no game tables, no party and no found prizes for the whole visit. So the guest asks until it comes.
+   */
+  _hello(dt) {
+    if (this._welcomed) return;
+    this._helloT -= dt;
+    if (this._helloT > 0) return;
+    this._helloT = 1;
+    this._broadcast({ t: 'hello' });
   }
 
   _forgetPeer(pid) {
@@ -314,8 +333,8 @@ export class WorldMultiplayer {
       return;
     }
     if (msg.t === 'welcome') {
-      if (this.isHost) return;
-      this.hostId = cleanStr(msg.hostId, 64, null);
+      if (this.isHost || this._welcomed) return;
+      this._welcomed = true;
       if (Array.isArray(msg.prizes)) {
         for (const rawIdx of msg.prizes) {
           if (Number.isInteger(rawIdx) && rawIdx >= 0 && rawIdx <= 2) {
@@ -327,6 +346,11 @@ export class WorldMultiplayer {
         this.hooks.onWorldSync?.({ timePhase: ((msg.timePhase % 1) + 1) % 1 });
       }
       if (typeof msg.pvp === 'boolean') this._setPvp(msg.pvp, false);
+      return;
+    }
+
+    if (msg.t === 'hello') {
+      if (this.isHost && this._allowPeerEvent(String(fromId), 'hello')) this._welcome(this.conns.get(String(fromId)));
       return;
     }
 
@@ -672,6 +696,7 @@ export class WorldMultiplayer {
   /** Broadcast local player state at ~18 Hz (and host world sync at ~4 Hz). */
   tick(dt, localState = {}, hostWorld = null) {
     if (!this.connected) return;
+    if (!this.isHost) this._hello(dt);
     this.sendTimer += dt;
     if (this.sendTimer >= 0.055) {
       this.sendTimer = 0;
@@ -875,6 +900,8 @@ export class WorldMultiplayer {
     this._sharedBuckets.clear();
     this._npcDmgBuckets.clear();
     this.hostId = null;
+    this._welcomed = false;
+    this._helloT = 1;
     this._names.clear();
     this._seen.clear();
     this._setPvp(false, false);

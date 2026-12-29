@@ -3,24 +3,24 @@
 // and runs the gun vendor and the player's respawn. The world calls it from a few hooks.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadJSON, saveJSON } from './storage.js?v=125';
-import * as audio from './audio.js?v=125';
-import { buildNpc3D, crayonMat } from './world3d-art.js?v=125';
-import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=125';
-import { buildingColliders } from './world3d-city-logic.js?v=125';
-import * as A from './world3d-aim-logic.js?v=125';
-import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=125';
-import * as C from './world3d-combat-logic.js?v=125';
-import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=125';
-import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=125';
-import * as G from './world3d-gear-logic.js?v=125';
-import * as C_FX from './world3d-wreck-logic.js?v=125';
-import { CROWD } from './world3d-crowd-logic.js?v=125';
-import { VIETNAM_COLLIDERS, VIETNAM_WALL_COLLIDERS } from './world3d-vietnam-logic.js?v=125';
-import { npcFoe } from './world3d-npcsync-logic.js?v=125';
-import { wantedTarget } from './world3d-worldsync-logic.js?v=125';
-import { kickOpen } from './world3d-look-logic.js?v=125';
-import { policeMayFire, POLICE_RESPONSE } from './world3d-police-logic.js?v=125';
+import { loadJSON, saveJSON } from './storage.js?v=126';
+import * as audio from './audio.js?v=126';
+import { buildNpc3D, crayonMat } from './world3d-art.js?v=126';
+import { BUILDINGS, resolveBuildingCollisions, lerpAngle, SHAKE_KICK, blastShake, getGroundHeight } from './world3d-logic.js?v=126';
+import { buildingColliders } from './world3d-city-logic.js?v=126';
+import * as A from './world3d-aim-logic.js?v=126';
+import { pvpHit, pvpKiller } from './world3d-mp-logic.js?v=126';
+import * as C from './world3d-combat-logic.js?v=126';
+import { stepNpcBubble, stepNpcHop } from './world3d-npc-step.js?v=126';
+import { buildGunModel, gunIconUrl } from './world3d-guns.js?v=126';
+import * as G from './world3d-gear-logic.js?v=126';
+import * as C_FX from './world3d-wreck-logic.js?v=126';
+import { CROWD } from './world3d-crowd-logic.js?v=126';
+import { VIETNAM_COLLIDERS, VIETNAM_WALL_COLLIDERS } from './world3d-vietnam-logic.js?v=126';
+import { npcFoe } from './world3d-npcsync-logic.js?v=126';
+import { wantedTarget } from './world3d-worldsync-logic.js?v=126';
+import { kickOpen } from './world3d-look-logic.js?v=126';
+import { policeMayFire, POLICE_RESPONSE } from './world3d-police-logic.js?v=126';
 
 const R = C.COMBAT_RULES;
 const DIR = new THREE.Vector3();
@@ -801,10 +801,7 @@ export class Combat {
       const p = r.mesh.position;
       // V_51: rockets fly in 3D; homing ones turn toward the target's chest (height too).
       if (r.target && !r.target.dead) {
-        const c = A.chestOf(r.target);
-        const want = A.norm3({ x: c.x - p.x, y: c.y - p.y, z: c.z - p.z });
-        const k = Math.min(1, 3 * dt);
-        r.dir = A.norm3({ x: r.dir.x + (want.x - r.dir.x) * k, y: r.dir.y + (want.y - r.dir.y) * k, z: r.dir.z + (want.z - r.dir.z) * k });
+        r.dir = A.homeToward(r.dir, p, A.chestOf(r.target), dt);
         r.mesh.rotation.set(-Math.asin(r.dir.y), Math.atan2(r.dir.x, r.dir.z), 0, 'YXZ');
       }
       const from = { x: p.x, y: p.y, z: p.z };

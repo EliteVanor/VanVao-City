@@ -65,10 +65,6 @@ export function shootersFor(stars) {
   return POLICE_RESPONSE.shooters[s];
 }
 
-export function heliWanted(stars) {
-  return stars >= POLICE_RESPONSE.heliStars;
-}
-
 /** Can a police car fire at the player now? In a car from 1★, on foot from `footStars`. */
 export function policeMayFire({ stars = 0, inCar = false, footStars = 3 } = {}) {
   return stars >= (inCar ? POLICE_RESPONSE.carFireStars : footStars);

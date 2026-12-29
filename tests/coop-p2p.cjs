@@ -32,10 +32,13 @@ const init = () => {
   const signal = http.createServer(app);
   app.use('/', ExpressPeerServer(signal, { path: '/' }));
   await new Promise((r) => signal.listen(9000, '127.0.0.1', r));
-  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
+  // V_126: the last friend's page is on a public address, and a browser keeps those away from a server on this machine
+  // (ours, here). The game's own meeting server is public, so players never meet this rule.
+  const off = ['WebRtcHideLocalIpsWithMdns', 'LocalNetworkAccessChecks', 'LocalNetworkAccessChecksWebSockets', 'BlockInsecurePrivateNetworkRequests'];
+  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', `--disable-features=${off.join(',')}`] });
   const errors = [];
   const open = async (name) => {
-    const ctx = await browser.newContext({ viewport: { width: 960, height: 600 } });
+    const ctx = await browser.newContext({ viewport: { width: 960, height: 600 }, deviceScaleFactor: OUT ? 1 : 0.5 });
     await ctx.addInitScript(init);
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
@@ -77,7 +80,7 @@ const init = () => {
 
   // Guest walks into the sea, so the game itself switches to swimming.
   const sea = await guest.evaluate(async () => {
-    const L = await import('./js/world3d-logic.js?v=125');
+    const L = await import('./js/world3d-logic.js?v=126');
     const w = window.__punchFace.getWorld3D();
     let s = null;
     for (let x = 200; x < 260 && !s; x += 2) if (L.isWaterPoint(x, 40) && L.isWaterPoint(x + 8, 40)) s = { x: x + 4, z: 40 };
@@ -337,7 +340,8 @@ const init = () => {
   await t118(guest, () => window.__punchFace.getWorld3D().tables.view().waiting.length === 1);
   await guest.evaluate(() => { document.getElementById('w3d-open-table').click(); document.querySelector('[data-key^=join-]').click(); });
   v118.met = [await t118(host, () => { const n = window.__punchFace.getWorld3D().tables.view().now; return n && !n.empty && n.me === 0; }), await t118(guest, () => window.__punchFace.getWorld3D().tables.view().now?.me === 1)];
-  v118.near = await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); const f = [...w.remotePlayers.values()][0]; return Boolean(w.tables.seat) && Math.hypot(f.x - w.player.x, f.z - w.player.z) < 6; });
+  // The friend's figure glides to its stool: wait for it (V_126: asked at once, a fast run saw it still on the way).
+  v118.near = await t118(guest, () => { const w = window.__punchFace.getWorld3D(); const f = [...w.remotePlayers.values()][0]; return Boolean(w.tables.seat) && Math.hypot(f.x - w.player.x, f.z - w.player.z) < 6; });
   v118.early = await guest.evaluate(() => window.__punchFace.getWorld3D().tables.move(0));
   await guest.evaluate(() => { const w = window.__punchFace.getWorld3D(); w.mp.sendTable({ k: 'm', i: w.tables.at.i, n: 0, v: 0 }); }); // a guest that does not keep to the rules
   for (let k = 0; k < 9; k++) {
@@ -528,7 +532,7 @@ const init = () => {
   // V_43: a pin the guest drops reaches the host (and clears for both).
   // Pixels come from the game's own map frame: a copy of its numbers here went stale when V_64 grew the map.
   const tapMapAt = (at) => guest.evaluate(async (spot) => {
-    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=125');
+    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=126');
     const w = window.__punchFace.getWorld3D();
     const { x, z } = spot || w.pin;
     const px = worldToMap(x, z, 260);
@@ -618,13 +622,19 @@ const init = () => {
 
   // V_32: an invite link asks before joining. Nothing connects while the question is open,
   // "Vào phòng" joins, and the link's ?room= is gone so a reload does not ask again.
-  const ctx3 = await browser.newContext({ viewport: { width: 960, height: 600 } });
+  const ctx3 = await browser.newContext({ viewport: { width: 960, height: 600 }, deviceScaleFactor: OUT ? 1 : 0.5 });
   await ctx3.addInitScript(init);
   const invited = await ctx3.newPage();
   invited.on('pageerror', (e) => errors.push(`invited: ${e.message}`));
   // Three software-drawn worlds share one graphics process: the third one took 88 s to open beside two running ones.
   for (const pg of [host, guest]) await pg.evaluate(() => window.__punchFace.getWorld3D().stop());
-  await invited.goto(`${BASE}?room=${code.toLowerCase()}`);
+  // V_126: this friend comes in by an old link to the spare copy on GitHub Pages. The links they send lead to the main game.
+  const COPY = 'https://elitevanor.github.io/VanVao-City/';
+  await ctx3.route(`${COPY}**`, async (route) => {
+    const res = await route.fetch({ url: route.request().url().replace(COPY, BASE) }).catch(() => null); // null: the page is closing
+    if (res) await route.fulfill({ response: res }).catch(() => {});
+  });
+  await invited.goto(`${COPY}?room=${code.toLowerCase()}&from=zalo`);
   await invited.waitForSelector('#w3d-invite[open]', { timeout: 90000 });
   await host.evaluate(() => window.__punchFace.getWorld3D().start());
   await invited.waitForTimeout(1500);
@@ -640,6 +650,12 @@ const init = () => {
   for (const pg of [host, invited]) await pg.evaluate(() => window.__punchFace.getWorld3D().start());
   await host.waitForFunction(() => window.__punchFace.getWorld3D().remotePlayers.size === 1, null, { timeout: 30000 });
   const inviteJoined = await invited.evaluate(() => window.__punchFace.getWorld3D().mp.roomCode);
+  const links = {
+    host: await host.evaluate(() => window.__punchFace.getWorld3D().mp.getShareUrl()),
+    copy: await invited.evaluate(() => window.__punchFace.getWorld3D().mp.getShareUrl()),
+    told: await invited.evaluate(() => [document.getElementById('w3d-save-copy-site').hidden, document.getElementById('w3d-main-site').href]),
+    hostTold: await host.evaluate(() => !document.getElementById('w3d-save-copy-site').hidden),
+  };
   await ctx3.close();
   assert.equal(joined, code, 'guest joined the host room');
   assert.deepEqual(snow96, { snow: true, mine: false }, 'v96: the guest\'s snowball is a snowball for the host');
@@ -668,7 +684,9 @@ const init = () => {
   assert.equal(spoof, false, 'a prize claimed from far away unlocks nothing on the host');
   assert.ok(floodSeen.n <= 40, `a 600-packet state flood is clipped (host drew ${floodSeen.n} in ${flood.toFixed(0)} ms)`);
   assert.ok(floodSeen.n >= 1, 'the flood still updates the player');
-  assert.deepEqual(askState, { code, connected: false, url: '' }, 'the invite asks first, connects nothing, and drops ?room=');
+  assert.deepEqual(askState, { code, connected: false, url: '?from=zalo' }, 'the invite asks first, connects nothing, and drops ?room=');
+  const MAIN = 'https://vanvaocity.elitevanor.workers.dev/';
+  assert.deepEqual(links, { host: `${BASE}?room=${code}`, copy: `${MAIN}?room=${code}`, told: [false, MAIN], hostTold: false }, 'V_126: from the copy an invite leads to the main game');
   assert.equal(inviteJoined, code, 'Vào phòng joins the invited room');
   const lightGap = Math.abs(v56.lights.guestT - v56.hostLightT) % 16;
   assert.ok(Math.min(lightGap, 16 - lightGap) < 1.5, `V_56: the guest's lights follow the host's clock (${JSON.stringify(v56)})`);

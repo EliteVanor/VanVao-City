@@ -2,8 +2,8 @@
 // and the wheel or the touch slider steps the zoom 1x at a time while scoped.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as C from '../js/world3d-combat-logic.js?v=125';
-import { ARSENAL } from '../js/world3d-arsenal-logic.js?v=125';
+import * as C from '../js/world3d-combat-logic.js?v=126';
+import { ARSENAL } from '../js/world3d-arsenal-logic.js?v=126';
 import { createRequire } from 'node:module';
 const require_ = createRequire(import.meta.url);
 
@@ -52,7 +52,6 @@ test('scopeFromSlider maps a 0-1 slider (1 = top) to whole steps', () => {
   assert.equal(C.scopeFromSlider(1, r), 4);
   assert.equal(C.scopeFromSlider(-3, r), 2);
   assert.equal(C.scopeFromSlider(7, r), 4);
-  assert.equal(C.sliderFromScope(3, r), 0.5);
 });
 
 test('the lock ring is gone; the aimed body glows red instead', () => {

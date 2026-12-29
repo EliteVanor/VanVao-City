@@ -2,6 +2,18 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Check round (Dec 29 2026): V_126 one address, joins that hold, faster tests
+
+The owner: a co-op link led to GitHub while the game's main home is elsewhere. Check every link, tailor the tests, run them all, find what is slow or redundant.
+
+- **Invite link:** it copied the address the host was playing on, and the spare copy on GitHub Pages works like the real one. Now a link made there leads to the main address. The settings on the copy say what it is and link to the main one. Every other link was checked: the game itself loads nothing from another address.
+- **Joining a friend, a real bug:** in 3 of 60 joins the browser lost the host's first message, on a link that was open and reliable (the guest's own counter: 0 received). It was said once. That guest saw no game tables and no party for the whole visit, and not the prizes already found. This is the failure round 17 could not explain. The guest now asks until it is answered.
+- **Laptop:** without input the picture rests after five minutes, not one. The bench (`?perf=bench`) measured every device against 30 fps, so a laptop at 40 passed. A computer now has to hold 60.
+- **Tests:** pages are drawn at half the sharpness: a frame takes 123 ms, not 313. The faster frames are also what brought the join bug out. The co-op test runs in CI now. Two slow unit tests play fewer games (15 s to 10 s for all).
+- **Removed:** 17 functions the game no longer used, 11 of them still tested, 5 idle imports and 2 pictures nobody showed (290 KB). The real homing rocket and the real ray had fewer tests than the dead ones, so they got theirs. `tests/tidy.test.mjs` keeps it that way.
+- **Not changed:** unused functions in the 2D game's files (`renderBruisedFace`, `setCustomHitSounds`, `getRegionThemeId`, `putBlob`, `deleteBlob`, three setters in `game.js`): the owner wants those files left alone. Fishing still pays most by the minute: that is an estimate, and nobody has timed it.
+- **Not checked:** a real phone or laptop, and a join over the real internet (here both tabs run on one machine).
+
 ## After the rounds (Dec 26 2026): V_125 no more lag with the phone open
 
 The owner, on a laptop: the frame rate was fine, dropped a lot when the in-game phone opened, and came back when it closed.

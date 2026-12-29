@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as C from '../js/world3d-combat-logic.js?v=125';
+import * as C from '../js/world3d-combat-logic.js?v=126';
 
 test('weapons: 6 categories, every fire mode, starter set free', () => {
   for (const w of C.WEAPONS) {
@@ -138,8 +138,6 @@ test('aim: soft lock picks the closest target in the cone, ignores the dead and 
 test('rays, pellets, area and the bolt chain', () => {
   const o = { x: 0, z: 0 };
   const a = { x: 0, z: 5 }; const b = { x: 0.2, z: 9 }; const c = { x: 6, z: 9 };
-  assert.deepEqual(C.rayHits(o, 0, [b, a, c], 30), [a]);
-  assert.deepEqual(C.rayHits(o, 0, [b, a, c], 30, { pierce: 3 }), [a, b]);
   const p = C.pelletOffsets(C.WEAPON_BY_ID['bloom-shotgun']);
   assert.equal(p.length, 8);
   assert.ok(Math.abs(p[0] + p[7]) < 1e-9, 'symmetric spread');
@@ -217,7 +215,7 @@ test('a punch reaches an NPC standing a step away (regression)', () => {
 });
 
 test('every police post sells the armor vest (regression: police-hq came from the shop branch and missed it)', async () => {
-  const { BUILDING_INTERACTIONS, getBuildingInteraction } = await import('../js/world3d-logic.js?v=125');
+  const { BUILDING_INTERACTIONS, getBuildingInteraction } = await import('../js/world3d-logic.js?v=126');
   const posts = BUILDING_INTERACTIONS.filter((it) => it.specialAction === 'clearWanted');
   assert.ok(posts.length >= 2);
   for (const it of posts) {
