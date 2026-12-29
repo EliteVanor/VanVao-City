@@ -5,7 +5,7 @@ Static browser game, no build step. Serve with `npm start`, open http://localhos
 - Game rules live in `js/game-logic.js` and are unit tested (`npm test`). Keep them free of DOM and physics.
 - Physics and rendering live in `js/game.js` (Matter.js from `vendor/`). Matter applies constraint damping even at 0 stiffness, so pose-spring damping is scaled with `poseStrength`.
 - Default rewards: `js/defaults.js`. Visual rules: `docs/STYLE.md`.
-- End-to-end check: `node tests/e2e.cjs` with the server running. It has three independent parts, `city`, `combat` and `phone`: `E2E_PART=phone` runs one, CI runs each in its own job, and locally they take about 6 minutes one after the other. Pages are drawn at half the sharpness (`DESK`, `quick()`, V_126): 2.5 times faster, the same layout. Open new test pages that way, and set `SHOT_DIR` for sharp pictures.
+- End-to-end check: `node tests/e2e.cjs` with the server running. It has three independent parts, `city`, `combat` and `phone`: `E2E_PART=phone` runs one, CI runs each in its own job, and locally they take about 9 minutes one after the other. Pages are drawn at half the sharpness (`DESK`, `quick()`, V_126): 2.5 times faster, the same layout. Open new test pages that way, and set `SHOT_DIR` for sharp pictures.
 - Co-op over a real WebRTC link (two tabs, local PeerJS signaling): `npm i --no-save peer@1` once, then `node tests/coop-p2p.cjs` with the server running. The PeerJS cloud host is blocked in cloud sessions, so this is the way to test co-op there. CI runs it too (matrix part `coop`, V_126).
 - No copyrighted audio or images in the repo. Sounds are synthesized in `js/audio.js`. Sound effects only: no voices.
 - The game UI is Vietnamese. The entrance has no words: keep it that way.

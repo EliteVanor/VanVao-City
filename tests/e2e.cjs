@@ -9,8 +9,8 @@ const URL = process.argv[2] || 'http://localhost:8080/';
 // V_63: game steps per drawn frame during long waits on game progress (see waitForFunction below).
 const TURBO = Number(process.env.E2E_TURBO) || 6;
 // V_126: this browser paints every pixel in software, and most of a run was waiting for pictures. At half the
-// sharpness a frame takes 0.4 of the time; layout, taps and game code are the same. The first landscape phone
-// keeps its real scale, so the real sharpness runs too. Pictures for a person (SHOT_DIR) are sharp.
+// sharpness a frame takes 0.4 of the time; layout, taps and game code are the same. The bench phone
+// (?perf=1) keeps its real scale, so the real sharpness runs too. Pictures for a person (SHOT_DIR) are sharp.
 const SCALE = process.env.SHOT_DIR ? 1 : 0.5;
 const DESK = { viewport: { width: 1280, height: 720 }, deviceScaleFactor: SCALE };
 const quick = (dev) => ({ ...dev, deviceScaleFactor: process.env.SHOT_DIR ? dev.deviceScaleFactor : SCALE });
@@ -4035,7 +4035,7 @@ const quick = (dev) => ({ ...dev, deviceScaleFactor: process.env.SHOT_DIR ? dev.
   // V_26: on a phone in landscape every HUD button takes a tap anywhere on its face (the joystick
   // zone used to lie over hotbar slots, so taps only worked on part of a button), and the page
   // cannot drift-scroll (iOS toolbar scroll shifted where fixed buttons were hit-tested).
-  const land = await browser.newContext({ ...devices['iPhone 13 landscape'] });
+  const land = await browser.newContext(quick(devices['iPhone 13 landscape']));
   await quietBook(land);
   const lpage = await land.newPage();
   lpage.on('pageerror', (e) => errors.push(`iphone landscape: ${e.message}`));
@@ -4363,7 +4363,7 @@ const quick = (dev) => ({ ...dev, deviceScaleFactor: process.env.SHOT_DIR ? dev.
 
   // ?perf=1 on an iPhone 15 Pro Max in landscape: the readout sits clear of every HUD button, the
   // bench runs, and its results card fits one screenshot.
-  const perfCtx = await browser.newContext(quick(devices['iPhone 15 Pro Max landscape'] || devices['iPhone 13 landscape']));
+  const perfCtx = await browser.newContext({ ...(devices['iPhone 15 Pro Max landscape'] || devices['iPhone 13 landscape']) }); // V_126: at its real scale
   await quietBook(perfCtx);
   const perfPage = await perfCtx.newPage();
   perfPage.on('pageerror', (e) => errors.push(`perf: ${e.message}`));
@@ -4397,6 +4397,8 @@ const quick = (dev) => ({ ...dev, deviceScaleFactor: process.env.SHOT_DIR ? dev.
   assert.equal(perfRun.after, false, 'and unlocks it after');
   assert.equal(perfRun.verdict, 'pass');
   assert.match(perfRun.text, /VanVao bench v\d+/);
+  assert.match(perfRun.text, /mốc 30 fps/, 'V_126: a phone is measured against 30');
+  assert.match(perfRun.text, / · ×1\.5 /, 'and drawn at a phone\'s real sharpness');
   assert.ok(perfRun.fits, 'the results card fits the landscape phone screen');
   assert.equal(await perfPage.evaluate(() => Boolean(document.getElementById('perf-card'))), false, 'card closes');
   await perfCtx.close();

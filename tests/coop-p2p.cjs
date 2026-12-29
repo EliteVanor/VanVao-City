@@ -600,6 +600,10 @@ const init = () => {
     if (i < 2) {
       await guest.waitForSelector('#reward-layer:not([hidden])', { timeout: 20000 });
       await guest.click('#reward-ok');
+      // The host has it too, and believes the next claim only 2 s later (RATE_RULES.prize.cooldownS): nobody walks from one
+      // prize to the next that fast. V_126: at the faster frames this test did, and the third prize never reached the host.
+      await host.waitForFunction((n) => window.__punchFace.getWorld3D().prizes.filter((p) => p.collected).length > n, i, { timeout: 20000 });
+      await host.waitForTimeout(2200);
     }
   }
   const cinemaState = (p) => p.evaluate(() => {
