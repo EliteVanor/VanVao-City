@@ -6,7 +6,7 @@ import { worldSource } from './world-source.mjs';
 import {
   createFingerRouter, fingerLand, fingerMove, fingerLift, fingerClear, lookOwner, isLookFinger, lookFingerCount,
   classifyTouchTarget, inStickArea, cleanLookSens, TOUCH_RULES, TOUCH_PLAY_SURFACE,
-} from '../js/world3d-touch-logic.js?v=129';
+} from '../js/world3d-touch-logic.js?v=130';
 
 const ROOT = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
@@ -215,5 +215,5 @@ test('V_40 every mesh the world builds mid-play has a hidden warm copy (no shade
   }
   assert.deepEqual(missing, [], 'add these builders to WARM_STAND_INS');
   assert.ok(warmed.has('buildConfettiBurst3D'));
-  assert.match(src, /this\._addWarmStandIns\(\);\n    try \{ await warmShaders\(/);
+  assert.match(src, /this\._addWarmStandIns\(\);\n    await nextTask\(\);\n    try \{ await warmShaders\(/);
 });

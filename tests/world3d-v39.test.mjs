@@ -1,5 +1,5 @@
 // V_39: input feel, driving feel, combat feel, co-op smoothing, first-use hitches.
-import { VIEWS } from '../js/world3d-view-logic.js?v=129';
+import { VIEWS } from '../js/world3d-view-logic.js?v=130';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,10 +8,10 @@ import {
   stickThrottle, STICK_RESPONSE, stepPlayer, PLAYER_RULES,
   steerGrip, smoothSteer, STEER_FEEL, stepVehicle,
   addShake, stepShake, shakeOffset, blastShake, crashShake, CAMERA_SHAKE, SHAKE_KICK,
-} from '../js/world3d-logic.js?v=129';
-import { WEAPONS, shotKick, flinchPush, flinchLean, COMBAT_RULES, WEAPON_BY_ID } from '../js/world3d-combat-logic.js?v=129';
-import { trackRemote, predictRemote, stepRemote, REMOTE_SMOOTH } from '../js/world3d-mp-logic.js?v=129';
-import { warmShaders } from '../js/world3d-batch.js?v=129';
+} from '../js/world3d-logic.js?v=130';
+import { WEAPONS, shotKick, flinchPush, flinchLean, COMBAT_RULES, WEAPON_BY_ID } from '../js/world3d-combat-logic.js?v=130';
+import { trackRemote, predictRemote, stepRemote, REMOTE_SMOOTH } from '../js/world3d-mp-logic.js?v=130';
+import { warmShaders } from '../js/world3d-batch.js?v=130';
 import { worldSource } from './world-source.mjs';
 
 const ROOT = new URL('../', import.meta.url);
@@ -224,7 +224,7 @@ test('V_39 the world steps remote players and cars with stepRemote', () => {
 
 // ---- first-use hitches ----
 
-test('V_39 warmShaders compiles hidden objects too and hides them again', () => {
+test('V_39 warmShaders compiles hidden objects too and leaves them hidden', async () => {
   const scene = new THREE.Scene();
   const shown = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
   const hidden = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial());
@@ -235,16 +235,13 @@ test('V_39 warmShaders compiles hidden objects too and hides them again', () => 
   hiddenGroup.add(inner);
   scene.add(shown, hidden, hiddenGroup);
   const seen = [];
-  const done = Promise.resolve();
-  const renderer = { compileAsync: (s) => { s.traverseVisible((o) => { if (o.isMesh) seen.push(o); }); return done; } };
-  assert.equal(warmShaders(renderer, scene, new THREE.PerspectiveCamera()), done, 'V_87: linked side by side, told when done');
-  assert.deepEqual(new Set(seen), new Set([shown, hidden, inner]), 'every mesh reached compile');
+  // V_130: once for each material, see tests/opening.test.mjs for the rest.
+  const renderer = { info: { programs: [] }, getRenderTarget: () => null, setRenderTarget() {}, compile: (s) => s.traverse((o) => { seen.push(o.material); }) };
+  await warmShaders(renderer, scene, new THREE.PerspectiveCamera());
+  assert.deepEqual(new Set(seen), new Set([shown, hidden, inner].map((o) => o.material)), 'every mesh reached compile');
   assert.equal(hidden.visible, false);
   assert.equal(hiddenGroup.visible, false);
   assert.equal(shown.visible, true);
-  const throws = { compileAsync: () => { throw new Error('x'); } };
-  assert.throws(() => warmShaders(throws, scene, null));
-  assert.equal(hidden.visible, false, 'hidden again even when compile throws');
 });
 
 test('V_39 the world warms shaders once before it starts and spreads kit builds by a time budget', () => {
@@ -287,7 +284,7 @@ test('V_39 every InstancedMesh that takes instance colours gets its colour buffe
 });
 
 test('V_39 the follow camera waits FOLLOW_RESUME_S after a touch look drag lifts', async () => {
-  const { cameraFollowPaused, FOLLOW_RESUME_S } = await import('../js/world3d-logic.js?v=129');
+  const { cameraFollowPaused, FOLLOW_RESUME_S } = await import('../js/world3d-logic.js?v=130');
   const base = { dragging: false, touch: true, lastDragMoveAt: 9, now: 10 };
   assert.equal(cameraFollowPaused(base), false, 'no drag ended: follows');
   assert.equal(cameraFollowPaused({ ...base, lastDragEndAt: 9.5 }), true, 'just lifted: waits');

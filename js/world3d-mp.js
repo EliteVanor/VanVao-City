@@ -2,21 +2,21 @@
 // Star topology: Host opens peer ID `vanngu-3d-<CODE>`, friends join via code or ?room=<CODE> link.
 // Syncs players, outfits, accessories, interiors, multi-seat vehicles, nitro/drift states, parachute and swim poses, toys, confetti, tasks, emotes, time-of-day, and shared 3-prize unlocks!
 
-import { cleanPose } from './world3d-photo-logic.js?v=129';
-import { inviteUrl } from './site-logic.js?v=129';
+import { cleanPose } from './world3d-photo-logic.js?v=130';
+import { inviteUrl } from './site-logic.js?v=130';
 import {
   normalizeRoomCode, hostRoomCode, bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName,
   remotePrizeAllowed, ROOM_RULES, slimState, worthSaying, newRows, LIVE_MAX_BYTES, ALL_ROWS_EVERY, RATE_RULES, PVP_RATE, ALLOWED_ACCESSORIES, SYNC_BOX as BOX, doorWaitS,
-} from './world3d-mp-logic.js?v=129';
-import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=129';
-import { cleanKitchenMsg, packShift } from './world3d-kitchen-logic.js?v=129';
-import { cleanTetMsg } from './world3d-tet-logic.js?v=129';
-import { cleanHomeMsg, packHomeMsg } from './world3d-home-logic.js?v=129';
-import { cleanTableMsg } from './world3d-tables-logic.js?v=129';
-import { cleanPin } from './world3d-gps-logic.js?v=129';
-import { cleanStars, cleanWeather, cleanEvent, cleanEventDone, cleanBall, cleanPropKnock } from './world3d-worldsync-logic.js?v=129';
-import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=129';
-import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=129';
+} from './world3d-mp-logic.js?v=130';
+import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=130';
+import { cleanKitchenMsg, packShift } from './world3d-kitchen-logic.js?v=130';
+import { cleanTetMsg } from './world3d-tet-logic.js?v=130';
+import { cleanHomeMsg, packHomeMsg } from './world3d-home-logic.js?v=130';
+import { cleanTableMsg } from './world3d-tables-logic.js?v=130';
+import { cleanPin } from './world3d-gps-logic.js?v=130';
+import { cleanStars, cleanWeather, cleanEvent, cleanEventDone, cleanBall, cleanPropKnock } from './world3d-worldsync-logic.js?v=130';
+import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=130';
+import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=130';
 
 const PEER_PREFIX = 'vanngu-3d-';
 const ALLOWED_TOYS = new Set(['confetti', 'balloon', 'boombox', 'skate']);

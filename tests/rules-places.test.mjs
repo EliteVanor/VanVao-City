@@ -1,10 +1,10 @@
 // Seats in the city and furniture at home, as a player sees them. V_128: what nothing noticed when it broke (tools/mutate.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as S from '../js/world3d-seats-logic.js?v=129';
-import * as H from '../js/world3d-home-logic.js?v=129';
-import { BUILDINGS } from '../js/world3d-logic.js?v=129';
-import { localDims, worldToLocal } from '../js/world3d-city-logic.js?v=129';
+import * as S from '../js/world3d-seats-logic.js?v=130';
+import * as H from '../js/world3d-home-logic.js?v=130';
+import { BUILDINGS } from '../js/world3d-logic.js?v=130';
+import { localDims, worldToLocal } from '../js/world3d-city-logic.js?v=130';
 
 const near = (a, b, d = 1e-6, why = '') => assert.ok(Math.abs(a - b) <= d, `${why} ${a} is not ${b}`);
 const ahead = (s, m = 1) => ({ x: s.x + Math.sin(s.yaw) * m, z: s.z + Math.cos(s.yaw) * m });

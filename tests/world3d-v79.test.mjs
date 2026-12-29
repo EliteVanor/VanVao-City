@@ -2,13 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as S from '../js/world3d-storm-logic.js?v=129';
-import * as W from '../js/world3d-weather-logic.js?v=129';
-import { SOUNDS, CAPTION, soundArrow, addCaption } from '../js/captions-logic.js?v=129';
-import { packWeather, cleanWeather } from '../js/world3d-worldsync-logic.js?v=129';
-import { rainPace, talkTopics } from '../js/world3d-talk-logic.js?v=129';
-import { albumMatches } from '../js/world3d-album-logic.js?v=129';
-import { resolveAcMood } from '../js/bgm-ac.js?v=129';
+import * as S from '../js/world3d-storm-logic.js?v=130';
+import * as W from '../js/world3d-weather-logic.js?v=130';
+import { SOUNDS, CAPTION, soundArrow, addCaption } from '../js/captions-logic.js?v=130';
+import { packWeather, cleanWeather } from '../js/world3d-worldsync-logic.js?v=130';
+import { rainPace, talkTopics } from '../js/world3d-talk-logic.js?v=130';
+import { albumMatches } from '../js/world3d-album-logic.js?v=130';
+import { resolveAcMood } from '../js/bgm-ac.js?v=130';
 
 const src = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 

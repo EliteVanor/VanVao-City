@@ -1,7 +1,7 @@
 // Driving, walking, the camera and walls, as a player feels them. V_128: what nothing noticed when it broke (tools/mutate.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as W from '../js/world3d-logic.js?v=129';
+import * as W from '../js/world3d-logic.js?v=130';
 
 const near = (a, b, d = 1e-6, why = '') => assert.ok(Math.abs(a - b) <= d, `${why} ${a} is not ${b}`);
 const DT = 1 / 60;

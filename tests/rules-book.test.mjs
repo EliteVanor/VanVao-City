@@ -1,10 +1,10 @@
 // What a player keeps: saves, goals, the garage; and what the bench says. V_128: what nothing noticed when it broke (tools/mutate.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as S from '../js/save-logic.js?v=129';
-import * as B from '../js/world3d-progress-logic.js?v=129';
-import * as G from '../js/world3d-garage-logic.js?v=129';
-import * as F from '../js/perf-logic.js?v=129';
+import * as S from '../js/save-logic.js?v=130';
+import * as B from '../js/world3d-progress-logic.js?v=130';
+import * as G from '../js/world3d-garage-logic.js?v=130';
+import * as F from '../js/perf-logic.js?v=130';
 
 const near = (a, b, d = 1e-6) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`);
 const code = (data) => { const json = typeof data === 'string' ? data : JSON.stringify(data); return `${S.CODE_HEAD}.${S.checksum(json)}.${btoa(json)}`; };

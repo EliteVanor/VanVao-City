@@ -1,12 +1,12 @@
 // What a friend's machine may tell ours, and how a friend is drawn. V_128: what nothing noticed when it broke (tools/mutate.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as M from '../js/world3d-mp-logic.js?v=129';
-import * as Cars from '../js/world3d-carsync-logic.js?v=129';
-import * as Npc from '../js/world3d-npcsync-logic.js?v=129';
-import * as World from '../js/world3d-worldsync-logic.js?v=129';
-import { WEATHER_MODES } from '../js/world3d-weather-logic.js?v=129';
-import { STREET_EVENT_TYPES, EVENT_CONFIG } from '../js/world3d-events.js?v=129';
+import * as M from '../js/world3d-mp-logic.js?v=130';
+import * as Cars from '../js/world3d-carsync-logic.js?v=130';
+import * as Npc from '../js/world3d-npcsync-logic.js?v=130';
+import * as World from '../js/world3d-worldsync-logic.js?v=130';
+import { WEATHER_MODES } from '../js/world3d-weather-logic.js?v=130';
+import { STREET_EVENT_TYPES, EVENT_CONFIG } from '../js/world3d-events.js?v=130';
 
 const near = (a, b, d = 1e-6) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`);
 const JUNK = [null, undefined, 0, 7, '', 'text', true, NaN];

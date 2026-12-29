@@ -5,7 +5,8 @@
 // materials get swapped, e.g. setNear), transparent meshes, sprites, instanced meshes, anything
 // with children other than ink, and every subtree in `skip` (detail kits, animated parts).
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonBytes, crayonArrayMaterial, toArrayUv } from './world3d-crayon-array.js?v=129';
+import { crayonBytes, crayonArrayMaterial, toArrayUv } from './world3d-crayon-array.js?v=130';
+import { nextTask } from './world3d-slices.js?v=130';
 
 function isInkOnly(obj) {
   return obj.children.every((c) => c.isLineSegments && c.userData.ink && c.children.length === 0);
@@ -65,24 +66,56 @@ function mergeInto(geos, withUv) {
   return out;
 }
 
+const NORMAL = new THREE.Matrix3();
+const plain = (a) => !a || (!a.isInterleavedBufferAttribute && !a.normalized && a.array instanceof Float32Array);
+
 /** Copy a geometry into `root`'s frame (positions and normals). Interleaved data is flattened. */
-function toRootSpace(geo, matrix) {
+export function toRootSpace(geo, matrix) {
   const g = new THREE.BufferGeometry();
-  for (const name of ['position', 'normal', 'uv']) {
-    const a = geo.attributes[name];
+  const { position, normal, uv } = geo.attributes;
+  // V_130: thousands of shapes go through here while the city opens, so the usual kind is copied without an object per
+  // corner. The numbers are the ones of three's own applyMatrix4, to the last bit (a test compares them).
+  const quick = plain(position) && plain(normal) && plain(uv);
+  for (const [name, a] of [['position', position], ['normal', normal], ['uv', uv]]) {
     if (!a) continue;
-    const flat = new Float32Array(a.count * a.itemSize);
-    for (let k = 0; k < a.count; k++) {
-      flat[k * a.itemSize] = a.getX(k);
-      if (a.itemSize > 1) flat[k * a.itemSize + 1] = a.getY(k);
-      if (a.itemSize > 2) flat[k * a.itemSize + 2] = a.getZ(k);
+    const size = a.count * a.itemSize;
+    const flat = quick ? a.array.slice(0, size) : new Float32Array(size);
+    if (!quick) {
+      for (let k = 0; k < a.count; k++) {
+        flat[k * a.itemSize] = a.getX(k);
+        if (a.itemSize > 1) flat[k * a.itemSize + 1] = a.getY(k);
+        if (a.itemSize > 2) flat[k * a.itemSize + 2] = a.getZ(k);
+      }
     }
     g.setAttribute(name, new THREE.BufferAttribute(flat, a.itemSize));
   }
   if (geo.attributes.crayon) g.setAttribute('crayon', geo.attributes.crayon.clone()); // V_72: a merge of merged parts
   if (geo.index) g.setIndex(new THREE.BufferAttribute(Uint32Array.from(geo.index.array), 1));
-  g.applyMatrix4(matrix);
+  if (!quick) return g.applyMatrix4(matrix);
+  movePoints(g.attributes.position.array, matrix.elements);
+  if (normal) turnNormals(g.attributes.normal.array, NORMAL.getNormalMatrix(matrix).elements);
   return g;
+}
+
+function movePoints(p, e) {
+  for (let i = 0; i < p.length; i += 3) {
+    const x = p[i], y = p[i + 1], z = p[i + 2];
+    const w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
+    p[i] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w;
+    p[i + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w;
+    p[i + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w;
+  }
+}
+
+function turnNormals(n, e) {
+  for (let i = 0; i < n.length; i += 3) {
+    const a = n[i], b = n[i + 1], c = n[i + 2];
+    const x = e[0] * a + e[3] * b + e[6] * c;
+    const y = e[1] * a + e[4] * b + e[7] * c;
+    const z = e[2] * a + e[5] * b + e[8] * c;
+    const s = 1 / (Math.sqrt(x * x + y * y + z * z) || 1);
+    n[i] = x * s; n[i + 1] = y * s; n[i + 2] = z * s;
+  }
 }
 
 /** The materials a mesh really draws with: [{ mat, start, count }] over its index. */
@@ -425,17 +458,64 @@ export function compactMaterialGroups(root) {
   return saved;
 }
 
+/** What tells three to link another shader for the same material: V_130. */
+function shaderKind(o) {
+  const a = o.geometry?.attributes || {};
+  return [o.isSprite, o.isPoints, o.isLine, o.isInstancedMesh, o.instanceColor, o.isBatchedMesh, o._colorsTexture, o.isSkinnedMesh,
+    a.uv, a.uv1, a.normal, a.tangent, a.color?.itemSize, o.geometry?.morphAttributes?.position?.length].map((v) => (typeof v === 'number' ? v : v ? 't' : '')).join();
+}
+
+/** One object for each different (material, kind of object) of `scene`, as { object, material }, shadow materials apart. */
+export function shaderCases(scene) {
+  const seen = new Map();
+  const seenShadow = new Map();
+  const add = (map, o, material, kind) => {
+    let kinds = map.get(material);
+    if (!kinds) map.set(material, kinds = new Map());
+    if (!kinds.has(kind)) kinds.set(kind, { object: o, material });
+  };
+  scene.traverse((o) => {
+    if (!o.isMesh && !o.isPoints && !o.isLine && !o.isSprite) return;
+    const kind = shaderKind(o);
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m) add(seen, o, m, kind);
+    if (o.isMesh && o.castShadow && o.customDepthMaterial) add(seenShadow, o, o.customDepthMaterial, kind);
+  });
+  const flat = (map) => [...map.values()].flatMap((kinds) => [...kinds.values()]);
+  return { drawn: flat(seen), shadow: flat(seenShadow) };
+}
+
 /**
  * V_39: compile every shader program the scene can use once, before the first frame. three
  * compiles a program the first time a material comes into view, and on phones that link costs a
- * visible hitch (the bench showed one 120+ ms frame at its start). `compile` only walks visible
- * objects, so hidden ones (fx pools, far kits, night glows) are shown for the call and hidden again.
- * Returns a promise: V_87 lets the browser link them side by side while the opening screen moves.
+ * visible hitch (the bench showed one 120+ ms frame at its start). Hidden objects (fx pools, far kits, night glows) count too.
+ * V_130: three looks the shader up for every object (15,000 times); here once for each case (1,800), a few at a time so
+ * the opening screen keeps moving, and the shadow shaders too, which the first picture used to stop for.
+ * Resolves when the browser has linked them, side by side (V_87).
  */
-export function warmShaders(renderer, scene, camera) {
-  const hidden = [];
-  scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
-  try { return renderer.compileAsync(scene, camera); } finally { for (const o of hidden) o.visible = false; }
+export async function warmShaders(renderer, scene, camera, { chunk = 80, rest = nextTask } = {}) {
+  const { drawn, shadow } = shaderCases(scene);
+  const lights = [];
+  scene.traverseVisible((o) => { if (o.isLight) lights.push(o); });
+  // `under` gives three the lights and the fog. It must be the scene itself for what is on the screen: three keeps the
+  // number of lights with it, and that number is part of the name of every shader.
+  const compile = (cases, under) => {
+    under.traverseVisible = (fn) => lights.forEach(fn); // not a walk over the whole city for each slice
+    try {
+      renderer.compile({
+        traverse: (fn) => { for (const c of cases) fn(Object.create(c.object, { material: { value: c.material } })); },
+        traverseVisible() {},
+      }, camera, under);
+    } finally { delete under.traverseVisible; }
+  };
+  for (let i = 0; i < drawn.length; i += chunk) { compile(drawn.slice(i, i + chunk), scene); await rest(); }
+  // A shadow is drawn into a texture, without fog, from the back of the shapes: another shader than on the screen.
+  for (const c of shadow) c.material.side = THREE.BackSide;
+  const map = new THREE.WebGLRenderTarget(1, 1);
+  const before = renderer.getRenderTarget();
+  renderer.setRenderTarget(map);
+  try { compile(shadow, new THREE.Scene()); } finally { renderer.setRenderTarget(before); map.dispose(); }
+  // Never for longer than 10 s: a lost graphics chip answers nothing.
+  for (let i = 0; i < 1000 && renderer.info.programs.some((p) => !p.isReady()); i++) await new Promise((done) => { setTimeout(done, 10); });
 }
 
 // ---------------------------------------------------------------------------------------------

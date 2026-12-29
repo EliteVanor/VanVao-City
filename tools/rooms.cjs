@@ -1,11 +1,11 @@
-// Does play give back what it takes? Run: node tools/rooms.cjs http://localhost:8080/ [rooms]
+// Does play give back what it takes? Run: node tools/rooms.cjs http://localhost:8080/ [rooms] [only trips with this in their name]
 // Goes in and out of 50 rooms and lets every street event come and go three times, then counts the shapes, pictures and
 // shaders on the graphics chip and the memory of the page against the start. Things seen for the first time add to
 // the count (a car, a busker). "left behind" is what matters: on the chip, but nowhere in the world any more.
 const { chromium } = require('playwright');
 
 (async () => {
-  const [url = 'http://localhost:8080/', rooms = '50'] = process.argv.slice(2);
+  const [url = 'http://localhost:8080/', rooms = '50', only = ''] = process.argv.slice(2);
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--js-flags=--expose-gc', '--enable-precise-memory-info'] });
   const ctx = await browser.newContext({ viewport: { width: 960, height: 600 } });
   await ctx.addInitScript(() => {
@@ -19,7 +19,7 @@ const { chromium } = require('playwright');
   await page.goto(url);
   await page.click('#enter-3d-btn', { force: true });
   await page.waitForFunction(() => window.__punchFace?.getWorld3D?.()?.elapsed > 0.5, null, { timeout: 180000 });
-  const rows = await page.evaluate(async (n) => {
+  const rows = await page.evaluate(async ([n, pick]) => {
     const w = window.__punchFace.getWorld3D();
     cancelAnimationFrame(w.raf); w.running = false;
     const at = (f) => performance.getEntriesByType('resource').map((r) => r.name).find((u) => u.includes(f));
@@ -36,7 +36,8 @@ const { chromium } = require('playwright');
     }
     const leftBehind = () => {
       const used = new Set();
-      w.scene.traverse((o) => { used.add(o.geometry); for (const m of [o.material].flat()) if (m) for (const k of ['map', 'gradientMap', 'alphaMap']) used.add(m[k]); });
+      w.scene.traverse((o) => { used.add(o.geometry); for (const m of [o.material].flat()) if (m) for (const k of ['map', 'gradientMap', 'alphaMap']) used.add(m[k]); for (const k of ['_matricesTexture', '_indirectTexture', '_colorsTexture']) used.add(o[k]); });
+      for (const b of [w.cityBatch, w.playerBatch.batch]) for (const t of b ? [...b.tables, ...b.textures(), b.paints.texture] : []) used.add(t);
       return [...onChip].filter((g) => !used.has(g)).length;
     };
     const tick = () => new Promise((q) => { const c = new MessageChannel(); c.port1.onmessage = () => q(); c.port2.postMessage(0); });
@@ -60,10 +61,14 @@ const { chromium } = require('playwright');
       'party games': async () => { for (const g of ['race', 'ball']) { if (!w.party.open(g)) throw new Error(`no ${g}`); await play(700); w.party.leave(); await play(300); } },
       'a table and photo mode': async () => { w.tables.go(); w.tables.solo('oaq', 0); await play(60); w.tables.leave(); if (w.roomSeat) w.standUp(); w.enterPhotoMode(); await play(30); w.capturePhoto(); await play(10); w.exitPhotoMode(); await play(10); },
       'every skin': async () => { const was = w.skin; for (let i = 0; i < 6; i++) { w._rebuildPlayerMesh(); await play(5); } w.setSkin(was); await play(5); },
+      // V_130: a room that fills up and empties five times, with new names, and then ten minutes in ten places.
+      'friends come and go': async () => { for (let k = 0; k < 5; k++) { for (let i = 0; i < 5; i++) w.friendFigures.upsert(`f${i}`, { name: `Bạn ${i}`, skin: w.skin?.id, accessory: ['none', 'non-la', 'crown'][i % 3], x: w.player.x + i, z: w.player.z + 3, y: 0, yaw: 0 }); await play(30); w.friendFigures.emote('f1', '👋'); await play(10); for (let i = 0; i < 5; i++) w.friendFigures.remove(`f${i}`); await play(30); } },
+      'ten minutes of play': async () => { for (const [x, z] of [[0, 14], [56, -112], [56, 44], [-146, 420], [230, 400], [180, 0], [-60, 60], [120, 120], [16, 180], [60, 240]]) { w.getOff(); Object.assign(w.player, { x, z, y: 0, vy: 0 }); w._snapCamera(); for (let i = 0; i < 1800; i++) { if (w.combat?.f) w.combat.f.hp = w.combat.f.maxHp; w._step(1 / 30); if (i % 20 === 0) { w._render(); await tick(); } } } },
     };
-    for (const [what, go] of Object.entries(trips)) for (const k of [1, 2]) { try { await go(); } catch (e) { out.push({ what: `${what} FAILED ${e.message}` }); } await count(`${what} (${k}) L${listeners.n}`); }
+    for (const [what, go] of Object.entries(trips)) for (const k of [1, 2]) {
+      if (!what.includes(pick)) continue; try { await go(); } catch (e) { out.push({ what: `${what} FAILED ${e.message}` }); } await count(`${what} (${k}) L${listeners.n}`); }
     return { rows: out, doors: doorBuildingIds.length, eventIds };
-  }, Number(rooms));
+  }, [Number(rooms), only]);
   console.log(`${rows.doors} doors; events: ${rows.eventIds.join(', ') || 'none found'}`);
   for (const r of rows.rows) console.log(`${r.what.padEnd(26)} shapes ${r.shapes}  pictures ${r.pictures}  shaders ${r.shaders}  memory ${r.mb} MB  page nodes ${r.dom}  left behind ${r.left}  night lamps ${r.glow}`);
   await browser.close();

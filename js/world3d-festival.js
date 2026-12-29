@@ -1,21 +1,21 @@
 // V_96: the festival in the world: the square, Santa, presents on roofs, the present run, hats and foam snow.
 // Rules: world3d-festival-logic.js. How it looks: world3d-festival-build.js. Off or far away it draws nothing.
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=129';
-import { loadJSON, saveJSON } from './storage.js?v=129';
+import * as audio from './audio.js?v=130';
+import { loadJSON, saveJSON } from './storage.js?v=130';
 import {
   GIFTS, GIFT_RULES, MIDNIGHT, NOEL, NOEL_SOLIDS, RUN, cleanNoel, dropPoint, festivalOn, giftAt, nextGift, packNoel, placeGifts,
   planRun, seasonOf, startRun, stepRun, strikesTwelve, throwGift,
-} from './world3d-festival-logic.js?v=129';
-import { CHOIR, NOEL_CROWD, choirPose, choirView } from './world3d-choir-logic.js?v=129';
-import { FESTIVAL_BUILDERS, choirPieces, giftPieces, hatPieces } from './world3d-festival-build.js?v=129';
-import { BUILDINGS, ROOF_PLATFORMS } from './world3d-logic.js?v=129';
-import { NPC_JOBS } from './world3d-city-logic.js?v=129';
-import { getSignMat } from './world3d-art.js?v=129';
-import { PanelView, Stage, lightPool } from './world3d-stage.js?v=129';
-import { Strollers } from './world3d-strollers.js?v=129';
-import { freezeStatic } from './world3d-batch.js?v=129';
-import { mergePieces } from './world3d-kit.js?v=129';
+} from './world3d-festival-logic.js?v=130';
+import { CHOIR, NOEL_CROWD, choirPose, choirView } from './world3d-choir-logic.js?v=130';
+import { FESTIVAL_BUILDERS, choirPieces, giftPieces, hatPieces } from './world3d-festival-build.js?v=130';
+import { BUILDINGS, ROOF_PLATFORMS } from './world3d-logic.js?v=130';
+import { NPC_JOBS } from './world3d-city-logic.js?v=130';
+import { getSignMat } from './world3d-art.js?v=130';
+import { PanelView, Stage, lightPool } from './world3d-stage.js?v=130';
+import { Strollers } from './world3d-strollers.js?v=130';
+import { freezeStatic } from './world3d-batch.js?v=130';
+import { mergePieces } from './world3d-kit.js?v=130';
 
 const KEY = 'w3d-noel';
 const GIFT_SEE_M = 170;
