@@ -1,12 +1,12 @@
 // V_98: the page's part of a party game: the picker in the Co-Op tab, the call card, the countdown, the blindfold and
 // the podium. The game itself lives in world.party (js/world3d-party.js).
-import * as audio from './audio.js?v=132';
+import { setText } from './dom.js?v=134';
+import * as audio from './audio.js?v=134';
 
 const MEDAL = ['🥇', '🥈', '🥉'];
 
 export function createPartyUi({ $, getWorld, closePhone, touch, padOn }) {
   const card = $('w3d-party');
-  const set = (el, words) => { if (el.textContent !== words) el.textContent = words; };
   const party = () => getWorld()?.party;
   let view = null;
 
@@ -39,7 +39,7 @@ export function createPartyUi({ $, getWorld, closePhone, touch, padOn }) {
     if (!qr.open || !url || url === qrFor) return;
     qrFor = url;
     try {
-      const { drawQr } = await import('./qr.js?v=132');
+      const { drawQr } = await import('./qr.js?v=134');
       if (!drawQr($('mp-qr-code'), url)) qr.hidden = true;
     } catch { qrFor = ''; }
   }
@@ -59,7 +59,7 @@ export function createPartyUi({ $, getWorld, closePhone, touch, padOn }) {
     if (!$('party-games').childElementCount) pickers(p.games);
     for (const b of $('party-games').children) b.disabled = p.on || p.guest || p.people < p.games.get(b.dataset.party).min;
     $('party-leave').hidden = !p.on;
-    set($('party-note'), p.guest ? '👑 Chủ phòng chọn trò, bạn sẽ nhận lời mời.' : p.people < 2 ? 'Tạo phòng rồi gửi link là bạn bè vào chơi chung được.' : 'Chọn một trò, cả phòng nhận lời mời.');
+    setText($('party-note'), p.guest ? '👑 Chủ phòng chọn trò, bạn sẽ nhận lời mời.' : p.people < 2 ? 'Tạo phòng rồi gửi link là bạn bè vào chơi chung được.' : 'Chọn một trò, cả phòng nhận lời mời.');
   }
 
   /** `v` comes from Party._view, or null when there is nothing to show. */
@@ -70,9 +70,9 @@ export function createPartyUi({ $, getWorld, closePhone, touch, padOn }) {
     card.dataset.mode = v.mode;
     const keys = !touch() && !padOn();
     const key = (k, pad) => (keys ? ` (${k})` : padOn() ? ` (${pad})` : '');
-    set($('party-title'), v.mode === 'call' ? `${v.icon} ${v.host ? `Đang mời chơi ${v.name}` : `${v.by} rủ chơi ${v.name}`}` : v.mode === 'podium' ? `${v.name}${v.cash ? ` • +💵 ${v.cash}` : ''}` : v.name);
-    set($('party-count'), v.n ? String(v.n) : '');
-    set($('party-how'), v.how || '');
+    setText($('party-title'), v.mode === 'call' ? `${v.icon} ${v.host ? `Đang mời chơi ${v.name}` : `${v.by} rủ chơi ${v.name}`}` : v.mode === 'podium' ? `${v.name}${v.cash ? ` • +💵 ${v.cash}` : ''}` : v.name);
+    setText($('party-count'), v.n ? String(v.n) : '');
+    setText($('party-how'), v.how || '');
     const rows = v.mode === 'podium' ? v.rows : v.mode === 'call' ? v.who : [];
     $('party-rows').replaceChildren(...rows.map((r) => {
       const li = document.createElement('li');
@@ -90,8 +90,8 @@ export function createPartyUi({ $, getWorld, closePhone, touch, padOn }) {
     const no = $('party-no');
     yes.hidden = !(asks || (v.mode === 'podium' && v.host));
     no.hidden = !(asks || v.mode === 'podium' || (v.mode === 'call' && v.host));
-    set(yes, asks ? `✅ Chơi${key('Y', 'A')}` : `🔁 Chơi lại${key('Y', 'A')}`);
-    set(no, asks ? `❌ Thôi${key('N', 'B')}` : v.mode === 'podium' ? `👌 Xong${key('N', 'B')}` : '❌ Hủy');
+    setText(yes, asks ? `✅ Chơi${key('Y', 'A')}` : `🔁 Chơi lại${key('Y', 'A')}`);
+    setText(no, asks ? `❌ Thôi${key('N', 'B')}` : v.mode === 'podium' ? `👌 Xong${key('N', 'B')}` : '❌ Hủy');
   }
   return { show, phone };
 }

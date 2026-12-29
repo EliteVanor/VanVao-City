@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   DISHES, MARKET, STALLS, TIDE, addLane, busyness, marketOpen, stallAt, tideMove,
-} from '../js/world3d-night-logic.js?v=132';
-import { CROWD, buildSidewalkGraph, newWalk, outOfSight, pickEdge, stepWalk, onRoad } from '../js/world3d-crowd-logic.js?v=132';
-import { roadSegments } from '../js/world3d-city-logic.js?v=132';
-import { BUILDINGS, DISTRICTS, WORLD, getDistrictAt, getTimeOfDayPalette } from '../js/world3d-logic.js?v=132';
-import { RIDER_MOODS, createFare, fareStars, honkFare, moodById, moodForTask, stepFare } from '../js/world3d-ride-logic.js?v=132';
-import { INTERSECTIONS } from '../js/world3d-city-logic.js?v=132';
+} from '../js/world3d-night-logic.js?v=134';
+import { CROWD, buildSidewalkGraph, newWalk, outOfSight, pickEdge, stepWalk, onRoad } from '../js/world3d-crowd-logic.js?v=134';
+import { roadSegments } from '../js/world3d-city-logic.js?v=134';
+import { BUILDINGS, DISTRICTS, WORLD, getDistrictAt, getTimeOfDayPalette } from '../js/world3d-logic.js?v=134';
+import { RIDER_MOODS, createFare, fareStars, honkFare, moodById, moodForTask, stepFare } from '../js/world3d-ride-logic.js?v=134';
+import { INTERSECTIONS } from '../js/world3d-city-logic.js?v=134';
 
 const src = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
 const LIT = INTERSECTIONS;

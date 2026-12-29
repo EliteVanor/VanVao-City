@@ -5,8 +5,8 @@
 // materials get swapped, e.g. setNear), transparent meshes, sprites, instanced meshes, anything
 // with children other than ink, and every subtree in `skip` (detail kits, animated parts).
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonBytes, crayonArrayMaterial, toArrayUv } from './world3d-crayon-array.js?v=132';
-import { nextTask } from './world3d-slices.js?v=132';
+import { crayonBytes, crayonArrayMaterial, toArrayUv } from './world3d-crayon-array.js?v=134';
+import { nextTask } from './world3d-slices.js?v=134';
 
 function isInkOnly(obj) {
   return obj.children.every((c) => c.isLineSegments && c.userData.ink && c.children.length === 0);
@@ -301,8 +301,7 @@ export function batchStaticMeshes(root, { skip = null, minGroup = 2, transparent
 
   let before = 0;
   let after = 0;
-  const inkGeos = [];
-  let inkMat = null;
+  const ink = inkOf(inv);
   const m = new THREE.Matrix4();
   for (const list of byMat.values()) {
     // One box with a crayon fill per side is several draws by itself, so it is worth merging alone.
@@ -314,27 +313,43 @@ export function batchStaticMeshes(root, { skip = null, minGroup = 2, transparent
     merged.userData.batched = list.length;
     for (const o of list) {
       before += 1 + o.children.length;
-      for (const line of o.children) {
-        inkMat = inkMat || line.material;
-        line.updateMatrixWorld(true);
-        inkGeos.push(toRootSpace(line.geometry, new THREE.Matrix4().multiplyMatrices(inv, line.matrixWorld)));
-      }
+      ink.take(o);
       o.parent.remove(o);
     }
     root.add(merged);
     added?.push(merged);
     after += 1;
   }
-  if (inkGeos.length) {
-    const lines = new THREE.LineSegments(mergeInto(inkGeos, null), inkMat);
-    lines.userData.ink = true;
-    lines.userData.batched = inkGeos.length;
-    for (const g of inkGeos) g.dispose();
+  const lines = ink.lines();
+  if (lines) {
     root.add(lines);
     added?.push(lines);
     after += 1;
   }
   return { before, after };
+}
+
+/** The ink lines of meshes that get merged: `take` each one, then `lines` is one drawing of them all, or null. */
+function inkOf(inv) {
+  const geos = [];
+  let mat = null;
+  return {
+    take(o) {
+      for (const line of o.children) {
+        mat = mat || line.material;
+        line.updateMatrixWorld(true);
+        geos.push(toRootSpace(line.geometry, new THREE.Matrix4().multiplyMatrices(inv, line.matrixWorld)));
+      }
+    },
+    lines() {
+      if (!geos.length) return null;
+      const lines = new THREE.LineSegments(mergeInto(geos, null), mat);
+      lines.userData.ink = true;
+      lines.userData.batched = geos.length;
+      for (const g of geos) g.dispose();
+      return lines;
+    },
+  };
 }
 
 /**
@@ -359,23 +374,13 @@ export function mergeMeshGroup(list, root) {
   merged.renderOrder = list[0].renderOrder;
   merged.userData.batched = list.length;
   for (const g of geos) g.dispose();
-  const inkGeos = [];
-  let inkMat = null;
+  const ink = inkOf(inv);
   for (const o of list) {
-    for (const line of o.children) {
-      inkMat = inkMat || line.material;
-      line.updateMatrixWorld(true);
-      inkGeos.push(toRootSpace(line.geometry, new THREE.Matrix4().multiplyMatrices(inv, line.matrixWorld)));
-    }
+    ink.take(o);
     o.parent.remove(o);
   }
-  if (inkGeos.length) {
-    const lines = new THREE.LineSegments(mergeInto(inkGeos, null), inkMat);
-    lines.userData.ink = true;
-    lines.userData.batched = inkGeos.length;
-    for (const g of inkGeos) g.dispose();
-    merged.add(lines);
-  }
+  const lines = ink.lines();
+  if (lines) merged.add(lines);
   root.add(merged);
   return merged;
 }

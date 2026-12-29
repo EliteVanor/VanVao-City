@@ -1,8 +1,9 @@
 // V_26: vehicle damage, smashable street props, police cars that shoot, and the co-op combat
 // effects packet. Pure: no DOM, no three.js. The runtime lives in world3d-combat.js.
 
-import { policeMayFire } from './world3d-police-logic.js?v=132';
-import { SYNC_BOX as BOX } from './world3d-mp-logic.js?v=132';
+import { policeMayFire } from './world3d-police-logic.js?v=134';
+import { SYNC_BOX as BOX } from './world3d-mp-logic.js?v=134';
+import { num } from './world3d-clean-logic.js?v=134';
 // ---------- Vehicles ----------
 
 export const WRECK_RULES = {
@@ -235,9 +236,9 @@ export function policeHitChance(dist, targetSpeed = 0) {
 
 /** Kinds of combat effect a peer may send. Each screen keeps its own NPCs: these are visuals only. */
 export const FX_KINDS = ['shot', 'hit', 'boom', 'die', 'carboom', 'pvp']; // V_51: pvp = a hit on a friend
+/** How many effects one player may send (`bucketAllow` in world3d-mp-logic.js). */
 export const FX_RATE = { perS: 14, burst: 20 };
 
-const clamp = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
 
 /** Sanitize a combat effect packet from a peer. Returns null for anything that is not one. */
 export function cleanFx(msg) {
@@ -245,14 +246,14 @@ export function cleanFx(msg) {
   const out = {
     t: 'fx',
     k: msg.k,
-    x: clamp(msg.x, BOX.minX, BOX.maxX, 0),
-    y: clamp(msg.y, -5, 120, 0),
-    z: clamp(msg.z, BOX.minZ, BOX.maxZ, 0),
+    x: num(msg.x, BOX.minX, BOX.maxX, 0),
+    y: num(msg.y, -5, 120, 0),
+    z: num(msg.z, BOX.minZ, BOX.maxZ, 0),
   };
   if (msg.k === 'shot') {
-    out.x2 = clamp(msg.x2, BOX.minX, BOX.maxX, out.x);
-    out.y2 = clamp(msg.y2, -5, 120, out.y);
-    out.z2 = clamp(msg.z2, BOX.minZ, BOX.maxZ, out.z);
+    out.x2 = num(msg.x2, BOX.minX, BOX.maxX, out.x);
+    out.y2 = num(msg.y2, -5, 120, out.y);
+    out.z2 = num(msg.z2, BOX.minZ, BOX.maxZ, out.z);
     // The tracer is at most 130 m long (the longest sniper range is 120 m).
     const len = Math.hypot(out.x2 - out.x, out.z2 - out.z);
     if (len > 130) {
@@ -261,23 +262,16 @@ export function cleanFx(msg) {
       out.z2 = out.z + (out.z2 - out.z) * s;
     }
   }
-  if (msg.k === 'boom' || msg.k === 'carboom') out.r = clamp(msg.r, 1, 12, 4);
-  if (msg.k === 'hit') out.n = Math.round(clamp(msg.n, 1, 999, 1));
+  if (msg.k === 'boom' || msg.k === 'carboom') out.r = num(msg.r, 1, 12, 4);
+  if (msg.k === 'hit') out.n = Math.round(num(msg.n, 1, 999, 1));
   if (msg.k === 'carboom' && typeof msg.car === 'string') out.car = msg.car.slice(0, 32);
   if (msg.k === 'pvp') {
     if (typeof msg.to !== 'string' || !msg.to || typeof msg.w !== 'string') return null;
     out.to = msg.to.slice(0, 64);
     out.w = msg.w.slice(0, 32);
-    out.n = Math.round(clamp(msg.n, 1, 999, 1));
+    out.n = Math.round(num(msg.n, 1, 999, 1));
   }
   if (msg.k === 'die' && typeof msg.by === 'string' && msg.by) out.by = msg.by.slice(0, 64);
   return out;
 }
 
-/** Token bucket so a peer cannot flood effects. Returns { bucket, ok }. */
-export function fxAllow(bucket, nowS) {
-  const b = bucket || { tokens: FX_RATE.burst, at: nowS };
-  const tokens = Math.min(FX_RATE.burst, b.tokens + Math.max(0, nowS - b.at) * FX_RATE.perS);
-  if (tokens < 1) return { bucket: { tokens, at: nowS }, ok: false };
-  return { bucket: { tokens: tokens - 1, at: nowS }, ok: true };
-}

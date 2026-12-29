@@ -2,31 +2,28 @@
 // Star topology: Host opens peer ID `vanngu-3d-<CODE>`, friends join via code or ?room=<CODE> link.
 // Syncs players, outfits, accessories, interiors, multi-seat vehicles, nitro/drift states, parachute and swim poses, toys, confetti, tasks, emotes, time-of-day, and shared 3-prize unlocks!
 
-import { cleanPose } from './world3d-photo-logic.js?v=132';
-import { inviteUrl } from './site-logic.js?v=132';
+import { cleanPose } from './world3d-photo-logic.js?v=134';
+import { inviteUrl } from './site-logic.js?v=134';
 import {
   normalizeRoomCode, hostRoomCode, bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName,
   remotePrizeAllowed, ROOM_RULES, slimState, worthSaying, newRows, LIVE_MAX_BYTES, ALL_ROWS_EVERY, RATE_RULES, PVP_RATE, ALLOWED_ACCESSORIES, SYNC_BOX as BOX, doorWaitS,
-} from './world3d-mp-logic.js?v=132';
-import { cleanFx, fxAllow } from './world3d-wreck-logic.js?v=132';
-import { cleanKitchenMsg, packShift } from './world3d-kitchen-logic.js?v=132';
-import { cleanTetMsg } from './world3d-tet-logic.js?v=132';
-import { cleanHomeMsg, packHomeMsg } from './world3d-home-logic.js?v=132';
-import { cleanTableMsg } from './world3d-tables-logic.js?v=132';
-import { cleanPin } from './world3d-gps-logic.js?v=132';
-import { cleanStars, cleanWeather, cleanEvent, cleanEventDone, cleanBall, cleanPropKnock } from './world3d-worldsync-logic.js?v=132';
-import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=132';
-import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=132';
+} from './world3d-mp-logic.js?v=134';
+import { cleanFx, FX_RATE } from './world3d-wreck-logic.js?v=134';
+import { num } from './world3d-clean-logic.js?v=134';
+import { cleanKitchenMsg, packShift } from './world3d-kitchen-logic.js?v=134';
+import { cleanTetMsg } from './world3d-tet-logic.js?v=134';
+import { cleanHomeMsg, packHomeMsg } from './world3d-home-logic.js?v=134';
+import { cleanTableMsg } from './world3d-tables-logic.js?v=134';
+import { cleanPin } from './world3d-gps-logic.js?v=134';
+import { cleanStars, cleanWeather, cleanEvent, cleanEventDone, cleanBall, cleanPropKnock } from './world3d-worldsync-logic.js?v=134';
+import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=134';
+import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=134';
 
 const PEER_PREFIX = 'vanngu-3d-';
 const ALLOWED_TOYS = new Set(['confetti', 'balloon', 'boombox', 'skate']);
 const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
 const PEER_EVENT_COOLDOWN_S = 0.3;
 let peerJsPromise = null;
-
-function clampNum(v, min, max, fallback = 0) {
-  return typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : fallback;
-}
 
 function cleanStr(v, maxLen = 24, fallback = '') {
   if (typeof v !== 'string') return fallback;
@@ -64,6 +61,12 @@ function loadPeerJS() {
 /** V_129: the browser says that nothing comes through to the other side (it needs about 6 s to see it). */
 const lineCut = (conn) => ['disconnected', 'failed', 'closed'].includes(conn.peerConnection?.iceConnectionState);
 
+/** Says one thing to one player. A line that closes just now is nobody's mistake: its `close` follows. */
+function tell(conn, msg) {
+  if (!conn?.open) return;
+  try { conn.send(msg); } catch { /* gone in this moment */ }
+}
+
 /** V_129: the answer to a try that a newer one (or a goodbye) replaced: nobody is told about it. */
 const NEVER = new Promise(() => {});
 
@@ -89,11 +92,9 @@ export class WorldMultiplayer {
     this.conns = new Map(); // host: peerId -> DataConnection; guest: 'host' -> DataConnection
     this.peers = new Map(); // peerId -> { id, name, skin, ... }
     this._peerRate = new Map();
-    this._fxBuckets = new Map();
-    this._pvpBuckets = new Map();   // V_51: hits on friends have their own bucket
+    this._buckets = new Map();      // V_134: peerId -> { what they send: its token bucket }, all rates in one place
     this.pvp = false;               // V_51: the room's PvP setting (the host's choice)
     this.hostPvpPref = false;       // V_51: what this player picks when they host (saved by the world)
-    this._stateBuckets = new Map(); // V_32: peerId -> token bucket (about 30 states a second)
     this._names = new Map();        // V_32: peerId -> { name, at } (name changes throttled)
     this._seen = new Map();         // V_32: guest side, peerId -> last packet time (peer cap)
     this._prizeAt = new Map();      // V_32: peerId -> time of their last accepted prize claim
@@ -105,12 +106,9 @@ export class WorldMultiplayer {
     this.hostId = null;
     this.carTimer = 0;
     this._carTick = 0;
-    this._carDmgBuckets = new Map();
-    this._sharedBuckets = new Map(); // 'kitchen <peerId>', 'tet <peerId>'
     // V_57: NPC sync (host → guests rows; guests' hits to the host; NPC attacks to a guest).
     this.npcTimer = 0;
     this._npcTick = 0;
-    this._npcDmgBuckets = new Map();
     this._told = new Map();        // V_129 (host): 'cars <peerId>', 'npcs <peerId>' -> the rows they know
     this._said = {};               // V_129: my last place, and how often I said it
     this._turn = 0;                // V_129: grows with every try to open or enter a room, and with every goodbye
@@ -259,9 +257,8 @@ export class WorldMultiplayer {
       // V_32: a full room says so and hangs up; that guest never gets a seat or a relay.
       if (!this.conns.has(conn.peer) && !hostHasRoom(this.conns.size)) this._dropLost();
       if (!this.conns.has(conn.peer) && !hostHasRoom(this.conns.size)) {
-        const no = () => { try { conn.send({ t: 'full' }); } catch { /* ignore */ } };
-        no();
-        setTimeout(no, 300); // V_129: the first word at the door can get lost (V_126)
+        tell(conn, { t: 'full' });
+        setTimeout(() => tell(conn, { t: 'full' }), 300); // V_129: the first word at the door can get lost (V_126)
         setTimeout(() => { try { conn.close(); } catch { /* ignore */ } }, 700);
         return;
       }
@@ -307,16 +304,14 @@ export class WorldMultiplayer {
   /** The host's first word to a guest: the prizes found so far, the time and the PvP setting. */
   _welcome(conn) {
     const snap = this.hooks.getLocalSnapshot?.();
-    if (!snap || !conn?.open) return;
-    try {
-      conn.send({
-        t: 'welcome',
-        hostId: this.myId,
-        prizes: Array.isArray(snap.collectedPrizes) ? snap.collectedPrizes : [],
-        timePhase: clampNum(snap.timePhase, 0, 1, 0.15),
-        pvp: this.pvp,
-      });
-    } catch { /* the guest asks again */ }
+    if (!snap) return;
+    tell(conn, { // lost on the way: the guest asks again
+      t: 'welcome',
+      hostId: this.myId,
+      prizes: Array.isArray(snap.collectedPrizes) ? snap.collectedPrizes : [],
+      timePhase: num(snap.timePhase, 0, 1, 0.15),
+      pvp: this.pvp,
+    });
   }
 
   /**
@@ -333,18 +328,22 @@ export class WorldMultiplayer {
 
   _forgetPeer(pid) {
     for (const k of this._peerRate.keys()) if (k.startsWith(`${pid}:`)) this._peerRate.delete(k);
-    this._fxBuckets.delete(pid);
-    this._pvpBuckets.delete(pid);
-    this._stateBuckets.delete(pid);
+    this._buckets.delete(pid);
     this._names.delete(pid);
     this._seen.delete(pid);
     this._prizeAt.delete(pid);
     this._prizeHeld.delete(pid);
-    this._carDmgBuckets.delete(pid);
-    for (const t of SHARED.keys()) this._sharedBuckets.delete(`${t} ${pid}`);
-    this._npcDmgBuckets.delete(pid);
     this._told.delete(`cars ${pid}`);
     this._told.delete(`npcs ${pid}`);
+  }
+
+  /** Whether this player may send one more `kind` now (`rule`: perS, burst). More than that is dropped, not played. */
+  _allow(pid, kind, rule) {
+    let mine = this._buckets.get(pid);
+    if (!mine) this._buckets.set(pid, mine = Object.create(null));
+    const r = bucketAllow(mine[kind], this.now(), rule);
+    mine[kind] = r.bucket;
+    return r.ok;
   }
 
   _allowPeerEvent(pid, type) {
@@ -359,6 +358,9 @@ export class WorldMultiplayer {
     }
     return true;
   }
+
+  /** Whose word it is. The host knows by the line it came on. A guest hears everybody through the host, which writes the name. */
+  _whose(fromId, msg) { return this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId)); }
 
   _handleMessage(fromId, msg) {
     if (!msg || typeof msg !== 'object') return;
@@ -392,13 +394,11 @@ export class WorldMultiplayer {
     }
 
     if (msg.t === 'state') {
-      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
+      const pid = this._whose(fromId, msg);
       if (pid === this.myId) return;
       const now = this.now();
       // V_32: about 30 states a second per player; a flood past that is dropped, not drawn.
-      const rate = bucketAllow(this._stateBuckets.get(pid), now, RATE_RULES.state);
-      this._stateBuckets.set(pid, rate.bucket);
-      if (!rate.ok) return;
+      if (!this._allow(pid, 'state', RATE_RULES.state)) return;
       if (!this.isHost) {
         // V_32: a guest draws at most maxPlayers - 1 others; a long-silent one makes room.
         const admit = guestAdmitPeer(this._seen, pid, now);
@@ -419,21 +419,21 @@ export class WorldMultiplayer {
         id: pid,
         name: named.name,
         isHost: this.isHost ? false : Boolean(msg.isHost),
-        x: clampNum(msg.x, BOX.minX, BOX.maxX, 0),
-        y: clampNum(msg.y, -5, 120, 0),
-        z: clampNum(msg.z, BOX.minZ, BOX.maxZ, 0),
-        yaw: clampNum(msg.yaw, -100, 100, 0),
+        x: num(msg.x, BOX.minX, BOX.maxX, 0),
+        y: num(msg.y, -5, 120, 0),
+        z: num(msg.z, BOX.minZ, BOX.maxZ, 0),
+        yaw: num(msg.yaw, -100, 100, 0),
         moving: Boolean(msg.moving),
         skin: cleanStr(msg.skin, 20, 'bale'),
         accessory: ALLOWED_ACCESSORIES.has(msg.accessory) ? msg.accessory : 'none',
         inCarId: typeof msg.inCarId === 'string' ? cleanStr(msg.inCarId, 32, null) : null,
         seatIndex,
         interiorId: typeof msg.interiorId === 'string' ? cleanStr(msg.interiorId, 40, null) : null,
-        carX: hasCarPos ? clampNum(msg.carX, BOX.minX, BOX.maxX, 0) : null,
-        carY: hasCarPos ? clampNum(msg.carY, -5, 120, 0) : null,
-        carZ: hasCarPos ? clampNum(msg.carZ, BOX.minZ, BOX.maxZ, 0) : null,
-        carYaw: hasCarPos ? clampNum(msg.carYaw, -100, 100, 0) : null,
-        carSpeed: hasCarPos ? clampNum(msg.carSpeed, -100, 100, 0) : 0,
+        carX: hasCarPos ? num(msg.carX, BOX.minX, BOX.maxX, 0) : null,
+        carY: hasCarPos ? num(msg.carY, -5, 120, 0) : null,
+        carZ: hasCarPos ? num(msg.carZ, BOX.minZ, BOX.maxZ, 0) : null,
+        carYaw: hasCarPos ? num(msg.carYaw, -100, 100, 0) : null,
+        carSpeed: hasCarPos ? num(msg.carSpeed, -100, 100, 0) : 0,
         carColor: cleanHex(msg.carColor),
         boosting: Boolean(msg.boosting),
         drifting: Boolean(msg.drifting),
@@ -479,14 +479,14 @@ export class WorldMultiplayer {
     if (msg.t === 'prize') {
       const idx = msg.index;
       if (!Number.isInteger(idx) || idx < 0 || idx > 2) return;
-      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
+      const pid = this._whose(fromId, msg);
       if (pid === this.myId) return;
       if (!this._tryPrize(pid, idx, fromId)) this._prizeHeld.set(pid, { index: idx, at: this.now() });
       return;
     }
 
     if (msg.t === 'emote') {
-      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
+      const pid = this._whose(fromId, msg);
       if (!this._allowPeerEvent(pid, 'emote')) return;
       const text = cleanStr(msg.text, 40, '');
       if (!text) return;
@@ -498,7 +498,7 @@ export class WorldMultiplayer {
 
     // V_43: a map pin set (or cleared) by a friend is shared with the whole room.
     if (msg.t === 'pin') {
-      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
+      const pid = this._whose(fromId, msg);
       if (pid === this.myId || !this._allowPeerEvent(pid, 'pin')) return;
       const pin = cleanPin(msg);
       if (pin === undefined) return;
@@ -508,14 +508,14 @@ export class WorldMultiplayer {
     }
 
     if (msg.t === 'confetti') {
-      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
+      const pid = this._whose(fromId, msg);
       if (pid === this.myId || !this._allowPeerEvent(pid, 'confetti')) return;
       const packet = {
         t: 'confetti',
         id: pid,
-        x: clampNum(msg.x, BOX.minX, BOX.maxX, 0),
-        y: clampNum(msg.y, -5, 120, 1),
-        z: clampNum(msg.z, BOX.minZ, BOX.maxZ, 0),
+        x: num(msg.x, BOX.minX, BOX.maxX, 0),
+        y: num(msg.y, -5, 120, 1),
+        z: num(msg.z, BOX.minZ, BOX.maxZ, 0),
         interiorId: typeof msg.interiorId === 'string' ? cleanStr(msg.interiorId, 40, null) : null,
       };
       this.hooks.onConfetti?.(packet);
@@ -524,7 +524,7 @@ export class WorldMultiplayer {
     }
 
     if (msg.t === 'toy') {
-      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
+      const pid = this._whose(fromId, msg);
       if (pid === this.myId || !this._allowPeerEvent(pid, 'toy')) return;
       const rawToy = typeof msg.toyId === 'string' ? msg.toyId : 'confetti'; // V_121: String() throws on some objects
       const toyId = ALLOWED_TOYS.has(rawToy) ? rawToy : 'confetti';
@@ -532,10 +532,10 @@ export class WorldMultiplayer {
         t: 'toy',
         id: pid,
         toyId,
-        x: clampNum(msg.x, BOX.minX, BOX.maxX, 0),
-        y: clampNum(msg.y, -5, 120, 0),
-        z: clampNum(msg.z, BOX.minZ, BOX.maxZ, 0),
-        yaw: clampNum(msg.yaw, -100, 100, 0),
+        x: num(msg.x, BOX.minX, BOX.maxX, 0),
+        y: num(msg.y, -5, 120, 0),
+        z: num(msg.z, BOX.minZ, BOX.maxZ, 0),
+        yaw: num(msg.yaw, -100, 100, 0),
         interiorId: typeof msg.interiorId === 'string' ? cleanStr(msg.interiorId, 40, null) : null,
       };
       this.hooks.onToy?.(packet);
@@ -547,13 +547,10 @@ export class WorldMultiplayer {
     // V_112: two dancers in one lion talk the same way.
     if (SHARED.has(msg.t)) {
       const { clean, pack, hook } = SHARED.get(msg.t);
-      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
+      const pid = this._whose(fromId, msg);
       const m = pid === this.myId ? null : clean(msg.m);
       if (!m) return;
-      const key = `${msg.t} ${pid}`;
-      const r = bucketAllow(this._sharedBuckets.get(key), this.now(), RATE_RULES[msg.t]);
-      this._sharedBuckets.set(key, r.bucket);
-      if (!r.ok) return;
+      if (!this._allow(pid, msg.t, RATE_RULES[msg.t])) return;
       this.hooks[hook]?.(pid, m);
       if (this.isHost) this._broadcast({ t: msg.t, id: pid, m: pack(m) }, fromId);
       return;
@@ -566,7 +563,7 @@ export class WorldMultiplayer {
     }
 
     if (msg.t === 'task') {
-      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
+      const pid = this._whose(fromId, msg);
       if (pid === this.myId || !this._allowPeerEvent(pid, 'task')) return;
       const packet = {
         t: 'task',
@@ -582,23 +579,19 @@ export class WorldMultiplayer {
     // V_26: combat effects (shots, hits, explosions, deaths). V_51: plus 'pvp', a hit on a friend,
     // which only the friend it names applies (after its own check, in combat.remoteFx).
     if (msg.t === 'fx') {
-      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
+      const pid = this._whose(fromId, msg);
       if (pid === this.myId) return;
       const fx = cleanFx(msg);
       if (!fx) return;
       if (fx.k === 'pvp') {
         if (!this.pvp) return;
-        const r = bucketAllow(this._pvpBuckets.get(pid), this.now(), PVP_RATE);
-        this._pvpBuckets.set(pid, r.bucket);
-        if (!r.ok) return;
+        if (!this._allow(pid, 'pvp', PVP_RATE)) return; // V_51: hits on friends have their own rate
         const packet = { ...fx, id: pid };
         if (fx.to === this.myId) this.hooks.onFx?.(packet, this.peers.get(pid)?.name || null);
-        else if (this.isHost) { const c = this.conns.get(fx.to); if (c?.open) { try { c.send(packet); } catch { /* ignore */ } } }
+        else if (this.isHost) tell(this.conns.get(fx.to), packet);
         return;
       }
-      const r = fxAllow(this._fxBuckets.get(pid), this.now());
-      this._fxBuckets.set(pid, r.bucket);
-      if (!r.ok) return;
+      if (!this._allow(pid, 'fx', FX_RATE)) return;
       const packet = { ...fx, id: pid };
       this.hooks.onFx?.(packet, this.peers.get(pid)?.name || null);
       if (this.isHost) this._broadcast(packet, fromId);
@@ -632,9 +625,7 @@ export class WorldMultiplayer {
       const pid = String(fromId);
       const d = cleanNpcDmg(msg);
       if (!d) return;
-      const r = bucketAllow(this._npcDmgBuckets.get(pid), this.now(), NPCDMG_RATE);
-      this._npcDmgBuckets.set(pid, r.bucket);
-      if (!r.ok) return;
+      if (!this._allow(pid, 'npcdmg', NPCDMG_RATE)) return;
       this.hooks.onNpcDmg?.(d, pid);
       return;
     }
@@ -649,13 +640,11 @@ export class WorldMultiplayer {
 
     // V_58: someone knocked a prop over: replay it here (the host passes it on).
     if (msg.t === 'prop') {
-      const pid = this.isHost ? String(fromId) : cleanStr(msg.id, 64, String(fromId));
+      const pid = this._whose(fromId, msg);
       if (pid === this.myId) return;
       const d = cleanPropKnock(msg);
       if (!d) return;
-      const r = fxAllow(this._fxBuckets.get(`prop:${pid}`), this.now());
-      this._fxBuckets.set(`prop:${pid}`, r.bucket);
-      if (!r.ok) return;
+      if (!this._allow(pid, 'prop', FX_RATE)) return;
       this.hooks.onPropKnock?.(d);
       if (this.isHost) this._broadcast({ t: 'prop', id: pid, i: d.i, cx: d.carX, cz: d.carZ, cyaw: d.carYaw, spd: d.speed }, fromId);
       return;
@@ -675,12 +664,9 @@ export class WorldMultiplayer {
       const d = cleanCarDmg(msg);
       if (!d || pid === this.myId) return;
       if (this.isHost) {
-        const r = bucketAllow(this._carDmgBuckets.get(pid), this.now(), CARDMG_RATE);
-        this._carDmgBuckets.set(pid, r.bucket);
-        if (!r.ok) return;
+        if (!this._allow(pid, 'cardmg', CARDMG_RATE)) return;
         if (d.to && d.to !== this.myId) {
-          const c = this.conns.get(d.to);
-          if (c?.open) { try { c.send({ t: 'cardmg', car: d.car, n: d.n, by: pid }); } catch { /* ignore */ } }
+          tell(this.conns.get(d.to), { t: 'cardmg', car: d.car, n: d.n, by: pid });
           return;
         }
       }
@@ -730,9 +716,7 @@ export class WorldMultiplayer {
   _broadcast(payload, exceptId = null, live = false) {
     for (const [id, conn] of this.conns.entries()) {
       if (id === exceptId) continue;
-      if (live ? this._keepsUp(conn) : conn.open) {
-        try { conn.send(payload); } catch { /* ignore transient send error */ }
-      }
+      if (!live || this._keepsUp(conn)) tell(conn, payload);
     }
   }
 
@@ -776,7 +760,7 @@ export class WorldMultiplayer {
           if (dead) msg.d = dead;
           const b = this.hooks.getBall?.(); // V_58
           if (b) msg.b = b;
-          try { conn.send(msg); } catch { /* ignore */ }
+          tell(conn, msg);
         }
       }
     }
@@ -792,7 +776,7 @@ export class WorldMultiplayer {
           const peer = this.peers.get(id);
           if (!peer) continue;
           const r = this._news('cars', id, this.hooks.getCarRows(peer, full), this._carTick);
-          try { conn.send({ t: 'cars', r, lt, f: full ? 1 : 0 }); } catch { /* ignore */ }
+          tell(conn, { t: 'cars', r, lt, f: full ? 1 : 0 });
         }
       }
     }
@@ -874,8 +858,7 @@ export class WorldMultiplayer {
     if (!this.connected) return;
     const to = ownerId && ownerId !== 'host' ? ownerId : null;
     if (this.isHost) {
-      const c = to ? this.conns.get(to) : null;
-      if (c?.open) { try { c.send({ t: 'cardmg', car: carId, n, by: this.myId }); } catch { /* ignore */ } }
+      if (to) tell(this.conns.get(to), { t: 'cardmg', car: carId, n, by: this.myId });
       return;
     }
     this._broadcast({ t: 'cardmg', car: carId, n, to: to === this.hostId ? null : to });
@@ -901,14 +884,12 @@ export class WorldMultiplayer {
 
   /** V_57 (host): an NPC attacked this guest. */
   sendNpcAtk(pid, d) {
-    const c = this.conns.get(pid);
-    if (c?.open) { try { c.send({ t: 'npcatk', i: d.i, n: d.n, kind: d.kind, hit: Boolean(d.hit) }); } catch { /* ignore */ } }
+    tell(this.conns.get(pid), { t: 'npcatk', i: d.i, n: d.n, kind: d.kind, hit: Boolean(d.hit) });
   }
 
   /** V_56 (host): someone else already drives that car; tell this guest to get out. */
   denySeat(pid, carId) {
-    const c = this.conns.get(pid);
-    if (c?.open) { try { c.send({ t: 'seatdeny', car: carId }); } catch { /* ignore */ } }
+    tell(this.conns.get(pid), { t: 'seatdeny', car: carId });
   }
 
   sendFx(fx) {
@@ -930,12 +911,7 @@ export class WorldMultiplayer {
     for (const pid of this.peers.keys()) this.hooks.onPeerLeft?.(pid);
     this.peers.clear();
     this._peerRate.clear();
-    this._fxBuckets.clear();
-    this._pvpBuckets.clear();
-    this._stateBuckets.clear();
-    this._carDmgBuckets.clear();
-    this._sharedBuckets.clear();
-    this._npcDmgBuckets.clear();
+    this._buckets.clear();
     this._told.clear();
     this._said = {};
     this.hostId = null;

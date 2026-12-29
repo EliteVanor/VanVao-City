@@ -1,9 +1,9 @@
 // V_107: the camera studio's buttons (photo mode in the 3D city), the picture card, the clip card and the REC chip.
 // What they do lives in world.photo (js/world3d-photo.js), so this page file loads nothing of the world.
-import * as audio from './audio.js?v=132';
+import { el } from './dom.js?v=134';
+import * as audio from './audio.js?v=134';
 
 const SAFE = /^data:image\/(?:png|jpeg|webp);base64,/i;
-const el = (tag, cls, text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
 
 export function createPhotoUi({ $, getWorld, toast, onPost, onAlbum, beforeOpen, openFeed }) {
   let open = false;

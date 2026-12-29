@@ -1,6 +1,8 @@
 // V_90: the garage window: buy a car, paint it, tune it, call it. It only shows `world.garage.view()`; the rules are in world3d-garage-logic.js.
 // It imports no rules: the page would load the city's code before the player opens it.
 
+import { button, el } from './dom.js?v=134';
+
 const BARS = [['maxSpeed', 'Tốc độ'], ['accel', 'Độ bốc'], ['turnSpeed', 'Bẻ lái']];
 const icon = (kind) => (kind === 'bike' ? '🏍️' : '🚗');
 
@@ -8,14 +10,6 @@ export function createGarageUi({ $, getWorld, onCalled }) {
   const dlg = $('w3d-garage');
   let sel = null;
   let atShop = false;
-  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-  const button = (key, cls, text, act) => {
-    const b = el('button', cls, text);
-    b.type = 'button';
-    b.dataset.key = key;
-    b.addEventListener('click', act);
-    return b;
-  };
   const doIt = (act, value) => { getWorld()?.garage.do(act, sel, value); render(); };
 
   function detail(v, car) {

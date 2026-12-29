@@ -1,6 +1,8 @@
 // V_91: the street kitchen. Three places, their dishes, a three-minute shift, the round of bowls to deliver.
 // Pure rules: no DOM, no Three.js.
 
+import { int, num } from './world3d-clean-logic.js?v=134';
+
 /** What a cook can tap. `svg` names a picture in kitchen-icons.js, where no emoji fits. */
 export const PARTS = new Map(Object.entries({
   noodle: { svg: 'noodle', name: 'Bánh phở' }, beef: { emoji: '🥩', name: 'Thịt tái' }, chicken: { emoji: '🍗', name: 'Thịt gà' },
@@ -231,8 +233,6 @@ export function packShift(run) {
     o: run.orders.map((o) => [o.id, o.guest, o.dish, o.wish?.no || '', o.wish?.plus || '', o.at, Math.round(o.patience * 10) / 10, Math.round(o.left * 10) / 10, o.wrong, o.by || '']),
   };
 }
-const num = (v, a, b) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : null);
-const int = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : null);
 
 /** A message from another cook, checked by type and size. null: throw it away. */
 export function cleanKitchenMsg(m) {
@@ -241,7 +241,7 @@ export function cleanKitchenMsg(m) {
   if (m.k === 'j' || m.k === 'q') return { k: m.k, to };
   if (m.k === 't') {
     const o = int(m.o, 1, 9999);
-    const mark = num(m.m ?? 0, 0, 1);
+    const mark = num(m.m ?? 0, 0, 1, null);
     return o && mark != null && (m.p === POUR || PARTS.has(m.p)) ? { k: 't', to, o, p: m.p, m: mark } : null;
   }
   if (m.k === 'e') {
@@ -250,7 +250,7 @@ export function cleanKitchenMsg(m) {
   }
   if (m.k !== 's' || !placeById(m.p) || !Array.isArray(m.o) || m.o.length > SHIFT.slots) return null;
   const run = startShift(m.p, { tools: Array.isArray(m.tl) ? m.tl.slice(0, 3) : [], fish: m.f === 1 });
-  run.t = num(m.s, 0, SHIFT.lengthS);
+  run.t = num(m.s, 0, SHIFT.lengthS, null);
   run.points = int(m.pt, 0, MAX_POINTS);
   run.served = int(m.sv, 0, 999);
   run.streak = int(m.st, 0, 999);
@@ -262,7 +262,7 @@ export function cleanKitchenMsg(m) {
     if (!d || !int(id, 1, 9999) || !GUESTS.includes(guest) || (no && !d.no.includes(no)) || (plus && !d.plus.includes(plus))) return null;
     const wish = no ? { no } : plus ? { plus } : null;
     const steps = stepsOf(d, wish);
-    const o = { id, guest, dish: d.id, wish, steps, at: int(at, 0, steps.length - 1), patience: num(patience, 1, 60), left: num(left, 0, 60), wrong: int(wrong, 0, 99), by: typeof by === 'string' && by ? by.slice(0, 64) : null };
+    const o = { id, guest, dish: d.id, wish, steps, at: int(at, 0, steps.length - 1), patience: num(patience, 1, 60, null), left: num(left, 0, 60, null), wrong: int(wrong, 0, 99), by: typeof by === 'string' && by ? by.slice(0, 64) : null };
     if ([o.at, o.patience, o.left, o.wrong].includes(null)) return null;
     run.orders.push(o);
   }

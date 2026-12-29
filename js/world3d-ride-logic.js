@@ -1,6 +1,7 @@
 // V_70: taxi passengers with a mood, and "call my car". Pure rules: no DOM, no Three.js.
-import { clampDt, WORLD } from './world3d-logic.js?v=132';
-import { roadSegments } from './world3d-city-logic.js?v=132';
+import { clampDt, WORLD } from './world3d-logic.js?v=134';
+import { roadSegments } from './world3d-city-logic.js?v=134';
+import { tally } from './world3d-clean-logic.js?v=134';
 
 /**
  * What each passenger likes. Rates are points per second on a 0-100 score; `hit` and the event values
@@ -110,11 +111,10 @@ export function fareChipText(fare) {
   return `${fare.react || m.emoji} ${'★'.repeat(n)}${'☆'.repeat(5 - n)}`;
 }
 
-const count = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1e6, Math.floor(v))) : 0);
 /** Saved taxi record: rides finished and five-star rides. */
 export function cleanFareLog(saved) {
-  const rides = count(saved?.rides);
-  return { rides, five: Math.min(rides, count(saved?.five)) };
+  const rides = tally(saved?.rides);
+  return { rides, five: Math.min(rides, tally(saved?.five)) };
 }
 export function logFare(log, stars) {
   const l = cleanFareLog(log);

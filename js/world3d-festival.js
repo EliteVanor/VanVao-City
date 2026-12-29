@@ -1,21 +1,21 @@
 // V_96: the festival in the world: the square, Santa, presents on roofs, the present run, hats and foam snow.
 // Rules: world3d-festival-logic.js. How it looks: world3d-festival-build.js. Off or far away it draws nothing.
 import * as THREE from '../vendor/three.module.min.js';
-import * as audio from './audio.js?v=132';
-import { loadJSON, saveJSON } from './storage.js?v=132';
+import * as audio from './audio.js?v=134';
+import { loadJSON, saveJSON } from './storage.js?v=134';
 import {
   GIFTS, GIFT_RULES, MIDNIGHT, NOEL, NOEL_SOLIDS, RUN, cleanNoel, dropPoint, festivalOn, giftAt, nextGift, packNoel, placeGifts,
   planRun, seasonOf, startRun, stepRun, strikesTwelve, throwGift,
-} from './world3d-festival-logic.js?v=132';
-import { CHOIR, NOEL_CROWD, choirPose, choirView } from './world3d-choir-logic.js?v=132';
-import { FESTIVAL_BUILDERS, choirPieces, giftPieces, hatPieces } from './world3d-festival-build.js?v=132';
-import { BUILDINGS, ROOF_PLATFORMS } from './world3d-logic.js?v=132';
-import { NPC_JOBS } from './world3d-city-logic.js?v=132';
-import { getSignMat } from './world3d-art.js?v=132';
-import { PanelView, Stage, lightPool } from './world3d-stage.js?v=132';
-import { Strollers } from './world3d-strollers.js?v=132';
-import { freezeStatic } from './world3d-batch.js?v=132';
-import { mergePieces } from './world3d-kit.js?v=132';
+} from './world3d-festival-logic.js?v=134';
+import { CHOIR, NOEL_CROWD, choirPose, choirView } from './world3d-choir-logic.js?v=134';
+import { FESTIVAL_BUILDERS, choirPieces, giftPieces, hatPieces } from './world3d-festival-build.js?v=134';
+import { BUILDINGS, ROOF_PLATFORMS } from './world3d-logic.js?v=134';
+import { NPC_JOBS } from './world3d-city-logic.js?v=134';
+import { getSignMat } from './world3d-art.js?v=134';
+import { PanelView, Stage, lightPool } from './world3d-stage.js?v=134';
+import { Strollers } from './world3d-strollers.js?v=134';
+import { freezeStatic } from './world3d-batch.js?v=134';
+import { mergePieces } from './world3d-kit.js?v=134';
 
 const KEY = 'w3d-noel';
 const GIFT_SEE_M = 170;
@@ -303,7 +303,7 @@ export class Festival extends Stage {
   /** Santa lets you go over the nearest present. The camera already looks at it. */
   drop() {
     const { w } = this;
-    const no = (msg) => { w.cb.onToast?.(msg); audio.play('bonk'); return false; };
+    const no = (msg) => w.refuse(msg);
     if (!this.on || w._deadLock()) return false;
     const g = nextGift(this.gifts, this.save.found, w.getWorldAnchorPos());
     if (!g) return no('🎁 Bạn đã lấy hết quà trên mái rồi!');
@@ -343,7 +343,7 @@ export class Festival extends Stage {
 
   startRun() {
     const { w } = this;
-    const no = (msg) => { w.cb.onToast?.(msg); audio.play('bonk'); return false; };
+    const no = (msg) => w.refuse(msg);
     if (!this.on || w._deadLock()) return false;
     if (w.activeDoorBuilding || w.activeRide || w.ridingCar) return no('🛵 Ra ngoài đường rồi hẵng đi giao quà nhé!');
     if (w.fare || w.taxiShift || w.bus.shift || w.kitchen.drops || w.rescue.shift || w.party.on) return no('🚕 Xong việc trên xe đã rồi hẵng giao quà!');

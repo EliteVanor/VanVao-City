@@ -1,9 +1,10 @@
 // V_98: party games for 1 to 6 friends: a race, football, tag and prop hunt. Pure: no DOM, no Three.js, no network.
 // The host runs `stepParty` for the whole room from the spots it already receives (18 a second). A guest only says
 // yes, no, "another prop" or "I quit", so nobody can claim a gate, a goal or a catch, and nobody can hold a game up.
-import { TRIAL_COURSES } from './world3d-trial-logic.js?v=132';
-import { SOCCER_PITCH } from './world3d-events.js?v=132';
-import { bucketAllow } from './world3d-mp-logic.js?v=132';
+import { TRIAL_COURSES } from './world3d-trial-logic.js?v=134';
+import { SOCCER_PITCH } from './world3d-events.js?v=134';
+import { bucketAllow } from './world3d-mp-logic.js?v=134';
+import { int, r1 } from './world3d-clean-logic.js?v=134';
 
 /** `min` people it needs, `fill` up to this many with computer players, `foot`: played on foot. */
 export const GAMES = new Map([
@@ -390,7 +391,6 @@ export function stepKicker(k, ball, team, chase, dt) {
 }
 
 // ---------- on the wire ----------
-const r1 = (v) => Math.round(v * 10) / 10;
 const flags = (p) => (p.human ? 1 : 0) | (p.gone ? 2 : 0) | (p.it ? 4 : 0) | (p.hid ? 8 : 0) | (p.yes ? 16 : 0) | (p.yes === false ? 32 : 0);
 /** What the host sends. `bots`: footballers [{ x, z, yaw }] in the order of the computer players. */
 export function packParty(st, bots = null) {
@@ -398,7 +398,6 @@ export function packParty(st, bots = null) {
   if (bots) m.b = bots.map((b) => [r1(b.x), r1(b.z), r1(b.yaw)]);
   return m;
 }
-const int = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null);
 const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
 const str = (v, n) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
 

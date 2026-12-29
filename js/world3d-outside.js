@@ -6,29 +6,21 @@
 // and living sky/ocean wonders (sailboats, dolphins, whale, clouds, seagulls, blimp, balloons, rainbow, sky-jet, monorail).
 
 import * as THREE from '../vendor/three.module.min.js';
-import { PAINT_ORDER } from './world3d-paint-logic.js?v=132';
-import { behindAll } from './world3d-shade.js?v=132';
+import { PAINT_ORDER } from './world3d-paint-logic.js?v=134';
+import { behindAll } from './world3d-shade.js?v=134';
 import {
   canvasTexture,
   INK_HEX,
+  INK_STR,
+  PAPER_STR,
+  seededRand,
   crayonTexture,
   crayonMat,
   addInkOutline,
   badgeSprite,
   signTexture,
   buildSeagull3D,
-} from './world3d-art.js?v=132';
-
-const INK_STR = '#26221f';
-const PAPER_STR = '#fbf7ec';
-
-function seededRand(seed) {
-  let s = (seed >>> 0) || 1;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
+} from './world3d-art.js?v=134';
 
 function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;

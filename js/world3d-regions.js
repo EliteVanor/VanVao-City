@@ -5,34 +5,12 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 import {
-  crayonMat, crayonTexture, addInkOutline, signTexture,
-} from './world3d-art.js?v=132';
+  crayonMat, crayonTexture, addBox, addCyl, signTexture,
+} from './world3d-art.js?v=134';
 import {
   REGION_THEMES, REGION_BORDER_GATES, REGION_BEACONS, getRegionTheme,
-} from './world3d-regions-logic.js?v=132';
-import { batchStaticMeshes } from './world3d-batch.js?v=132';
-
-function addBox(parent, w, h, d, mat, x, y, z, { rx = 0, ry = 0, rz = 0, outline = true, shadow = true } = {}) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-  m.position.set(x, y, z);
-  if (rx || ry || rz) m.rotation.set(rx, ry, rz);
-  m.castShadow = shadow;
-  m.receiveShadow = true;
-  if (outline) addInkOutline(m, 28);
-  parent.add(m);
-  return m;
-}
-
-function addCyl(parent, rt, rb, h, segs, mat, x, y, z, { rx = 0, ry = 0, rz = 0, outline = true, shadow = true } = {}) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, segs), mat);
-  m.position.set(x, y, z);
-  if (rx || ry || rz) m.rotation.set(rx, ry, rz);
-  m.castShadow = shadow;
-  m.receiveShadow = true;
-  if (outline) addInkOutline(m, 32);
-  parent.add(m);
-  return m;
-}
+} from './world3d-regions-logic.js?v=134';
+import { batchStaticMeshes } from './world3d-batch.js?v=134';
 
 function makeGlowMat(color, nightGlowList, minOp = 0.35, maxOp = 0.98) {
   const mat = new THREE.MeshBasicMaterial({

@@ -1,7 +1,7 @@
 // V_84: karaoke. The notes come from the songs the radio plays (songs.js). Pure rules: no DOM, no audio.
-import { BGM_STEP_SEC, RADIO_STATIONS } from './songs.js?v=132';
-import { CAROLS } from './world3d-choir-logic.js?v=132';
-import { DANCES } from './world3d-tet-logic.js?v=132';
+import { BGM_STEP_SEC, RADIO_STATIONS } from './songs.js?v=134';
+import { CAROLS } from './world3d-choir-logic.js?v=134';
+import { DANCES } from './world3d-tet-logic.js?v=134';
 
 /** Three songs, one line of words per bar. The words are our own. */
 export const SONGS = [

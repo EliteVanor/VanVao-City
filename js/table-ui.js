@@ -1,7 +1,8 @@
 // V_118: the window of the sidewalk tables: the list of games, the two boards, the rules in pictures. It only shows
 // `world.tables.view()` and passes taps on; the rules are in world3d-*-logic.js. It imports none of them: the page would
 // load the city's code before the player opens it.
-import * as audio from './audio.js?v=132';
+import { button, el } from './dom.js?v=134';
+import * as audio from './audio.js?v=134';
 
 const SIDE = 15;
 const quick = matchMedia('(prefers-reduced-motion: reduce)');
@@ -22,14 +23,6 @@ export function createTableUi({ $, getWorld, toast, onGone }) {
   let shown = null; // the last game drawn, so that a move is only played out once
   let run = null; // the stones on their way: { steps, k, b, q, s, hand, timer }
   let grid = null; // the caro canvas
-  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-  const button = (key, cls, text, act) => {
-    const b = el('button', cls, text);
-    b.type = 'button';
-    b.dataset.key = key;
-    b.addEventListener('click', act);
-    return b;
-  };
   const tables = () => getWorld()?.tables;
   const note = el('p', 'table-say'); // one for good: a screen reader follows it
   note.setAttribute('role', 'status');

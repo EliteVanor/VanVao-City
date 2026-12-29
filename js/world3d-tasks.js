@@ -1,7 +1,8 @@
 // Hệ thống Nhiệm Vụ Bút Sáp thuần túy cho Thành Phố Mèowami 3D.
 // Không phụ thuộc DOM hay Three.js; dùng chung dữ liệu địa danh từ world3d-logic.js.
 
-import { BUILDINGS, DISTRICTS, BUILDING_INTERACTIONS } from './world3d-logic.js?v=132';
+import { BUILDING_BY_ID, DISTRICTS, BUILDING_INTERACTIONS } from './world3d-logic.js?v=134';
+import { tally } from './world3d-clean-logic.js?v=134';
 
 export const TASK_TYPES = ['delivery', 'taxi', 'checkpoint', 'treasure', 'secret_drop'];
 
@@ -20,7 +21,6 @@ export const TASK_MILESTONE_ACCESSORIES = [
 ];
 
 const DISTRICT_NAME_BY_ID = new Map(DISTRICTS.map((d) => [d.id, d.name]));
-const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
 // Các điểm giao nhận trước cửa tòa nhà (an toàn, trên đất liền, không nằm trong hộp tòa nhà)
 const BUILDING_TASK_SPOTS = BUILDING_INTERACTIONS.map((inter) => {
@@ -97,6 +97,9 @@ function pickRandom(list, rand) {
   return list[Math.max(0, Math.min(list.length - 1, idx))];
 }
 
+/** A copy for one job: the lists of places stay as they are. */
+const stopAt = ({ x, z, landmark, buildingId }) => ({ x, y: 0, z, landmark, buildingId });
+
 function pickSpotAtDistance(pool, origin, minDist, maxDist, rand, exclude = []) {
   const excludedIds = new Set(exclude.map((e) => e.buildingId || e.landmark));
   const clean = pool.filter((s) => !excludedIds.has(s.buildingId || s.landmark));
@@ -112,18 +115,14 @@ function pickSpotAtDistance(pool, origin, minDist, maxDist, rand, exclude = []) 
   return sorted[0] || pool[0];
 }
 
-function savedCount(v) {
-  return typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1e6, Math.floor(v))) : 0;
-}
-
 export function createTaskState(saved = null) {
   return {
     unlocked: Boolean(saved?.unlocked),
     activeTask: null,
     // V_62: saved counts are whole numbers (a string made `+ 1` concatenate).
-    completedCount: savedCount(saved?.completedCount),
-    streak: savedCount(saved?.streak),
-    bestStreak: savedCount(saved?.bestStreak),
+    completedCount: tally(saved?.completedCount),
+    streak: tally(saved?.streak),
+    bestStreak: tally(saved?.bestStreak),
     unlockedAccessories: Array.isArray(saved?.unlockedAccessories)
       ? saved.unlockedAccessories.filter((id) => TASK_MILESTONE_ACCESSORIES.some((m) => m.accessory === id))
       : [],
@@ -215,20 +214,8 @@ export function generateRandomTask(playerPos = { x: 0, z: 14 }, options = {}) {
     const taxiPool = BUILDING_TASK_SPOTS.filter((s) => s.district !== 'dam-lay');
     const pickupSpot = pickSpotAtDistance(taxiPool, start, 70, 260, rand);
     const dropoffSpot = pickSpotAtDistance(taxiPool, pickupSpot, 85, 340, rand, [pickupSpot]);
-    const pickup = {
-      x: pickupSpot.x,
-      y: 0,
-      z: pickupSpot.z,
-      landmark: pickupSpot.landmark,
-      buildingId: pickupSpot.buildingId,
-    };
-    const dropoff = {
-      x: dropoffSpot.x,
-      y: 0,
-      z: dropoffSpot.z,
-      landmark: dropoffSpot.landmark,
-      buildingId: dropoffSpot.buildingId,
-    };
+    const pickup = stopAt(pickupSpot);
+    const dropoff = stopAt(dropoffSpot);
     const totalD = distXZ(start, pickup) + distXZ(pickup, dropoff);
     const timeLimitSec = Math.max(100, Math.min(165, Math.round(75 + totalD / 5.5)));
     return {
@@ -251,20 +238,8 @@ export function generateRandomTask(playerPos = { x: 0, z: 14 }, options = {}) {
   if (type === 'secret_drop') {
     const pickupSpot = pickSpotAtDistance(BUILDING_TASK_SPOTS, start, 70, 270, rand);
     const dropoffSpot = pickSpotAtDistance(BUILDING_TASK_SPOTS, pickupSpot, 95, 360, rand, [pickupSpot]);
-    const pickup = {
-      x: pickupSpot.x,
-      y: 0,
-      z: pickupSpot.z,
-      landmark: pickupSpot.landmark,
-      buildingId: pickupSpot.buildingId,
-    };
-    const dropoff = {
-      x: dropoffSpot.x,
-      y: 0,
-      z: dropoffSpot.z,
-      landmark: dropoffSpot.landmark,
-      buildingId: dropoffSpot.buildingId,
-    };
+    const pickup = stopAt(pickupSpot);
+    const dropoff = stopAt(dropoffSpot);
     const totalD = distXZ(start, pickup) + distXZ(pickup, dropoff);
     const timeLimitSec = Math.max(105, Math.min(170, Math.round(80 + totalD / 5.2)));
     return {
@@ -287,20 +262,8 @@ export function generateRandomTask(playerPos = { x: 0, z: 14 }, options = {}) {
   // Mặc định: 'delivery'
   const pickupSpot = pickSpotAtDistance(BUILDING_TASK_SPOTS, start, 70, 260, rand);
   const dropoffSpot = pickSpotAtDistance(BUILDING_TASK_SPOTS, pickupSpot, 80, 340, rand, [pickupSpot]);
-  const pickup = {
-    x: pickupSpot.x,
-    y: 0,
-    z: pickupSpot.z,
-    landmark: pickupSpot.landmark,
-    buildingId: pickupSpot.buildingId,
-  };
-  const dropoff = {
-    x: dropoffSpot.x,
-    y: 0,
-    z: dropoffSpot.z,
-    landmark: dropoffSpot.landmark,
-    buildingId: dropoffSpot.buildingId,
-  };
+  const pickup = stopAt(pickupSpot);
+  const dropoff = stopAt(dropoffSpot);
   const totalD = distXZ(start, pickup) + distXZ(pickup, dropoff);
   const timeLimitSec = Math.max(90, Math.min(155, Math.round(70 + totalD / 5.5)));
   return {

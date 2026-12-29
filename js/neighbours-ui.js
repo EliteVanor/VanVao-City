@@ -1,8 +1,8 @@
 // V_102: the neighbours in the phone's book tab: who they are, how close you are, where they stand now.
 // State and rules live in world.neighbours (js/world3d-neighbours.js).
-import * as audio from './audio.js?v=132';
+import { el } from './dom.js?v=134';
+import * as audio from './audio.js?v=134';
 
-const el = (tag, cls, text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
 
 export function createNeighboursUi({ $, getWorld, closePhone }) {
   function row(p) {

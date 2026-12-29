@@ -3,6 +3,8 @@
 // lính canh/nhà nho/người giữ phố cổ, và kiến trúc nhà cửa đồng bộ xung quanh).
 // Thuần dữ liệu và toán học: không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
+import { pushCircleOutBox } from './world3d-box-logic.js?v=134';
+
 /** Các vùng nước, cầu, đảo mới của phần mở rộng Việt Nam (gộp vào WORLD). */
 export const VIETNAM_WORLD_BOXES = {
   hoanKiemLake: { minX: -286, maxX: -148, minZ: 360, maxZ: 428 },
@@ -303,32 +305,6 @@ export const VIETNAM_PRECINCT_NPCS = [
   { id: 'hl-pier-w', district: 'ha-long', x: 295.0, z: 444.5, yaw: 0, role: 'guard', job: 'security_guard', name: 'Lâm', line: 'Thuyền Vịnh Hạ Long đậu ngay cầu tàu — nhớ mặc áo phao!' },
   { id: 'hl-pier-e', district: 'ha-long', x: 309.0, z: 444.5, yaw: 0, role: 'guard', job: 'security_guard', name: 'Sơn', line: 'Ra vịnh ngắm hai hòn Trống Mái và thuyền buồm cánh dơi đỏ!' },
 ];
-
-/** V_92: one shared answer for a miss (see world3d-logic.js). */
-const MISS = Object.freeze({ hit: false });
-
-function pushCircleOutBox(rx, rz, radius, minX, maxX, minZ, maxZ) {
-  const cx = Math.max(minX, Math.min(rx, maxX));
-  const cz = Math.max(minZ, Math.min(rz, maxZ));
-  const dx = rx - cx;
-  const dz = rz - cz;
-  const distSq = dx * dx + dz * dz;
-  if (distSq >= radius * radius) return MISS;
-  if (distSq > 1e-6) {
-    const dist = Math.sqrt(distSq);
-    const push = radius - dist;
-    return { x: rx + (dx / dist) * push, z: rz + (dz / dist) * push, hit: true };
-  }
-  const penL = Math.abs(rx - minX);
-  const penR = Math.abs(maxX - rx);
-  const penT = Math.abs(rz - minZ);
-  const penB = Math.abs(maxZ - rz);
-  const m = Math.min(penL, penR, penT, penB);
-  if (m === penL) return { x: minX - radius, z: rz, hit: true };
-  if (m === penR) return { x: maxX + radius, z: rz, hit: true };
-  if (m === penT) return { x: rx, z: minZ - radius, hit: true };
-  return { x: rx, z: maxZ + radius, hit: true };
-}
 
 /** V_92: the box round all of them. Most of the city lies outside it. */
 const VIETNAM_BOUNDS = [...VIETNAM_COLLIDERS, ...VIETNAM_WALL_COLLIDERS].reduce((b, c) => ({
