@@ -2,10 +2,10 @@
 // Weapons follow Pixel Gun 3D's mechanics (categories, fire modes, magazines, attributes) with our own
 // names, models and sounds.
 
-import { ARSENAL, vendorFor, RARITIES } from './world3d-arsenal-logic.js?v=127';
-import { lineOfSight, chestOf, BODY_H, AIM_RULES } from './world3d-aim-logic.js?v=127';
+import { ARSENAL, vendorFor, RARITIES } from './world3d-arsenal-logic.js?v=128';
+import { lineOfSight, chestOf, BODY_H, AIM_RULES } from './world3d-aim-logic.js?v=128';
 
-export { RARITIES, RARITY_NAMES, RARITY_COLORS, ATTRIBUTES, ATTRIBUTE_NAMES, vendorFor } from './world3d-arsenal-logic.js?v=127';
+export { RARITIES, RARITY_NAMES, RARITY_COLORS, ATTRIBUTES, ATTRIBUTE_NAMES, vendorFor } from './world3d-arsenal-logic.js?v=128';
 
 export const CATEGORIES = ['primary', 'backup', 'melee', 'special', 'sniper', 'heavy'];
 export const CATEGORY_NAMES = {
@@ -279,6 +279,7 @@ export function buyAmmo(lo, id) {
   const w = WEAPON_BY_ID[id];
   if (!w || w.mag <= 0 || !lo.owned.includes(id)) return lo;
   const a = lo.ammo[id] || { mag: 0, reserve: 0 };
+  if (a.reserve >= w.reserve * 3) return lo; // V_128: full, nothing to sell
   return { ...lo, ammo: { ...lo.ammo, [id]: { mag: a.mag, reserve: Math.min(w.reserve * 3, a.reserve + w.reserve) } } };
 }
 
@@ -480,7 +481,7 @@ export function vendorItems(lo, vendor = 'park') {
 export function equipWeapon(lo, id) {
   const w = WEAPON_BY_ID[id];
   if (!w || !lo.owned.includes(id)) return lo;
-  return { ...lo, slots: { ...lo.slots, [w.cat]: id }, active: w.cat };
+  return { ...lo, slots: { ...lo.slots, [w.cat]: id }, active: w.cat, bare: false }; // V_128: also when the hands were empty
 }
 
 export const ARMOR_ITEM = { id: 'armor-vest', name: '🦺 Áo giáp chống đạn', price: 250, effect: 'armor' };

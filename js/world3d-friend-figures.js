@@ -1,14 +1,14 @@
 // V_121 (out of world3d.js): the figures of the friends in your room: who sits where, what they wear, how they move
 // between two messages. The messages: world3d-mp.js. The list itself stays on the world (`remotePlayers`).
-import { SKINS } from './bodies.js?v=127';
-import { badgeSprite, buildPlayer3D, setPlayerAccessory3D } from './world3d-art.js?v=127';
-import { disposeTransientGroup } from './world3d-batch.js?v=127';
-import { applyLimbPose, applyRoomPose } from './world3d-body-pose.js?v=127';
-import { seatTaken } from './world3d-carsync-logic.js?v=127';
+import { SKINS } from './bodies.js?v=128';
+import { badgeSprite, buildPlayer3D, setPlayerAccessory3D } from './world3d-art.js?v=128';
+import { disposeTransientGroup } from './world3d-batch.js?v=128';
+import { applyLimbPose, applyRoomPose } from './world3d-body-pose.js?v=128';
+import { seatTaken } from './world3d-carsync-logic.js?v=128';
 import {
   PARACHUTE_SHAPE, assignVehicleSeat, chutePose, getSeatWorldPos, lerpAngle, releaseVehicleSeat, remotePose, swimPose,
-} from './world3d-logic.js?v=127';
-import { REMOTE_SMOOTH, stepRemote, trackRemote } from './world3d-mp-logic.js?v=127';
+} from './world3d-logic.js?v=128';
+import { REMOTE_SMOOTH, stepRemote, trackRemote } from './world3d-mp-logic.js?v=128';
 
 export class FriendFigures {
   constructor(world) {

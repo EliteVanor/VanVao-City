@@ -1,12 +1,12 @@
 // V_73: the photo album at work: what is in the viewfinder, what a shot adds, and the small prints.
 // Rules and the list of pictures: world3d-album-logic.js.
 import * as THREE from '../vendor/three.module.min.js';
-import { ALBUM_RULES, albumMatches, albumPrintKey, cleanAlbum, inPicture } from './world3d-album-logic.js?v=127';
-import { cropOf } from './world3d-photo-logic.js?v=127';
-import { segmentBlockedAt } from './world3d-aim-logic.js?v=127';
-import { earnCash, getGroundHeight, getTimeOfDayPalette, PLATFORMS } from './world3d-logic.js?v=127';
-import { PhotoTheme } from './world3d-theme.js?v=127';
-import { loadJSON, saveJSON, putBlobAt } from './storage.js?v=127';
+import { ALBUM_RULES, albumMatches, albumPrintKey, cleanAlbum, inPicture } from './world3d-album-logic.js?v=128';
+import { cropOf } from './world3d-photo-logic.js?v=128';
+import { segmentBlockedAt } from './world3d-aim-logic.js?v=128';
+import { earnCash, getGroundHeight, getTimeOfDayPalette, PLATFORMS } from './world3d-logic.js?v=128';
+import { PhotoTheme } from './world3d-theme.js?v=128';
+import { loadJSON, saveJSON, putBlobAt } from './storage.js?v=128';
 
 const KEY = 'w3d-album';
 const P = new THREE.Vector3();

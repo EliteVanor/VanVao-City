@@ -187,7 +187,7 @@ Chạy trên bất kỳ static file server nào, không bundler, không compile.
 npm start              # server tại http://localhost:8080
 npm test               # unit tests (node --test tests/*.test.mjs)
 node tests/e2e.cjs     # kiểm thử đầu cuối với server đang chạy (Playwright + Chromium)
-E2E_PART=phone node tests/e2e.cjs   # chỉ một phần: city, combat hoặc phone
+E2E_PART=phone node tests/e2e.cjs   # chỉ một phần: city, jobs, combat hoặc phone
 npm i --no-save peer@1 && node tests/coop-p2p.cjs   # chơi chung qua WebRTC thật, máy chủ PeerJS cục bộ
 node tools/logo.cjs    # vẽ lại logo, favicon và ảnh chia sẻ
 node tools/readme-art.cjs   # vẽ lại ảnh trong README từ tools/readme/art.html

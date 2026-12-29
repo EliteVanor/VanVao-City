@@ -2,6 +2,18 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Check round 3 (Dec 29 2026): V_128 tests that catch mistakes
+
+Question: when somebody breaks the game, does a test fail? A new tool, `tools/mutate.mjs`, breaks the rules one small thing at a time and runs the tests. About one break in three went unnoticed, and in the co-op code more than half.
+
+- **Three real bugs came out of it:** buying ammo with a full stock took the money and gave nothing. Choosing a weapon with empty hands left the hands empty. A car that landed after a jump was not felt in 27% of the landings at 60 pictures a second and in 60% at 144, because the last picture before the ground was closer than 8 cm.
+- **New unit tests** (`tests/rules-*.test.mjs`) for fighting, police, driving, walking, the camera, walls, seats, homes, fishing, saves and co-op. One plays a whole room with a pretend network, a changed game included.
+- **Breaks noticed, before and after:** fighting 62 to 88%, police 58 to 86%, wrecks 56 to 86%, co-op rules 70 to 94%, the co-op room 35 to 69%, saves 72 to 91%, frame rest 55 to 91%, driving and walls 65 to 80% (a sample of 300), homes 38 to 59%, seats 16 to 66%, fishing and pets 45 to 77%.
+- **Wiring:** twelve breaks by hand in the code that only runs in a browser. Eight went unnoticed by the parts that should see them: stars that never cool, a crash that costs the car nothing, weapons that are not saved, cars that drive through red, all traffic standing still, the book on leaving, a hit from a player who is not there, and a guest's hit that never reaches the host. One new check at the end of the `combat` part sees the first seven, the pretend room sees the last.
+- **Phone part in CI:** the 12 to 20 minutes were before V_126. It takes about 5 now. The longest was `city` (9.5 minutes), so its second half is a part of its own, `jobs`.
+- **Tests that only read source text:** kept. The scan found 65. Most are true rules about text (one cache version, no forbidden names, no unused exports). None was removed.
+- **Left open:** what is still unnoticed is mostly where furniture stands, the exact edge of a limit, and lines that load PeerJS. Table games, arsenal and party rules were measured (82%, 79%, 59%) and not improved.
+
 ## Check round 2 (Dec 29 2026): V_127 what a frame costs on a slow phone
 
 Question: can our own code get from 9 to 11 ms a frame down to 8 on a phone four times slower than this server? Answer: the world step already is at 4 to 5 ms. The whole frame, drawing included, is at 13.5 to 15 ms here, and there is no big waste left in it.
