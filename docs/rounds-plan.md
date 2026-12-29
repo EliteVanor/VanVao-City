@@ -9,7 +9,7 @@ The owner, Dec 29: "Split the work to rounds until this time tmr, 2.5 hours per 
 | 3 | 08:56 | Do the tests catch mistakes, and why is the phone part slow in CI. Done: V_128 |
 | 4 | 11:26 | Co-op: messages said once, leaving and coming back, a full room. Done: V_129 |
 | 5 | 13:56 | Opening time, and memory over a long session. Done: V_130 |
-| 6 | 16:26 | What the graphics chip draws, everywhere, with the same picture. Fewer draws also help slow phones most (round 2). A friend close by is 47 draws (round 4), more than half of them shadows |
+| 6 | 16:26 | What the graphics chip draws, everywhere, with the same picture. Done: V_131 |
 | 7 | 18:56 | Play every activity to the end and quit it halfway |
 | 8 | 21:26 | Code review: logic written twice, untrusted input, stale docs |
 | 9 | 23:56 | Screens, browsers, keyboard, touch and controller |

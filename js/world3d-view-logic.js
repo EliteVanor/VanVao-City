@@ -28,6 +28,8 @@ export const VIEWS = {
 
 /** A laptop never draws more than this many pixels a frame (a 4K screen would ask for 8 million). */
 export const PIXELS = { light: 1.5e6, smooth: 2.6e6, nice: 5.2e6 };
+/** V_131: and a slow one may go down to this many, whatever its screen. A 4K or very wide screen could not go down at all. */
+export const FEWEST_PIXELS = 1.2e6;
 
 /** Which view a device starts with. `quality` is the player's setting: auto, light or nice. */
 export function pickView({ phone = false, quality = 'auto', learned = null } = {}) {
@@ -40,10 +42,10 @@ export function pickView({ phone = false, quality = 'auto', learned = null } = {
 export function pixelRatios(id, { dpr = 1, w = 0, h = 0 } = {}) {
   const d = dpr > 0 ? dpr : 1;
   if (id === 'phone' || id === 'phoneLight') { const max = Math.min(d, 1.5); return { max, min: Math.min(max, 1) }; }
-  const budget = w > 0 && h > 0 ? Math.sqrt(PIXELS[id] / (w * h)) : 2;
-  // V_100: down to 0.5, or a 4K screen at 100 % got nearly twice the pixels above.
-  const max = Math.max(0.5, Math.floor(Math.min(d, 2, budget) * 100) / 100);
-  return { max, min: Math.min(max, 0.75) };
+  const ratioFor = (pixels) => (w > 0 && h > 0 ? Math.floor(Math.sqrt(pixels / (w * h)) * 100) / 100 : 2);
+  // V_100: down to 0.5, or a 4K screen at 100 % got nearly twice the pixels above. V_131: 0.3, or `light` did.
+  const max = Math.max(0.3, Math.floor(Math.min(d, 2, ratioFor(PIXELS[id])) * 100) / 100);
+  return { max, min: Math.max(0.3, Math.min(max, 0.75, ratioFor(FEWEST_PIXELS))) };
 }
 
 /** Fog for a view. It always ends before the far clip, so nothing is cut off in plain sight. */

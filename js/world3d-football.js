@@ -1,10 +1,10 @@
 // V_121 (out of world3d.js): the ball at the stadium. Who runs it: you alone, or the host of the room; a guest draws
 // the ball of the host. The rules of the ball: stepSoccerBall in world3d-events.js.
-import * as audio from './audio.js?v=130';
-import { saveJSON } from './storage.js?v=130';
-import { SOCCER_GOAL_REWARD, SOCCER_PITCH, stepSoccerBall } from './world3d-events.js?v=130';
-import { earnCash } from './world3d-logic.js?v=130';
-import { WORLD_SYNC, friendKicker } from './world3d-worldsync-logic.js?v=130';
+import * as audio from './audio.js?v=131';
+import { saveJSON } from './storage.js?v=131';
+import { SOCCER_GOAL_REWARD, SOCCER_PITCH, stepSoccerBall } from './world3d-events.js?v=131';
+import { earnCash } from './world3d-logic.js?v=131';
+import { WORLD_SYNC, friendKicker } from './world3d-worldsync-logic.js?v=131';
 
 export class Football {
   constructor(world) {

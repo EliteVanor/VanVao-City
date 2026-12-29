@@ -5,13 +5,13 @@
 //   - A mesh can have more than one look: `userData.looks` lists the materials it is known to swap between (a
 //     building's far and near walls). With any other material or shape (burnt car, target glow) it draws itself.
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonArrayMaterial, crayonBytes } from './world3d-crayon-array.js?v=130';
-import { drawSlots, shapeCopy } from './world3d-batch.js?v=130';
-import { paintKind, nearFirst } from './world3d-paint-logic.js?v=130';
-import { PaintTable, PictureArray, batchPaint } from './world3d-paint.js?v=130';
-import { RowTexture } from './world3d-rows.js?v=130';
-import { listDrawers, toWalk } from './world3d-walk.js?v=130';
-import { boxDistance, paceOf } from './world3d-view-logic.js?v=130';
+import { crayonArrayMaterial, crayonBytes } from './world3d-crayon-array.js?v=131';
+import { drawSlots, shapeCopy } from './world3d-batch.js?v=131';
+import { paintKind, nearFirst, isGround, PAINT_ORDER } from './world3d-paint-logic.js?v=131';
+import { PaintTable, PictureArray, batchPaint } from './world3d-paint.js?v=131';
+import { RowTexture } from './world3d-rows.js?v=131';
+import { listDrawers, toWalk } from './world3d-walk.js?v=131';
+import { boxDistance, paceOf } from './world3d-view-logic.js?v=131';
 
 const MIN_PARTS = 4; // fewer of a kind are not worth a batch
 const fresh = THREE.Object3D.prototype.onBeforeRender;
@@ -57,6 +57,7 @@ const M = new THREE.Matrix4();
 const FRUSTUM = new THREE.Frustum();
 const BALL = new THREE.Sphere();
 const AT = new THREE.Vector3();
+const BOX = new THREE.Box3();
 
 /**
  * A BatchedMesh that finds what the camera sees with a sphere per piece, kept up to date when the piece moves.
@@ -72,6 +73,7 @@ export class CityMesh extends THREE.BatchedMesh {
     this._depth = new Float32Array(count);
     this._sorted = new Uint32Array(count);
     this.nearFirst = false;
+    this.groundFrom = Infinity; // V_131: from this piece on it is ground, top layer first
     this.places = new RowTexture(this._matricesTexture, 4);
     this.order = new RowTexture(this._indirectTexture, 1);
     this.colorTexture = null; // three r170 asks for this name but never sets it, and then works out the shader anew every frame
@@ -120,6 +122,7 @@ export class CityMesh extends THREE.BatchedMesh {
     const c = camera.matrixWorld.elements;
     const { ball: b, shown, _ids: ids, _depth: depth } = this;
     let n = 0;
+    let above = 0; // how many of them are not ground
     look: for (let i = 0, k = 0; i < shown.length; i++, k += 4) {
       if (!shown[i]) continue;
       const x = b[k]; const y = b[k + 1]; const z = b[k + 2]; const r = -b[k + 3];
@@ -127,11 +130,13 @@ export class CityMesh extends THREE.BatchedMesh {
         const { normal: q, constant } = planes[p];
         if (q.x * x + q.y * y + q.z * z + constant < r) continue look;
       }
+      if (i < this.groundFrom) above = n + 1;
       ids[n] = i;
       if (this.nearFirst) depth[n] = (c[12] - x) * c[8] + (c[13] - y) * c[9] + (c[14] - z) * c[10] + r;
       n++;
     }
-    const list = this.nearFirst ? nearFirst(ids, depth, n, this._sorted) : ids;
+    const list = this.nearFirst ? nearFirst(ids, depth, above, this._sorted) : ids;
+    if (list !== ids) for (let k = above; k < n; k++) list[k] = ids[k];
     const out = this._indirectTexture.image.data;
     for (let k = 0; k < n; k++) if (out[k] !== list[k]) { out[k] = list[k]; this.order.touch(k); }
     const bytes = geometry.index ? geometry.index.array.BYTES_PER_ELEMENT : 1;
@@ -149,7 +154,8 @@ export class CityMesh extends THREE.BatchedMesh {
 
 export class CityBatch {
   /** `still`: roots that sleep. `movers`: roots that go about. All under `ext`. `cull`: the distance cull's items. */
-  constructor(ext, { still = [], movers = [], cull = [], renderer = null, like = null }) {
+  constructor(ext, { still = [], movers = [], cull = [], renderer = null, like = null, minParts = MIN_PARTS }) {
+    this.minParts = minParts;
     this.ext = ext;
     this.renderer = renderer;
     // Only paints that batch has: one made in play must not need a new shader. (Throwing a shadow changes no shader, catching one does.)
@@ -338,7 +344,7 @@ export class CityBatch {
       for (const k of this._kinds.values()) k.n = 0;
       for (const g of groups) for (const p of g.parts) for (const l of p.looks) for (const q of l.pieces) q.kind.n++;
       for (const g of groups) {
-        const keep = g.parts.filter((p) => p.looks.every((l) => l.pieces.every((q) => q.kind.n >= MIN_PARTS)));
+        const keep = g.parts.filter((p) => p.looks.every((l) => l.pieces.every((q) => q.kind.n >= this.minParts)));
         if (keep.length !== g.parts.length) { g.parts = keep; again = true; }
       }
     }
@@ -370,7 +376,23 @@ export class CityBatch {
     q.kind.array = array;
   }
 
-  * _build({ key, make, pieces, array }) {
+  /** V_131: the wide flat pieces that stand still, the top layer first: what lies under it is then not painted. */
+  _groundOf(pieces) {
+    const still = new Set(this.still.flatMap((g) => g.parts));
+    const found = [];
+    for (const q of pieces) {
+      if (!still.has(q.part)) continue;
+      const { geometry, matrixWorld } = q.part.o;
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      const { min, max } = BOX.copy(geometry.boundingBox).applyMatrix4(matrixWorld);
+      if (isGround([min.x, min.y, min.z, max.x, max.y, max.z])) found.push({ q, top: max.y, area: (max.x - min.x) * (max.z - min.z) });
+    }
+    return found.sort((a, b) => (Math.abs(b.top - a.top) > 1e-4 ? b.top - a.top : a.area - b.area)).map((f) => f.q); // as high: the smaller one lies on top
+  }
+
+  * _build({ key, make, pieces: all, array }) {
+    const ground = make.paint && !make.paint.see ? this._groundOf(all) : [];
+    const pieces = ground.length ? [...all.filter((q) => !ground.includes(q)), ...ground] : all;
     const shapes = new Map();
     let verts = 0;
     let index = 0;
@@ -391,6 +413,11 @@ export class CityBatch {
       mesh.castShadow = make.o.castShadow;
       mesh.receiveShadow = make.o.receiveShadow;
       mesh.nearFirst = !make.paint?.see;
+      if (ground.length) {
+        mesh.groundFrom = pieces.length - ground.length;
+        mesh.renderOrder = PAINT_ORDER.ground;
+        material.depthFunc = THREE.LessDepth; // what lies exactly on it was painted before it, and stays
+      }
       if (make.paint?.see) mesh.renderOrder = 0.5; // after the other see-through things: water would paint over a lamp's glow
     }
     for (const s of shapes.values()) { s.id = mesh.addGeometry(s.geo); s.geo.dispose(); }

@@ -6,6 +6,8 @@
 // and living sky/ocean wonders (sailboats, dolphins, whale, clouds, seagulls, blimp, balloons, rainbow, sky-jet, monorail).
 
 import * as THREE from '../vendor/three.module.min.js';
+import { PAINT_ORDER } from './world3d-paint-logic.js?v=131';
+import { behindAll } from './world3d-shade.js?v=131';
 import {
   canvasTexture,
   INK_HEX,
@@ -15,7 +17,7 @@ import {
   badgeSprite,
   signTexture,
   buildSeagull3D,
-} from './world3d-art.js?v=130';
+} from './world3d-art.js?v=131';
 
 const INK_STR = '#26221f';
 const PAPER_STR = '#fbf7ec';
@@ -535,7 +537,9 @@ function buildSkyAndStars(scene, isMobile) {
     new THREE.SphereGeometry(960, domeSegW, domeSegH),
     new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }),
   );
-  dome.renderOrder = -20;
+  // V_131: last of all solid things, and as far as it goes: only where nothing else is. It was painted under everything.
+  dome.renderOrder = PAINT_ORDER.sky;
+  dome.material.onBeforeCompile = behindAll;
   dome.frustumCulled = false;
 
   const starTex = createRadialGlowTexture('rgba(255,255,245,1)', 'rgba(255,246,195,0.58)', 'rgba(255,246,195,0)', 64);
@@ -796,13 +800,14 @@ function buildOceanAndTerrain(targetGroup) {
   const sandSkirtMat = new THREE.MeshToonMaterial({
     map: crayonTexture('#ffe28a', 2, { border: false, repeat: 20 }),
   });
+  const sandY = 0.02; // V_131: the sea goes up to 0.01 (see `ocean.position.y`). It was -0.01, and the far beach blinked with the waves
   const sandSkirtGeo = new THREE.PlaneGeometry(25, 740);
   const sandNorth = new THREE.Mesh(sandSkirtGeo, sandSkirtMat);
   sandNorth.rotation.x = -Math.PI / 2;
-  sandNorth.position.set(192.5, -0.01, -680);
+  sandNorth.position.set(192.5, sandY, -680);
   const sandSouth = new THREE.Mesh(sandSkirtGeo, sandSkirtMat);
   sandSouth.rotation.x = -Math.PI / 2;
-  sandSouth.position.set(192.5, -0.01, 930);
+  sandSouth.position.set(192.5, sandY, 930);
   targetGroup.add(sandNorth, sandSouth);
 
   // Multi-layer Animated Shore Foam (3 staggered translucent wave strips at x=204..207)

@@ -22,6 +22,11 @@ export function quickShadows(text) {
 /** Once, before the first material is linked. */
 export function patchShadows(chunks) { chunks.shadowmap_pars_fragment = quickShadows(chunks.shadowmap_pars_fragment); }
 
+/** V_131: `onBeforeCompile` of the sky: every point of it lies on the far end of the depth range, whatever its size. */
+export function behindAll(shader) {
+  shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z = gl_Position.w;');
+}
+
 /**
  * V_96: a see-through sheet seen from both sides (beams, rings, glows, snow) was drawn twice, back then front, and three
  * worked out its shader again both times, every frame. The game's sheets are flat or one colour: one pass looks the same.

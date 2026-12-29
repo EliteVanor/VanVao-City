@@ -5,10 +5,10 @@ import {
   createStuntState, stepStuntJump,
   STREET_EVENT_TYPES, STREET_EVENT_SPOTS, createStreetEventState, spawnStreetEvent, stepStreetEvent,
   PHOTO_FILTERS, createPhotoPost, SOCCER_PITCH, createSoccerState, stepSoccerBall,
-} from '../js/world3d-events.js?v=130';
+} from '../js/world3d-events.js?v=131';
 import {
   BUILDINGS, PLATFORMS, HOTEL_PLATFORMS, STUNT_RAMPS, isWaterPoint, resolveBuildingCollisions,
-} from '../js/world3d-logic.js?v=130';
+} from '../js/world3d-logic.js?v=131';
 
 // === 1. CRAYON TOY WHEEL ===
 

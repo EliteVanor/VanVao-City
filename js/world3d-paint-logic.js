@@ -50,6 +50,17 @@ export function paintShape(m) {
 }
 
 /**
+ * V_131: solid things are painted in this order (`renderOrder`; everything else is 0), so that what is hidden is never
+ * painted. The sky used to go first, under everything, and the big ground under its roads and houses: every pixel was
+ * painted 3.2 times. Solid paint that leaves no depth (`depthWrite: false`) must come after what it lies on.
+ */
+export const PAINT_ORDER = { ground: 2, onGround: 3, sky: 10 };
+
+/** Is a shape with this box ([x0, y0, z0, x1, y1, z1] in the world) a stretch of ground? */
+export const GROUND = { thick: 0.5, area: 400 };
+export const isGround = (b, g = GROUND) => b[4] - b[1] <= g.thick && (b[3] - b[0]) * (b[5] - b[2]) >= g.area;
+
+/**
  * Near pieces first, so what they hide is never painted. `depth[i]` in metres for the `n` pieces in `ids`.
  * Counting sort into rough steps: exact order does not matter, speed does.
  */
