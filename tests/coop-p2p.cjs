@@ -3,7 +3,9 @@
 // Run once: npm i --no-save peer@1   Then, with npm start running: node tests/coop-p2p.cjs
 // Set SHOT_DIR=<folder> to save what the host sees.
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const http = require('node:http');
+const path = require('node:path');
 const { chromium } = require('playwright');
 const express = require('express');
 const { ExpressPeerServer } = require('peer');
@@ -634,12 +636,14 @@ const init = () => {
   for (const pg of [host, guest]) await pg.evaluate(() => window.__punchFace.getWorld3D().stop());
   // V_126: this friend comes in by an old link to the spare copy on GitHub Pages. The links they send lead to the main game.
   const COPY = 'https://elitevanor.github.io/VanVao-City/';
-  await ctx3.route(`${COPY}**`, async (route) => {
-    const res = await route.fetch({ url: route.request().url().replace(COPY, BASE) }).catch(() => null); // null: the page is closing
-    if (res) await route.fulfill({ response: res }).catch(() => {});
+  // Its files come from the disk. V_127: asking the server for each of the 200 again made the opening take up to 47 s instead of
+  // 19, and past 90 on a slow CI machine.
+  await ctx3.route(`${COPY}**`, (route) => {
+    const file = path.join(__dirname, '..', new URL(route.request().url()).pathname.replace('/VanVao-City/', '') || 'index.html');
+    return route.fulfill(fs.existsSync(file) ? { path: file } : { status: 404 }).catch(() => {}); // the page may be closing
   });
   await invited.goto(`${COPY}?room=${code.toLowerCase()}&from=zalo`);
-  await invited.waitForSelector('#w3d-invite[open]', { timeout: 90000 });
+  await invited.waitForSelector('#w3d-invite[open]', { timeout: 180000 }); // as long as every other opening (tests/e2e.cjs)
   await host.evaluate(() => window.__punchFace.getWorld3D().start());
   await invited.waitForTimeout(1500);
   const askState = await invited.evaluate(() => ({
