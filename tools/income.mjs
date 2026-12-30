@@ -1,23 +1,23 @@
 // Income: what each thing pays per minute, and how long the shop lasts. Run: node tools/income.mjs
 // Payouts and prices are read from the game. The seconds were timed in V_132 by robots: at the wheel with tools/jobs.cjs, with
 // hands of 0.4 to 0.85 s a tap for the rest. A child is slower, so compare the jobs with each other. "guess": nobody timed it.
-import { FISHING_SPOTS, reelFishing } from '../js/world3d-activities-logic.js?v=135';
-import { RODS, FIGHT_STRENGTH, FISHMONGER } from '../js/world3d-fishing-logic.js?v=135';
-import { SHIFT, settleShift } from '../js/world3d-kitchen-logic.js?v=135';
-import { PARTY } from '../js/world3d-party-logic.js?v=135';
-import { RESCUE } from '../js/world3d-rescue-logic.js?v=135';
-import { BUS } from '../js/world3d-bus-logic.js?v=135';
-import { LEVELS as TABLE_LEVELS } from '../js/world3d-tables-logic.js?v=135';
-import { LEVELS as SONG_LEVELS, KARAOKE } from '../js/world3d-karaoke-logic.js?v=135';
-import { TIP_BY_STARS } from '../js/world3d-ride-logic.js?v=135';
-import { getStreakMultiplier } from '../js/world3d-tasks.js?v=135';
-import { RUN } from '../js/world3d-festival-logic.js?v=135';
-import { SHOPS, getBuildingInteraction } from '../js/world3d-logic.js?v=135';
-import { GOALS } from '../js/world3d-progress-logic.js?v=135';
-import { SALE, TUNE_PRICE } from '../js/world3d-garage-logic.js?v=135';
-import { ARSENAL } from '../js/world3d-arsenal-logic.js?v=135';
-import { ARMOR_PIECES } from '../js/world3d-gear-logic.js?v=135';
-import { HOMES, PIECES } from '../js/world3d-home-logic.js?v=135';
+import { FISHING_SPOTS, reelFishing } from '../js/world3d-activities-logic.js?v=136';
+import { RODS, FIGHT_STRENGTH, FISHMONGER } from '../js/world3d-fishing-logic.js?v=136';
+import { SHIFT, settleShift } from '../js/world3d-kitchen-logic.js?v=136';
+import { PARTY } from '../js/world3d-party-logic.js?v=136';
+import { RESCUE } from '../js/world3d-rescue-logic.js?v=136';
+import { BUS } from '../js/world3d-bus-logic.js?v=136';
+import { LEVELS as TABLE_LEVELS } from '../js/world3d-tables-logic.js?v=136';
+import { LEVELS as SONG_LEVELS, KARAOKE } from '../js/world3d-karaoke-logic.js?v=136';
+import { TIP_BY_STARS } from '../js/world3d-ride-logic.js?v=136';
+import { getStreakMultiplier } from '../js/world3d-tasks.js?v=136';
+import { RUN } from '../js/world3d-festival-logic.js?v=136';
+import { SHOPS, getBuildingInteraction } from '../js/world3d-logic.js?v=136';
+import { GOALS } from '../js/world3d-progress-logic.js?v=136';
+import { SALE, TUNE_PRICE } from '../js/world3d-garage-logic.js?v=136';
+import { ARSENAL } from '../js/world3d-arsenal-logic.js?v=136';
+import { ARMOR_PIECES } from '../js/world3d-gear-logic.js?v=136';
+import { HOMES, PIECES } from '../js/world3d-home-logic.js?v=136';
 
 let seed = 1;
 const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };

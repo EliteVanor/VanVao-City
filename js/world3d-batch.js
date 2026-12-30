@@ -5,8 +5,8 @@
 // materials get swapped, e.g. setNear), transparent meshes, sprites, instanced meshes, anything
 // with children other than ink, and every subtree in `skip` (detail kits, animated parts).
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonBytes, crayonArrayMaterial, toArrayUv } from './world3d-crayon-array.js?v=135';
-import { nextTask } from './world3d-slices.js?v=135';
+import { crayonBytes, crayonArrayMaterial, toArrayUv } from './world3d-crayon-array.js?v=136';
+import { nextTask } from './world3d-slices.js?v=136';
 
 function isInkOnly(obj) {
   return obj.children.every((c) => c.isLineSegments && c.userData.ink && c.children.length === 0);
@@ -507,7 +507,9 @@ export async function warmShaders(renderer, scene, camera, { chunk = 80, rest = 
     under.traverseVisible = (fn) => lights.forEach(fn); // not a walk over the whole city for each slice
     try {
       renderer.compile({
-        traverse: (fn) => { for (const c of cases) fn(Object.create(c.object, { material: { value: c.material } })); },
+        // V_136: lend the object its one material and take it back. `Object.create(c.object)` did the same, but an object that
+        // is another one's prototype is slow in V8 for good: 1,700 things of the city, 0.4 ms of every frame.
+        traverse: (fn) => { for (const { object, material } of cases) { const own = object.material; object.material = material; try { fn(object); } finally { object.material = own; } } },
         traverseVisible() {},
       }, camera, under);
     } finally { delete under.traverseVisible; }

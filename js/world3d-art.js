@@ -2,15 +2,15 @@
 // Uses Three.js vendored in vendor/three.module.min.js.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { batchStaticMeshes } from './world3d-batch.js?v=135';
-import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=135';
-import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=135';
-import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=135';
-import { facadePieces, shade } from './world3d-facade-logic.js?v=135';
-import { mergeWork } from './world3d-kit.js?v=135';
-import { ROOM } from './world3d-interior-logic.js?v=135';
-import { badgeShrink } from './world3d-talk-logic.js?v=135';
-import { walkInInteriorPlan } from './world3d-seats-logic.js?v=135';
+import { batchStaticMeshes } from './world3d-batch.js?v=136';
+import { CRAYON_ARRAY, crayonBase, crayonLayerOf } from './world3d-crayon-array.js?v=136';
+import { NPC_FACE_VARIANTS, pickNpcFaceVariant } from './world3d-logic.js?v=136';
+import { FACING_YAW, localDims, bayWallSpans, canopyPosts, NPC_JOBS } from './world3d-city-logic.js?v=136';
+import { facadePieces, shade } from './world3d-facade-logic.js?v=136';
+import { mergeWork } from './world3d-kit.js?v=136';
+import { ROOM } from './world3d-interior-logic.js?v=136';
+import { badgeShrink } from './world3d-talk-logic.js?v=136';
+import { walkInInteriorPlan } from './world3d-seats-logic.js?v=136';
 
 export const INK_HEX = 0x26221f;
 export const INK_STR = '#26221f';
@@ -33,8 +33,10 @@ export function canvasTexture(canvas) {
  * to the graphics chip, or the city batch. Most crayon fills never are: a merged mesh needs only their `userData.crayon`.
  */
 export function paintedLater(tex, paint) {
-  let image = null;
-  Object.defineProperty(tex.source, 'data', { configurable: true, enumerable: true, get: () => (image ||= paint()), set: (v) => { image = v; } });
+  const { source } = tex;
+  // V_136: once it is there it is a plain value again: three asks for it with every texture of every frame.
+  const is = (value) => { Object.defineProperty(source, 'data', { configurable: true, enumerable: true, writable: true, value }); return value; };
+  Object.defineProperty(source, 'data', { configurable: true, enumerable: true, get: () => is(paint()), set: is });
   return tex;
 }
 const matCache = new Map();

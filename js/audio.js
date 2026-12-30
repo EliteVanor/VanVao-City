@@ -9,9 +9,9 @@ import {
   formatNowPlaying,
   createAcBgmEngine,
   createAmbientSoundscape,
-} from './bgm-ac.js?v=135';
-import { loadJSON, saveJSON } from './storage.js?v=135';
-import { BGM_STEP_SEC, RADIO_STATIONS } from './songs.js?v=135';
+} from './bgm-ac.js?v=136';
+import { loadJSON, saveJSON } from './storage.js?v=136';
+import { BGM_STEP_SEC, RADIO_STATIONS } from './songs.js?v=136';
 
 let ctx = null;
 let master = null;
