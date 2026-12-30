@@ -19,7 +19,7 @@ The opening kept its gain: `tools/opening.cjs`, about 2.5 s in V_125, 2.1 s in V
 
 **A lost tap on the full map.** The guard against the iPhone's double-tap zoom takes away any second tap within 0.32 s and gives the click back to buttons only. The map is no button: four quick taps set one pin and nothing more. Now it gets its click, with the place, and a quick drag stays a drag. The old phone test failed on this when the machine was fast enough ("pin does not clear"). The new one gives its taps fixed times, so it does not depend on the machine.
 
-**Run again on the whole:** 1157 unit tests, all browser parts, co-op three times, 912 pairs of activities (0 with trouble), hitches (no frame over 16 ms in 27 actions, twice each), garbage (381 KB a frame in V_125, 372 in V_135, driving), draws (2 to 6 fewer a picture on a laptop than V_125).
+**Run again on the whole:** 1157 unit tests, all browser parts, co-op three times, 912 pairs of activities (0 with trouble), hitches (216 actions on laptop and phone: 7 frames over 16 ms in V_125, 1 in V_136), garbage (driving, KB a frame: 382 in V_125, 372 in V_135, 362 in V_136), draws (2 to 6 fewer a picture on a laptop than V_125).
 
 ## Check round 9 (Dec 30 2026): V_135 every window on every screen
 
