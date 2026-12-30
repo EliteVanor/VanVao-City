@@ -17,7 +17,7 @@ class Peer extends Wire {
   destroy() { this.destroyed = true; doors.delete(this.id); }
 }
 globalThis.window = { Peer, location: { href: 'https://example.com/' } };
-const { WorldMultiplayer } = await import('../js/world3d-mp.js?v=135');
+const { WorldMultiplayer } = await import('../js/world3d-mp.js?v=136');
 
 const HOOKS = ['Status', 'Roster', 'RemoteState', 'PeerLeft', 'PrizeUnlock', 'Emote', 'WorldSync', 'Confetti', 'Toy', 'RemoteTask', 'Pin', 'Party', 'Fx', 'Cars', 'Npcs', 'Ball', 'NpcDmg', 'EventDone', 'PropKnock', 'NpcAtk', 'CarDmg', 'SeatDeny', 'WeatherSync', 'EventSync', 'Pvp', 'Kitchen', 'Tet', 'Table', 'Home'];
 const clock = { t: 100 };

@@ -2,8 +2,8 @@
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { WorldMultiplayer } from '../js/world3d-mp.js?v=135';
-import { ChipWatch } from '../js/world3d-gpu.js?v=135';
+import { WorldMultiplayer } from '../js/world3d-mp.js?v=136';
+import { ChipWatch } from '../js/world3d-gpu.js?v=136';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 

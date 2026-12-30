@@ -13,7 +13,7 @@ The owner, Dec 29: "Split the work to rounds until this time tmr, 2.5 hours per 
 | 7 | 18:56 | Play every activity to the end and quit it halfway. Done: V_132 |
 | 8 | 21:26 | Code review: logic written twice, untrusted input, stale docs. Done: V_134 |
 | 9 | 23:56 | Screens, browsers, keyboard, touch and controller. Done: V_135 |
-| 10 | Dec 30 02:26 to 03:56 | Everything once more against V_125, and the report |
+| 10 | Dec 30 02:26 to 03:56 | Everything once more against V_125, and the report. Done: V_136 |
 
 # Plan for rounds 2 to 20
 

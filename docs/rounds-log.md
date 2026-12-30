@@ -2,6 +2,25 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Check round 10 (Dec 30 2026): V_136 a fifth of every frame back
+
+Question: is everything still whole, and is the newest version really no heavier than V_125, the one before the check rounds?
+
+**It was heavier.** `tools/measure.cjs`, three times in turn: 2.5 ms of our own code a frame in V_125, 3.2 ms in V_135. All of it came with V_130, the faster opening. Rounds 6 to 9 did not see it, because each compared only with the version right before it.
+
+- **The cause:** the shader warm-up gave three.js `Object.create(thing)` for about 1,700 things of the city. An object that is another one's prototype is stored in a slow way by the browser, for good. Every later look at its place or its material took longer. Now the thing itself is lent its material for a moment.
+- **Also:** a crayon picture that is painted later was asked for through a function in every frame. Once painted it is a plain value.
+
+| `tools/pair.cjs`, laptop, in a car, median ms a frame | V_125 | V_135 | V_136 |
+|---|---|---|---|
+| one frame of our own code (each measured in turn with V_136) | 2.8 | 3.6 | 2.7 to 2.8 |
+
+The opening kept its gain: `tools/opening.cjs`, about 2.5 s in V_125, 2.1 s in V_135 and in V_136. Both causes have a test that fails on V_135.
+
+**A lost tap on the full map.** The guard against the iPhone's double-tap zoom takes away any second tap within 0.32 s and gives the click back to buttons only. The map is no button: four quick taps set one pin and nothing more. Now it gets its click, with the place, and a quick drag stays a drag. The old phone test failed on this when the machine was fast enough ("pin does not clear"). The new one gives its taps fixed times, so it does not depend on the machine.
+
+**Run again on the whole:** 1157 unit tests, all browser parts, co-op three times, 912 pairs of activities (0 with trouble), hitches (no frame over 16 ms in 27 actions, twice each), garbage (381 KB a frame in V_125, 372 in V_135, driving), draws (2 to 6 fewer a picture on a laptop than V_125).
+
 ## Check round 9 (Dec 30 2026): V_135 every window on every screen
 
 Question: does every window fit every screen, can every device reach every button, and what happens when the graphics chip or the tab goes away?

@@ -1,12 +1,12 @@
 // V_132: every activity played from start to end. Whose crash it was, and who may move the arrow.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { droveInto } from '../js/world3d-police-logic.js?v=135';
-import { gateLeads } from '../js/world3d-challenge-logic.js?v=135';
-import { taskBegun } from '../js/world3d-tasks.js?v=135';
-import { EAST_PATHS, overSea, planRoute } from '../js/world3d-gps-logic.js?v=135';
-import { doorPoint } from '../js/world3d-city-logic.js?v=135';
-import { BUILDINGS, WORLD, isWaterPoint, resolveBuildingCollisions, stepVehicle } from '../js/world3d-logic.js?v=135';
+import { droveInto } from '../js/world3d-police-logic.js?v=136';
+import { gateLeads } from '../js/world3d-challenge-logic.js?v=136';
+import { taskBegun } from '../js/world3d-tasks.js?v=136';
+import { EAST_PATHS, overSea, planRoute } from '../js/world3d-gps-logic.js?v=136';
+import { doorPoint } from '../js/world3d-city-logic.js?v=136';
+import { BUILDINGS, WORLD, isWaterPoint, resolveBuildingCollisions, stepVehicle } from '../js/world3d-logic.js?v=136';
 
 test('a crash is mine only when I drove into the other car', () => {
   const me = { x: 0, z: 0, yaw: 0 }; // looks along +z

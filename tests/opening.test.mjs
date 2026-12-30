@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.min.js';
-import { crayonTexture, paintedLater } from '../js/world3d-art.js?v=135';
-import { shaderCases, toRootSpace, warmShaders } from '../js/world3d-batch.js?v=135';
-import { CityBatch } from '../js/world3d-city-batch.js?v=135';
-import { runNow } from '../js/world3d-slices.js?v=135';
+import { crayonTexture, paintedLater } from '../js/world3d-art.js?v=136';
+import { shaderCases, toRootSpace, warmShaders } from '../js/world3d-batch.js?v=136';
+import { CityBatch } from '../js/world3d-city-batch.js?v=136';
+import { runNow } from '../js/world3d-slices.js?v=136';
 
 test('V_130 a crayon fill is painted when somebody asks for its picture, once, not when it is made', () => {
   const real = globalThis.document;
@@ -22,6 +22,10 @@ test('V_130 a crayon fill is painted when somebody asks for its picture, once, n
     assert.equal(t.image.width, 128);
     assert.equal(copy.image, t.image, 'a clone shares the picture');
     assert.equal(painted, 1);
+    const kept = Object.getOwnPropertyDescriptor(t.source, 'data');
+    assert.equal(kept.value, t.image, 'V_136: a plain value from then on, three asks for it in every frame');
+    t.source.data = 'other';
+    assert.equal(t.image, 'other', 'and it can be changed');
   } finally { globalThis.document = real; }
   const t = paintedLater(new THREE.Texture(), () => { throw new Error('not asked for'); });
   t.image = 'mine';
@@ -74,7 +78,7 @@ const linker = () => {
       let lights = 0;
       scene.traverseVisible((o) => { if (o.isLight) lights += 1; });
       const slice = [];
-      part.traverse((o) => slice.push({ object: Object.getPrototypeOf(o), material: o.material, instanced: Boolean(o.isInstancedMesh) }));
+      part.traverse((o) => slice.push({ object: o, material: o.material, instanced: Boolean(o.isInstancedMesh) }));
       asked.push({ slice, scene, lights, shadow: target !== null });
     },
   };
@@ -91,6 +95,8 @@ test('V_130 shaders are asked for once for each different case, a few at a time,
   const inside = new THREE.Mesh(box, new THREE.MeshBasicMaterial()); hidden.add(inside);
   const off = new THREE.PointLight(); off.visible = false;
   scene.add(many, bare, hidden, new THREE.DirectionalLight(), off);
+  const own = new Map();
+  scene.traverse((o) => own.set(o, o.material));
   const { drawn, shadow } = shaderCases(scene);
   assert.equal(drawn.length, 5, 'wall, roof, wall in many places, wall without a picture, and the hidden one');
   assert.equal(shadow.length, 1, 'nine boxes throw the same kind of shadow');
@@ -104,6 +110,9 @@ test('V_130 shaders are asked for once for each different case, a few at a time,
   assert.ok(onScreen.every((a) => a.scene === scene && a.lights === 1), 'with the scene of the game and only the lights that shine');
   assert.ok(onScreen.flatMap((a) => a.slice).some((c) => c.object === inside), 'hidden things too');
   assert.ok(onScreen.flatMap((a) => a.slice).some((c) => c.instanced));
+  // V_136: the things of the city themselves, never a copy with one of them as its prototype: that made every frame a fifth slower.
+  assert.ok(r.asked.flatMap((a) => a.slice).every((c) => own.has(c.object)));
+  for (const [o, m] of own) assert.equal(o.material, m, 'each has its own material back');
   const [dark] = r.asked.filter((a) => a.shadow);
   assert.equal(dark.slice[0].material, dark.slice[0].object.customDepthMaterial);
   assert.equal(dark.slice[0].material.side, THREE.BackSide, 'as three draws the shadow of a front side');
@@ -114,6 +123,10 @@ test('V_130 shaders are asked for once for each different case, a few at a time,
   const broken = { ...linker(), compile() { throw new Error('x'); } };
   await assert.rejects(() => warmShaders(broken, scene, new THREE.PerspectiveCamera()));
   assert.equal(Object.hasOwn(scene, 'traverseVisible'), false, 'the scene is whole again also after an error');
+  let first = true;
+  const breaks = { ...linker(), compile(part) { part.traverse(() => { if (first) { first = false; throw new Error('x'); } }); } };
+  await assert.rejects(() => warmShaders(breaks, scene, new THREE.PerspectiveCamera()));
+  for (const [o, m] of own) assert.equal(o.material, m, 'the materials too');
 });
 
 test('V_130 it waits until the browser has linked them', async () => {
