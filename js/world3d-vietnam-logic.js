@@ -3,7 +3,7 @@
 // lính canh/nhà nho/người giữ phố cổ, và kiến trúc nhà cửa đồng bộ xung quanh).
 // Thuần dữ liệu và toán học: không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { pushCircleOutBox } from './world3d-box-logic.js?v=134';
+import { pushCircleOutBox } from './world3d-box-logic.js?v=135';
 
 /** Các vùng nước, cầu, đảo mới của phần mở rộng Việt Nam (gộp vào WORLD). */
 export const VIETNAM_WORLD_BOXES = {

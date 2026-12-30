@@ -2,27 +2,28 @@
 // Star topology: Host opens peer ID `vanngu-3d-<CODE>`, friends join via code or ?room=<CODE> link.
 // Syncs players, outfits, accessories, interiors, multi-seat vehicles, nitro/drift states, parachute and swim poses, toys, confetti, tasks, emotes, time-of-day, and shared 3-prize unlocks!
 
-import { cleanPose } from './world3d-photo-logic.js?v=134';
-import { inviteUrl } from './site-logic.js?v=134';
+import { cleanPose } from './world3d-photo-logic.js?v=135';
+import { inviteUrl } from './site-logic.js?v=135';
 import {
   normalizeRoomCode, hostRoomCode, bucketAllow, hostHasRoom, guestAdmitPeer, nextPeerName,
   remotePrizeAllowed, ROOM_RULES, slimState, worthSaying, newRows, LIVE_MAX_BYTES, ALL_ROWS_EVERY, RATE_RULES, PVP_RATE, ALLOWED_ACCESSORIES, SYNC_BOX as BOX, doorWaitS,
-} from './world3d-mp-logic.js?v=134';
-import { cleanFx, FX_RATE } from './world3d-wreck-logic.js?v=134';
-import { num } from './world3d-clean-logic.js?v=134';
-import { cleanKitchenMsg, packShift } from './world3d-kitchen-logic.js?v=134';
-import { cleanTetMsg } from './world3d-tet-logic.js?v=134';
-import { cleanHomeMsg, packHomeMsg } from './world3d-home-logic.js?v=134';
-import { cleanTableMsg } from './world3d-tables-logic.js?v=134';
-import { cleanPin } from './world3d-gps-logic.js?v=134';
-import { cleanStars, cleanWeather, cleanEvent, cleanEventDone, cleanBall, cleanPropKnock } from './world3d-worldsync-logic.js?v=134';
-import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=134';
-import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=134';
+} from './world3d-mp-logic.js?v=135';
+import { cleanFx, FX_RATE } from './world3d-wreck-logic.js?v=135';
+import { num } from './world3d-clean-logic.js?v=135';
+import { cleanKitchenMsg, packShift } from './world3d-kitchen-logic.js?v=135';
+import { cleanTetMsg } from './world3d-tet-logic.js?v=135';
+import { cleanHomeMsg, packHomeMsg } from './world3d-home-logic.js?v=135';
+import { cleanTableMsg } from './world3d-tables-logic.js?v=135';
+import { cleanPin } from './world3d-gps-logic.js?v=135';
+import { cleanStars, cleanWeather, cleanEvent, cleanEventDone, cleanBall, cleanPropKnock } from './world3d-worldsync-logic.js?v=135';
+import { NPC_SYNC, NPCDMG_RATE, cleanNpcRow, cleanDeadList, cleanNpcDmg, cleanNpcAtk } from './world3d-npcsync-logic.js?v=135';
+import { CAR_SYNC, CARDMG_RATE, cleanCarRow, cleanCarDmg, cleanDriverWreck } from './world3d-carsync-logic.js?v=135';
 
 const PEER_PREFIX = 'vanngu-3d-';
 const ALLOWED_TOYS = new Set(['confetti', 'balloon', 'boombox', 'skate']);
 const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
 const PEER_EVENT_COOLDOWN_S = 0.3;
+const PIN_GAP_S = 0.5; // V_135: my pins go out this far apart, a friend drops one that comes sooner than the cooldown
 let peerJsPromise = null;
 
 function cleanStr(v, maxLen = 24, fallback = '') {
@@ -100,6 +101,8 @@ export class WorldMultiplayer {
     this._prizeAt = new Map();      // V_32: peerId -> time of their last accepted prize claim
     this._prizeHeld = new Map();    // V_32: peerId -> { index, at }: a claim waiting for their next spot
     this.sendTimer = 0;
+    this._pinOut = null;            // V_135: my newest pin, not told yet
+    this._pinAt = -Infinity;
     this._claims = [];              // V_120: prizes I just picked up, told right after the spot that proves it
     this.worldTimer = 0;
     // V_56: vehicle sync (host → guests rows; damage to the owner; who keeps a contested car).
@@ -736,6 +739,7 @@ export class WorldMultiplayer {
     this._watchLines(dt);
     if (!this.connected) return; // the host's line was given up just now
     if (!this.isHost) this._hello(dt);
+    this._tellPin();
     this.sendTimer += dt;
     if (this.sendTimer >= 0.055) {
       this.sendTimer = 0;
@@ -807,6 +811,16 @@ export class WorldMultiplayer {
   /** V_43: share a map pin with the room (null clears it). */
   sendPin(pin) {
     if (!this.connected) return;
+    this._pinOut = { pin };
+    this._tellPin();
+  }
+
+  /** V_135: set and cleared at once, the friends kept a pin that was gone. Now the newest one always arrives. */
+  _tellPin() {
+    if (!this._pinOut || this.now() - this._pinAt < PIN_GAP_S) return;
+    const { pin } = this._pinOut;
+    this._pinOut = null;
+    this._pinAt = this.now();
     this._broadcast(pin ? { t: 'pin', id: this.myId, x: pin.x, z: pin.z } : { t: 'pin', id: this.myId, clear: true });
   }
 
@@ -923,6 +937,8 @@ export class WorldMultiplayer {
     this._prizeAt.clear();
     this._prizeHeld.clear();
     this._claims.length = 0;
+    this._pinOut = null;
+    this._pinAt = -Infinity;
     if (this.peer) {
       try { this.peer.destroy(); } catch { /* ignore */ }
       this.peer = null;

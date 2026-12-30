@@ -6,11 +6,11 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {
   crayonMat, crayonTexture, addBox, addCyl, signTexture,
-} from './world3d-art.js?v=134';
+} from './world3d-art.js?v=135';
 import {
   REGION_THEMES, REGION_BORDER_GATES, REGION_BEACONS, getRegionTheme,
-} from './world3d-regions-logic.js?v=134';
-import { batchStaticMeshes } from './world3d-batch.js?v=134';
+} from './world3d-regions-logic.js?v=135';
+import { batchStaticMeshes } from './world3d-batch.js?v=135';
 
 function makeGlowMat(color, nightGlowList, minOp = 0.35, maxOp = 0.98) {
   const mat = new THREE.MeshBasicMaterial({

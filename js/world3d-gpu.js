@@ -1,5 +1,5 @@
 // world3d-gpu.js (V_95): what the graphics chip is and how long it works on a picture.
-import { chipName, isSoftware, middle } from './gpu-logic.js?v=134';
+import { chipName, isSoftware, middle } from './gpu-logic.js?v=135';
 
 /** The chip's name as the browser tells it. Shown to the player only, never sent anywhere. */
 export function readChip(gl) {
@@ -52,4 +52,31 @@ export function watchChip(w) {
       asked.length = 0;
     },
   };
+}
+
+/**
+ * V_135: the browser can take the chip away (sleep, a new driver, another program) and mostly gives it back within a
+ * second or two. three brings its own things back, but its shadow pass is a new one then: `redo` changes it again.
+ * `lost` is true in between: nothing is drawn, so a player alone must not drive on blind (World3D.start).
+ */
+export class ChipWatch {
+  constructor(w, signal, redo) {
+    this.lost = false;
+    let timer = 0;
+    const stop = () => clearInterval(timer);
+    w.canvas.addEventListener('webglcontextlost', () => {
+      this.lost = true;
+      w._clearInputs();
+      w.cb.onToast?.('🖍️ Chip đồ họa vừa nghỉ, đang vẽ lại thành phố...');
+      stop();
+      timer = setInterval(() => w.cb.onToast?.('😵 Chưa vẽ lại được. Tải lại trang nhé, tiến trình vẫn còn!'), 6000);
+    }, { signal });
+    w.canvas.addEventListener('webglcontextrestored', () => { // after three's own: it listens since the renderer was made
+      stop();
+      this.lost = false;
+      redo();
+      w.renderer.shadowMap.needsUpdate = true;
+    }, { signal });
+    signal.addEventListener('abort', stop);
+  }
 }

@@ -1,7 +1,7 @@
 // V_107: the camera studio. Pure rules: poses, the picture's shape, the sliders, the self timer and clips.
 // The runtime is world3d-photo.js (poses, pictures) and world3d-clip.js (clips).
 
-import { num } from './world3d-clean-logic.js?v=134';
+import { num } from './world3d-clean-logic.js?v=135';
 
 export const STUDIO = Object.freeze({
   minDist: 2.6, maxDist: 34, // camera to you

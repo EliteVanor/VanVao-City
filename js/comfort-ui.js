@@ -1,11 +1,11 @@
 // V_78: the page side of the easy start: the "Dễ chịu" settings block, the guide's chip and hand, controller
 // menus, and keeping the phone awake. Rules: settings-logic.js, gamepad-logic.js, world3d-guide-logic.js.
-import { nextFocus } from './gamepad-logic.js?v=134';
-import { wantsAwake } from './settings-logic.js?v=134';
-import { SOUNDS, addCaption } from './captions-logic.js?v=134';
-import { glyphSvg } from './touch-icons.js?v=134';
+import { nextFocus } from './gamepad-logic.js?v=135';
+import { wantsAwake } from './settings-logic.js?v=135';
+import { SOUNDS, addCaption } from './captions-logic.js?v=135';
+import { glyphSvg } from './touch-icons.js?v=135';
 
-const FOCUSABLE = 'button, [role="button"], a[href], input, select, textarea, [tabindex="0"]';
+const FOCUSABLE = 'button, [role="button"], a[href], input, select, textarea, summary, [tabindex="0"]';
 
 export function createComfortUi({ $, getWorld, isTouchLayout, setPhoneOpen, togglePhone, exitPhoto, closeWheel, say = () => false }) {
   const root = document.documentElement;
@@ -109,15 +109,16 @@ export function createComfortUi({ $, getWorld, isTouchLayout, setPhoneOpen, togg
   function openMenu() {
     const dialogs = document.querySelectorAll('dialog[open]');
     if (dialogs.length) return dialogs[dialogs.length - 1];
-    if (!$('reward-layer').hidden) return $('reward-layer');
+    for (const id of ['cinema-layer', 'reward-layer']) if (!$(id).hidden) return $(id); // V_135: the prize video too
     for (const id of ['w3d-polaroid', 'w3d-toy-wheel', 'w3d-phone']) if (!$(id).hidden) return $(id);
     return null;
   }
-  const visible = (menu) => [...menu.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled && el.getClientRects().length > 0);
+  const visible = (menu) => [...menu.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled && el.getClientRects().length > 0 && el.checkVisibility?.() !== false); // V_135: not what lies in a closed list
   function close(menu) {
     if (menu.id === 'w3d-phone') setPhoneOpen(false);
     else if (menu.id === 'w3d-toy-wheel') closeWheel();
     else if (menu.id === 'w3d-polaroid') menu.hidden = true;
+    else if (menu.id === 'cinema-layer') $('cinema-close').click();
     else if (menu.id === 'reward-layer') menu.querySelector('button')?.click();
     else if (menu.dispatchEvent(new Event('cancel', { cancelable: true }))) menu.close(); // like Esc
   }

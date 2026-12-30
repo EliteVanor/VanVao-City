@@ -2,6 +2,31 @@
 
 One entry per round, newest first. Read it before a round, so nothing is researched or built twice.
 
+## Check round 9 (Dec 30 2026): V_135 every window on every screen
+
+Question: does every window fit every screen, can every device reach every button, and what happens when the graphics chip or the tab goes away?
+
+How: `tools/screens.cjs` (new) opens 48 windows and moments on 17 screens (laptops from 1280x720 to 4K, zoomed pages, half a window, phones and tablets both ways). It lists what is outside, covered, cut or too small, and takes a picture of each. The pictures of eight screens were looked at one by one, the others were checked by the list only.
+
+**Bugs found and fixed, each with a test**
+
+- **On a small laptop the guns in the armory lay on each other and hid the prices.** Rows in a grid with a fixed height shrink before they scroll. The same on tablets.
+- **In the shop the big buttons squeezed until their words ran into each other**, on small phones, phones on their side and zoomed laptops. The same cause.
+- **On a small phone on its side the buy button of the armory stood outside the screen.** One long line made its column wider than the screen.
+- **On phones the letters and pictures in the key window ran into the next key**, and the words of the phone's six tabs were cut on a small phone on its side.
+- **The place name lay on "Dính rồi!" and on the buttons of the fishing and ride bar.** While such a bar is open the name is not shown.
+- **A lost graphics chip (sleep, new driver) took all simple shadows for good**, and until it was back the city played on unseen. Now the shadows are set up again. Alone the city waits, with a word about it. With friends it goes on.
+- **Co-op: a pin set and cleared at once stayed on the friends' maps.** A friend drops a second pin within 0.3 s, so the last word was lost for good. Now the newest pin always arrives. A red co-op run led to it.
+- **A controller could not open the fold-out lists** (challenges, the groups of the book, the album)**, stuck at the first closed one on the map page, **and could not close the prize video.**
+
+**How it was checked that nothing else changed:** `tools/same.cjs`, V_134 against V_135: all 60 moments the same.
+
+**Checked and fine:** Escape and B close every window, and the controller's cross reaches every button in it. On the caro board the cross moves on the squares first and leaves the board at its edge. A tab in the background: keys and trigger let go, the city stands still and goes on without a jump. A host in the background: after 1.2 s each friend's own game moves cars and people (read in the code, not played).
+
+**Not checked:** Firefox and Safari (not installed here), real phones and real controllers.
+
+**Left, on purpose:** at 4K without any scaling the phone and the windows keep their normal size, so they look small next to the signs over the city.
+
 ## Check round 8 (Dec 29 2026): V_134 one home for every helper
 
 Question: what is written twice, what do strangers' words do to the game, and which notes no longer fit the code?

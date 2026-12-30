@@ -82,7 +82,7 @@ const init = () => {
 
   // Guest walks into the sea, so the game itself switches to swimming.
   const sea = await guest.evaluate(async () => {
-    const L = await import('./js/world3d-logic.js?v=134');
+    const L = await import('./js/world3d-logic.js?v=135');
     const w = window.__punchFace.getWorld3D();
     let s = null;
     for (let x = 200; x < 260 && !s; x += 2) if (L.isWaterPoint(x, 40) && L.isWaterPoint(x + 8, 40)) s = { x: x + 4, z: 40 };
@@ -534,7 +534,7 @@ const init = () => {
   // V_43: a pin the guest drops reaches the host (and clears for both).
   // Pixels come from the game's own map frame: a copy of its numbers here went stale when V_64 grew the map.
   const tapMapAt = (at) => guest.evaluate(async (spot) => {
-    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=134');
+    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=135');
     const w = window.__punchFace.getWorld3D();
     const { x, z } = spot || w.pin;
     const px = worldToMap(x, z, 260);
@@ -544,6 +544,16 @@ const init = () => {
   await host.waitForFunction(() => Boolean(window.__punchFace.getWorld3D().pin), null, { timeout: 15000 });
   const pin43 = await host.evaluate(() => window.__punchFace.getWorld3D().pin);
   await tapMapAt(null);
+  await host.waitForFunction(() => !window.__punchFace.getWorld3D().pin, null, { timeout: 15000 });
+  // V_135: set and cleared at once: the host must not keep it. Then the guest's next pin still comes through.
+  const quick135 = await guest.evaluate(async () => {
+    const { worldToMap } = await import('./js/world3d-gps-logic.js?v=135');
+    const w = window.__punchFace.getWorld3D();
+    const at = worldToMap(-40, 60, 260);
+    return [w.mapTap(at.x, at.y, 260), w.mapTap(at.x, at.y, 260)].map(Boolean);
+  });
+  assert.deepEqual(quick135, [true, false], 'v135: a pin set and cleared');
+  await host.waitForFunction(() => Boolean(window.__punchFace.getWorld3D().pin), null, { timeout: 3000, polling: 50 }).catch(() => {}); // may be gone already
   await host.waitForFunction(() => !window.__punchFace.getWorld3D().pin, null, { timeout: 15000 });
 
   // V_45: the guest's Co-Op pane lists the host with a warp chip; warping lands beside the host.

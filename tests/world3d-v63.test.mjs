@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { INDOOR_CAMERA, roomViewClear } from '../js/world3d-logic.js?v=134';
+import { INDOOR_CAMERA, roomViewClear } from '../js/world3d-logic.js?v=135';
 
 const world = readFileSync(new URL('../js/world3d.js', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
@@ -87,7 +87,7 @@ test('V_63: every World3D listener is tied to its life, and a failed open dispos
 
 test('V_63: simSteps (tests only) runs several steps of the normal dt per drawn frame, capped, default one', () => {
   assert.match(world, /export const SIM_STEPS_MAX = 12;/);
-  assert.match(world, /const steps = this\.simSteps > 1 \? Math\.min\(SIM_STEPS_MAX, Math\.floor\(this\.simSteps\)\) : 1;\n\s*for \(let k = 0; k < steps; k\+\+\) this\._step\(dt\);\n\s*this\._render\(\);/);
+  assert.match(world, /const steps = this\.simSteps > 1 \? Math\.min\(SIM_STEPS_MAX, Math\.floor\(this\.simSteps\)\) : 1;\n\s*for \(let k = 0; k < steps && !blind; k\+\+\) this\._step\(dt\);\n\s*this\._render\(\);/);
   assert.doesNotMatch(world, /this\.simSteps = /, 'the game itself never turns it on');
 });
 
