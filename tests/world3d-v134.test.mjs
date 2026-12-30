@@ -2,9 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { SAVE_PREFIX, applySave, checksum, decodeSaveCode, encodeSaveCode } from '../js/save-logic.js?v=134';
-import { WorldMultiplayer } from '../js/world3d-mp.js?v=134';
-import { FX_RATE } from '../js/world3d-wreck-logic.js?v=134';
+import { SAVE_PREFIX, applySave, checksum, decodeSaveCode, encodeSaveCode } from '../js/save-logic.js?v=135';
+import { WorldMultiplayer } from '../js/world3d-mp.js?v=135';
+import { FX_RATE } from '../js/world3d-wreck-logic.js?v=135';
 
 const js = new URL('../js/', import.meta.url);
 
@@ -69,7 +69,7 @@ test('odd data never breaks what cleans it', async () => {
   let tried = 0;
   for (const f of readdirSync(js).filter((n) => /logic\.js$/.test(n) && n !== 'game-logic.js')) {
     const src = readFileSync(new URL(f, js), 'utf8');
-    const mod = await import(`../js/${f}?v=134`);
+    const mod = await import(`../js/${f}?v=135`);
     for (const [name, fn] of Object.entries(mod)) {
       if (typeof fn !== 'function' || !/^(clean[A-Z]|sanitize|create\w+State$)/.test(name)) continue;
       const at = src.search(new RegExp(`(function|const) ${name}\\b`));

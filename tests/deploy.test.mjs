@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { MAIN as LIVE, inviteUrl, isCopy, siteName } from '../js/site-logic.js?v=134';
+import { MAIN as LIVE, inviteUrl, isCopy, siteName } from '../js/site-logic.js?v=135';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const MAX_BYTES = 25 * 1024 * 1024;

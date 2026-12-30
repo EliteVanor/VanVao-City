@@ -1,13 +1,13 @@
 // V_73: the photo album (js/world3d-album-logic.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALBUM, albumEntry, albumMatches, cleanAlbum, inPicture, RAINBOW_ARC } from '../js/world3d-album-logic.js?v=134';
-import { GOALS } from '../js/world3d-progress-logic.js?v=134';
-import { DISTRICTS, WORLD } from '../js/world3d-logic.js?v=134';
-import { NPC_JOBS } from '../js/world3d-city-logic.js?v=134';
+import { ALBUM, albumEntry, albumMatches, cleanAlbum, inPicture, RAINBOW_ARC } from '../js/world3d-album-logic.js?v=135';
+import { GOALS } from '../js/world3d-progress-logic.js?v=135';
+import { DISTRICTS, WORLD } from '../js/world3d-logic.js?v=135';
+import { NPC_JOBS } from '../js/world3d-city-logic.js?v=135';
 import {
   TALK, ownsUmbrella, pickLine, rainPace, remember, stepUmbrella, talkTopics, wrapBubble,
-} from '../js/world3d-talk-logic.js?v=134';
+} from '../js/world3d-talk-logic.js?v=135';
 
 /** A shot that sees exactly the given points, each `dist` away. */
 const shot = (points = [], extra = {}) => ({

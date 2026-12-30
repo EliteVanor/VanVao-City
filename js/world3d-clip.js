@@ -1,8 +1,8 @@
 // V_107: a 10 second clip of the city: the 3D view only, no buttons, with your frame. It costs nothing until you record.
 // V_124: with what the player hears. Sound off, or a device that cannot record it: a clip without sound.
-import { STUDIO, clipDue, clipExt, cropOf, fileName, pickClipType, shotSize, stepTimer } from './world3d-photo-logic.js?v=134';
-import { overlayOf, paintShot } from './photo-frames.js?v=134';
-import * as audio from './audio.js?v=134';
+import { STUDIO, clipDue, clipExt, cropOf, fileName, pickClipType, shotSize, stepTimer } from './world3d-photo-logic.js?v=135';
+import { overlayOf, paintShot } from './photo-frames.js?v=135';
+import * as audio from './audio.js?v=135';
 
 const canRecord = (t) => MediaRecorder.isTypeSupported(t);
 
