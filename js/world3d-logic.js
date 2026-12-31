@@ -3,26 +3,26 @@
 // (2–6 chỗ) kèm Nitro & Drift, kinh tế Bút Sáp Cash, chu kỳ Ngày/Hoàng hôn/Đêm, hỗ trợ Co-Op, và hệ thống 3 phần thưởng.
 // Không phụ thuộc DOM hay Three.js để chạy unit test độc lập.
 
-import { BOOST } from './world3d-drift-logic.js?v=136';
-import { HANDBRAKE, STEPS, WALL, ease, hitWall as touchWall, stepJump } from './world3d-feel-logic.js?v=136';
-import { ARMOR_ITEM } from './world3d-combat-logic.js?v=136';
+import { BOOST } from './world3d-drift-logic.js?v=137';
+import { HANDBRAKE, STEPS, WALL, ease, hitWall as touchWall, stepJump } from './world3d-feel-logic.js?v=137';
+import { ARMOR_ITEM } from './world3d-combat-logic.js?v=137';
 import {
   assignFacings, doorPoint, buildingColliders, localDims, localToWorld, STATION_KINDS, FACING_YAW, bayParkingSpots, roofPlatform,
-} from './world3d-city-logic.js?v=136';
+} from './world3d-city-logic.js?v=137';
 import {
   VIETNAM_WORLD_BOXES, VIETNAM_DISTRICTS, VIETNAM_PLATFORMS, VIETNAM_BUILDING_SPECS, resolveVietnamCollisions,
-} from './world3d-vietnam-logic.js?v=136';
-import { MISS, pushCircleOutBox } from './world3d-box-logic.js?v=136';
+} from './world3d-vietnam-logic.js?v=137';
+import { MISS, pushCircleOutBox } from './world3d-box-logic.js?v=137';
 
 export const WORLD = {
   minX: -320,
   maxX: 205, // bờ biển đất liền; cầu gỗ, Đảo Đôi Mèo Con, Bến Giải Trí, Cảng và Vịnh Hạ Long vươn ra phía Đông
   oceanMaxX: 385,
   minZ: -310,
-  maxZ: 560,
+  maxZ: 810,
   roadWidth: 16,
   roadsX: [-224, -112, 0, 112, 168],
-  roadsZ: [-224, -112, 0, 112, 224, 336, 448],
+  roadsZ: [-224, -112, 0, 112, 224, 336, 448, 560, 672],
   beachStartX: 178,
   oceanStartX: 205,
   ...VIETNAM_WORLD_BOXES,
@@ -1757,6 +1757,12 @@ export const VEHICLE_SPECS = [
   makeVehicleSpec({ id: 'scooter-saigon', kind: 'bike', name: 'Xe Máy Sài Gòn', color: '#4df5ff', accent: '#26221f', maxSpeed: 26, accel: 24, turnSpeed: 3, scooter: true, x: 140, z: 224, yaw: Math.PI / 2, loop: 'coastalSouthLoop' }, SEATS_2_BIKE),
   makeVehicleSpec({ id: 'thuyen-ha-long', kind: 'boat', name: 'Thuyền Vịnh Hạ Long', color: '#c0392b', accent: '#ffd84a', maxSpeed: 25, accel: 19, turnSpeed: 2.2, yacht: true, x: 302, z: 468, yaw: Math.PI, parked: true }, SEATS_4_BOAT),
   makeVehicleSpec({ id: 'heli-bitexco', kind: 'heli', name: 'Trực Thăng Bitexco', color: '#ffe14d', accent: '#2f6fd6', maxSpeed: 35, accel: 25, turnSpeed: 2.25, x: 128, y: 36.2, z: 504, yaw: -Math.PI / 2, parked: true }, SEATS_4_HELI),
+
+  // V_137: Western Highlands, Đà Lạt, Mekong & Phú Quốc vehicles
+  makeVehicleSpec({ id: 'jeep-sapa', kind: 'car', name: 'Xe Jeep Sa Pa', color: '#5a7d4c', accent: '#e8b84b', maxSpeed: 26, accel: 22, turnSpeed: 2.4, x: -56, z: 560, yaw: Math.PI / 2, loop: 'highlandSouthLoop' }, SEATS_4_CAR),
+  makeVehicleSpec({ id: 'convertible-dalat', kind: 'car', name: 'Mui Trần Hoa Đà Lạt', color: '#ff94c2', accent: '#ffe14d', maxSpeed: 27, accel: 23, turnSpeed: 2.5, x: -112, z: 616, yaw: 0, loop: 'highlandSouthLoop' }, SEATS_4_CAR),
+  makeVehicleSpec({ id: 'scooter-mekong', kind: 'bike', name: 'Xe Máy Miền Tây', color: '#34c77b', accent: '#ffe14d', maxSpeed: 26, accel: 24, turnSpeed: 3, scooter: true, x: 56, z: 560, yaw: Math.PI / 2, loop: 'mekongLoop' }, SEATS_2_BIKE),
+  makeVehicleSpec({ id: 'du-thuyen-phu-quoc', kind: 'boat', name: 'Du Thuyền Phú Quốc', color: '#ff7a59', accent: '#ffe14d', maxSpeed: 26, accel: 20, turnSpeed: 2.2, yacht: true, x: 306, z: 794, yaw: Math.PI, parked: true }, SEATS_4_BOAT),
 ];
 
 function stationVehicleSpecs() {
@@ -2152,7 +2158,12 @@ export function isWaterPoint(x, z) {
       inBox(x, z, WORLD.portPier) ||
       inBox(x, z, WORLD.goldenBridge) ||
       inBox(x, z, WORLD.haLongIsland) ||
-      inBox(x, z, WORLD.haLongDock);
+      inBox(x, z, WORLD.haLongDock) ||
+      inBox(x, z, WORLD.kissBridge) ||
+      inBox(x, z, WORLD.phuQuocIsland) ||
+      inBox(x, z, WORLD.phuQuocSouthBridge) ||
+      inBox(x, z, WORLD.baiSaoIsland) ||
+      inBox(x, z, WORLD.phuQuocDock);
     return !onLandEast;
   }
   if (inBox(x, z, WORLD.swamp)) {
@@ -2161,6 +2172,14 @@ export function isWaterPoint(x, z) {
   }
   if (inBox(x, z, WORLD.hoanKiemLake)) {
     if (WORLD.hoanKiemDecks.some((deck) => inBox(x, z, deck))) return false;
+    return true;
+  }
+  if (inBox(x, z, WORLD.mekongRiver)) {
+    if (WORLD.mekongDecks.some((deck) => inBox(x, z, deck))) return false;
+    return true;
+  }
+  if (inBox(x, z, WORLD.traSuCanal)) {
+    if (WORLD.traSuDecks.some((deck) => inBox(x, z, deck))) return false;
     return true;
   }
   return false;
@@ -2177,6 +2196,11 @@ const LAND_BOX_SPECS = [
   { box: WORLD.goldenBridge, padMinX: 0, padMaxX: 0, padMinZ: 1, padMaxZ: 1 },
   { box: WORLD.haLongIsland, padMinX: 1, padMaxX: 1, padMinZ: 1, padMaxZ: 1 },
   { box: WORLD.haLongDock, padMinX: 1, padMaxX: 1, padMinZ: 0, padMaxZ: 1 },
+  { box: WORLD.kissBridge, padMinX: 0, padMaxX: 0, padMinZ: 1, padMaxZ: 1 },
+  { box: WORLD.phuQuocIsland, padMinX: 1, padMaxX: 1, padMinZ: 1, padMaxZ: 1 },
+  { box: WORLD.phuQuocSouthBridge, padMinX: 1, padMaxX: 1, padMinZ: 0, padMaxZ: 0 },
+  { box: WORLD.baiSaoIsland, padMinX: 1, padMaxX: 1, padMinZ: 1, padMaxZ: 1 },
+  { box: WORLD.phuQuocDock, padMinX: 1, padMaxX: 1, padMinZ: 0, padMaxZ: 1 },
 ];
 
 /** Điểm biển mở có thể bơi: phía Đông bờ biển, không trên cầu/đảo/bến. Đầm lầy vẫn là đất lội được. */
@@ -3069,7 +3093,7 @@ export function clampDt(dt, max = 0.05) {
 }
 
 // V_32: room codes live with the other co-op trust rules (one source of truth).
-export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=136';
+export { normalizeRoomCode, generateRoomCode } from './world3d-mp-logic.js?v=137';
 
 /** Danh sách khuôn mặt NPC (mặt bút sáp mặc định + 7 ảnh bạn bè). */
 export const NPC_FACE_VARIANTS = [

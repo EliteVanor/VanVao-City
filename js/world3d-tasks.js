@@ -1,8 +1,8 @@
 // Hệ thống Nhiệm Vụ Bút Sáp thuần túy cho Thành Phố Mèowami 3D.
 // Không phụ thuộc DOM hay Three.js; dùng chung dữ liệu địa danh từ world3d-logic.js.
 
-import { BUILDING_BY_ID, DISTRICTS, BUILDING_INTERACTIONS } from './world3d-logic.js?v=136';
-import { tally } from './world3d-clean-logic.js?v=136';
+import { BUILDING_BY_ID, DISTRICTS, BUILDING_INTERACTIONS } from './world3d-logic.js?v=137';
+import { tally } from './world3d-clean-logic.js?v=137';
 
 export const TASK_TYPES = ['delivery', 'taxi', 'checkpoint', 'treasure', 'secret_drop'];
 

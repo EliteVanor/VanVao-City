@@ -3,11 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   TRAFFIC_LOOP_CENTERS, LANE_OFFSETS, laneLoop, trafficLane, trafficLanes, nearestLaneEntry, detailItemMoved,
-} from '../js/world3d-city-logic.js?v=136';
-import { WORLD, VEHICLE_SPECS, PLAYER_RULES, vehicleGetsNpcDriver, kneeBend, seatedRootY, SEAT_FIT } from '../js/world3d-logic.js?v=136';
+} from '../js/world3d-city-logic.js?v=137';
+import { WORLD, VEHICLE_SPECS, PLAYER_RULES, vehicleGetsNpcDriver, kneeBend, seatedRootY, SEAT_FIT } from '../js/world3d-logic.js?v=137';
 import {
   spawnPresentBalloon, stepPresentBalloon, stepBalloonGroundHold, BALLOON_GROUND_POP,
-} from '../js/world3d-activities-logic.js?v=136';
+} from '../js/world3d-activities-logic.js?v=137';
 
 /** Signed side of a lane segment against the middle of its road: + is right of travel. */
 function laneSideOffset([ax, az], [bx, bz], roadsX, roadsZ) {
@@ -39,7 +39,7 @@ test('lanes follow the loop direction: the same road both ways uses opposite sid
   const ccw = laneLoop([[0, 0], [0, 10], [10, 10], [10, 0]], 1);
   assert.deepEqual(ccw[0], [-1, -1]); // the other way round it is on the outside
   assert.equal(trafficLane('nope'), null);
-  assert.equal(Object.keys(TRAFFIC_LOOP_CENTERS).length, 11); // V_64: +3 southern loops, V_80: the bus line
+  assert.equal(Object.keys(TRAFFIC_LOOP_CENTERS).length, 13); // V_64: +3 southern loops, V_80: bus line, V_137: +2 southern loops
 });
 
 test('a car joins the nearest lane on its own side, facing along it', () => {
@@ -54,7 +54,7 @@ test('a car joins the nearest lane on its own side, facing along it', () => {
 
 test('scooters ride the road edge with a rider; every AI ground vehicle gets a driver', () => {
   const scooters = VEHICLE_SPECS.filter((v) => v.scooter);
-  assert.equal(scooters.length, 12); // V_21: 4, V_56: +6, V_64: +2 Vietnamese scooters
+  assert.equal(scooters.length, 13); // V_21: 4, V_56: +6, V_64: +2, V_137: +1 Vietnamese scooters
   for (const s of scooters) {
     assert.equal(s.kind, 'bike');
     assert.ok(trafficLane(s.loop, 'bike'), `${s.id} has a bike lane`);
@@ -100,14 +100,14 @@ test('gift balloon: stepping out drains progress; cars and high feet do not coun
 });
 
 test('phones skip far vehicles and build facade kits closer than desktops', async () => {
-  const { VIEWS } = await import('../js/world3d-view-logic.js?v=136');
+  const { VIEWS } = await import('../js/world3d-view-logic.js?v=137');
   assert.ok(VIEWS.phone.cars < VIEWS.smooth.cars);
   assert.ok(VIEWS.phone.near < VIEWS.smooth.near);
   for (const v of Object.values(VIEWS)) assert.ok(v.near + 40 < v.drop, 'kits are freed only after a gap (no thrash)');
 });
 
 test('phone fog ends inside the far clip, and the shrunken sky dome fits too', async () => {
-  const { VIEWS, fogForView } = await import('../js/world3d-view-logic.js?v=136');
+  const { VIEWS, fogForView } = await import('../js/world3d-view-logic.js?v=137');
   for (const [n, f] of [[280, 1180], [260, 1120], [155, 660], [220, 980]]) {
     for (const id of ['phone', 'light', 'smooth']) {
       const fog = fogForView(n, f, VIEWS[id]);
@@ -120,11 +120,11 @@ test('phone fog ends inside the far clip, and the shrunken sky dome fits too', a
 });
 
 // ---------- room actions ----------
-import { INTERIOR_KINDS, interiorLayout, ROOM, PLAYER_RADIUS } from '../js/world3d-interior-logic.js?v=136';
+import { INTERIOR_KINDS, interiorLayout, ROOM, PLAYER_RADIUS } from '../js/world3d-interior-logic.js?v=137';
 import {
   ROOM_GAMES, ROOM_FUN, ROOM_ACTION_RULES, roomSpots, nearestRoomSpot, standUpPoint, stepRest,
   createTimingGame, stepTimingGame, pressTimingGame, TIMING_GAME,
-} from '../js/world3d-room-actions-logic.js?v=136';
+} from '../js/world3d-room-actions-logic.js?v=137';
 
 /** Walkable 0.25 m cells reachable from the exit mat (circle of PLAYER_RADIUS against the colliders). */
 function reachableCells(colliders) {
@@ -246,7 +246,7 @@ test('timing game marker bounces inside the bar and zones stay inside it', () =>
 });
 
 test('co-op: a friend sitting or napping in a room shows that pose; junk values are dropped', async () => {
-  const { remotePose } = await import('../js/world3d-logic.js?v=136');
+  const { remotePose } = await import('../js/world3d-logic.js?v=137');
   assert.equal(remotePose({ roomPose: 'sit' }), 'sit');
   assert.equal(remotePose({ roomPose: 'sleep' }), 'sleep');
   assert.equal(remotePose({ roomPose: 'fly' }), 'walk');
@@ -302,8 +302,8 @@ test('a seated body rests its thighs on the seat, and its feet near the floor on
 });
 
 // ---------- multi-floor ----------
-import { UPPER_FLOORS, buildingFloorLayout, buildingFloorCount, floorRoomId, STAIRS } from '../js/world3d-interior-logic.js?v=136';
-import { BUILDINGS } from '../js/world3d-logic.js?v=136';
+import { UPPER_FLOORS, buildingFloorLayout, buildingFloorCount, floorRoomId, STAIRS } from '../js/world3d-interior-logic.js?v=137';
+import { BUILDINGS } from '../js/world3d-logic.js?v=137';
 
 test('multi-floor buildings: stairs on every floor, reachable, clear of furniture', () => {
   assert.ok(Object.keys(UPPER_FLOORS).length >= 5);
@@ -346,7 +346,7 @@ test('multi-floor buildings: stairs on every floor, reachable, clear of furnitur
 });
 
 test('spot HUD: every spot type has an emoji, a label and a verb', async () => {
-  const { spotHud } = await import('../js/world3d-room-actions-logic.js?v=136');
+  const { spotHud } = await import('../js/world3d-room-actions-logic.js?v=137');
   assert.equal(spotHud(null), null);
   for (const sp of [{ type: 'sit' }, { type: 'sleep' }, { type: 'fun' }, { type: 'stairs', dir: 'up' }, { type: 'stairs', dir: 'down' }]) {
     const h = spotHud(sp, 'cafe');
@@ -356,7 +356,7 @@ test('spot HUD: every spot type has an emoji, a label and a verb', async () => {
 });
 
 test('a cat visits after you sit a while: waits, walks in from the door, pays once, settles beside you', async () => {
-  const { stepCatVisit, CAT_VISIT, catVisitTarget } = await import('../js/world3d-room-actions-logic.js?v=136');
+  const { stepCatVisit, CAT_VISIT, catVisitTarget } = await import('../js/world3d-room-actions-logic.js?v=137');
   for (const kind of ['cafe', 'hotel', 'dorm', 'home']) {
     const L = interiorLayout(kind, 5);
     for (const spot of L.spots.filter((s) => s.type === 'sit' || s.type === 'sleep').slice(0, 4)) {
@@ -383,7 +383,7 @@ test('a cat visits after you sit a while: waits, walks in from the door, pays on
 });
 
 test('lying down: head on the pillow, whole body inside the room, on every bed', async () => {
-  const { lyingRoot, LIE_FIT } = await import('../js/world3d-logic.js?v=136');
+  const { lyingRoot, LIE_FIT } = await import('../js/world3d-logic.js?v=137');
   let beds = 0;
   for (const kind of Object.keys(INTERIOR_KINDS)) {
     for (const seed of [5, 4242]) {
@@ -419,7 +419,7 @@ test('lying down: head on the pillow, whole body inside the room, on every bed',
 });
 
 test('lying down: legs lie flat on the mattress, knees straight', async () => {
-  const { LIE_FIT } = await import('../js/world3d-logic.js?v=136');
+  const { LIE_FIT } = await import('../js/world3d-logic.js?v=137');
   assert.equal(LIE_FIT.legs, 0, 'hips straight, so the legs lie along the bed');
   assert.equal(kneeBend(LIE_FIT.legs), 0, 'knees straight');
 });

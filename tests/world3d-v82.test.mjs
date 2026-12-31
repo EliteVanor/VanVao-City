@@ -1,15 +1,15 @@
 // V_82: drift boost, and stars on the road: speed traps, long jumps, drift zones, laps.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as D from '../js/world3d-drift-logic.js?v=136';
-import * as C from '../js/world3d-challenge-logic.js?v=136';
-import * as R from '../js/world3d-road-logic.js?v=136';
-import * as T from '../js/world3d-trial-logic.js?v=136';
+import * as D from '../js/world3d-drift-logic.js?v=137';
+import * as C from '../js/world3d-challenge-logic.js?v=137';
+import * as R from '../js/world3d-road-logic.js?v=137';
+import * as T from '../js/world3d-trial-logic.js?v=137';
 import {
   BUILDINGS, DISTRICTS, PLATFORMS, STUNT_RAMPS, VEHICLE_SPECS, driftComboStart, getGroundHeight, isWaterPoint,
   resolveBuildingCollisions, smoothSteer, stepCarHeight, stepDriftCombo, stepVehicle,
-} from '../js/world3d-logic.js?v=136';
-import { createStuntState, stepStuntJump } from '../js/world3d-events.js?v=136';
+} from '../js/world3d-logic.js?v=137';
+import { createStuntState, stepStuntJump } from '../js/world3d-events.js?v=137';
 
 const HZ = 1 / 60;
 const FASTEST = ['stunt-racer', 'neon-bike'];
@@ -202,11 +202,11 @@ test('every road star can be earned with a stock car, and plain driving misses t
   assert.ok(hard >= 10, `${hard} third stars need the boost or nitro`);
 });
 
-test('the table: 16 on the road, 25 in all, and every district without a course has one', () => {
+test('the table: 20 on the road, 29 in all, and every district without a course has one', () => {
   const road = C.CHALLENGES.filter((c) => !c.gates && c.kind !== 'aim');
-  assert.equal(road.length, 16);
-  assert.equal(C.STAR_MAX, 75); // V_101: and the stall of the fair
-  assert.equal(C.CHALLENGE_BY_ID.size, 25);
+  assert.equal(road.length, 20);
+  assert.equal(C.STAR_MAX, 87); // V_101: +aim, V_137: +4 VN road traps
+  assert.equal(C.CHALLENGE_BY_ID.size, 29);
   for (const c of road) {
     const [a, b, d] = c.goals;
     assert.ok(C.KINDS[c.kind].low ? a > b && b > d : a < b && b < d, c.id);

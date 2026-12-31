@@ -3,20 +3,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   WORLD, BUILDINGS, getDistrictAt, isWaterPoint, resolveBuildingCollisions, hasForbiddenNpcPrefix,
-} from '../js/world3d-logic.js?v=136';
+} from '../js/world3d-logic.js?v=137';
 import {
   VIETNAM_WALL_COLLIDERS, VIETNAM_PRECINCTS, VIETNAM_BUILDING_SPECS, VIETNAM_PRECINCT_NPCS,
   resolveVietnamCollisions,
-} from '../js/world3d-vietnam-logic.js?v=136';
-import { NPC_JOBS, doorPoint, roadSegments } from '../js/world3d-city-logic.js?v=136';
-import { PIGEON_PLAZAS, planPigeons } from '../js/world3d-streetlife-logic.js?v=136';
+} from '../js/world3d-vietnam-logic.js?v=137';
+import { NPC_JOBS, doorPoint, roadSegments } from '../js/world3d-city-logic.js?v=137';
+import { PIGEON_PLAZAS, planPigeons } from '../js/world3d-streetlife-logic.js?v=137';
 
 const aabbOverlap = (aMinX, aMaxX, aMinZ, aMaxZ, bMinX, bMaxX, bMinZ, bMaxZ) =>
   aMaxX > bMinX && aMinX < bMaxX && aMaxZ > bMinZ && aMinZ < bMaxZ;
 
-test('V_66: all 10 precincts have valid districts, themes, and open walk-through gates', () => {
-  assert.equal(VIETNAM_PRECINCTS.length, 10);
-  const validThemes = new Set(['hanoi', 'hue', 'hoian', 'saigon_colonial', 'saigon_modern', 'halong']);
+test('V_66: all 18 precincts have valid districts, themes, and open walk-through gates', () => {
+  assert.equal(VIETNAM_PRECINCTS.length, 18);
+  const validThemes = new Set(['hanoi', 'hue', 'hoian', 'saigon_colonial', 'saigon_modern', 'halong', 'sapa', 'dalat', 'mekong', 'phuquoc']);
   for (const p of VIETNAM_PRECINCTS) {
     assert.ok(validThemes.has(p.theme), `invalid theme ${p.theme} on ${p.id}`);
     assert.equal(getDistrictAt(p.gate.x, p.gate.z).id, p.district, `gate district mismatch on ${p.id}`);
@@ -58,8 +58,8 @@ test('V_66: precinct wall colliders stay clear of every road, building footprint
   }
 });
 
-test('V_66: all 20 Vietnamese buildings match their precinct architectural theme', () => {
-  assert.equal(VIETNAM_BUILDING_SPECS.length, 20);
+test('V_66: all 36 Vietnamese buildings match their precinct architectural theme', () => {
+  assert.equal(VIETNAM_BUILDING_SPECS.length, 36);
   for (const spec of VIETNAM_BUILDING_SPECS) {
     const id = spec[0];
     const b = BUILDINGS.find((x) => x.id === id);

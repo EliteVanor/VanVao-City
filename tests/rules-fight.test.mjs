@@ -1,7 +1,7 @@
 // The rules of a fight, as a player feels them. V_128: these are the ones nothing noticed when they broke (tools/mutate.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as C from '../js/world3d-combat-logic.js?v=136';
+import * as C from '../js/world3d-combat-logic.js?v=137';
 
 const R = C.COMBAT_RULES;
 const near = (a, b, d = 1e-6) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`);

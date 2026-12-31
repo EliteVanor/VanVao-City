@@ -3,12 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from '../vendor/three.module.min.js';
-import { isGround, PAINT_ORDER } from '../js/world3d-paint-logic.js?v=136';
-import { CityBatch } from '../js/world3d-city-batch.js?v=136';
-import { behindAll } from '../js/world3d-shade.js?v=136';
-import { pixelRatios, createKeeper, stepKeeper, PIXELS, FEWEST_PIXELS } from '../js/world3d-view-logic.js?v=136';
-import { HouseKits } from '../js/world3d-houses.js?v=136';
-import { runNow } from '../js/world3d-slices.js?v=136';
+import { isGround, PAINT_ORDER } from '../js/world3d-paint-logic.js?v=137';
+import { CityBatch } from '../js/world3d-city-batch.js?v=137';
+import { behindAll } from '../js/world3d-shade.js?v=137';
+import { pixelRatios, createKeeper, stepKeeper, PIXELS, FEWEST_PIXELS } from '../js/world3d-view-logic.js?v=137';
+import { HouseKits } from '../js/world3d-houses.js?v=137';
+import { runNow } from '../js/world3d-slices.js?v=137';
 
 const renderer = { getContext: () => ({}), properties: { get: () => ({}) }, coordinateSystem: THREE.WebGLCoordinateSystem };
 const FLAT = new THREE.MeshBasicMaterial();

@@ -27,7 +27,7 @@ test('V_124: a clip gets a second way out, and the speakers keep theirs', async 
   const before = globalThis.window;
   globalThis.window = { AudioContext: d.AudioContext };
   try {
-    const audio = await import('../js/audio.js?v=136');
+    const audio = await import('../js/audio.js?v=137');
     assert.equal(audio.tapSound(), null, 'nothing has sounded yet: it starts no audio of its own');
     audio.unlockAudio();
     const start = [...d.wires].sort();

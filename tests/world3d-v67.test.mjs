@@ -3,19 +3,19 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   DISTRICTS, BUILDINGS, WORLD, isWaterPoint, getDistrictAt,
-} from '../js/world3d-logic.js?v=136';
-import { roadSegments } from '../js/world3d-city-logic.js?v=136';
-import { FAST_TRAVEL_SPOTS } from '../js/world3d-activities-logic.js?v=136';
-import { VIETNAM_COLLIDERS, VIETNAM_WALL_COLLIDERS } from '../js/world3d-vietnam-logic.js?v=136';
+} from '../js/world3d-logic.js?v=137';
+import { roadSegments } from '../js/world3d-city-logic.js?v=137';
+import { FAST_TRAVEL_SPOTS } from '../js/world3d-activities-logic.js?v=137';
+import { VIETNAM_COLLIDERS, VIETNAM_WALL_COLLIDERS } from '../js/world3d-vietnam-logic.js?v=137';
 import {
   REGION_THEMES, REGION_THEME_BY_ID, REGION_BORDER_GATES, REGION_BEACONS,
   BEACON_REWARD, getRegionTheme, lerpHexColor, stepRegionMix,
   blendRegionAtmosphere, cleanUnlockedBeacons, activateRegionBeacon,
   findNearestBeacon, stepRegionBanner,
-} from '../js/world3d-regions-logic.js?v=136';
+} from '../js/world3d-regions-logic.js?v=137';
 import {
   AC_MOODS, resolveAcMood, REGION_MUSIC_THEMES, getRegionMusicTheme,
-} from '../js/bgm-ac.js?v=136';
+} from '../js/bgm-ac.js?v=137';
 
 const HEX_RE = /^#[0-9a-f]{6}$/i;
 
@@ -38,9 +38,9 @@ function hitsSolid(x, z, pad) {
   return c ? c.id : null;
 }
 
-test('V_67: all 16 districts have complete REGION_THEMES and REGION_MUSIC_THEMES entries', () => {
-  assert.equal(DISTRICTS.length, 16);
-  assert.equal(REGION_THEMES.length, 16);
+test('V_67: all 20 districts have complete REGION_THEMES and REGION_MUSIC_THEMES entries', () => {
+  assert.equal(DISTRICTS.length, 20);
+  assert.equal(REGION_THEMES.length, 20);
   assert.equal(Object.getPrototypeOf(REGION_THEME_BY_ID), null);
   assert.equal(Object.getPrototypeOf(REGION_MUSIC_THEMES), null);
 
@@ -104,8 +104,8 @@ test('V_67: stepRegionMix and blendRegionAtmosphere interpolate smoothly and qua
   assert.notEqual(done.fog, basePal.fog);
 });
 
-test('V_67: all 12 REGION_BORDER_GATES clear intersections, road asphalt, buildings, and colliders', () => {
-  assert.equal(REGION_BORDER_GATES.length, 12);
+test('V_67: all 16 REGION_BORDER_GATES clear intersections, road asphalt, buildings, and colliders', () => {
+  assert.equal(REGION_BORDER_GATES.length, 16);
   for (const g of REGION_BORDER_GATES) {
     assert.ok(g.span >= 18, `${g.id} span too narrow`);
     assert.ok(g.h >= 7, `${g.id} lintel too low for trucks/buses`);
@@ -125,8 +125,8 @@ test('V_67: all 12 REGION_BORDER_GATES clear intersections, road asphalt, buildi
   }
 });
 
-test('V_67: all 16 REGION_BEACONS sit inside unique districts, dry land, clear of roads/buildings/fast-travel spawns', () => {
-  assert.equal(REGION_BEACONS.length, 16);
+test('V_67: all 20 REGION_BEACONS sit inside unique districts, dry land, clear of roads/buildings/fast-travel spawns', () => {
+  assert.equal(REGION_BEACONS.length, 20);
   const covered = new Set();
   for (const b of REGION_BEACONS) {
     assert.equal(covered.has(b.district), false, `duplicate beacon district ${b.district}`);
@@ -149,7 +149,7 @@ test('V_67: beacon sanitization, activation idempotence, proximity lookup, and b
   assert.equal(r1.isNew, true);
   assert.equal(r1.reward, BEACON_REWARD);
   assert.equal(r1.count, 1);
-  assert.equal(r1.total, 16);
+  assert.equal(r1.total, 20);
 
   const r2 = activateRegionBeacon(r1.unlocked, 'beacon-hue-hoi-an');
   assert.equal(r2.isNew, false);

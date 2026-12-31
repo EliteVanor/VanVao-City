@@ -1,8 +1,8 @@
 // Mèo Thần Tài: 16 hidden golden lucky cats (like GTA's hidden packages), one or two per district,
 // plus a few on rooftops, ramps and piers. Pure and deterministic: no DOM, no Three.js.
-import { DISTRICTS, getGroundHeight } from './world3d-logic.js?v=136';
-import { makeRng } from './world3d-streetlife-logic.js?v=136';
-import { r2 } from './world3d-clean-logic.js?v=136';
+import { DISTRICTS, getGroundHeight } from './world3d-logic.js?v=137';
+import { makeRng } from './world3d-streetlife-logic.js?v=137';
+import { r2 } from './world3d-clean-logic.js?v=137';
 
 export const LUCKY_CAT_RULES = {
   total: 16,

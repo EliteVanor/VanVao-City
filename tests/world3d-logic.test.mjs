@@ -17,11 +17,11 @@ import {
   stepWanted, addWantedStar, getTimeOfDayPalette,
   normalizeRoomCode, generateRoomCode, isWaterPoint, spendCash, earnCash,
   NPC_FACE_VARIANTS, pickNpcFaceVariant,
-} from '../js/world3d-logic.js?v=136';
-import { doorPoint } from '../js/world3d-city-logic.js?v=136';
-import { TASK_TYPES, generateRandomTask } from '../js/world3d-tasks.js?v=136';
-import { TOY_ITEMS, STREET_EVENT_TYPES, STREET_EVENT_SPOTS, spawnStreetEvent } from '../js/world3d-events.js?v=136';
-import { DEFAULT_REWARDS } from '../js/defaults.js?v=136';
+} from '../js/world3d-logic.js?v=137';
+import { doorPoint } from '../js/world3d-city-logic.js?v=137';
+import { TASK_TYPES, generateRandomTask } from '../js/world3d-tasks.js?v=137';
+import { TOY_ITEMS, STREET_EVENT_TYPES, STREET_EVENT_SPOTS, spawnStreetEvent } from '../js/world3d-events.js?v=137';
+import { DEFAULT_REWARDS } from '../js/defaults.js?v=137';
 
 // === 1. MAP EXPANSION & 12 DISTRICTS ===
 
@@ -34,8 +34,8 @@ test('map expanded to >= 700m x 620m (>= 3x previous 352x312 area)', () => {
   assert.ok(width * depth >= prevArea * 3, `expected area >= 3x (${prevArea * 3}), got ${width * depth}`);
 });
 
-test('getDistrictAt resolves all 16 Mèowami districts cleanly and falls back to trung-tam', () => {
-  assert.equal(DISTRICTS.length, 16);
+test('getDistrictAt resolves all 20 Mèowami districts cleanly and falls back to trung-tam', () => {
+  assert.equal(DISTRICTS.length, 20);
   for (const d of DISTRICTS) {
     const cx = (d.minX + d.maxX) / 2;
     const cz = (d.minZ + d.maxZ) / 2;
@@ -53,6 +53,10 @@ test('getDistrictAt resolves all 16 Mèowami districts cleanly and falls back to
   assert.equal(getDistrictAt(-56, 392).id, 'hue-hoi-an');
   assert.equal(getDistrictAt(56, 392).id, 'sai-gon');
   assert.equal(getDistrictAt(230, 400).id, 'ha-long');
+  assert.equal(getDistrictAt(-240, 748).id, 'sa-pa');
+  assert.equal(getDistrictAt(-56, 616).id, 'da-lat');
+  assert.equal(getDistrictAt(56, 618).id, 'mekong');
+  assert.equal(getDistrictAt(231, 626).id, 'phu-quoc');
   assert.equal(getDistrictAt(999, 999).id, 'trung-tam');
 });
 
@@ -99,19 +103,19 @@ test('world clamping pushes off-shore coordinates onto shore and detects open wa
 
 // === 3. 200/200 INTERACTABLE BUILDINGS, 14 THEMES, ARCH METADATA & GEOMETRY INVARIANTS ===
 
-test('all 200 buildings are cleanly partitioned into 12 enterable and 188 doorEnterable', () => {
-  assert.equal(BUILDINGS.length, 200);
+test('all 216 buildings are cleanly partitioned into 12 enterable and 204 doorEnterable', () => {
+  assert.equal(BUILDINGS.length, 216);
   assert.ok(BUILDINGS.length >= 176, `expected >= 176 buildings, got ${BUILDINGS.length}`);
   assert.equal(SHOPS.length, 12);
   const enterable = BUILDINGS.filter((b) => b.enterable);
   const doorEnterable = BUILDINGS.filter((b) => b.doorEnterable);
   assert.equal(enterable.length, 12);
-  assert.equal(doorEnterable.length, 188);
+  assert.equal(doorEnterable.length, 204);
   assert.equal(BUILDINGS.filter((b) => b.enterable && b.doorEnterable).length, 0);
   assert.equal(BUILDINGS.every((b) => b.enterable || b.doorEnterable), true);
 
   const uniqueIds = new Set(BUILDINGS.map((b) => b.id));
-  assert.equal(uniqueIds.size, BUILDINGS.length, 'all 200 building IDs must be unique');
+  assert.equal(uniqueIds.size, BUILDINGS.length, 'all 216 building IDs must be unique');
 
   for (const shop of SHOPS) {
     assert.ok(enterable.some((b) => b.id === shop.id), `missing enterable building for shop ${shop.id}`);
@@ -239,8 +243,8 @@ test('zero overlaps between any of the 180 buildings and roads, other buildings,
   }
 });
 
-test('getBuildingInteraction returns valid interaction metadata for all 200 buildings', () => {
-  assert.equal(BUILDING_INTERACTIONS.length, 200);
+test('getBuildingInteraction returns valid interaction metadata for all 216 buildings', () => {
+  assert.equal(BUILDING_INTERACTIONS.length, 216);
   for (const b of BUILDINGS) {
     const inter = getBuildingInteraction(b.id);
     assert.ok(inter, `missing interaction for ${b.id}`);
@@ -464,7 +468,7 @@ test('crayon cash wallet spends safely and earns rewards', () => {
 // === 7. MULTI-SEAT VEHICLES (18 VEHICLES), NITRO & DRIFT PHYSICS ===
 
 test('VEHICLE_SPECS defines 32 multi-seat vehicles with exact seat capacities (V_16: +2 patrol cars, +8 parked in stations; V_21: +4 scooters; V_56: +15 traffic)', () => {
-  assert.equal(VEHICLE_SPECS.length, 54); // V_59: police helicopter, V_60: a second one, V_64: +5 Vietnamese vehicles
+  assert.equal(VEHICLE_SPECS.length, 58); // V_59: police helicopter, V_60: a second one, V_64: +5 VN, V_137: +4 VN
   const byId = new Map(VEHICLE_SPECS.map((v) => [v.id, v]));
 
   assert.equal(byId.get('meowami-bus')?.seatCount, 6);

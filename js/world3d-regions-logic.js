@@ -4,7 +4,7 @@
 // material contrast, glowing Protocol Anchor beacons).
 // Pure data and math only: zero DOM or Three.js dependencies.
 
-import { DISTRICTS } from './world3d-logic.js?v=136';
+import { DISTRICTS } from './world3d-logic.js?v=137';
 
 export const REGION_TRANSITION_S = 1.6;
 export const BEACON_REWARD = 120;
@@ -368,6 +368,94 @@ export const REGION_THEMES = [
     propStyle: 'halong',
     musicGroup: 'halong',
   },
+  {
+    id: 'sa-pa',
+    code: 'VN-05',
+    tag: 'NÓC NHÀ ĐÔNG DƯƠNG',
+    accent: '#7cd992',
+    badgeBg: '#dcf7e2',
+    badgeFg: '#144726',
+    groundColor: '#6db56e',
+    groundRect: { x: -216, z: 685, w: 208, d: 250 },
+    mapFill: 'rgba(109, 181, 110, 0.2)',
+    mapBorder: '#2d7a47',
+    skyTopTint: '#5c8fc4',
+    skyHorTint: '#cfe6f2',
+    fogTint: '#d6eaf2',
+    sunTint: '#f2f7ff',
+    hemiGroundTint: '#5c9c6b',
+    tintWeight: 0.24,
+    fogMul: 0.84,
+    moteRgb: [0.82, 0.96, 1.0],
+    propStyle: 'sapa',
+    musicGroup: 'sapa',
+  },
+  {
+    id: 'da-lat',
+    code: 'VN-06',
+    tag: 'THÀNH PHỐ NGÀN HOA',
+    accent: '#f082b8',
+    badgeBg: '#ffe2f1',
+    badgeFg: '#631840',
+    groundColor: '#88c97a',
+    groundRect: { x: -56, z: 685, w: 112, d: 250 },
+    mapFill: 'rgba(240, 130, 184, 0.18)',
+    mapBorder: '#b8427d',
+    skyTopTint: '#7f8fd4',
+    skyHorTint: '#f2d9eb',
+    fogTint: '#f0deed',
+    sunTint: '#fff2f7',
+    hemiGroundTint: '#84b882',
+    tintWeight: 0.22,
+    fogMul: 0.88,
+    moteRgb: [1.0, 0.78, 0.92],
+    propStyle: 'dalat',
+    musicGroup: 'dalat',
+  },
+  {
+    id: 'mekong',
+    code: 'VN-07',
+    tag: 'MIỀN TÂY SÔNG NƯỚC',
+    accent: '#4cd97b',
+    badgeBg: '#d9fae4',
+    badgeFg: '#0e4f28',
+    groundColor: '#8fd468',
+    groundRect: { x: 84, z: 685, w: 168, d: 250 },
+    mapFill: 'rgba(76, 217, 123, 0.18)',
+    mapBorder: '#1f8a48',
+    skyTopTint: '#59b5c4',
+    skyHorTint: '#dcf5d6',
+    fogTint: '#dff2d6',
+    sunTint: '#fff6d4',
+    hemiGroundTint: '#76bf63',
+    tintWeight: 0.2,
+    fogMul: 0.96,
+    moteRgb: [0.65, 1.0, 0.52],
+    propStyle: 'mekong',
+    musicGroup: 'mekong',
+  },
+  {
+    id: 'phu-quoc',
+    code: 'VN-08',
+    tag: 'ĐẢO NGỌC HOÀNG HÔN',
+    accent: '#ff8a5c',
+    badgeBg: '#ffe6da',
+    badgeFg: '#6b240c',
+    groundColor: '#85cf86',
+    groundRect: { x: 173, z: 685, w: 10, d: 250 },
+    mapFill: 'rgba(255, 138, 92, 0.19)',
+    mapBorder: '#c94f24',
+    skyTopTint: '#8e73b8',
+    skyHorTint: '#ffcba6',
+    fogTint: '#ffd9bf',
+    sunTint: '#ffe3bd',
+    hemiGroundTint: '#d6a478',
+    tintWeight: 0.24,
+    fogMul: 1.0,
+    moteRgb: [1.0, 0.74, 0.5],
+    propStyle: 'phuquoc',
+    musicGroup: 'phuquoc',
+  },
 ];
 
 export const REGION_THEME_BY_ID = Object.create(null);
@@ -496,10 +584,14 @@ export const REGION_BORDER_GATES = [
   { id: 'gate-bai-bien', x: 126, z: 0, axis: 'x', span: 18.8, h: 7.4, regionId: 'bai-bien', label: 'BÃI BIỂN MÈO VÀNG', style: 'beach' },
   { id: 'gate-dam-lay', x: -126, z: 112, axis: 'x', span: 18.8, h: 7.4, regionId: 'dam-lay', label: 'ĐẦM LẦY CÁ SẤU', style: 'swamp' },
   { id: 'gate-ha-long-road', x: 154, z: 336, axis: 'x', span: 18.8, h: 7.4, regionId: 'ha-long', label: 'VỊNH HẠ LONG & CẦU VÀNG', style: 'halong' },
+  { id: 'gate-vn-sapa', x: -112, z: 586, axis: 'z', span: 18.8, h: 7.4, regionId: 'sa-pa', label: 'TÂY BẮC & SA PA', style: 'sapa' },
+  { id: 'gate-vn-dalat', x: 0, z: 586, axis: 'z', span: 18.8, h: 7.4, regionId: 'da-lat', label: 'CAO NGUYÊN ĐÀ LẠT', style: 'dalat' },
+  { id: 'gate-vn-mekong', x: 112, z: 586, axis: 'z', span: 18.8, h: 7.4, regionId: 'mekong', label: 'MIỀN TÂY CHỢ NỔI', style: 'mekong' },
+  { id: 'gate-vn-phuquoc', x: 150, z: 560, axis: 'x', span: 18.8, h: 7.4, regionId: 'phu-quoc', label: 'ĐẢO NGỌC PHÚ QUỐC', style: 'phuquoc' },
 ];
 
 /**
- * 16 interactive Waypoint / Protocol Beacons (1 per district across the whole map).
+ * 20 interactive Waypoint / Protocol Beacons (1 per district across the whole map).
  */
 export const REGION_BEACONS = [
   { id: 'beacon-trung-tam', district: 'trung-tam', name: 'Trung Tâm Mèowami', x: 56, z: 36 },
@@ -518,6 +610,10 @@ export const REGION_BEACONS = [
   { id: 'beacon-hue-hoi-an', district: 'hue-hoi-an', name: 'Cố Đô Huế & Hội An', x: -56, z: 348 },
   { id: 'beacon-sai-gon', district: 'sai-gon', name: 'Trung Tâm Sài Gòn', x: 56, z: 428 },
   { id: 'beacon-ha-long', district: 'ha-long', name: 'Vịnh Hạ Long & Cầu Vàng', x: 290, z: 408 },
+  { id: 'beacon-sa-pa', district: 'sa-pa', name: 'Tây Bắc & Đỉnh Fansipan', x: -164, z: 716 },
+  { id: 'beacon-da-lat', district: 'da-lat', name: 'Cao Nguyên Đà Lạt', x: -56, z: 638 },
+  { id: 'beacon-mekong', district: 'mekong', name: 'Miền Tây & Chợ Nổi', x: 36, z: 583 },
+  { id: 'beacon-phu-quoc', district: 'phu-quoc', name: 'Đảo Ngọc Phú Quốc', x: 286, z: 626 },
 ];
 
 export const REGION_BEACON_BY_ID = Object.create(null);

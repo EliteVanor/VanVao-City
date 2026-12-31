@@ -3,7 +3,7 @@
 // Everyone keeps a line of their own (`npc.line`, from the job or the big list). On top of it, people
 // near you now and then talk about what is going on: you, the weather, the hour, the district.
 
-import { NPC_JOBS } from './world3d-city-logic.js?v=136';
+import { NPC_JOBS } from './world3d-city-logic.js?v=137';
 
 export const TALK = {
   everyS: [9, 20], // game seconds between two remarks nobody asked for
@@ -48,6 +48,10 @@ const DISTRICT_LINES = new Map(Object.entries({
   'hue-hoi-an': ['Bún bò cay thiệt cay nha!', 'Thả đèn hoa đăng chưa?', 'Đi nhẹ, nói khẽ, chụp ảnh thôi.'],
   'sai-gon': ['Ly trà đá, ngồi xíu đi!', 'Bến Thành trả giá nửa tiền nha.', 'Cơm tấm sườn bì chả!'],
   'ha-long': ['Đi thuyền coi chừng say sóng.', 'Hai bàn tay kia ai nặn vậy?'],
+  'sa-pa': ['Lên Fansipan săn mây nha!', 'Ruộng bậc thang vàng óng!', 'Lạnh vầy ăn lẩu cá hồi đi!'],
+  'da-lat': ['Chụp hoa Dã Quỳ Lâm Viên!', 'Làm ly sữa đậu nành nóng!', 'Ga Đà Lạt chụp hình đẹp!'],
+  'mekong': ['Ra Chợ Nổi ăn hủ tiếu đi!', 'Cây bẹo treo đủ thứ trái!', 'Rừng tràm Trà Sư mát ghê!'],
+  'phu-quoc': ['Hoàng hôn Cầu Hôn đẹp quá!', 'Qua Bãi Sao tắm biển nha!', 'Tối coi pháo hoa Phú Quốc!'],
 }));
 
 /**

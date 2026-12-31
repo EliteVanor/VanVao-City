@@ -2,9 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as L from '../js/world3d-range-logic.js?v=136';
-import { CHALLENGE_BY_ID, starsFor, STAR_MAX } from '../js/world3d-challenge-logic.js?v=136';
-import { BUILDINGS, WORLD, isWaterPoint, resolveBuildingCollisions, firstPersonLookDir, buildPropGrid, resolvePropCollisions } from '../js/world3d-logic.js?v=136';
+import * as L from '../js/world3d-range-logic.js?v=137';
+import { CHALLENGE_BY_ID, starsFor, STAR_MAX } from '../js/world3d-challenge-logic.js?v=137';
+import { BUILDINGS, WORLD, isWaterPoint, resolveBuildingCollisions, firstPersonLookDir, buildPropGrid, resolvePropCollisions } from '../js/world3d-logic.js?v=137';
 
 const HZ = 1 / 60;
 const EYE = { x: 0, y: L.RANGE.eyeY, z: 0 };
@@ -47,7 +47,7 @@ test('a slow hand gets one star, a normal one two, a quick one three', () => {
   assert.equal(starsFor(c, middle([0.75, 1.4, 0.055, helpR.touch])), 1);
   assert.equal(starsFor(c, middle([0.5, 2.4, 0.035, helpR.mouse])), 2);
   assert.equal(starsFor(c, middle([0.32, 4, 0.02, helpR.mouse])), 3);
-  assert.equal(STAR_MAX, 75);
+  assert.equal(STAR_MAX, 87);
 });
 
 test('a shot takes the nearest target on its line, and no target twice', () => {

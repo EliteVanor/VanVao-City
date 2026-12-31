@@ -34,6 +34,10 @@ const REGION_MUSIC_RAW = {
   'hue-hoi-an':   { group: 'hue',     instrument: 'guitar',  scale: [64, 67, 69, 71, 74], chime: [64, 69, 76] }, // Âm sắc cung đình Huế / Hội An
   'sai-gon':      { group: 'saigon',  instrument: 'rhodes',  scale: [72, 74, 76, 79, 81], chime: [72, 76, 79] }, // Major-9th rộn ràng Sài Gòn
   'ha-long':      { group: 'halong',  instrument: 'celesta', scale: [67, 69, 71, 74, 79], chime: [67, 74, 79] }, // Âm hưởng biển ngọc Hạ Long
+  'sa-pa':        { group: 'sapa',    instrument: 'celesta', scale: [64, 67, 69, 71, 74], chime: [64, 71, 76] }, // Khèn sáo núi cao Tây Bắc
+  'da-lat':       { group: 'dalat',   instrument: 'celesta', scale: [65, 69, 72, 74, 77], chime: [65, 72, 77] }, // Sương mai rừng thông Đà Lạt
+  'mekong':       { group: 'mekong',  instrument: 'guitar',  scale: [62, 65, 67, 69, 72], chime: [62, 69, 74] }, // Ngũ cung sông nước Miền Tây
+  'phu-quoc':     { group: 'phuquoc', instrument: 'marimba', scale: [70, 72, 74, 77, 79], chime: [70, 74, 79] }, // Hoàng hôn Đảo Ngọc Phú Quốc
 };
 
 export const REGION_MUSIC_THEMES = Object.create(null);
