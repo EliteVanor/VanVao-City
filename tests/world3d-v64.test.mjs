@@ -5,31 +5,31 @@ import {
   WORLD, DISTRICTS, BUILDINGS, PLATFORMS, VEHICLE_SPECS,
   getDistrictAt, getGroundHeight, isWaterPoint, clampToWorld, resolveBuildingCollisions,
   hasForbiddenNpcPrefix, getBuildingInteraction,
-} from '../js/world3d-logic.js?v=136';
+} from '../js/world3d-logic.js?v=137';
 import {
   VIETNAM_WORLD_BOXES, VIETNAM_DISTRICTS, VIETNAM_LANDMARKS, VIETNAM_COLLIDERS,
   VIETNAM_PLATFORMS, VIETNAM_BUILDING_SPECS, VIETNAM_KARSTS, VIETNAM_JUNK_BOATS,
   isInVietnamLandmark,
-} from '../js/world3d-vietnam-logic.js?v=136';
-import { roadSegments, trafficLane, TRAFFIC_LOOP_CENTERS } from '../js/world3d-city-logic.js?v=136';
-import { buildRoadGraph, planRoute } from '../js/world3d-gps-logic.js?v=136';
-import { cleanCarRow } from '../js/world3d-carsync-logic.js?v=136';
-import { cleanNpcRow } from '../js/world3d-npcsync-logic.js?v=136';
-import { cleanEvent, cleanBall } from '../js/world3d-worldsync-logic.js?v=136';
+} from '../js/world3d-vietnam-logic.js?v=137';
+import { roadSegments, trafficLane, TRAFFIC_LOOP_CENTERS } from '../js/world3d-city-logic.js?v=137';
+import { buildRoadGraph, planRoute } from '../js/world3d-gps-logic.js?v=137';
+import { cleanCarRow } from '../js/world3d-carsync-logic.js?v=137';
+import { cleanNpcRow } from '../js/world3d-npcsync-logic.js?v=137';
+import { cleanEvent, cleanBall } from '../js/world3d-worldsync-logic.js?v=137';
 
-test('V_64: world expands southward to 705m x 870m with 4 Vietnamese districts', () => {
+test('V_64: world expands southward to 705m x 1120m with 8 Vietnamese districts', () => {
   assert.equal(WORLD.oceanMaxX - WORLD.minX, 705);
-  assert.equal(WORLD.maxZ - WORLD.minZ, 870);
-  assert.equal(WORLD.maxZ, 560);
-  assert.equal(VIETNAM_DISTRICTS.length, 4);
-  assert.equal(DISTRICTS.length, 16);
+  assert.equal(WORLD.maxZ - WORLD.minZ, 1120);
+  assert.equal(WORLD.maxZ, 810);
+  assert.equal(VIETNAM_DISTRICTS.length, 8);
+  assert.equal(DISTRICTS.length, 20);
   for (const d of VIETNAM_DISTRICTS) {
     assert.equal(getDistrictAt((d.minX + d.maxX) / 2, (d.minZ + d.maxZ) / 2).id, d.id);
   }
 });
 
-test('V_64: all 10 Vietnamese landmarks are in bounds and clear of every building and road', () => {
-  assert.equal(VIETNAM_LANDMARKS.length, 10);
+test('V_64: all 18 Vietnamese landmarks are in bounds and clear of every building and road', () => {
+  assert.equal(VIETNAM_LANDMARKS.length, 18);
   const segs = roadSegments(WORLD);
   for (const lm of VIETNAM_LANDMARKS) {
     assert.ok(lm.minX >= WORLD.minX && lm.maxX <= WORLD.oceanMaxX, `${lm.id} x in bounds`);
@@ -92,7 +92,7 @@ test('V_64: landmark colliders block solid bodies while leaving Ngọ Môn royal
   assert.equal(resolveBuildingCollisions(-56, 392, 0.7, BUILDINGS, 0).hit, false, 'Ngọ Môn central arch is walk-through');
   assert.equal(resolveBuildingCollisions(-69, 392, 0.7, BUILDINGS, 0).hit, true, 'Ngọ Môn west wing is solid');
   assert.equal(resolveBuildingCollisions(-43, 392, 0.7, BUILDINGS, 0).hit, true, 'Ngọ Môn east wing is solid');
-  assert.equal(VIETNAM_COLLIDERS.length, 10);
+  assert.equal(VIETNAM_COLLIDERS.length, 18);
 });
 
 test('V_64: southern roads, traffic loops, and GPS routes connect cleanly', () => {
@@ -111,8 +111,8 @@ test('V_64: southern roads, traffic loops, and GPS routes connect cleanly', () =
   assert.equal(isWaterPoint(haLongBoat.x, haLongBoat.z), true);
 });
 
-test('V_64: all 20 Vietnamese buildings have valid interactions and pure worker names', () => {
-  assert.equal(VIETNAM_BUILDING_SPECS.length, 20);
+test('V_64: all 36 Vietnamese buildings have valid interactions and pure worker names', () => {
+  assert.equal(VIETNAM_BUILDING_SPECS.length, 36);
   for (const spec of VIETNAM_BUILDING_SPECS) {
     const id = spec[0];
     const inter = getBuildingInteraction(id);

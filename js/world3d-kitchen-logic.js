@@ -1,7 +1,7 @@
 // V_91: the street kitchen. Three places, their dishes, a three-minute shift, the round of bowls to deliver.
 // Pure rules: no DOM, no Three.js.
 
-import { int, num } from './world3d-clean-logic.js?v=136';
+import { int, num } from './world3d-clean-logic.js?v=137';
 
 /** What a cook can tap. `svg` names a picture in kitchen-icons.js, where no emoji fits. */
 export const PARTS = new Map(Object.entries({

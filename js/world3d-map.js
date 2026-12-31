@@ -1,13 +1,13 @@
 // V_121 (out of world3d.js): the small map and the big one. `_base` draws the streets once and keeps the picture,
 // `draw` adds what moves. Distances and shapes: world3d-gps-logic.js.
-import * as audio from './audio.js?v=136';
-import { STOPS as BUS_STOPS_AT } from './world3d-bus-logic.js?v=136';
-import { CHALLENGES, starsFor } from './world3d-challenge-logic.js?v=136';
-import { roadSegments } from './world3d-city-logic.js?v=136';
-import { MAP_FRAME, NAV_COLORS, RADAR, clampBlip, mapToWorld, mapView, pinTap } from './world3d-gps-logic.js?v=136';
-import { BUILDINGS, BUILDING_BY_ID, DISTRICTS, WORLD, goalBearingDeg, isPrizeUnlocked, pickGoal } from './world3d-logic.js?v=136';
-import { REGION_BEACONS, getRegionTheme } from './world3d-regions-logic.js?v=136';
-import { VIETNAM_KARSTS } from './world3d-vietnam-logic.js?v=136';
+import * as audio from './audio.js?v=137';
+import { STOPS as BUS_STOPS_AT } from './world3d-bus-logic.js?v=137';
+import { CHALLENGES, starsFor } from './world3d-challenge-logic.js?v=137';
+import { roadSegments } from './world3d-city-logic.js?v=137';
+import { MAP_FRAME, NAV_COLORS, RADAR, clampBlip, mapToWorld, mapView, pinTap } from './world3d-gps-logic.js?v=137';
+import { BUILDINGS, BUILDING_BY_ID, DISTRICTS, WORLD, goalBearingDeg, isPrizeUnlocked, pickGoal } from './world3d-logic.js?v=137';
+import { REGION_BEACONS, getRegionTheme } from './world3d-regions-logic.js?v=137';
+import { VIETNAM_KARSTS } from './world3d-vietnam-logic.js?v=137';
 
 
 export class CityMap {
@@ -204,6 +204,78 @@ export class CityMap {
       g.fill();
     }
 
+    // V_137: Tây Bắc (Mù Cang Chải, Bản Cát Cát, Fansipan), Đà Lạt, Miền Tây & Phú Quốc
+    // Mù Cang Chải stepped rice terraces
+    g.fillStyle = '#92d65e';
+    g.fillRect(mx(-282), mz(588), 80 * scale, 56 * scale);
+    g.fillStyle = '#cbe068';
+    g.fillRect(mx(-250), mz(592), 28 * scale, 48 * scale);
+    g.fillStyle = '#e5cf5e';
+    g.fillRect(mx(-282), mz(596), 26 * scale, 40 * scale);
+    // Fansipan mountain peak & stairway
+    g.fillStyle = '#6c7c73';
+    g.fillRect(mx(-282), mz(708), 80 * scale, 80 * scale);
+    g.fillStyle = '#d8e0d8';
+    g.fillRect(mx(-236), mz(740), 52 * scale, 16 * scale);
+    g.fillStyle = '#f2ede0';
+    g.fillRect(mx(-268), mz(732), 32 * scale, 32 * scale);
+    // Quảng Trường Lâm Viên Đà Lạt (Artichoke green + Sunflower yellow)
+    g.fillStyle = '#e8e2d8';
+    g.fillRect(mx(-92), mz(598), 72 * scale, 50 * scale);
+    g.fillStyle = '#2fa875';
+    g.beginPath(); g.arc(mx(-76), mz(616), 8 * scale, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffd12e';
+    g.beginPath(); g.arc(mx(-36), mz(616), 8 * scale, 0, Math.PI * 2); g.fill();
+    // Ga Đà Lạt 1938
+    g.fillStyle = '#e8dec8';
+    g.fillRect(mx(-86), mz(696), 60 * scale, 64 * scale);
+    g.fillStyle = '#e0b84c';
+    g.fillRect(mx(-74), mz(712), 36 * scale, 18 * scale);
+    g.fillStyle = '#4c494d';
+    g.fillRect(mx(-78), mz(746), 44 * scale, 4 * scale);
+    // Sông Hậu (Chợ Nổi Cái Răng), Bến Ninh Kiều & Cầu Đi Bộ
+    g.fillStyle = '#3c9e9a';
+    g.fillRect(mx(WORLD.mekongRiver.minX), mz(WORLD.mekongRiver.minZ), (WORLD.mekongRiver.maxX - WORLD.mekongRiver.minX) * scale, (WORLD.mekongRiver.maxZ - WORLD.mekongRiver.minZ) * scale);
+    g.fillStyle = '#b57b45';
+    g.fillRect(mx(24), mz(578), 64 * scale, 12 * scale);
+    g.fillStyle = '#fbf7ec';
+    g.fillRect(mx(52), mz(588), 8 * scale, 60 * scale);
+    // Rừng Tràm Trà Sư & cầu tre
+    g.fillStyle = '#3ea861';
+    g.fillRect(mx(WORLD.traSuCanal.minX), mz(WORLD.traSuCanal.minZ), (WORLD.traSuCanal.maxX - WORLD.traSuCanal.minX) * scale, (WORLD.traSuCanal.maxZ - WORLD.traSuCanal.minZ) * scale);
+    g.fillStyle = '#d4a65a';
+    g.fillRect(mx(50), mz(698), 12 * scale, 72 * scale);
+    g.fillRect(mx(44), mz(724), 24 * scale, 20 * scale);
+    // Cầu Hôn Phú Quốc, Đảo Ngọc, Cầu Bãi Sao, Đảo Bãi Sao & Cầu Tàu
+    g.fillStyle = '#ff9468';
+    g.fillRect(mx(WORLD.kissBridge.minX), mz(WORLD.kissBridge.minZ), (WORLD.kissBridge.maxX - WORLD.kissBridge.minX) * scale, (WORLD.kissBridge.maxZ - WORLD.kissBridge.minZ) * scale);
+    g.fillStyle = '#ffe599';
+    g.fillRect(mx(WORLD.phuQuocIsland.minX), mz(WORLD.phuQuocIsland.minZ), (WORLD.phuQuocIsland.maxX - WORLD.phuQuocIsland.minX) * scale, (WORLD.phuQuocIsland.maxZ - WORLD.phuQuocIsland.minZ) * scale);
+    g.fillStyle = '#f2c89b';
+    g.fillRect(mx(WORLD.phuQuocIsland.minX + 6), mz(WORLD.phuQuocIsland.minZ + 6), (WORLD.phuQuocIsland.maxX - WORLD.phuQuocIsland.minX - 12) * scale, (WORLD.phuQuocIsland.maxZ - WORLD.phuQuocIsland.minZ - 12) * scale);
+    g.fillStyle = '#c44b36';
+    g.fillRect(mx(319), mz(599), 10 * scale, 10 * scale);
+    g.fillStyle = '#d49a6a';
+    g.fillRect(mx(WORLD.phuQuocSouthBridge.minX), mz(WORLD.phuQuocSouthBridge.minZ), (WORLD.phuQuocSouthBridge.maxX - WORLD.phuQuocSouthBridge.minX) * scale, (WORLD.phuQuocSouthBridge.maxZ - WORLD.phuQuocSouthBridge.minZ) * scale);
+    g.fillStyle = '#fff3d4';
+    g.fillRect(mx(WORLD.baiSaoIsland.minX), mz(WORLD.baiSaoIsland.minZ), (WORLD.baiSaoIsland.maxX - WORLD.baiSaoIsland.minX) * scale, (WORLD.baiSaoIsland.maxZ - WORLD.baiSaoIsland.minZ) * scale);
+    g.fillStyle = '#8ad67a';
+    g.fillRect(mx(WORLD.baiSaoIsland.minX + 8), mz(WORLD.baiSaoIsland.minZ + 8), (WORLD.baiSaoIsland.maxX - WORLD.baiSaoIsland.minX - 16) * scale, (WORLD.baiSaoIsland.maxZ - WORLD.baiSaoIsland.minZ - 16) * scale);
+    g.fillStyle = '#c44b36';
+    g.fillRect(mx(318), mz(740), 18 * scale, 16 * scale);
+    g.fillStyle = '#b57b45';
+    g.fillRect(mx(WORLD.phuQuocDock.minX), mz(WORLD.phuQuocDock.minZ), (WORLD.phuQuocDock.maxX - WORLD.phuQuocDock.minX) * scale, (WORLD.phuQuocDock.maxZ - WORLD.phuQuocDock.minZ) * scale);
+    // Viền tường bao mới (Bản Cát Cát, Lâm Viên, Ga Đà Lạt)
+    g.save();
+    g.lineWidth = Math.max(1.1, 1.3 * scale);
+    g.strokeStyle = '#5c6b5e';
+    g.strokeRect(mx(-190), mz(582), 32 * scale, 68 * scale);
+    g.strokeStyle = '#b8427d';
+    g.strokeRect(mx(-92), mz(598), 72 * scale, 50 * scale);
+    g.strokeStyle = '#8f5a2e';
+    g.strokeRect(mx(-86), mz(696), 60 * scale, 64 * scale);
+    g.restore();
+
     // Sân Vận Động Mèowami
     g.fillStyle = '#59c959';
     g.fillRect(mx(39), mz(169), 34 * scale, 22 * scale);
@@ -218,7 +290,7 @@ export class CityMap {
       }
     }
 
-    // All 200 Buildings (walk-in enterable highlighted in gold!)
+    // All 216 Buildings (walk-in enterable highlighted in gold!)
     for (const b of BUILDINGS) {
       g.fillStyle = b.color;
       g.strokeStyle = b.enterable ? '#ffe14d' : '#26221f';

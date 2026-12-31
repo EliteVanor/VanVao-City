@@ -1,9 +1,9 @@
 // V_43: map pin (waypoint) and GPS route along the roads. Pure: no DOM, no three.js.
-import { WORLD, isOceanSwimPoint } from './world3d-logic.js?v=136';
-import { roadSegments } from './world3d-city-logic.js?v=136';
+import { WORLD, isOceanSwimPoint } from './world3d-logic.js?v=137';
+import { roadSegments } from './world3d-city-logic.js?v=137';
 
 /** The minimap and the full map draw the world at (x + ox) * W / span, (z + oz) * W / span. */
-export const MAP_FRAME = { ox: 410, oz: 325, span: 900 };
+export const MAP_FRAME = { ox: 525, oz: 335, span: 1160 };
 
 /** V_48: route colour by what it leads to (pin purple, task cyan like its beam, prize gold). */
 export const NAV_COLORS = { pin: '#c77dff', task: '#4df5ff', prize: '#ffd84a', trial: '#ff944d' };
@@ -117,6 +117,10 @@ export const EAST_PATHS = [
   { axis: 'x', at: 246, min: 154, max: 214 },
   { axis: 'z', at: 400, min: 168, max: 348 }, // the golden bridge and Ha Long
   { axis: 'x', at: 304, min: 370, max: 454 },
+  // V_137: Cầu Hôn, Đảo Ngọc Phú Quốc, Cầu Bãi Sao, Đảo Bãi Sao & Cầu Tàu Phú Quốc
+  { axis: 'z', at: 626, min: 168, max: 350 },
+  { axis: 'x', at: 307, min: 594, max: 778 },
+  { axis: 'z', at: 738, min: 274, max: 314 },
 ];
 
 let cachedGraph = null;

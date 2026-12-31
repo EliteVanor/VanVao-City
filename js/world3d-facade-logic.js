@@ -9,7 +9,7 @@
 //   'cx' cylinder lying along local x (water tanks, pipes)
 // `glow` pieces are drawn with the night-glow material (lit windows, lamps, signs).
 
-import { localDims } from './world3d-city-logic.js?v=136';
+import { localDims } from './world3d-city-logic.js?v=137';
 
 /** Small stable hash → 0..1, so every player sees the same details. */
 export function hash01(...n) {
@@ -171,7 +171,13 @@ export function facadePieces(b) {
           ? '#2d6b45'
           : (b.vnTheme === 'hue' || b.vnTheme === 'hoian')
             ? '#7d3d28'
-            : (arch === 'villa' ? (seed % 2 ? '#3fa34d' : '#4da6ff') : accent);
+            : (b.vnTheme === 'sapa' || b.vnTheme === 'mekong')
+              ? '#4a3022'
+              : b.vnTheme === 'dalat'
+                ? '#4d8870'
+                : b.vnTheme === 'phuquoc'
+                  ? '#c85d3e'
+                  : (arch === 'villa' ? (seed % 2 ? '#3fa34d' : '#4da6ff') : accent);
         for (const s of [-1, 1]) {
           boxOn(f, u + s * (winW / 2 + 0.36), y, 0.14, 0.62, winH + 0.2, 0.08, sc);
           for (let k = -2; k <= 2; k++) boxOn(f, u + s * (winW / 2 + 0.36), y + k * winH * 0.18, 0.19, 0.5, 0.05, 0.03, shade(sc, 0.75));
@@ -185,8 +191,8 @@ export function facadePieces(b) {
       boxOn(f, u, y + winH / 2 + 0.3, 0.14, winW + 0.6, 0.18, 0.26, trim);
       boxOn(f, u, y + winH / 2 + 0.5, 0.14, winW * 0.5, 0.18, 0.24, trim);
     }
-    // AC unit hanging under some windows (skip on Huế/Hội An heritage buildings)
-    const noAc = b.vnTheme === 'hue' || b.vnTheme === 'hoian';
+    // AC unit hanging under some windows (skip on Huế/Hội An/Sa Pa/Đà Lạt heritage buildings)
+    const noAc = b.vnTheme === 'hue' || b.vnTheme === 'hoian' || b.vnTheme === 'sapa' || b.vnTheme === 'dalat';
     if (!noAc && row.upper && f !== 'F' && arch !== 'civic' && hash01(seed, idx, row.floor, 3) < 0.28) {
       boxOn(f, u + winW * 0.55, y - winH / 2 - 0.62, 0.38, 0.95, 0.62, 0.48, '#efeee8');
       boxOn(f, u + winW * 0.55, y - winH / 2 - 0.62, 0.63, 0.6, 0.4, 0.03, DARK_METAL);

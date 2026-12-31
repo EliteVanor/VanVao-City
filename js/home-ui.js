@@ -1,7 +1,7 @@
 // V_116: the home window: the three houses, and the plan where the owner puts furniture. It only shows `world.home.view()`;
 // the rules are in world3d-home-logic.js. It imports no rules: the page would load the city's code before the player opens it.
 
-import { button, el } from './dom.js?v=136';
+import { button, el } from './dom.js?v=137';
 
 export function createHomeUi({ $, getWorld, onGone }) {
   const dlg = $('w3d-home');

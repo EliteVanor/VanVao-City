@@ -2,8 +2,8 @@
 // This is the shared shape for every star in the city: { id, kind, x, z, goals: [1★, 2★, 3★] }.
 // V_77 fills it with courses: rings in the sky and buoys on the water. V_82 adds the road: speed traps, long
 // jumps, drift zones and laps. A new kind adds a row to KINDS and its challenges to CHALLENGES.
-import { RANGE, STALL } from './world3d-range-logic.js?v=136';
-import { TRIAL_COURSES, formatLap } from './world3d-trial-logic.js?v=136';
+import { RANGE, STALL } from './world3d-range-logic.js?v=137';
+import { TRIAL_COURSES, formatLap } from './world3d-trial-logic.js?v=137';
 
 /** How a result is read. `low`: a smaller number is better (a time). `pay`: a try of a few seconds pays half. */
 export const KINDS = Object.assign(Object.create(null), {
@@ -75,6 +75,11 @@ export const CHALLENGES = [
   spot('drift-saigon', 'drift', 'Xoáy Sài Gòn', 120, 528, [150, 350, 650]),
   spot('drift-runway', 'drift', 'Xoáy Sân Bay', 86, -278, [150, 350, 650]),
   spot('drift-beach', 'drift', 'Xoáy Cát Vàng', 186, -28, [150, 350, 650]),
+  // V_137: speed traps along the new southern Vietnam highways
+  spot('trap-sapa', 'speed', 'Đèo Mây Sa Pa', -112, 628, [75, 110, 140], { yaw: 0 }),
+  spot('trap-dalat', 'speed', 'Đường Hoa Đà Lạt', 0, 628, [75, 110, 140], { yaw: 0 }),
+  spot('trap-mekong', 'speed', 'Quốc Lộ Miền Tây', 112, 628, [75, 110, 140], { yaw: 0 }),
+  spot('trap-phuquoc', 'speed', 'Đường Biển Đảo Ngọc', 168, 600, [75, 110, 140], { yaw: 0 }),
   lap('san-dua-loop', [24, 16.5, 11.6]),
   lap('hue-loop', [24, 16.5, 11.6]),
   lap('uni-loop', [36, 25, 17.5]),

@@ -8,19 +8,19 @@ import {
   buildPortCrane3D, buildRollerCoaster3D, buildShopWorker3D, buildSoccerBall3D, buildStadium3D, buildStreetBench3D,
   buildStreetLamp3D, buildStuntRamp3D, buildSuspensionBridge3D, buildTrafficLight3D, buildUmbrella, crayonMat,
   crayonTexture,
-} from './world3d-art.js?v=136';
-import { batchStaticMeshes, compactMaterialGroups, freezeStatic } from './world3d-batch.js?v=136';
-import { INTERSECTIONS, doorPoint, roadSegments } from './world3d-city-logic.js?v=136';
-import { CROWD } from './world3d-crowd-logic.js?v=136';
-import { SOCCER_PITCH } from './world3d-events.js?v=136';
+} from './world3d-art.js?v=137';
+import { batchStaticMeshes, compactMaterialGroups, freezeStatic } from './world3d-batch.js?v=137';
+import { INTERSECTIONS, doorPoint, roadSegments } from './world3d-city-logic.js?v=137';
+import { CROWD } from './world3d-crowd-logic.js?v=137';
+import { SOCCER_PITCH } from './world3d-events.js?v=137';
 import {
   BUILDINGS, HOTEL_PLATFORMS, PLATFORMS, SHOPS, STUNT_RAMPS, WORLD, getGroundHeight, isWaterPoint,
   resolveBuildingCollisions,
-} from './world3d-logic.js?v=136';
-import { buildRegionWorld3D } from './world3d-regions.js?v=136';
-import { buildingExteriorSeats, landmarkWorldSeats, propSeatsFor } from './world3d-seats-logic.js?v=136';
-import { isInVietnamLandmark, resolveVietnamCollisions } from './world3d-vietnam-logic.js?v=136';
-import { buildVietnamWorld3D } from './world3d-vietnam.js?v=136';
+} from './world3d-logic.js?v=137';
+import { buildRegionWorld3D } from './world3d-regions.js?v=137';
+import { buildingExteriorSeats, landmarkWorldSeats, propSeatsFor } from './world3d-seats-logic.js?v=137';
+import { isInVietnamLandmark, resolveVietnamCollisions } from './world3d-vietnam-logic.js?v=137';
+import { buildVietnamWorld3D } from './world3d-vietnam.js?v=137';
 
 /** Check whether a world (x, z) point is free of roads, water, all 200 buildings, doorways, and landmarks. */
 export function isWorldSpotClear(x, z, {
@@ -87,13 +87,13 @@ export function* buildCity(world) {
   world._propItems = [];
   const ext = world.exteriorGroup;
 
-  // 1. Expanded Mainland Grass (500m x 870m: x = -320..180, z = -310..560)
+  // 1. Expanded Mainland Grass (500m x 1120m: x = -320..180, z = -310..810)
   const grass = new THREE.Mesh(
-    new THREE.PlaneGeometry(500, 870),
-    new THREE.MeshToonMaterial({ map: crayonTexture('#8fd16a', 1, { border: false, repeat: 44 }) }),
+    new THREE.PlaneGeometry(500, 1120),
+    new THREE.MeshToonMaterial({ map: crayonTexture('#8fd16a', 1, { border: false, repeat: 56 }) }),
   );
   grass.rotation.x = -Math.PI / 2;
-  grass.position.set(-70, 0, 125);
+  grass.position.set(-70, 0, 250);
   grass.receiveShadow = true;
   ext.add(grass);
 
@@ -184,11 +184,11 @@ export function* buildCity(world) {
   yield;
   // 5. Golden Ocean Beach (x = 178..208; ocean & animated shore foam are provided by outsideVista)
   const beach = new THREE.Mesh(
-    new THREE.PlaneGeometry(30, 870),
-    new THREE.MeshToonMaterial({ map: crayonTexture('#ffe28a', 2, { border: false, repeat: 24 }) }),
+    new THREE.PlaneGeometry(30, 1120),
+    new THREE.MeshToonMaterial({ map: crayonTexture('#ffe28a', 2, { border: false, repeat: 30 }) }),
   );
   beach.rotation.x = -Math.PI / 2;
-  beach.position.set(193, 0.03, 125);
+  beach.position.set(193, 0.03, 250);
   beach.receiveShadow = true;
   ext.add(beach);
 
@@ -324,7 +324,7 @@ export function* buildCity(world) {
     }
   }
   const swEastGeo = new THREE.BoxGeometry(36, 0.14, 92);
-  for (const bz of [-168, -56, 56, 168, 392, 504]) {
+  for (const bz of [-168, -56, 56, 168, 392, 504, 616, 736]) {
     const swEast = new THREE.Mesh(swEastGeo, sidewalkMat);
     swEast.position.set(140, 0.07, bz);
     swEast.receiveShadow = true;
@@ -379,11 +379,14 @@ export function* buildCity(world) {
     }
   }
 
-  // V_64: 10 Iconic Vietnamese Popular Places (static group frozen, animated group skipped from batching/cull)
+  // V_64 / V_137: 18 Iconic Vietnamese Popular Places (static group frozen, animated group skipped from batching/cull)
   const vn = buildVietnamWorld3D(world.nightGlowList);
   world._vietnamAnimGroup = vn.animatedGroup;
   world._vietnamJunkBoats = vn.junkBoats;
   world._vietnamLanterns = vn.floatingLanterns;
+  world._vietnamSampanBoats = vn.sampanBoats;
+  world._vietnamWaterwheels = vn.waterwheels;
+  world._vietnamClouds = vn.summitClouds;
   world._frozenRoots = world._frozenRoots || [];
   freezeStatic(vn.staticGroup);
   world._frozenRoots.push(vn.staticGroup);

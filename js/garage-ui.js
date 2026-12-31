@@ -1,7 +1,7 @@
 // V_90: the garage window: buy a car, paint it, tune it, call it. It only shows `world.garage.view()`; the rules are in world3d-garage-logic.js.
 // It imports no rules: the page would load the city's code before the player opens it.
 
-import { button, el } from './dom.js?v=136';
+import { button, el } from './dom.js?v=137';
 
 const BARS = [['maxSpeed', 'Tốc độ'], ['accel', 'Độ bốc'], ['turnSpeed', 'Bẻ lái']];
 const icon = (kind) => (kind === 'bike' ? '🏍️' : '🚗');

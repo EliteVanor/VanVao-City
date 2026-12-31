@@ -1,8 +1,8 @@
 // V_96: festivals. Which one is on, and the rules of the Noel games. Pure: no DOM, no Three.js.
 // A festival is one row in FESTIVALS: its days, its place, what stands there and what there is to do.
 
-import { CHOIR_SOLIDS } from './world3d-choir-logic.js?v=136';
-import { TET, tetOn } from './world3d-tet-logic.js?v=136';
+import { CHOIR_SOLIDS } from './world3d-choir-logic.js?v=137';
+import { TET, tetOn } from './world3d-tet-logic.js?v=137';
 
 /**
  * `from` and `to` are [month, day], both days included; a span may run over New Year. `area` is where it is built:
@@ -82,6 +82,10 @@ export const GIFTS = [
   { id: 'ha-noi', roof: 'roof-pho-thin-hn', hint: 'chóp mái Phở Thìn, Hà Nội' },
   { id: 'hue-hoi-an', roof: 'roof-tra-cung-dinh', hint: 'chóp mái tiệm Trà Cung Đình, Huế' },
   { id: 'ha-long', roof: 'roof-resort-ti-top', hint: 'chóp mái khu nghỉ Ti Tốp, Hạ Long' },
+  { id: 'sa-pa', roof: 'roof-nha-san-cat-cat', hint: 'chóp mái Nhà Sàn Cát Cát, Sa Pa' },
+  { id: 'da-lat', roof: 'roof-biet-thu-hoa-dl', hint: 'chóp mái Biệt Thự Cẩm Tú Cầu, Đà Lạt' },
+  { id: 'mekong', roof: 'roof-nha-co-binh-thuy', hint: 'chóp mái Nhà Cổ Bình Thủy, Miền Tây' },
+  { id: 'phu-quoc', roof: 'roof-resort-hoang-hon-pq', hint: 'chóp mái Resort Hoàng Hôn, Phú Quốc' },
 ];
 export const GIFT_RULES = {
   reach: 2.6, height: 3.4,

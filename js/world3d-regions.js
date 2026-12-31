@@ -6,11 +6,11 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {
   crayonMat, crayonTexture, addBox, addCyl, signTexture,
-} from './world3d-art.js?v=136';
+} from './world3d-art.js?v=137';
 import {
   REGION_THEMES, REGION_BORDER_GATES, REGION_BEACONS, getRegionTheme,
-} from './world3d-regions-logic.js?v=136';
-import { batchStaticMeshes } from './world3d-batch.js?v=136';
+} from './world3d-regions-logic.js?v=137';
+import { batchStaticMeshes } from './world3d-batch.js?v=137';
 
 function makeGlowMat(color, nightGlowList, minOp = 0.35, maxOp = 0.98) {
   const mat = new THREE.MeshBasicMaterial({
@@ -38,7 +38,7 @@ function buildBorderGate3D(gate, nightGlowList, seed) {
   const h = gate.h;
   const style = gate.style;
   const isTech = style === 'aero' || style === 'saigon' || style === 'race';
-  const isHeritage = style === 'lantern' || style === 'hue' || style === 'hanoi';
+  const isHeritage = style === 'lantern' || style === 'hue' || style === 'hanoi' || style === 'sapa' || style === 'mekong';
 
   const pillarColor = style === 'hue' ? '#9e2620'
     : style === 'hanoi' ? '#2d6b45'
@@ -48,6 +48,10 @@ function buildBorderGate3D(gate, nightGlowList, seed) {
     : style === 'saigon' ? '#2b3d54'
     : style === 'swamp' ? '#4f6d4a'
     : style === 'halong' ? '#7d5230'
+    : style === 'sapa' ? '#5c6b5e'
+    : style === 'dalat' ? '#c988a4'
+    : style === 'mekong' ? '#7d5432'
+    : style === 'phuquoc' ? '#c95c3c'
     : style === 'sunset' ? '#c97e38'
     : style === 'beach' ? '#d4a35d'
     : style === 'campus' ? '#8c3c35'
@@ -61,6 +65,10 @@ function buildBorderGate3D(gate, nightGlowList, seed) {
     : style === 'saigon' ? '#1c2b4a'
     : style === 'swamp' ? '#367557'
     : style === 'halong' ? '#2ec5c9'
+    : style === 'sapa' ? '#3f524a'
+    : style === 'dalat' ? '#ff94c2'
+    : style === 'mekong' ? '#4cd97b'
+    : style === 'phuquoc' ? '#ff9e64'
     : style === 'sunset' ? '#ff9d5c'
     : style === 'beach' ? '#ffd84a'
     : style === 'campus' ? '#f5e8cc'
@@ -187,6 +195,19 @@ function buildRegionalProps(staticGroup, nightGlowList, isSpotClear) {
     { x: 224, z: -148, style: 'lantern_pole', color: '#ff7eb6' },
     { x: 274, z: 14, style: 'pine', color: '#3fd9a8' },
     { x: 224, z: 158, style: 'tech_pylon', color: '#ff9f43' },
+    // V_137: Sa Pa highland pines & stone lanterns
+    { x: -128, z: 582, style: 'pine', color: '#3b8c58' },
+    { x: -128, z: 652, style: 'pine', color: '#2f7a4d' },
+    { x: -128, z: 696, style: 'lamp_jade', color: '#ffd166' },
+    // Da Lat highland flower planters & pastel star lamps
+    { x: -98, z: 658, style: 'star_lamp', color: '#ff94c2' },
+    { x: -14, z: 658, style: 'star_lamp', color: '#c59bff' },
+    // Mekong river lantern posts
+    { x: 14, z: 582, style: 'lantern_pole', color: '#ffcf4d' },
+    { x: 98, z: 582, style: 'lantern_pole', color: '#4cd97b' },
+    // Phu Quoc coastal approach sunset lamps
+    { x: 184, z: 602, style: 'star_lamp', color: '#ff8a5c' },
+    { x: 184, z: 650, style: 'pine', color: '#46b87a' },
   ];
 
   const trunkMat = crayonMat('#7d5436', 901);

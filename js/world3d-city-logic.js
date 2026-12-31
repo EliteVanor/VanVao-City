@@ -1,4 +1,4 @@
-import { rewardOpensCinema } from './game-logic.js?v=136';
+import { rewardOpensCinema } from './game-logic.js?v=137';
 // Mèowami city layout rules (V_16): which way each building faces, where its door is,
 // its collision walls, civic stations and NPC jobs. Pure data and math: no DOM, no THREE.
 //
@@ -145,7 +145,7 @@ export function roadSegments(world) {
   const segs = [];
   for (const rx of world.roadsX) {
     const zMin = rx === 168 ? -276 : -232;
-    const zMax = rx === -224 ? 120 : 536;
+    const zMax = rx === -224 ? 120 : 784;
     segs.push({ axis: 'x', at: rx, min: zMin, max: zMax });
   }
   for (const rz of world.roadsZ) {
@@ -300,6 +300,8 @@ const DISTRICT_JOBS = {
   'pho-dem': ['vendor', 'chef'], 'trung-tam': ['office', 'office'], 'bai-bien': ['vendor'],
   'ha-noi': ['vendor', 'chef', 'scholar', 'heritage_keeper'], 'hue-hoi-an': ['vendor', 'heritage_keeper', 'imperial_guard', 'elder'],
   'sai-gon': ['office', 'vendor', 'security_guard', 'chef'], 'ha-long': ['vendor', 'security_guard', 'heritage_keeper'],
+  'sa-pa': ['heritage_keeper', 'vendor', 'elder'], 'da-lat': ['vendor', 'chef', 'student', 'elder'],
+  'mekong': ['vendor', 'chef', 'heritage_keeper'], 'phu-quoc': ['vendor', 'security_guard', 'chef'],
 };
 
 /**
@@ -435,6 +437,8 @@ export const TRAFFIC_LOOP_CENTERS = {
   heritageLoop: [[-112, 224], [0, 224], [0, 448], [-112, 448]],
   coastalSouthLoop: [[112, 224], [168, 224], [168, 448], [112, 448]],
   busLoop: [[112, 448], [0, 448], [0, -112], [112, -112]], // V_80: the bus line, from Sài Gòn to the night market and back
+  highlandSouthLoop: [[-112, 560], [0, 560], [0, 672], [-112, 672]], // V_137: Tây Bắc & Đà Lạt loop
+  mekongLoop: [[0, 560], [112, 560], [112, 672], [0, 672]], // V_137: Miền Tây sông nước loop
 };
 
 /** How far right of the road centre each kind of vehicle drives (roads are 16 m wide). */
@@ -584,4 +588,6 @@ export const INTERSECTIONS = [
   [112, -112], [112, 112], [-112, -112], [168, 0], [-224, 0],
   [168, -112], [168, 112], [0, 224], [112, 224],
   [0, 336], [112, 336], [-112, 336], [0, 448], [112, 448],
+  [-112, 560], [0, 560], [112, 560], [168, 560],
+  [-112, 672], [0, 672], [112, 672], [168, 672],
 ];

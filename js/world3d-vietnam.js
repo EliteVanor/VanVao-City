@@ -6,9 +6,9 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {
   crayonMat, crayonTexture, canvasTexture, addInkOutline, addBox, addCyl, badgeSprite, signTexture,
-} from './world3d-art.js?v=136';
-import { VIETNAM_WORLD_BOXES, VIETNAM_KARSTS, VIETNAM_JUNK_BOATS } from './world3d-vietnam-logic.js?v=136';
-import { batchStaticMeshes } from './world3d-batch.js?v=136';
+} from './world3d-art.js?v=137';
+import { VIETNAM_WORLD_BOXES, VIETNAM_KARSTS, VIETNAM_JUNK_BOATS, VIETNAM_SAMPAN_BOATS } from './world3d-vietnam-logic.js?v=137';
+import { batchStaticMeshes } from './world3d-batch.js?v=137';
 
 function makeGlowMat(color, nightGlowList, minOp = 0.28, maxOp = 0.96) {
   const mat = new THREE.MeshBasicMaterial({
@@ -1450,7 +1450,585 @@ function buildGoldenBridgeAndHaLong(staticGroup, animatedGroup, nightGlowList) {
   return junkBoats;
 }
 
-/** Dựng toàn bộ 10 địa danh Việt Nam. Tách staticGroup (đóng băng + gộp) và animatedGroup (dập dềnh). */
+// === V_137: 4 NEW ICONIC VIETNAMESE BIOME REGIONS (VN-05..VN-08) ===
+
+function buildSaPaFansipan(staticGroup, animatedGroup, nightGlowList) {
+  const g = new THREE.Group();
+  const stoneMat = crayonMat('#7e857d', 701);
+  const darkSlate = crayonMat('#4e5852', 702);
+  const woodMat = crayonMat('#8a5a36', 703);
+  const bambooMat = crayonMat('#c99e4e', 704);
+  const earthBund = crayonMat('#947448', 705);
+  const riceLow = crayonMat('#64c254', 706, { border: false });
+  const riceMid = crayonMat('#a9d152', 707, { border: false });
+  const riceGold = crayonMat('#ebd058', 708, { border: false });
+  const pagodaRed = crayonMat('#b53328', 709);
+  const goldTrim = crayonMat('#f0c430', 710);
+  const globeMat = makeGlowMat('#ffe4a0', nightGlowList, 0.35, 1.0);
+
+  // 1. Mù Cang Chải stepped rice terraces (walkable y = 0.6, 1.4, 2.2)
+  addRamp(g, -202, -194, 608, 624, 0.6, 0, 'x', stoneMat);
+  addBox(g, 20, 0.6, 56, earthBund, -212, 0.3, 616);
+  addBox(g, 18.6, 0.06, 54.6, riceLow, -212, 0.61, 616, { outline: false });
+
+  addRamp(g, -228, -222, 608, 624, 1.4, 0.6, 'x', stoneMat);
+  addBox(g, 22, 1.4, 48, earthBund, -239, 0.7, 616);
+  addBox(g, 20.6, 0.06, 46.6, riceMid, -239, 1.41, 616, { outline: false });
+
+  addRamp(g, -256, -250, 608, 624, 2.2, 1.4, 'x', stoneMat);
+  addBox(g, 26, 2.2, 40, earthBund, -269, 1.1, 616);
+  addBox(g, 24.6, 0.06, 38.6, riceGold, -269, 2.21, 616, { outline: false });
+
+  // Stilt lookout hut overlooking the terraces
+  addBox(g, 6, 0.3, 6, woodMat, -274, 4.2, 602);
+  for (const [sx, sz] of [[-276.4, 599.6], [-271.6, 599.6], [-276.4, 604.4], [-271.6, 604.4]]) {
+    addBox(g, 0.45, 2.2, 0.45, woodMat, sx, 3.1, sz);
+  }
+  const hutRoof = new THREE.Mesh(new THREE.ConeGeometry(5.2, 2.8, 4), darkSlate);
+  hutRoof.position.set(-274, 7.2, 602);
+  hutRoof.rotation.y = Math.PI / 4;
+  addInkOutline(hutRoof, 28);
+  g.add(hutRoof);
+
+  const mccBadge = badgeSprite('🌾 RUỘNG BẬC THANG MÙ CANG CHẢI', { bg: '#fff3b0', size: 3.4, fontSize: 30, depthTest: true });
+  mccBadge.position.set(-244, 8.8, 616);
+  g.add(mccBadge);
+
+  // Rotating bamboo waterwheels in animatedGroup
+  const waterwheels = [];
+  for (const [wx, wy, wz, sp] of [[-198, 2.3, 594, 0.9], [-198, 2.3, 638, -0.8]]) {
+    addBox(g, 0.5, 4.4, 0.5, woodMat, wx, 2.2, wz - 0.8);
+    addBox(g, 0.5, 4.4, 0.5, woodMat, wx, 2.2, wz + 0.8);
+    const wheel = new THREE.Group();
+    wheel.position.set(wx, wy, wz);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.14, 6, 16), bambooMat);
+    wheel.add(rim);
+    for (let i = 0; i < 6; i++) {
+      const spk = addBox(wheel, 4.1, 0.16, 0.16, woodMat, 0, 0, 0, { rz: (i * Math.PI) / 6, outline: false });
+      spk.castShadow = false;
+    }
+    animatedGroup.add(wheel);
+    waterwheels.push({ mesh: wheel, speed: sp });
+  }
+
+  // 2. Bản Cát Cát courtyard, stone wall, timber gate & brocade stalls
+  addBox(g, 32, 0.08, 68, crayonMat('#d8d2c6', 711, { border: false }), -174, 0.08, 616, { outline: false });
+  addWallSeg(g, -190, 582, -190, 650, 2.4, 1.1, stoneMat, darkSlate);
+  addWallSeg(g, -190, 650, -158, 650, 2.4, 1.1, stoneMat, darkSlate);
+  addWallSeg(g, -190, 582, -179, 582, 2.4, 1.1, stoneMat, darkSlate);
+  addWallSeg(g, -169, 582, -158, 582, 2.4, 1.1, stoneMat, darkSlate);
+  addGateArch(g, -174, 582, {
+    span: 10, h: 4.8, pillarW: 1.4, pillarMat: woodMat, roofMat: darkSlate, trimMat: pagodaRed,
+    signText: 'BẢN CÁT CÁT', signBg: '#ffe8cc', signFg: '#4a2614', style: 'tiled', glowMat: globeMat,
+  });
+  for (const [sx, sz, col] of [[-182, 604, '#c94338'], [-182, 628, '#2d7a5a'], [-166, 618, '#d98a2b']]) {
+    addBox(g, 3.8, 0.9, 2.0, woodMat, sx, 0.55, sz);
+    addBox(g, 4.4, 0.3, 2.6, crayonMat(col, 712 + Math.abs(sz)), sx, 2.8, sz, { outline: false });
+    addBox(g, 0.22, 2.3, 0.22, woodMat, sx - 1.7, 1.65, sz, { outline: false });
+    addBox(g, 0.22, 2.3, 0.22, woodMat, sx + 1.7, 1.65, sz, { outline: false });
+  }
+  const pineLeaf = crayonMat('#387a4e', 715);
+  for (const [px, pz] of [[-184, 590], [-184, 642], [-164, 642]]) {
+    addCourtyardTree(g, px, pz, woodMat, pineLeaf, 1.15);
+  }
+
+  // 3. Đỉnh Fansipan 3.143m — stepped alpine cliff flanks, walkable grand stairs, mid terrace & summit plaza
+  addBox(g, 72, 13.8, 22, darkSlate, -242, 6.9, 721);
+  addBox(g, 72, 13.8, 22, darkSlate, -242, 6.9, 775);
+  const alpineGrass = crayonMat('#5d9e59', 716, { border: false });
+  const alpinePine = crayonMat('#356e48', 717);
+  addBox(g, 72.4, 0.8, 22.4, alpineGrass, -242, 13.8, 721, { outline: false });
+  addBox(g, 72.4, 0.8, 22.4, alpineGrass, -242, 13.8, 775, { outline: false });
+  // Stepped mossy cliff shoulders & alpine pines so the flanks read as layered mountains
+  addBox(g, 48, 3.2, 14, stoneMat, -252, 15.6, 718);
+  addBox(g, 48, 3.2, 14, stoneMat, -252, 15.6, 778);
+  addBox(g, 48.4, 0.7, 14.4, alpineGrass, -252, 17.3, 718, { outline: false });
+  addBox(g, 48.4, 0.7, 14.4, alpineGrass, -252, 17.3, 778, { outline: false });
+  for (const [px, pz, py] of [
+    [-218, 716, 14.2], [-234, 716, 17.5], [-264, 716, 17.5],
+    [-218, 780, 14.2], [-234, 780, 17.5], [-264, 780, 17.5],
+  ]) {
+    addCyl(g, 0.22, 0.34, 2.2, 6, woodMat, px, py + 1.1, pz);
+    addCyl(g, 0.14, 1.85, 3.4, 7, alpinePine, px, py + 3.4, pz);
+  }
+  // Rocky backdrop ridge behind summit
+  const peakCone = new THREE.Mesh(new THREE.ConeGeometry(20, 22, 7), stoneMat);
+  peakCone.position.set(-274, 11, 748);
+  addInkOutline(peakCone, 26);
+  g.add(peakCone);
+
+  // Entrance stone gate at x=-176, z=748
+  addGateArch(g, -176, 748, {
+    span: 14, h: 5.4, pillarW: 1.5, pillarMat: stoneMat, roofMat: darkSlate, trimMat: goldTrim,
+    signText: 'ĐỈNH FANSIPAN 3.143M', signBg: '#dcf7e2', signFg: '#144726', rotY: Math.PI / 2,
+    style: 'triple', glowMat: globeMat,
+  });
+
+  // Grand stairway -> mid station (y=6.5) -> summit (y=14.0)
+  addRamp(g, -206, -184, 740, 756, 6.5, 0, 'x', stoneMat);
+  addBox(g, 14, 6.5, 24, darkSlate, -213, 3.25, 748);
+  addBox(g, 14.2, 0.25, 24.2, crayonMat('#dad4c8', 718), -213, 6.38, 748, { outline: false });
+  addRamp(g, -236, -220, 740, 756, 14.0, 6.5, 'x', stoneMat);
+  addBox(g, 32, 14.0, 32, darkSlate, -252, 7.0, 748);
+  addBox(g, 32.2, 0.3, 32.2, crayonMat('#e6dfd0', 719), -252, 13.86, 748, { outline: false });
+
+  // Stone lantern railings along the grand stairway
+  for (const rz of [740.4, 755.6]) {
+    for (let x = -204; x <= -186; x += 6) {
+      const ly = ((x - -184) / (-206 - -184)) * 6.5;
+      addBox(g, 0.6, 1.3, 0.6, stoneMat, x, ly + 0.65, rz);
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 5), globeMat);
+      orb.position.set(x, ly + 1.45, rz);
+      g.add(orb);
+    }
+  }
+
+  // Summit steel pyramid landmark (Cột Mốc Fansipan 3.143m)
+  const inoxMat = crayonMat('#cfd8dc', 720);
+  addBox(g, 4.6, 1.2, 4.6, stoneMat, -244, 14.6, 748);
+  const pyramid = new THREE.Mesh(new THREE.ConeGeometry(1.7, 4.6, 3), inoxMat);
+  pyramid.position.set(-244, 17.5, 748);
+  addInkOutline(pyramid, 24);
+  g.add(pyramid);
+  const markerSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.2, 1.0),
+    new THREE.MeshBasicMaterial({ map: signTexture('FANSIPAN 3.143M', '#c9342b', '#ffe14d') }),
+  );
+  markerSign.position.set(-241.6, 14.8, 748);
+  markerSign.rotation.y = Math.PI / 2;
+  g.add(markerSign);
+
+  // Vietnam flag mast on summit
+  addCyl(g, 0.14, 0.22, 10.5, 6, inoxMat, -252, 19.2, 740, { outline: false });
+  addBox(g, 4.2, 2.6, 0.18, pagodaRed, -249.9, 23.0, 740, { outline: false });
+  addBox(g, 0.85, 0.85, 0.24, goldTrim, -249.9, 23.0, 740, { outline: false });
+
+  // Chùa Kim Sơn Bảo Thắng (summit highland pagoda)
+  addBox(g, 11, 4.2, 9, pagodaRed, -260, 16.1, 756);
+  const pagRoof = new THREE.Mesh(new THREE.ConeGeometry(9.2, 3.6, 4), darkSlate);
+  pagRoof.position.set(-260, 20.0, 756);
+  pagRoof.rotation.y = Math.PI / 4;
+  addInkOutline(pagRoof, 24);
+  g.add(pagRoof);
+
+  const fpBadge = badgeSprite('⛰️ ĐỈNH FANSIPAN 3.143M', { bg: '#dcf7e2', size: 3.8, fontSize: 32, depthTest: true });
+  fpBadge.position.set(-248, 28.5, 748);
+  g.add(fpBadge);
+
+  batchStaticMeshes(g);
+  staticGroup.add(g);
+
+  // Drifting summit clouds in animatedGroup
+  const summitClouds = [];
+  const cloudMat = new THREE.MeshBasicMaterial({ color: '#f7fcff', transparent: true, opacity: 0.72, depthWrite: false });
+  for (const [cx, cy, cz, sx, ph] of [
+    [-254, 15.8, 728, 1.3, 0.0],
+    [-232, 16.5, 770, 1.1, 1.7],
+    [-268, 20.2, 760, 1.5, 3.1],
+    [-218, 13.5, 734, 1.0, 4.5],
+  ]) {
+    const cl = new THREE.Group();
+    const s1 = new THREE.Mesh(new THREE.SphereGeometry(2.6, 8, 6), cloudMat);
+    const s2 = new THREE.Mesh(new THREE.SphereGeometry(2.0, 8, 6), cloudMat);
+    s2.position.set(2.2, -0.3, 0.4);
+    const s3 = new THREE.Mesh(new THREE.SphereGeometry(1.9, 8, 6), cloudMat);
+    s3.position.set(-2.1, -0.4, -0.3);
+    cl.add(s1, s2, s3);
+    cl.scale.set(sx * 1.4, sx * 0.55, sx);
+    cl.position.set(cx, cy, cz);
+    animatedGroup.add(cl);
+    summitClouds.push({ mesh: cl, baseX: cx, baseY: cy, phase: ph });
+  }
+
+  return { waterwheels, summitClouds };
+}
+
+function buildDaLatHighland(staticGroup, nightGlowList) {
+  const g = new THREE.Group();
+  const creamStone = crayonMat('#efe9dc', 731);
+  const railStone = crayonMat('#d4cab8', 732);
+  const pinkArch = crayonMat('#f082b8', 733);
+  const emeraldGlass = crayonMat('#2eb87e', 748);
+  const artichokeRim = crayonMat('#247551', 734);
+  const sunflowerGold = crayonMat('#ffd438', 747);
+  const sunflowerCore = crayonMat('#6e4020', 735);
+  const pineTrunk = crayonMat('#7d5436', 736);
+  const pineLeaf = crayonMat('#3b8a5a', 737);
+  const ochreMat = crayonMat('#ebb844', 738);
+  const tileRed = crayonMat('#b54232', 739);
+  const ironDark = crayonMat('#353942', 740);
+  const windowGlass = crayonMat('#8fd3ff', 749);
+  const globeMat = makeGlowMat('#fff2b3', nightGlowList, 0.35, 1.0);
+
+  // 1. Quảng Trường Lâm Viên (x = -92..-20, z = 598..648)
+  addBox(g, 72, 0.09, 50, creamStone, -56, 0.09, 623, { outline: false });
+  addWallSeg(g, -92, 598, -92, 648, 1.5, 0.9, railStone, creamStone);
+  addWallSeg(g, -20, 598, -20, 648, 1.5, 0.9, railStone, creamStone);
+  addWallSeg(g, -92, 598, -62, 598, 1.5, 0.9, railStone, creamStone);
+  addWallSeg(g, -50, 598, -20, 598, 1.5, 0.9, railStone, creamStone);
+  addWallSeg(g, -92, 648, -62, 648, 1.5, 0.9, railStone, creamStone);
+  addWallSeg(g, -50, 648, -20, 648, 1.5, 0.9, railStone, creamStone);
+  addGateArch(g, -56, 598, {
+    span: 12, h: 4.9, pillarW: 1.4, pillarMat: creamStone, roofMat: pinkArch, trimMat: artichokeRim,
+    signText: 'QUẢNG TRƯỜNG LÂM VIÊN', signBg: '#ffe2f1', signFg: '#631840', style: 'modern', glowMat: globeMat,
+  });
+
+  // Giant Emerald Artichoke Bud Dome (Nụ Hoa Atisô) at (-76, 616)
+  addCyl(g, 8.2, 8.6, 1.2, 12, creamStone, -76, 0.6, 616);
+  const bud = new THREE.Mesh(new THREE.SphereGeometry(7.2, 10, 8), emeraldGlass);
+  bud.position.set(-76, 6.8, 616);
+  bud.scale.set(1.0, 1.38, 1.0);
+  addInkOutline(bud, 26);
+  g.add(bud);
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI * 2) / 6;
+    addBox(g, 1.15, 10.6, 1.15, artichokeRim, -76 + Math.cos(a) * 6.5, 5.8, 616 + Math.sin(a) * 6.5, { rz: Math.cos(a) * 0.14, rx: -Math.sin(a) * 0.14, outline: true });
+  }
+
+  // Giant Wild Sunflower Pavilion (Bông Hoa Dã Quỳ) at (-36, 616) — opaque crayon gold petals
+  addCyl(g, 8.2, 8.6, 1.2, 12, creamStone, -36, 0.6, 616);
+  const stem = addCyl(g, 4.6, 5.2, 7.2, 10, artichokeRim, -36, 4.2, 616);
+  stem.castShadow = true;
+  const flowerHead = new THREE.Group();
+  flowerHead.position.set(-36, 9.8, 616);
+  flowerHead.rotation.x = 0.42;
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 1.2, 12), sunflowerCore);
+  disc.rotation.x = Math.PI / 2;
+  addInkOutline(disc, 24);
+  flowerHead.add(disc);
+  for (let i = 0; i < 10; i++) {
+    const a = (i * Math.PI * 2) / 10;
+    addBox(flowerHead, 2.2, 5.0, 0.72, sunflowerGold, Math.cos(a) * 5.1, Math.sin(a) * 5.1, 0, { rz: a - Math.PI / 2, outline: true });
+  }
+  g.add(flowerHead);
+
+  // Grounded stone-curbed hydrangea flower beds & highland pines
+  const hydroA = crayonMat('#7fb8f5', 741, { border: false });
+  const hydroB = crayonMat('#d194f0', 742, { border: false });
+  for (const [hx, hz, hm] of [[-82, 638, hydroA], [-70, 640, hydroB], [-42, 640, hydroA], [-30, 638, hydroB]]) {
+    addBox(g, 6.9, 0.48, 3.1, railStone, hx, 0.34, hz, { outline: true });
+    addBox(g, 6.2, 0.65, 2.4, hm, hx, 0.85, hz, { outline: false });
+  }
+  for (const [px, pz] of [[-84, 604], [-28, 604], [-86, 634], [-26, 634]]) {
+    addCyl(g, 0.24, 0.38, 2.8, 6, pineTrunk, px, 1.4, pz);
+    addCyl(g, 0.2, 2.0, 3.2, 7, pineLeaf, px, 3.8, pz);
+    addCyl(g, 0.14, 1.4, 2.4, 7, pineLeaf, px, 5.6, pz);
+  }
+  const lvBadge = badgeSprite('🌸 QUẢNG TRƯỜNG LÂM VIÊN', { bg: '#ffe2f1', size: 3.6, fontSize: 30, depthTest: true });
+  lvBadge.position.set(-56, 18.2, 616);
+  g.add(lvBadge);
+
+  // 2. Ga Đà Lạt 1938 (x = -86..-26, z = 696..760)
+  addBox(g, 60, 0.09, 64, crayonMat('#e6dfd0', 743, { border: false }), -56, 0.09, 728, { outline: false });
+  addWallSeg(g, -86, 696, -86, 760, 2.0, 0.9, ochreMat, tileRed);
+  addWallSeg(g, -26, 696, -26, 760, 2.0, 0.9, ochreMat, tileRed);
+  addWallSeg(g, -86, 760, -26, 760, 2.0, 0.9, ochreMat, tileRed);
+  addWallSeg(g, -86, 696, -62, 696, 2.0, 0.9, ochreMat, tileRed);
+  addWallSeg(g, -50, 696, -26, 696, 2.0, 0.9, ochreMat, tileRed);
+  addGateArch(g, -56, 696, {
+    span: 12, h: 4.8, pillarW: 1.4, pillarMat: ochreMat, roofMat: tileRed, trimMat: creamStone,
+    signText: 'GA ĐÀ LẠT 1938', signBg: '#fff3b0', signFg: '#5e2b14', style: 'tiled', glowMat: globeMat,
+  });
+
+  // Main art-deco 3-peaked station building (Langbiang silhouette) with windows, canopy & cornice
+  addBox(g, 36, 7.2, 16, ochreMat, -56, 3.6, 721);
+  addBox(g, 36.8, 0.55, 16.8, creamStone, -56, 7.1, 721, { outline: false });
+  addBox(g, 36.6, 0.9, 16.6, railStone, -56, 0.45, 721, { outline: false });
+  for (const sz of [712.85, 729.15]) {
+    addBox(g, 11.2, 0.55, 2.4, tileRed, -56, 4.1, sz + (sz > 721 ? 1.1 : -1.1));
+    for (const wx of [-68, -62, -50, -44]) {
+      addBox(g, 3.2, 3.6, 0.25, windowGlass, wx, 4.0, sz, { outline: true });
+    }
+    addBox(g, 4.6, 3.4, 0.28, pineTrunk, -56, 1.9, sz, { outline: true });
+  }
+  for (const px of [-66, -56, -46]) {
+    const gable = new THREE.Mesh(new THREE.ConeGeometry(6.8, px === -56 ? 8.2 : 6.4, 4), tileRed);
+    gable.position.set(px, px === -56 ? 11.2 : 10.3, 721);
+    gable.rotation.y = Math.PI / 4;
+    addInkOutline(gable, 24);
+    g.add(gable);
+  }
+  const dialMat = new THREE.MeshBasicMaterial({ color: '#fff8dc' });
+  const roseClock = new THREE.Mesh(new THREE.CircleGeometry(1.75, 16), dialMat);
+  roseClock.position.set(-56, 5.65, 712.7);
+  roseClock.rotation.y = Math.PI;
+  g.add(roseClock);
+  const frontClock = new THREE.Mesh(new THREE.CircleGeometry(1.75, 16), dialMat);
+  frontClock.position.set(-56, 5.65, 729.3);
+  g.add(frontClock);
+
+  // Railway tracks + wooden sleepers along z = 748
+  addBox(g, 48, 0.14, 0.25, ironDark, -56, 0.18, 746.4, { outline: false });
+  addBox(g, 48, 0.14, 0.25, ironDark, -56, 0.18, 749.6, { outline: false });
+  for (let tx = -78; tx <= -34; tx += 2.6) {
+    addBox(g, 0.5, 0.12, 4.4, pineTrunk, tx, 0.14, 748, { outline: false });
+  }
+
+  // Vintage steam locomotive + wooden passenger car ("ĐÀ LẠT EXPRESS") with windows
+  addBox(g, 14, 1.4, 5.2, ironDark, -67, 1.0, 748);
+  addCyl(g, 1.5, 1.5, 8.2, 10, ironDark, -68.5, 2.8, 748, { rz: Math.PI / 2 });
+  addCyl(g, 0.45, 0.35, 1.6, 8, ironDark, -71.5, 4.6, 748, { outline: false });
+  addBox(g, 4.2, 3.2, 4.8, crayonMat('#b53328', 744), -62.5, 3.2, 748);
+  addBox(g, 18, 3.4, 4.8, crayonMat('#a86b3a', 745), -46, 2.9, 748);
+  addBox(g, 18.6, 0.55, 5.4, tileRed, -46, 4.85, 748);
+  for (const cz of [745.5, 750.5]) {
+    for (const wx of [-52, -48, -44, -40]) {
+      addBox(g, 2.2, 1.3, 0.2, windowGlass, wx, 3.4, cz, { outline: false });
+    }
+  }
+  for (const wx of [-72, -68, -64, -52, -46, -40]) {
+    addCyl(g, 0.65, 0.65, 0.35, 8, crayonMat('#f0c430', 746), wx, 0.72, 745.4, { rx: Math.PI / 2, outline: false });
+    addCyl(g, 0.65, 0.65, 0.35, 8, crayonMat('#f0c430', 746), wx, 0.72, 750.6, { rx: Math.PI / 2, outline: false });
+  }
+
+  const dlBadge = badgeSprite('🚂 GA ĐÀ LẠT 1938', { bg: '#fff3b0', size: 3.4, fontSize: 30, depthTest: true });
+  dlBadge.position.set(-56, 17.5, 721);
+  g.add(dlBadge);
+
+  batchStaticMeshes(g);
+  staticGroup.add(g);
+}
+
+function buildMekongFloatingMarket(staticGroup, animatedGroup, nightGlowList) {
+  const g = new THREE.Group();
+  const riverMat = new THREE.MeshToonMaterial({ map: crayonTexture('#3c9e9a', 751, { border: false, repeat: 10 }) });
+  const swampDuckweed = new THREE.MeshToonMaterial({ map: crayonTexture('#2d9164', 752, { border: false, repeat: 12 }) });
+  const timberMat = crayonMat('#9e6b3d', 753);
+  const bambooMat = crayonMat('#d4a65a', 754);
+  const bridgeWhite = crayonMat('#fbf7ec', 755);
+  const lotusPink = crayonMat('#ff7eb6', 763);
+  const goldMat = crayonMat('#f2c43a', 756);
+  const cajeputTrunk = crayonMat('#c8b69a', 757);
+  const cajeputLeaf = crayonMat('#2d8c52', 758);
+  const globeMat = makeGlowMat('#ffe4a0', nightGlowList, 0.35, 1.0);
+
+  // 1. Sông Hậu — Chợ Nổi Cái Răng (x = 20..92, z = 588..648)
+  const river = new THREE.Mesh(new THREE.PlaneGeometry(72, 60), riverMat);
+  river.rotation.x = -Math.PI / 2;
+  river.position.set(56, 0.055, 618);
+  g.add(river);
+
+  // Bến Ninh Kiều timber wharf (24..88, 578..590)
+  addBox(g, 64, 0.35, 12, timberMat, 56, 0.175, 584);
+  addGateArch(g, 56, 576, {
+    span: 12, h: 4.9, pillarW: 1.4, pillarMat: timberMat, roofMat: goldMat, trimMat: crayonMat('#2e8b57', 759),
+    signText: 'CHỢ NỔI CÁI RĂNG', signBg: '#d9fae4', signFg: '#0e4f28', style: 'tiled', glowMat: globeMat,
+  });
+
+  // Cầu Đi Bộ Cần Thơ (arched pedestrian bridge across Sông Hậu) with bright opaque lotus arches
+  addRamp(g, 52, 60, 588, 604, 0.35, 2.4, 'z', bridgeWhite);
+  addBox(g, 8, 0.42, 28, bridgeWhite, 56, 2.19, 618);
+  addRamp(g, 52, 60, 632, 648, 2.4, 0.1, 'z', bridgeWhite);
+  for (const rz of [608, 628]) {
+    addBox(g, 0.55, 4.4, 0.55, bridgeWhite, 52.3, 4.3, rz, { outline: true });
+    addBox(g, 0.55, 4.4, 0.55, bridgeWhite, 59.7, 4.3, rz, { outline: true });
+    const lotusArch = new THREE.Mesh(new THREE.TorusGeometry(3.8, 0.3, 6, 16, Math.PI), lotusPink);
+    lotusArch.position.set(56, 6.2, rz);
+    addInkOutline(lotusArch, 24);
+    g.add(lotusArch);
+  }
+  const mkBadge = badgeSprite('🛶 CHỢ NỔI CÁI RĂNG', { bg: '#d9fae4', size: 3.6, fontSize: 30, depthTest: true });
+  mkBadge.position.set(56, 12.6, 618);
+  g.add(mkBadge);
+
+  // 2. Rừng Tràm Trà Sư (emerald duckweed wetland x = 20..92, z = 700..768) with wooden shore curb
+  const canal = new THREE.Mesh(new THREE.PlaneGeometry(72, 68), swampDuckweed);
+  canal.rotation.x = -Math.PI / 2;
+  canal.position.set(56, 0.055, 734);
+  g.add(canal);
+  addBox(g, 73.2, 0.32, 0.9, timberMat, 56, 0.16, 700, { outline: false });
+  addBox(g, 73.2, 0.32, 0.9, timberMat, 56, 0.16, 768, { outline: false });
+  addBox(g, 0.9, 0.32, 68.8, timberMat, 20, 0.16, 734, { outline: false });
+  addBox(g, 0.9, 0.32, 68.8, timberMat, 92, 0.16, 734, { outline: false });
+
+  addGateArch(g, 56, 694, {
+    span: 12, h: 4.6, pillarW: 1.3, pillarMat: timberMat, roofMat: cajeputLeaf, trimMat: bambooMat,
+    signText: 'RỪNG TRÀM TRÀ SƯ', signBg: '#d9fae4', signFg: '#0e4f28', style: 'tiled', glowMat: globeMat,
+  });
+
+  // Walkable bamboo boardwalk & watchtower deck (matches traSuDecks)
+  addBox(g, 12, 0.65, 28, bambooMat, 56, 0.325, 712);
+  addBox(g, 24, 0.65, 20, bambooMat, 56, 0.325, 734);
+  addBox(g, 12, 0.65, 28, bambooMat, 56, 0.325, 756);
+  // Handrails on outer bamboo walkway edges
+  for (const rx of [50.3, 61.7]) {
+    addBox(g, 0.3, 0.9, 27, timberMat, rx, 1.05, 712, { outline: false });
+    addBox(g, 0.3, 0.9, 27, timberMat, rx, 1.05, 756, { outline: false });
+  }
+  // Wooden watchtower on west side of central deck (keeps walkway open!)
+  for (const [tx, tz] of [[45.5, 726], [49.5, 726], [45.5, 732], [49.5, 732]]) {
+    addBox(g, 0.45, 7.6, 0.45, timberMat, tx, 4.1, tz);
+  }
+  addBox(g, 5.6, 0.4, 7.4, bambooMat, 47.5, 7.8, 729);
+  for (const [rx, rz, rw, rd] of [[47.5, 725.5, 5.4, 0.28], [47.5, 732.5, 5.4, 0.28], [44.9, 729, 0.28, 7.2], [50.1, 729, 0.28, 7.2]]) {
+    addBox(g, rw, 0.85, rd, timberMat, rx, 8.4, rz, { outline: false });
+  }
+  addBox(g, 6.2, 0.6, 8.0, cajeputLeaf, 47.5, 9.8, 729);
+  addBox(g, 4.2, 0.8, 5.6, cajeputLeaf, 47.5, 10.5, 729);
+  addBox(g, 2.0, 0.7, 3.0, goldMat, 47.5, 11.2, 729, { outline: false });
+
+  // Cajeput trees & floating lotus flowers
+  for (const [tx, tz] of [
+    [28, 712], [36, 726], [28, 746], [38, 758],
+    [82, 712], [74, 728], [84, 748], [76, 760],
+  ]) {
+    addCourtyardTree(g, tx, tz, cajeputTrunk, cajeputLeaf, 1.25);
+  }
+  for (const [lx, lz] of [[34, 710], [42, 744], [72, 714], [78, 744]]) {
+    const lt = new THREE.Mesh(new THREE.SphereGeometry(0.68, 7, 5), lotusPink);
+    lt.position.set(lx, 0.35, lz);
+    g.add(lt);
+  }
+  const tsBadge = badgeSprite('🌿 RỪNG TRÀM TRÀ SƯ', { bg: '#d9fae4', size: 3.4, fontSize: 30, depthTest: true });
+  tsBadge.position.set(56, 13.0, 734);
+  g.add(tsBadge);
+
+  batchStaticMeshes(g);
+  staticGroup.add(g);
+
+  // 8 bobbing wooden sampans with fruit piles & bamboo cây bẹo poles (animatedGroup)
+  const sampanBoats = [];
+  for (const sb of VIETNAM_SAMPAN_BOATS) {
+    const boat = new THREE.Group();
+    addBox(boat, 2.4, 0.72, 6.2, timberMat, 0, 0.36, 0);
+    addBox(boat, 2.1, 0.25, 2.2, crayonMat(sb.awning, 760), 0, 1.55, -0.8, { outline: false });
+    // Fruit mound
+    const mound = new THREE.Mesh(new THREE.SphereGeometry(0.95, 7, 5), crayonMat(sb.fruit, 761));
+    mound.position.set(0, 0.85, 1.35);
+    mound.scale.set(1.0, 0.65, 1.25);
+    boat.add(mound);
+    // Tall bamboo cây bẹo pole with sample fruit hanging at top
+    addCyl(boat, 0.08, 0.1, 3.8, 5, bambooMat, 0.55, 2.3, 1.8, { rz: -0.18, outline: false });
+    const hang = new THREE.Mesh(new THREE.SphereGeometry(0.32, 6, 5), crayonMat(sb.pole, 762));
+    hang.position.set(0.9, 3.9, 1.8);
+    boat.add(hang);
+
+    boat.position.set(sb.x, 0.08, sb.z);
+    boat.rotation.y = sb.yaw;
+    animatedGroup.add(boat);
+    sampanBoats.push({ mesh: boat, baseY: 0.08, phase: sb.x * 0.23 + sb.z * 0.07 });
+  }
+  return sampanBoats;
+}
+
+function buildPhuQuocKissBridge(staticGroup, nightGlowList) {
+  const g = new THREE.Group();
+  const coralDeck = crayonMat('#f0825a', 771);
+  const sunsetGold = crayonMat('#ffcf66', 772);
+  const brickRed = crayonMat('#b84432', 773);
+  const medCream = crayonMat('#f5e8cf', 774);
+  const sandGold = crayonMat('#ffe599', 775);
+  const sandWhite = crayonMat('#fff3d4', 776);
+  const teakWood = crayonMat('#9a6235', 777);
+  const palmLeaf = crayonMat('#48b550', 778);
+  const dialCream = new THREE.MeshBasicMaterial({ color: '#fff8dc' });
+  const dialInk = crayonMat('#26221f', 783);
+  const globeMat = makeGlowMat('#ffe9a3', nightGlowList, 0.35, 1.0);
+  const beaconMat = makeGlowMat('#fff7c2', nightGlowList, 0.65, 1.0);
+
+  // 1. Cầu Hôn (Kiss Bridge) — sweeping coral & gold deck over open sea (198..264, 620..632)
+  addRamp(g, 198, 214, 620, 632, 0.1, 5.2, 'x', coralDeck);
+  addBox(g, 34, 0.5, 12, coralDeck, 231, 4.95, 626);
+  addRamp(g, 248, 264, 620, 632, 5.2, 0.1, 'x', coralDeck);
+  for (const rz of [620.4, 631.6]) {
+    addBox(g, 34.2, 0.9, 0.42, sunsetGold, 231, 5.65, rz);
+    addRamp(g, 198, 214, rz - 0.2, rz + 0.2, 1.0, 6.1, 'x', sunsetGold, true, 1.05);
+    addRamp(g, 248, 264, rz - 0.2, rz + 0.2, 6.1, 1.0, 'x', sunsetGold, true, 1.05);
+    // Decorative twin arch tips meeting over sea center
+    addBox(g, 0.6, 3.8, 0.6, sunsetGold, 231, 7.1, rz, { outline: true });
+    const tipOrb = new THREE.Mesh(new THREE.SphereGeometry(0.46, 8, 6), sunsetGold);
+    tipOrb.position.set(231, 9.3, rz);
+    g.add(tipOrb);
+  }
+  addGateArch(g, 194, 626, {
+    span: 14, h: 5.2, pillarW: 1.5, pillarMat: brickRed, roofMat: sunsetGold, trimMat: medCream,
+    signText: 'CẦU HÔN PHÚ QUỐC', signBg: '#ffe6da', signFg: '#6b240c', rotY: Math.PI / 2,
+    style: 'modern', glowMat: globeMat,
+  });
+  addGateArch(g, 266, 626, {
+    span: 14, h: 5.0, pillarW: 1.4, pillarMat: medCream, roofMat: brickRed, trimMat: sunsetGold,
+    signText: 'THỊ TRẤN HOÀNG HÔN', signBg: '#ffe6da', signFg: '#6b240c', rotY: Math.PI / 2,
+    style: 'modern', glowMat: globeMat,
+  });
+  const kbBadge = badgeSprite('🌅 CẦU HÔN PHÚ QUỐC', { bg: '#ffe6da', size: 3.6, fontSize: 30, depthTest: true });
+  kbBadge.position.set(231, 12.2, 626);
+  g.add(kbBadge);
+
+  // 2. Đảo Ngọc Phú Quốc — Sunset Town (260..358, 586..668)
+  const PQ = VIETNAM_WORLD_BOXES.phuQuocIsland;
+  addBox(g, PQ.maxX - PQ.minX, 0.5, PQ.maxZ - PQ.minZ, sandGold, (PQ.minX + PQ.maxX) * 0.5, 0.02, (PQ.minZ + PQ.maxZ) * 0.5);
+  addBox(g, PQ.maxX - PQ.minX - 12, 0.16, PQ.maxZ - PQ.minZ - 12, crayonMat('#f2d6b6', 779, { border: false }), (PQ.minX + PQ.maxX) * 0.5, 0.29, (PQ.minZ + PQ.maxZ) * 0.5, { outline: false });
+
+  // Red-brick Sunset Town Clock Tower (324, 604, matches pq-clock-tower) with crisp opaque dials
+  addBox(g, 10, 2.4, 10, medCream, 324, 1.2, 604);
+  addBox(g, 8.2, 20.5, 8.2, brickRed, 324, 12.6, 604);
+  addBox(g, 8.6, 4.6, 8.6, medCream, 324, 24.4, 604);
+  const clockSpire = new THREE.Mesh(new THREE.ConeGeometry(5.6, 5.2, 4), sunsetGold);
+  clockSpire.position.set(324, 29.2, 604);
+  clockSpire.rotation.y = Math.PI / 4;
+  addInkOutline(clockSpire, 24);
+  g.add(clockSpire);
+  for (const [cx, cz, ry, nx, nz] of [
+    [324, 608.22, 0, 0, 1],
+    [324, 599.78, Math.PI, 0, -1],
+    [328.22, 604, Math.PI / 2, 1, 0],
+    [319.78, 604, -Math.PI / 2, -1, 0],
+  ]) {
+    const face = new THREE.Mesh(new THREE.CircleGeometry(1.9, 14), dialCream);
+    face.position.set(cx, 20.2, cz);
+    face.rotation.y = ry;
+    g.add(face);
+    addBox(g, 0.22, 1.2, 0.12, dialInk, cx + nx * 0.06, 20.65, cz + nz * 0.06, { ry, outline: false });
+    addBox(g, 0.95, 0.22, 0.12, dialInk, cx + nx * 0.06 + nz * 0.35, 20.2, cz + nz * 0.06 - nx * 0.35, { ry, outline: false });
+  }
+  const pqBadge = badgeSprite('🕰️ THÁP ĐỒNG HỒ PHÚ QUỐC', { bg: '#ffe6da', size: 3.4, fontSize: 30, depthTest: true });
+  pqBadge.position.set(324, 34.5, 604);
+  g.add(pqBadge);
+
+  // 3. Cầu Gỗ Bãi Sao (300..314, 664..702)
+  addRamp(g, 300, 314, 664, 676, 0.25, 2.4, 'z', teakWood);
+  addBox(g, 14, 0.4, 14, teakWood, 307, 2.2, 683);
+  addRamp(g, 300, 314, 690, 702, 2.4, 0.25, 'z', teakWood);
+
+  // 4. Đảo Bãi Sao & Miếu Dinh Cậu (264..354, 698..774)
+  const BS = VIETNAM_WORLD_BOXES.baiSaoIsland;
+  addBox(g, BS.maxX - BS.minX, 0.5, BS.maxZ - BS.minZ, sandWhite, (BS.minX + BS.maxX) * 0.5, 0.02, (BS.minZ + BS.maxZ) * 0.5);
+  addBox(g, BS.maxX - BS.minX - 16, 0.16, BS.maxZ - BS.minZ - 16, crayonMat('#8ad67a', 780, { border: false }), (BS.minX + BS.maxX) * 0.5, 0.29, (BS.minZ + BS.maxZ) * 0.5, { outline: false });
+
+  // Cầu Tàu Phú Quốc (292..320, 772..786)
+  const PD = VIETNAM_WORLD_BOXES.phuQuocDock;
+  addBox(g, PD.maxX - PD.minX, 0.5, PD.maxZ - PD.minZ, teakWood, (PD.minX + PD.maxX) * 0.5, 0.22, (PD.minZ + PD.maxZ) * 0.5);
+
+  // Miếu Dinh Cậu coastal rock shrine + red-white lighthouse (326, 748, matches dinh-cau-shrine)
+  addCyl(g, 8.2, 10.2, 3.6, 8, crayonMat('#7d776e', 781), 327, 1.8, 748);
+  addBox(g, 7.6, 4.2, 6.4, crayonMat('#f5d08a', 782), 324, 5.6, 748);
+  const shrineRoof = new THREE.Mesh(new THREE.ConeGeometry(6.2, 2.8, 4), brickRed);
+  shrineRoof.position.set(324, 9.0, 748);
+  shrineRoof.rotation.y = Math.PI / 4;
+  addInkOutline(shrineRoof, 24);
+  g.add(shrineRoof);
+  // Lighthouse beside shrine
+  addCyl(g, 1.5, 2.1, 8.5, 10, medCream, 333, 7.8, 748);
+  addCyl(g, 1.62, 1.85, 2.2, 10, brickRed, 333, 8.2, 748, { outline: false });
+  const lhLight = new THREE.Mesh(new THREE.SphereGeometry(1.15, 8, 6), beaconMat);
+  lhLight.position.set(333, 12.8, 748);
+  g.add(lhLight);
+
+  // Coconut palms around Sunset Town & Bai Sao
+  for (const [tx, tz] of [
+    [270, 650], [346, 616], [344, 656], [274, 712], [338, 716], [342, 762], [274, 762],
+  ]) {
+    addCourtyardTree(g, tx, tz, teakWood, palmLeaf, 1.25, 'palm');
+  }
+  const dcBadge = badgeSprite('🏝️ BÃI SAO & MIẾU DINH CẬU', { bg: '#fff3d4', size: 3.4, fontSize: 30, depthTest: true });
+  dcBadge.position.set(327, 16.5, 748);
+  g.add(dcBadge);
+
+  batchStaticMeshes(g);
+  staticGroup.add(g);
+}
+
+/** Dựng toàn bộ 18 địa danh Việt Nam. Tách staticGroup (đóng băng + gộp) và animatedGroup (dập dềnh). */
 export function buildVietnamWorld3D(nightGlowList = null) {
   const staticGroup = new THREE.Group();
   staticGroup.name = 'vietnam-landmarks-static';
@@ -1467,6 +2045,10 @@ export function buildVietnamWorld3D(nightGlowList = null) {
   buildNotreDameSaigon(staticGroup, nightGlowList);
   buildBitexcoTower(staticGroup, nightGlowList);
   const junkBoats = buildGoldenBridgeAndHaLong(staticGroup, animatedGroup, nightGlowList);
+  const { waterwheels, summitClouds } = buildSaPaFansipan(staticGroup, animatedGroup, nightGlowList);
+  buildDaLatHighland(staticGroup, nightGlowList);
+  const sampanBoats = buildMekongFloatingMarket(staticGroup, animatedGroup, nightGlowList);
+  buildPhuQuocKissBridge(staticGroup, nightGlowList);
 
-  return { staticGroup, animatedGroup, junkBoats, floatingLanterns };
+  return { staticGroup, animatedGroup, junkBoats, floatingLanterns, sampanBoats, waterwheels, summitClouds };
 }
