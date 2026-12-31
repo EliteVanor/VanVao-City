@@ -4304,9 +4304,10 @@ const quick = (dev) => ({ ...dev, deviceScaleFactor: process.env.SHOT_DIR ? dev.
   {
     await lpage.tap('#world3d-minimap');
     await lpage.waitForSelector('#w3d-full-map', { state: 'visible', timeout: 20000 });
+    await lpage.waitForFunction(() => document.getElementById('w3d-phone').getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 });
     const box = await lpage.locator('#w3d-full-map').boundingBox();
     const W = await lpage.evaluate(() => document.getElementById('w3d-full-map').width);
-    const at = (x, z) => ({ x: box.x + ((x + 410) * W / 900) * box.width / W, y: box.y + ((z + 325) * W / 900) * box.height / W });
+    const at = (x, z) => ({ x: box.x + ((x + 525) * W / 1160) * box.width / W, y: box.y + ((z + 335) * W / 1160) * box.height / W });
     let p = at(-150, -170);
     await lpage.touchscreen.tap(p.x, p.y);
     await lpage.waitForFunction(() => Boolean(window.__punchFace.getWorld3D().pin), null, { timeout: 20000 });
